@@ -147,17 +147,25 @@ extension MockAppStoreFactories {
     /// 每個畫面都使用這些替身的工廠
     var factories: AppStoreFactories {
         AppStoreFactories(
-            dashboard: DashboardStoreFactory(make: { self.dashboard.makeHandle(for: ()) }),
+            dashboard: DashboardStoreFactory(
+                make: { self.dashboard.makeHandle(for: ()) }
+            ),
             orders: OrdersStoreFactories(
-                orderList: OrderListStoreFactory(make: { self.orderList.makeHandle(for: ()) }),
+                orderList: OrderListStoreFactory(
+                    make: { self.orderList.makeHandle(for: ()) }
+                ),
                 orderDetail: OrderDetailStoreFactory(
                     make: { self.orderDetail.makeHandle(for: $0) }
                 ),
                 orderEdit: OrderEditStoreFactory(
                     make: { self.orderEdit.makeHandle(for: OrderFormSeed($0)) }
                 ),
-                orderMerge: OrderMergeStoreFactory(make: { self.orderMerge.makeHandle(for: $0) }),
-                aiSummary: AISummaryStoreFactory(make: { self.aiSummary.makeHandle(for: $0) })
+                orderMerge: OrderMergeStoreFactory(
+                    make: { self.orderMerge.makeHandle(for: $0) }
+                ),
+                aiSummary: AISummaryStoreFactory(
+                    make: { self.aiSummary.makeHandle(for: $0) }
+                )
             ),
             campaigns: CampaignsStoreFactories(
                 campaignList: CampaignListStoreFactory(
@@ -170,11 +178,19 @@ extension MockAppStoreFactories {
                     make: { self.campaignEditForm.makeHandle(for: $0) }
                 )
             ),
-            insights: InsightsStoreFactory(make: { self.insights.makeHandle(for: ()) }),
+            insights: InsightsStoreFactory(
+                make: { self.insights.makeHandle(for: ()) }
+            ),
             more: MoreStoreFactories(
-                fx: FxStoreFactory(make: { self.fx.makeHandle(for: ()) }),
-                customers: CustomersStoreFactory(make: { self.customers.makeHandle(for: ()) }),
-                quote: QuoteStoreFactory(make: { self.quote.makeHandle(for: ()) }),
+                fx: FxStoreFactory(
+                    make: { self.fx.makeHandle(for: ()) }
+                ),
+                customers: CustomersStoreFactory(
+                    make: { self.customers.makeHandle(for: ()) }
+                ),
+                quote: QuoteStoreFactory(
+                    make: { self.quote.makeHandle(for: ()) }
+                ),
                 lookupManagement: LookupManagementStoreFactory(
                     make: { self.lookupManagement.makeHandle(for: $0) }
                 ),
@@ -187,7 +203,9 @@ extension MockAppStoreFactories {
                 feeItemManagement: FeeItemManagementStoreFactory(
                     make: { self.feeItemManagement.makeHandle(for: ()) }
                 ),
-                settings: SettingsStoreFactory(make: { self.settings.makeHandle(for: $0) })
+                settings: SettingsStoreFactory(
+                    make: { self.settings.makeHandle(for: $0) }
+                )
             )
         )
     }

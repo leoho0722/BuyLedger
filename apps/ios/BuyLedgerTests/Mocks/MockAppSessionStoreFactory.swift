@@ -163,7 +163,9 @@ extension MockAppSessionStoreFactory {
 
     /// 以這個替身建立 handle 的工廠
     var factory: AppSessionStoreFactory {
-        AppSessionStoreFactory(make: { self.makeHandle() })
+        AppSessionStoreFactory(
+            make: { self.makeHandle() }
+        )
     }
 }
 

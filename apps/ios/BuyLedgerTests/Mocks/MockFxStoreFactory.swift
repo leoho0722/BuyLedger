@@ -22,7 +22,9 @@ extension MockFxStoreFactory {
 
     /// 以這個替身建立 handle 的工廠
     var factory: FxStoreFactory {
-        FxStoreFactory(make: { self.makeHandle() })
+        FxStoreFactory(
+            make: { self.makeHandle() }
+        )
     }
 }
 
