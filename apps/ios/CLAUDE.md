@@ -124,7 +124,7 @@
 - **接共用 Store 的畫面只收 `viewState` 與 `send`，有輸入欄或自己的呈現時改收 `SharedStoreHost`** (參考 `CustomersView`)：不持有 Store、不讀 Kotlin 的狀態，Preview 與快照才能直接傳入固定的值。
   - Kotlin 狀態只在 `<Feature>ViewState` 的 init 對映一次，內容都是 Swift 的值型別；金額讀不懂時是 `nil` 並記下欄位名稱，畫面顯示「—」。
   - `<Feature>ViewState`、`<Feature>StoreFactory` 和根畫面放同一個資料夾；沒有輸出的畫面 (如匯率頁與報價頁) 輸出型別用 `Never`。
-  - 工廠的 `make` 標 `@MainActor @Sendable`，正式的工廠由 `static func live(environment:)` 建立，不用 `MainActor.assumeIsolated`。
+  - 工廠的 `make` 標 `@MainActor @Sendable`，正式的工廠由 `init(environment:)` 建立，不用 `MainActor.assumeIsolated`。
   - 工廠依分頁分組 (`OrdersStoreFactories`、`CampaignsStoreFactories`、`MoreStoreFactories`)，Coordinator 只收自己分頁的一組：新增畫面時把工廠加進所屬分頁的那一組，不把整份 `AppStoreFactories` 傳給分頁。
   - Coordinator 要寫單元測試 (如 `AppCoordinatorTests`、`MoreCoordinatorTests`)：導覽與呈現的規則只在這裡，沒有其他單元測試。測試以 `MockAppStoreFactories` 交出固定的狀態與輸出，真的 Store 只用在驗證對映與接線的測試 (如 `OrderEditStoreFactoryTests` 與 `SharedBridge/`)。
 - **畫面的共用 Store 的 handle 只由 Coordinator 以工廠建立，放進它的屬性、`path` 或 `sheet`，每次改變都包在 `update(_:)`**：`SharedStoreOwner` 比對前後的 `sharedStores`，關閉移除的 Store 並補送還沒取走的輸出；沒有經過 `update(_:)` 時不會關閉。
@@ -147,7 +147,7 @@
 
 ### Service、Client 與 Store
 
-- **Client 與 Store 只提供技術操作**：`HTTPClient` 負責 HTTP 傳輸，`UserDefaultsStore` 只讀寫偏好值，`AppConfigurationStore` 只讀取並正規化 Info.plist 設定；設定 key 與快照組裝留在 `SettingsService` (和 `shared/` 的 `PreferencesCodec` 讀寫同一份內容，key 與格式要一起改，`preferences-cases` 案例檔比對兩邊)，設定的名稱留在使用端 (後端主機名稱是 `BackendClient.hostConfigurationKey`)。
+- **Client 與 Store 只提供技術操作**：`HTTPClient` 負責 HTTP 傳輸，`UserDefaultsStore` 只讀寫偏好值，`AppConfigurationStore` 只讀取並正規化 Info.plist 設定；設定 key 與快照組裝留在 `SettingsService` (和 `shared/` 的 `PreferencesCodec` 讀寫同一份內容，key 與格式要一起改，`preferences-cases` 案例檔比對兩邊)，設定的名稱留在使用端 (後端主機名稱是 `BackendClient.ConfigurationKey.host`)。
   - 只有會失敗的操作才用 typed throws，不為符合型別樣板加 `throws` (如 `UserDefaultsStore`、`AppConfigurationStore`、`SettingsService.load`／`save`)。
 - **Feature 專屬 Service 只被所屬 Feature 引用**：每個畫面的共用 Store 自己讀取需要的帳本內容，不為了資料取用其他 Feature 的 Service。
 - **帳本的讀寫由 `shared/` 的 repository 負責，Feature 不新增以資料庫為下層的 Service**：同一筆資料只有一個寫入的地方，同一次交易要同時改主檔與訂單的規則也只寫在那裡。
@@ -161,7 +161,7 @@
   - 啟動時不先開啟：已經切換的裝置不需要它，打不開或開啟時終止都不應該擋住帳本。
   - `makeBootstrap` 只由 `AppLaunchConfigurator` 呼叫，`make` 維持 `private`。
 - **正式 App 不載入範例資料**，首次啟動是真正的空狀態；`SampleLedger().orders`、`FxRateSnapshot.sample` 只用於 Preview 與測試。
-  - Preview 的記憶體 Database 只 seed 一次 `SampleLedger().orders` 與 `CurrencyCode.defaults`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 寫在型別的主檔，以 `#if DEBUG` 包住。
+  - Preview 的記憶體 Database 只 seed 一次 `SampleLedger()` 的 `orders` 與 `currencyCodes`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 寫在型別的主檔，以 `#if DEBUG` 包住。
 
 ### 資料遷移 (SwiftData → 共用資料庫)
 
@@ -183,6 +183,7 @@
 
 - **`/ios-dev-kit` 只用於程式風格、排版與 Swift 語法**：命名、存取控制、optional、錯誤處理、concurrency 與註解見 `references/coding-style.md`，排版、MARK 分區與 import 順序見 `references/formatting.md`；新檔的檔頭與分區骨架從 `assets/templates/` 複製，測試的寫法也依 kit。
   - 改到的檔整檔對齊，不因只改一行延後；未改到的檔不順手重排。
+- **`static` 的條件比 kit 嚴格**：建立實例的工廠寫成 `init`，沒有狀態的 helper 寫成 instance 成員或輸入型別的 extension，不因為是純函式就用 `static`。只有語言或框架要求的成員、多個型別共用的具名常數，以及現成的實例 (`previewValue`、`sample`、`makeSample(…)`) 才用 `static`；現成的實例改成 `init` 時，會和逐一成員的 `init` 分不出來。
 - **架構、導覽、依賴注入與專案結構不依 kit，也不以 kit 判定違規**：kit 以純 Swift 的 App 為前提，由 Swift 的 ViewModel 與 Service 持有邏輯與資料；本專案的這些部分在 `shared/`，以本檔、`.claude/rules/` 與 `shared/CLAUDE.md` 為準。
   - 樣板內和這些規則不同的部分 (如 ViewModel、從環境取得 Service) 不使用。
 

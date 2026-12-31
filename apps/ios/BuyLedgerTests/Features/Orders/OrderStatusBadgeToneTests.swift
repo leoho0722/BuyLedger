@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderStatus.badgeTone` 的單元測試，逐一核對各狀態的語意色調
+/// `LKBadgeTone.init(_:)` 對應訂單狀態的單元測試，逐一核對各狀態的語意色調
 ///
 /// - Note: 依 interface-consistency 規格，已採購屬進行中，不使用警示色
 /// - Note: 需要注意的狀態保留警示色
@@ -33,12 +33,12 @@ struct OrderStatusBadgeToneTests {
         StatusToneCase(status: .cancelled, tone: .danger),
         StatusToneCase(status: .merged, tone: .neutral),
     ])
-    func badgeTone_各訂單狀態_對應語意色調(testCase: StatusToneCase) {
+    func init_各訂單狀態_對應語意色調(testCase: StatusToneCase) {
         // Given
         let status = testCase.status
 
         // When
-        let actualTone = status.badgeTone
+        let actualTone = LKBadgeTone(status)
 
         // Then
         #expect(actualTone == testCase.tone)

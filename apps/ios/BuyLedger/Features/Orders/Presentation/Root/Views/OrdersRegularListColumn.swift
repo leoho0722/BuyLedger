@@ -125,7 +125,7 @@ private extension OrdersRegularListColumn {
     var dateChipStrip: some View {
         ScrollView(.horizontal) {
             HStack(spacing: LKSpacing.spacing8) {
-                ForEach(OrderDatePeriod.orderBrowsingCases) {
+                ForEach(OrderDatePeriod.allCases) {
                     dateChip($0)
                 }
             }

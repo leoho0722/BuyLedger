@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// 訂單列表使用的日期區間篩選
+/// 訂單列表使用的日期區間篩選，選單依宣告的順序顯示
 enum OrderDatePeriod: Hashable, CaseIterable, Sendable {
 
     /// 顯示全部日期
@@ -21,16 +21,6 @@ enum OrderDatePeriod: Hashable, CaseIterable, Sendable {
 
     /// 僅顯示上個月的訂單
     case lastMonth
-
-    // MARK: - Properties
-
-    /// 訂單瀏覽列表中提供的固定順序
-    static let orderBrowsingCases: [OrderDatePeriod] = [
-        .all,
-        .thisWeek,
-        .thisMonth,
-        .lastMonth,
-    ]
 }
 
 // MARK: - Computed Properties

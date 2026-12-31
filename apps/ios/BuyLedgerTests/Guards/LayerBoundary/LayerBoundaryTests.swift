@@ -239,7 +239,7 @@ struct LayerBoundaryTests {
         )
     }
 
-    /// 驗證格式樣式目錄與系統樣式擴充檔收錄每個樣式的便利存取子，並包含系統樣式的兩個存取子
+    /// 驗證格式樣式目錄與系統樣式擴充檔收錄每個樣式宣告的便利存取子，並包含系統樣式的兩個存取子
     ///
     /// - Throws: 目錄列舉、正規表示式建立或原始檔讀取失敗時丟出錯誤
     /// - Note: 預期名稱自行由檔名推導，不沿用掃描端的列檔結果，掃描少收檔案或區塊時測試會轉紅
@@ -247,27 +247,22 @@ struct LayerBoundaryTests {
     func formatStyleAccessorNames_格式樣式目錄與擴充檔_收錄各樣式與兩個系統樣式的存取子() throws {
         // Given
         let scanner = try makeProductionScanner()
-        let typeNames = try formatterTypeNames(under: scanner.coreFormatterRoot)
-        let expectedAccessorNames = Set(
-            typeNames.map { typeName in
-                let stem = typeName.replacing("FormatStyle", with: "")
-                return stem.prefix(1).lowercased() + stem.dropFirst()
-            }
-        ).union(["twd", "percentUpToOneFractionDigit"])
+        let styleAccessorNames = try declaredAccessorNames(under: scanner.coreFormatterRoot)
+        let expectedAccessorNames = styleAccessorNames.union(["twd", "percentUpToOneFractionDigit"])
 
         // When
         let accessorNames = try scanner.formatStyleAccessorNames()
         let missingAccessorNames = expectedAccessorNames.subtracting(accessorNames)
 
         // Then
-        #expect(!typeNames.isEmpty, "格式樣式目錄沒有可推導的檔名")
+        #expect(!styleAccessorNames.isEmpty, "格式樣式目錄沒有可推導的檔名")
         #expect(
             missingAccessorNames.isEmpty,
             "格式樣式便利存取子掃描遺漏：\(missingAccessorNames.sorted().joined(separator: "、"))；樣式型別需以 FormatStyle 結尾"
         )
     }
 
-    /// 驗證各功能 `Presentation/Formatting/` 的自訂格式樣式都收錄便利存取子
+    /// 驗證各功能 `Presentation/Formatting/` 的自訂格式樣式宣告的便利存取子都有收錄
     ///
     /// - Throws: 目錄列舉、正規表示式建立或原始檔讀取失敗時丟出錯誤
     /// - Note: 預期名稱自行由檔名推導，不沿用掃描端的列檔結果，掃描少收檔案或區塊時測試會轉紅
@@ -275,20 +270,9 @@ struct LayerBoundaryTests {
     func featureFormatStyleAccessorNames_功能格式樣式目錄_收錄各樣式的存取子() throws {
         // Given
         let scanner = try makeProductionScanner()
-        let featuresRoot = scanner.featuresRoot
-        let relativePaths = try #require(FileManager.default.subpaths(atPath: featuresRoot.path))
-        let expectedAccessorNames = Set(
-            relativePaths
-                .filter {
-                    $0.contains("Presentation/Formatting/") && $0.hasSuffix("FormatStyle.swift")
-                }
-                .map { path in
-                    let fileURL = URL(fileURLWithPath: path)
-                    let typeName = fileURL.deletingPathExtension().lastPathComponent
-                    let stem = typeName.replacing("FormatStyle", with: "")
-                    return stem.prefix(1).lowercased() + stem.dropFirst()
-                }
-        )
+        let expectedAccessorNames = try declaredAccessorNames(under: scanner.featuresRoot) {
+            $0.contains("Presentation/Formatting/") && $0.hasSuffix("FormatStyle.swift")
+        }
 
         // When
         let accessorNames = try scanner.featureFormatStyleAccessorNames()
@@ -374,6 +358,34 @@ private extension LayerBoundaryTests {
                 .map { URL(fileURLWithPath: $0) }
                 .filter { $0.pathExtension == "swift" }
                 .map { $0.deletingPathExtension().lastPathComponent }
+        )
+    }
+
+    /// 由檔名推導便利存取子的名稱，只看檔案內有 `extension FormatStyle` 的樣式
+    ///
+    /// - Parameters:
+    ///   - root: 要列舉的目錄
+    ///   - isIncluded: 依相對路徑決定是否列入
+    /// - Returns: 型別名去掉 `FormatStyle` 的小駝峰名稱
+    /// - Throws: 目錄列舉失敗時由 `#require` 丟出測試錯誤，讀取檔案失敗時丟出錯誤
+    /// - Note: 沒有存取子的樣式在使用處都寫出型別名，由頂層宣告的掃描涵蓋
+    func declaredAccessorNames(
+        under root: URL,
+        isIncluded: (String) -> Bool = { $0.hasSuffix(".swift") }
+    ) throws -> Set<String> {
+        let relativePaths = try #require(FileManager.default.subpaths(atPath: root.path))
+        let fileURLs = try relativePaths
+            .filter(isIncluded)
+            .map { root.appending(path: $0) }
+            .filter {
+                try String(contentsOf: $0, encoding: .utf8).contains("extension FormatStyle")
+            }
+        return Set(
+            fileURLs.map { fileURL in
+                let typeName = fileURL.deletingPathExtension().lastPathComponent
+                let stem = typeName.replacing("FormatStyle", with: "")
+                return stem.prefix(1).lowercased() + stem.dropFirst()
+            }
         )
     }
 }

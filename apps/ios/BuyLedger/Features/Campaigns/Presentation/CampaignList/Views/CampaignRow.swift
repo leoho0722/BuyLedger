@@ -90,7 +90,7 @@ private extension CampaignRow {
         ) {
             LKBadge(
                 AppLanguage(locale: locale).resolve(campaign.status.title),
-                tone: campaign.status.badgeTone,
+                tone: LKBadgeTone(campaign.status),
                 showsDot: true
             )
 

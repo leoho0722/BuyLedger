@@ -54,7 +54,7 @@ extension LocalizationCatalogLiteralScan {
 
             // 排除規則 1：測試替身與 Preview 資料不進入正式介面
             guard !relativePath.contains("App/Testing/"),
-                  !relativePath.hasSuffix("+Samples.swift") else {
+                  !relativePath.hasSuffix("/SampleLedger.swift") else {
                 continue
             }
 

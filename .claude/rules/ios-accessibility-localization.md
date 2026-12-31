@@ -62,9 +62,9 @@ paths:
     - 例外：總覽「進行中訂單」的件數以 `String` 帶入 (`DashboardKPITiles.activeOrderNote`)，和同一格的大字一樣不加千分位；`Int` 插值會由系統加上。
   - `Text(someString)` (型別 `String`) 走 verbatim：使用者資料 (主檔名稱、`customer.name`、商品類別) 與格式化後的數字、日期以 `Text(verbatim:)` 或 `String` 呈現，即使等於某個 key 也不查表。
   - 共用元件同時接收 key 與使用者資料時分成 resource 與 `verbatim:` 兩種輸入；混用的值以 enum 區分 (參考 `CustomerTier.DisplayTitle`)。
-  - LeoKit 的元件只收 `String`：本地化文字先以 `AppLanguage.resolve(_:locale:)` 取出，使用者資料直接傳入 (參考 `OrderRowView`)。
-- **resource 轉 `String` 只經 `AppLanguage.resolve(_:)`／`AppLanguage.resolve(_:locale:)`**：`String(localized:` 只能出現在 `AppLanguage.swift` (守門)，畫面一般文字直接 `Text(resource)` (跟隨畫面的 `\.locale`，即 App 語言)。
-  - 讀 `@Environment(\.locale)` 的畫面用 `resolve(_:locale:)`；傳給系統對話框的文字 (如 Face ID 理由) 依系統語言，共用 Store 只傳驗證的用途，由 `SharedBiometricAuthenticator` 以注入的系統 `locale` 經 `resolve(_:locale:)` 解析。
+  - LeoKit 的元件只收 `String`：本地化文字先以 `AppLanguage(locale:).resolve(_:)` 取出，使用者資料直接傳入 (參考 `OrderRowView`)。
+- **resource 轉 `String` 只經 `AppLanguage` 的 `resolve(_:)`**：`String(localized:` 只能出現在 `AppLanguage.swift` (守門)，畫面一般文字直接 `Text(resource)` (跟隨畫面的 `\.locale`，即 App 語言)。
+  - 讀 `@Environment(\.locale)` 的畫面用 `AppLanguage(locale:).resolve(_:)`；傳給系統對話框的文字 (如 Face ID 理由) 依系統語言，共用 Store 只傳驗證的用途，由 `SharedBiometricAuthenticator` 以注入的系統 `locale` 建立 `AppLanguage` 解析。
   - `LocalizedStringResource` 的相等比較含 defaultValue 與參數：帶參數的 resource 在測試中以 `.key` 斷言 key，再以 `resolve` 斷言兩種語言的完整文字；不顯示的識別值可由 `.key` 衍生。
 - **元件參數接收 catalog key 時型別用 `LocalizedStringResource`**：`String` 參數收到的字面值抽不到，Xcode IDE 建置後會被標 stale。
   - 這類元件的 `#Preview` 不傳中文示範文字 (會被抽成新條目)，改用 App 程式碼也在用的 key；沒有時用 `verbatim:` 輸入或 `Text(verbatim:)`。

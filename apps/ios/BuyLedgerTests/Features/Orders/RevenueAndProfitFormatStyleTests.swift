@@ -44,7 +44,7 @@ struct RevenueAndProfitFormatStyleTests {
         Scenario(localeIdentifier: "zh_TW", revenue: nil, profit: 200, expected: "— +$200"),
         Scenario(localeIdentifier: "zh_TW", revenue: 1_000, profit: nil, expected: "$1,000 —"),
     ])
-    func revenueAndProfit_各地區與獲利_以空格連接收款與帶號獲利(scenario: Scenario) {
+    func format_各地區與獲利_以空格連接收款與帶號獲利(scenario: Scenario) {
         // Given
         let amounts = RevenueAndProfitFormatStyle.Amounts(
             revenue: scenario.revenue,

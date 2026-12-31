@@ -100,7 +100,7 @@ struct OrderPhotoLoaderTests {
     ///
     /// - Throws: 列出的照片無法載入時丟出錯誤
     @Test("固定資料的載入器沒有列出的照片讀不到")
-    func fixed_沒有列出的照片_丟出讀不到() async throws {
+    func init_固定資料沒有列出的照片_丟出讀不到() async throws {
         // Given
         let loader = OrderPhotoLoader(photosByHash: [content.sha256: content])
 
