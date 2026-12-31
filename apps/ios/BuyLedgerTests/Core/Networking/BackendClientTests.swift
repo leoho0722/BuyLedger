@@ -166,7 +166,7 @@ struct BackendClientTests {
 
     // spectra-scenario: backend-client-access / A fresh clone without a configured host
     // spectra-scenario: network-error-handling / An invalid backend host is rejected without showing it
-    /// 驗證主機名稱沒有設定、含不允許的字元或解不開時，不取 token 也不送出請求，錯誤文字不含設定值
+    /// 驗證主機名稱沒有設定、含不允許的字元或 punycode 解不開時，不取 token 也不送出請求，錯誤文字不含設定值
     ///
     /// - Parameter host: 設定的主機名稱
     /// - Throws: 沒有丟出錯誤時由 `#require` 丟出測試斷言錯誤

@@ -148,8 +148,8 @@ private extension BackendRoute {
     ///
     /// - Parameter host: 設定的後端主機名稱；沒有設定時為 `nil`
     /// - Returns: HTTPS 網址
-    /// - Throws: 主機名稱沒有設定、含不允許的字元、解不開或組不出網址時丟出 `.transport(underlying:)`，
-    ///   訊息不含設定值
+    /// - Throws: 主機名稱沒有設定、含不允許的字元、punycode 解不開或組不出網址時丟出
+    ///   `.transport(underlying:)`，訊息不含設定值
     func url(host: String?) throws(APIError) -> URL {
         var components = URLComponents()
         components.scheme = "https"
