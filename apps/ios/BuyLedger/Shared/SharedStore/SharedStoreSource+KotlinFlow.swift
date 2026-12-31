@@ -11,7 +11,7 @@ import KotlinCoroutineSupport
 
 extension SharedStoreSource {
 
-    /// 由外觀類別的成員與兩個串流建立，每個畫面的 Store 都用這個入口
+    /// 由共用 Store 的成員與兩個串流建立，每個畫面的 Store 都用這個入口
     ///
     /// 串流的元素只當成通知，值一律由 `currentState` 與 `takeOutputs` 重讀
     ///

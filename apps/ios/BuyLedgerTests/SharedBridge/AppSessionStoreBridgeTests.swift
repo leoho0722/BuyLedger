@@ -14,7 +14,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用 App 層級共用 Store 的單元測試，啟動準備由 Swift 類別提供
+/// 從 Swift 使用 App 層級共用 Store 的單元測試，啟動準備由 Swift 類別提供
 ///
 /// - Note: 狀態沒有送出或觀察沒有結束時會一直等，以時間上限讓測試失敗
 @MainActor
@@ -29,25 +29,25 @@ struct AppSessionStoreBridgeTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let preparer = ResolvablePreparer()
-            let facade = environment.object.makeAppSessionStore(preparer: preparer)
-            let initial = facade.currentState()
+            let store = environment.object.makeAppSessionStore(preparer: preparer)
+            let initial = store.currentState()
 
             // When
-            facade.send(intent: AppSessionIntent.ResolutionSelected(code: "retry"))
-            for try await state in facade.state.asAsyncSequence() {
+            store.send(intent: AppSessionIntent.ResolutionSelected(code: "retry"))
+            for try await state in store.state.asAsyncSequence() {
                 if isDataAvailable(state) {
                     break
                 }
             }
-            let available = facade.currentState()
-            facade.close()
+            let available = store.currentState()
+            store.close()
 
             // Then
             #expect(!isDataAvailable(initial))
             #expect(initial.legacyData == nil)
             #expect(preparer.requests.events == ["retry 原因說明"])
             #expect(available.legacyData == .IMPORTED)
-            #expect(facade.takeOutputs().isEmpty)
+            #expect(store.takeOutputs().isEmpty)
         }
     }
 
@@ -59,17 +59,17 @@ struct AppSessionStoreBridgeTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let preparer = ResolvablePreparer()
-            let facade = environment.object.makeAppSessionStore(preparer: preparer)
+            let store = environment.object.makeAppSessionStore(preparer: preparer)
             await preparer.started.wait()
 
             // When
-            facade.close()
-            facade.send(intent: AppSessionIntent.ResolutionSelected(code: "retry"))
+            store.close()
+            store.send(intent: AppSessionIntent.ResolutionSelected(code: "retry"))
             await preparer.stopped.wait()
 
             // Then
             #expect(preparer.requests.events == [])
-            #expect(!isDataAvailable(facade.currentState()))
+            #expect(!isDataAvailable(store.currentState()))
         }
     }
 }

@@ -151,20 +151,20 @@ private extension AISummaryStorePerformanceTests {
         environment: KotlinReference<SharedEnvironment>,
         mapping: TimedMapping
     ) -> AISummaryStoreFactory.Handle {
-        let facade = environment.object.makeAiSummaryStore(
+        let store = environment.object.makeAiSummaryStore(
             prompt: "整理訂單",
             providerId: "anthropic",
             chosenModel: "claude-haiku-5-5"
         )
         return AISummaryStoreFactory.Handle(
             source: AISummaryStoreFactory.Source(
-                state: facade.state,
-                outputSequence: facade.outputSequence,
-                currentState: { facade.currentState() },
+                state: store.state,
+                outputSequence: store.outputSequence,
+                currentState: { store.currentState() },
                 makeViewState: { mapping.makeViewState(from: $0) },
-                send: { facade.send(intent: $0) },
-                takeOutputs: { facade.takeOutputs().map { AISummaryViewOutput($0) } },
-                close: { facade.close() }
+                send: { store.send(intent: $0) },
+                takeOutputs: { store.takeOutputs().map { AISummaryViewOutput($0) } },
+                close: { store.close() }
             )
         )
     }

@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用開團詳情共用 Store 的單元測試
+/// 從 Swift 使用開團詳情共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -43,10 +43,10 @@ struct CampaignDetailStoreBridgeTests {
             )
 
             // When
-            let facade = makeFacade(environment)
-            let initialContent = makeViewState(facade.currentState()).content
-            let content = try await loadedContent(of: facade) { $0.reminderTimestamp != nil }
-            facade.close()
+            let store = makeStore(environment)
+            let initialContent = makeViewState(store.currentState()).content
+            let content = try await loadedContent(of: store) { $0.reminderTimestamp != nil }
+            store.close()
 
             // Then
             #expect(initialContent == .loading)
@@ -67,8 +67,8 @@ struct CampaignDetailStoreBridgeTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seed(environment)
-            let facade = makeFacade(environment)
-            _ = try await loadedContent(of: facade) { _ in true }
+            let store = makeStore(environment)
+            _ = try await loadedContent(of: store) { _ in true }
             var contents: [CampaignDetailViewState.Content] = []
 
             // When
@@ -79,7 +79,7 @@ struct CampaignDetailStoreBridgeTests {
                 receiptStatus: .received,
                 in: environment
             )
-            for try await state in facade.state.asAsyncSequence() {
+            for try await state in store.state.asAsyncSequence() {
                 let content = makeViewState(state).content
                 contents.append(content)
                 if case .loaded(let loaded) = content,
@@ -87,8 +87,8 @@ struct CampaignDetailStoreBridgeTests {
                     break
                 }
             }
-            let latest = makeViewState(facade.currentState()).content
-            facade.close()
+            let latest = makeViewState(store.currentState()).content
+            store.close()
 
             // Then
             #expect(!contents.contains(.loading))
@@ -104,19 +104,19 @@ struct CampaignDetailStoreBridgeTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seed(environment)
-            let facade = makeFacade(environment)
-            _ = try await loadedContent(of: facade) { _ in true }
-            facade.send(intent: CampaignDetailIntent.EditTapped.shared)
+            let store = makeStore(environment)
+            _ = try await loadedContent(of: store) { _ in true }
+            store.send(intent: CampaignDetailIntent.EditTapped.shared)
 
             // When
-            facade.close()
-            facade.send(intent: CampaignDetailIntent.DeleteTapped.shared)
-            let outputs = facade.takeOutputs().map { CampaignDetailViewOutput($0) }
-            facade.close()
+            store.close()
+            store.send(intent: CampaignDetailIntent.DeleteTapped.shared)
+            let outputs = store.takeOutputs().map { CampaignDetailViewOutput($0) }
+            store.close()
 
             // Then
             #expect(outputs == [])
-            #expect(makeViewState(facade.currentState()).confirmation == nil)
+            #expect(makeViewState(store.currentState()).confirmation == nil)
         }
     }
 }
@@ -199,9 +199,9 @@ private extension CampaignDetailStoreBridgeTests {
     ///
     /// - Parameter environment: 共用物件
     /// - Returns: 開團詳情的共用 Store
-    func makeFacade(
+    func makeStore(
         _ environment: KotlinReference<SharedEnvironment>
-    ) -> SharedPresentation.campaigns.CampaignDetailStoreFacade {
+    ) -> SharedPresentation.campaigns.CampaignDetailStore {
         environment.object.makeCampaignDetailStore(
             windowId: "window",
             campaignId: "C1",
@@ -222,15 +222,15 @@ private extension CampaignDetailStoreBridgeTests {
     /// 等到讀到的內容符合條件
     ///
     /// - Parameters:
-    ///   - facade: 開團詳情的共用 Store
+    ///   - store: 開團詳情的共用 Store
     ///   - condition: 要等的條件
     /// - Returns: 第一個符合條件的內容；串流提前結束時為 `nil`
     /// - Throws: 讀取串流失敗時丟出錯誤
     func loadedContent(
-        of facade: SharedPresentation.campaigns.CampaignDetailStoreFacade,
+        of store: SharedPresentation.campaigns.CampaignDetailStore,
         where condition: (_ content: CampaignDetailContent) -> Bool
     ) async throws -> CampaignDetailContent? {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             if case .loaded(let content) = makeViewState(state).content, condition(content) {
                 return content
             }

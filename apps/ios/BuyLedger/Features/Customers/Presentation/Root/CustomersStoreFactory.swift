@@ -38,23 +38,23 @@ extension CustomersStoreFactory {
 
 private extension CustomersStoreFactory.Source {
 
-    /// 把外觀類別的成員接成宿主的入口
+    /// 把共用 Store 的成員接成宿主的入口
     ///
-    /// - Parameter facade: 客戶頁的共用 Store
-    init(_ facade: SharedPresentation.customers.CustomersStoreFacade) {
+    /// - Parameter store: 客戶頁的共用 Store
+    init(_ store: SharedPresentation.customers.CustomersStore) {
         let reader = SharedFieldReader(screenName: "客戶頁")
         self.init(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
+            state: store.state,
+            outputSequence: store.outputSequence,
             currentState: {
-                facade.currentState()
+                store.currentState()
             },
             makeViewState: { CustomersViewState($0, reader: reader) },
-            send: { facade.send(intent: $0) },
+            send: { store.send(intent: $0) },
             takeOutputs: {
-                facade.takeOutputs().map { CustomersViewOutput($0) }
+                store.takeOutputs().map { CustomersViewOutput($0) }
             },
-            close: { facade.close() }
+            close: { store.close() }
         )
     }
 }

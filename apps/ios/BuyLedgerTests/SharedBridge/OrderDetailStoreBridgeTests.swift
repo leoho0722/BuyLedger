@@ -14,7 +14,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用訂單詳情共用 Store 的單元測試
+/// 從 Swift 使用訂單詳情共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -45,16 +45,16 @@ struct OrderDetailStoreBridgeTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seedOrders(["A0001", "A0002"], in: environment)
-            let facade = environment.object.makeOrderDetailStore(orderId: "A0002")
-            let initial = OrderDetailViewState(facade.currentState(), reader: reader)
-            let opened = try await firstViewState(of: facade) { loadedContent(of: $0) != nil }
+            let store = environment.object.makeOrderDetailStore(orderId: "A0002")
+            let initial = OrderDetailViewState(store.currentState(), reader: reader)
+            let opened = try await firstViewState(of: store) { loadedContent(of: $0) != nil }
 
             // When
-            facade.send(intent: OrderDetailIntent.StatusSelected(status: .ARRIVED))
-            let updated = try await firstViewState(of: facade) {
+            store.send(intent: OrderDetailIntent.StatusSelected(status: .ARRIVED))
+            let updated = try await firstViewState(of: store) {
                 loadedContent(of: $0)?.status == .arrived && !$0.isSaving
             }
-            facade.close()
+            store.close()
 
             // Then
             #expect(initial.content == .loading)
@@ -89,11 +89,11 @@ struct OrderDetailStoreBridgeTests {
                     ]
                 )
             )
-            let facade = environment.object.makeOrderDetailStore(orderId: "A0001")
+            let store = environment.object.makeOrderDetailStore(orderId: "A0001")
 
             // When
-            let opened = try await firstViewState(of: facade) { loadedContent(of: $0) != nil }
-            facade.close()
+            let opened = try await firstViewState(of: store) { loadedContent(of: $0) != nil }
+            store.close()
 
             // Then
             let breakdown = try #require(loadedContent(of: opened)?.costBreakdown)
@@ -119,26 +119,26 @@ struct OrderDetailStoreBridgeTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seedOrders(["A0001"], in: environment)
-            let facade = environment.object.makeOrderDetailStore(orderId: "A0001")
-            _ = try await firstViewState(of: facade) { loadedContent(of: $0) != nil }
-            facade.send(intent: OrderDetailIntent.MergeTapped.shared)
-            for try await count in facade.outputSequence.asAsyncSequence() where count > 0 {
+            let store = environment.object.makeOrderDetailStore(orderId: "A0001")
+            _ = try await firstViewState(of: store) { loadedContent(of: $0) != nil }
+            store.send(intent: OrderDetailIntent.MergeTapped.shared)
+            for try await count in store.outputSequence.asAsyncSequence() where count > 0 {
                 break
             }
-            let outputs = facade.takeOutputs().map { OrderDetailViewOutput($0) }
-            let remaining = facade.takeOutputs().map { OrderDetailViewOutput($0) }
-            facade.send(intent: OrderDetailIntent.MergeTapped.shared)
+            let outputs = store.takeOutputs().map { OrderDetailViewOutput($0) }
+            let remaining = store.takeOutputs().map { OrderDetailViewOutput($0) }
+            store.send(intent: OrderDetailIntent.MergeTapped.shared)
 
             // When
-            facade.close()
-            facade.send(intent: OrderDetailIntent.DeleteTapped.shared)
-            let outputsAfterClose = facade.takeOutputs().map { OrderDetailViewOutput($0) }
+            store.close()
+            store.send(intent: OrderDetailIntent.DeleteTapped.shared)
+            let outputsAfterClose = store.takeOutputs().map { OrderDetailViewOutput($0) }
 
             // Then
             #expect(outputs == [.navigate(.orderMerge(primaryID: "A0001"))])
             #expect(remaining == [])
             #expect(outputsAfterClose == [])
-            #expect(!facade.currentState().isConfirmingDeletion)
+            #expect(!store.currentState().isConfirmingDeletion)
         }
     }
 }
@@ -202,20 +202,20 @@ private extension OrderDetailStoreBridgeTests {
     /// 等到狀態符合條件
     ///
     /// - Parameters:
-    ///   - facade: 訂單詳情的共用 Store
+    ///   - store: 訂單詳情的共用 Store
     ///   - condition: 要等的條件
     /// - Returns: 第一個符合條件的畫面值；串流提前結束時是目前的畫面值
     /// - Throws: 讀取串流失敗時丟出錯誤
     func firstViewState(
-        of facade: SharedPresentation.orderdetail.OrderDetailStoreFacade,
+        of store: SharedPresentation.orderdetail.OrderDetailStore,
         where condition: (_ viewState: OrderDetailViewState) -> Bool
     ) async throws -> OrderDetailViewState {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             let viewState = OrderDetailViewState(state, reader: reader)
             if condition(viewState) {
                 return viewState
             }
         }
-        return OrderDetailViewState(facade.currentState(), reader: reader)
+        return OrderDetailViewState(store.currentState(), reader: reader)
     }
 }

@@ -27,19 +27,19 @@ struct LedgerContentWriterBridgeTests {
     func makeLedgerContentWriter_寫入主檔_讀得到且Store收到變更() async throws {
         try await SharedTestLedger().withEnvironment { @MainActor environment in
             // Given
-            let facade = environment.object.makeLookupManagementStore(kind: .CATEGORY)
+            let store = environment.object.makeLookupManagementStore(kind: .CATEGORY)
             let writer = KotlinReference(makeLedgerContentWriter(environment: environment.object))
 
             // When
             let result = try await writer.object.putCategory(name: "Bag")
             var receivedNames: [String] = []
-            for try await state in facade.state.asAsyncSequence() {
+            for try await state in store.state.asAsyncSequence() {
                 receivedNames = LookupManagementViewState(state).names
                 if !receivedNames.isEmpty {
                     break
                 }
             }
-            facade.close()
+            store.close()
             let read = try await environment.object.lookupLedger().fetchCatalog()
 
             // Then

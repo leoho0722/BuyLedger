@@ -1,21 +1,21 @@
-package com.leoho.buyledger.shared.presentation.orderdetail
+package com.leoho.buyledger.shared.presentation.lookups.feeitems
 
 import com.leoho.buyledger.shared.presentation.Store
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Swift 使用的訂單詳情 Store
+ * Swift 使用的費用項目管理 Store
  *
  * [send]、[takeOutputs] 與 [close] 在主執行緒呼叫
  *
  * @property store 實際處理意圖的 Store
  */
-public class OrderDetailStoreFacade internal constructor(
-    private val store: Store<OrderDetailState, OrderDetailIntent, OrderDetailOutput>,
+public class FeeItemManagementStore internal constructor(
+    private val store: Store<FeeItemManagementState, FeeItemManagementIntent, FeeItemManagementOutput>,
 ) {
 
     /** 收集時先送出目前的狀態，之後狀態每次改變送出新值；關閉後不會結束 */
-    public val state: Flow<OrderDetailState> = store.state
+    public val state: Flow<FeeItemManagementState> = store.state
 
     /** 送出過的輸出總數，改變時代表有輸出可取；關閉後不會結束 */
     public val outputSequence: Flow<Long> = store.outputSequence
@@ -25,14 +25,14 @@ public class OrderDetailStoreFacade internal constructor(
      *
      * @return 最新的狀態；關閉後是最後的值
      */
-    public fun currentState(): OrderDetailState = store.state.value
+    public fun currentState(): FeeItemManagementState = store.state.value
 
     /**
      * 處理一個意圖，返回時狀態已經更新；關閉後沒有作用
      *
      * @param intent 要處理的意圖
      */
-    public fun send(intent: OrderDetailIntent) {
+    public fun send(intent: FeeItemManagementIntent) {
         store.send(intent)
     }
 
@@ -41,9 +41,9 @@ public class OrderDetailStoreFacade internal constructor(
      *
      * @return 依送出順序排列的輸出，取走後不再回傳
      */
-    public fun takeOutputs(): List<OrderDetailOutput> = store.takeOutputs()
+    public fun takeOutputs(): List<FeeItemManagementOutput> = store.takeOutputs()
 
-    /** 停止讀取並丟棄還沒取走的輸出；可以重複呼叫 */
+    /** 停止讀取並丟棄還沒取走的輸出；已經開始的寫入仍會完成，可以重複呼叫 */
     public fun close() {
         store.close()
     }
@@ -52,9 +52,9 @@ public class OrderDetailStoreFacade internal constructor(
 /**
  * 包住已經建好的 Store
  *
- * @param store 訂單詳情的 Store
- * @return 供 Swift 使用的外觀類別
+ * @param store 費用項目管理畫面的 Store
+ * @return 供 Swift 使用、沒有泛型的 Store
  */
-public fun makeOrderDetailStoreFacade(
-    store: Store<OrderDetailState, OrderDetailIntent, OrderDetailOutput>,
-): OrderDetailStoreFacade = OrderDetailStoreFacade(store)
+public fun wrapFeeItemManagementStore(
+    store: Store<FeeItemManagementState, FeeItemManagementIntent, FeeItemManagementOutput>,
+): FeeItemManagementStore = FeeItemManagementStore(store)

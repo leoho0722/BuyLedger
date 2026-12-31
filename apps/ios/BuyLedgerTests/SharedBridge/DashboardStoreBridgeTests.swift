@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用總覽頁共用 Store 的單元測試
+/// 從 Swift 使用總覽頁共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -46,13 +46,13 @@ struct DashboardStoreBridgeTests {
             )
 
             // When
-            let facade = environment.object.makeDashboardStore()
-            defer { facade.close() }
+            let store = environment.object.makeDashboardStore()
+            defer { store.close() }
             let initialState = DashboardViewState(
-                facade.currentState(),
+                store.currentState(),
                 reader: .failingOnUnreadable
             )
-            let overview = try #require(try await settledOverview(of: facade))
+            let overview = try #require(try await settledOverview(of: store))
 
             // Then
             #expect(initialState.content == .loading)
@@ -75,11 +75,11 @@ struct DashboardStoreBridgeTests {
     func makeDashboardStore_沒有訂單_顯示首次使用畫面() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeDashboardStore()
-            defer { facade.close() }
+            let store = environment.object.makeDashboardStore()
+            defer { store.close() }
 
             // When
-            let content = try await settledContent(of: facade)
+            let content = try await settledContent(of: store)
 
             // Then
             #expect(content == DashboardViewState.Content.onboarding)
@@ -93,17 +93,17 @@ struct DashboardStoreBridgeTests {
     func send_重試與點選開團_依序交出輸出() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeDashboardStore()
-            defer { facade.close() }
+            let store = environment.object.makeDashboardStore()
+            defer { store.close() }
 
             // When
-            facade.send(intent: SharedPresentation.dashboard.DashboardIntent.RetryRequested.shared)
-            facade.send(
+            store.send(intent: SharedPresentation.dashboard.DashboardIntent.RetryRequested.shared)
+            store.send(
                 intent: SharedPresentation.dashboard.DashboardIntent.CampaignTapped(name: "春季團")
             )
-            facade.send(intent: SharedPresentation.dashboard.DashboardIntent.AllOrdersTapped.shared)
-            let outputs = facade.takeOutputs().map { DashboardViewOutput($0) }
-            let remaining = facade.takeOutputs().map { DashboardViewOutput($0) }
+            store.send(intent: SharedPresentation.dashboard.DashboardIntent.AllOrdersTapped.shared)
+            let outputs = store.takeOutputs().map { DashboardViewOutput($0) }
+            let remaining = store.takeOutputs().map { DashboardViewOutput($0) }
 
             // Then
             #expect(
@@ -128,10 +128,10 @@ struct DashboardStoreBridgeTests {
             // Given
             let ledger = InsightsTestLedger(environment: environment)
             try await ledger.save(orders: [makeOrder(id: "1")], campaigns: [])
-            let facade = environment.object.makeDashboardStore()
-            defer { facade.close() }
-            _ = try await settledOverview(of: facade)
-            facade.send(
+            let store = environment.object.makeDashboardStore()
+            defer { store.close() }
+            _ = try await settledOverview(of: store)
+            store.send(
                 intent: SharedPresentation.dashboard.DashboardIntent.TabVisibilityChanged(
                     isVisible: false
                 )
@@ -139,13 +139,13 @@ struct DashboardStoreBridgeTests {
 
             // When
             try await ledger.save(orders: [makeOrder(id: "2")], campaigns: [])
-            let hidden = try await firstState(of: facade) { $0.activeOrderCount == 2 }
-            facade.send(
+            let hidden = try await firstState(of: store) { $0.activeOrderCount == 2 }
+            store.send(
                 intent: SharedPresentation.dashboard.DashboardIntent.TabVisibilityChanged(
                     isVisible: true
                 )
             )
-            let returned = try await firstState(of: facade) { $0.monthOrderCount == 2 }
+            let returned = try await firstState(of: store) { $0.monthOrderCount == 2 }
 
             // Then
             #expect(hidden?.monthOrderCount == 1)
@@ -169,15 +169,15 @@ private extension DashboardStoreBridgeTests {
     /// 等到第一個符合條件的狀態
     ///
     /// - Parameters:
-    ///   - facade: 總覽頁的共用 Store
+    ///   - store: 總覽頁的共用 Store
     ///   - isExpected: 是否為要等的狀態
     /// - Returns: 符合條件的狀態；串流提早結束時為 `nil`
     /// - Throws: 讀取狀態串流失敗時丟出錯誤
     func firstState(
-        of facade: SharedPresentation.dashboard.DashboardStoreFacade,
+        of store: SharedPresentation.dashboard.DashboardStore,
         where isExpected: (DashboardViewState) -> Bool
     ) async throws -> DashboardViewState? {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             let viewState = DashboardViewState(state, reader: .failingOnUnreadable)
             if isExpected(viewState) {
                 return viewState
@@ -188,13 +188,13 @@ private extension DashboardStoreBridgeTests {
 
     /// 等到讀取有結果，數值讀不懂時測試失敗
     ///
-    /// - Parameter facade: 總覽頁的共用 Store
+    /// - Parameter store: 總覽頁的共用 Store
     /// - Returns: 統計、首次使用畫面或失敗；串流提早結束時為 `nil`
     /// - Throws: 讀取狀態串流失敗時丟出錯誤
     func settledContent(
-        of facade: SharedPresentation.dashboard.DashboardStoreFacade
+        of store: SharedPresentation.dashboard.DashboardStore
     ) async throws -> DashboardViewState.Content? {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             let content = DashboardViewState(state, reader: .failingOnUnreadable).content
             if content != .loading {
                 return content
@@ -205,13 +205,13 @@ private extension DashboardStoreBridgeTests {
 
     /// 等到讀取有結果，取出有訂單時的統計
     ///
-    /// - Parameter facade: 總覽頁的共用 Store
+    /// - Parameter store: 總覽頁的共用 Store
     /// - Returns: 統計；沒有訂單、讀取失敗或串流提早結束時為 `nil`
     /// - Throws: 讀取狀態串流失敗時丟出錯誤
     func settledOverview(
-        of facade: SharedPresentation.dashboard.DashboardStoreFacade
+        of store: SharedPresentation.dashboard.DashboardStore
     ) async throws -> DashboardOverview? {
-        guard case .overview(let overview) = try await settledContent(of: facade) else {
+        guard case .overview(let overview) = try await settledContent(of: store) else {
             return nil
         }
         return overview

@@ -38,23 +38,23 @@ extension DashboardStoreFactory {
 
 private extension DashboardStoreFactory.Source {
 
-    /// 把外觀類別的成員接成宿主的入口
+    /// 把共用 Store 的成員接成宿主的入口
     ///
-    /// - Parameter facade: 總覽頁的共用 Store
-    init(_ facade: SharedPresentation.dashboard.DashboardStoreFacade) {
+    /// - Parameter store: 總覽頁的共用 Store
+    init(_ store: SharedPresentation.dashboard.DashboardStore) {
         let reader = SharedFieldReader(screenName: "總覽頁")
         self.init(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
+            state: store.state,
+            outputSequence: store.outputSequence,
             currentState: {
-                facade.currentState()
+                store.currentState()
             },
             makeViewState: { DashboardViewState($0, reader: reader) },
-            send: { facade.send(intent: $0) },
+            send: { store.send(intent: $0) },
             takeOutputs: {
-                facade.takeOutputs().map { DashboardViewOutput($0) }
+                store.takeOutputs().map { DashboardViewOutput($0) }
             },
-            close: { facade.close() }
+            close: { store.close() }
         )
     }
 }

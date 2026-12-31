@@ -41,25 +41,25 @@ extension OrderDetailStoreFactory {
 
 private extension OrderDetailStoreFactory.Source {
 
-    /// 把外觀類別的成員接成宿主的入口
+    /// 把共用 Store 的成員接成宿主的入口
     ///
-    /// - Parameter facade: 訂單詳情的共用 Store
-    init(_ facade: SharedPresentation.orderdetail.OrderDetailStoreFacade) {
+    /// - Parameter store: 訂單詳情的共用 Store
+    init(_ store: SharedPresentation.orderdetail.OrderDetailStore) {
         let reader = SharedFieldReader(screenName: "訂單詳情")
         self.init(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
+            state: store.state,
+            outputSequence: store.outputSequence,
             currentState: {
-                facade.currentState()
+                store.currentState()
             },
             makeViewState: {
                 OrderDetailViewState($0, reader: reader)
             },
-            send: { facade.send(intent: $0) },
+            send: { store.send(intent: $0) },
             takeOutputs: {
-                facade.takeOutputs().map { OrderDetailViewOutput($0) }
+                store.takeOutputs().map { OrderDetailViewOutput($0) }
             },
-            close: { facade.close() }
+            close: { store.close() }
         )
     }
 }

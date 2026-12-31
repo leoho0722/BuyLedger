@@ -38,24 +38,24 @@ extension OrderListStoreFactory {
 
 private extension OrderListStoreFactory.Source {
 
-    /// 把外觀類別的成員接成宿主的入口
+    /// 把共用 Store 的成員接成宿主的入口
     ///
-    /// - Parameter facade: 訂單清單的共用 Store
-    init(_ facade: SharedPresentation.orderlist.OrderListStoreFacade) {
+    /// - Parameter store: 訂單清單的共用 Store
+    init(_ store: SharedPresentation.orderlist.OrderListStore) {
         let reader = SharedFieldReader(screenName: "訂單清單")
         let rows = OrderListViewState.RowCache()
         self.init(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
+            state: store.state,
+            outputSequence: store.outputSequence,
             currentState: {
-                facade.currentState()
+                store.currentState()
             },
             makeViewState: { OrderListViewState($0, reader: reader, rows: rows) },
-            send: { facade.send(intent: $0) },
+            send: { store.send(intent: $0) },
             takeOutputs: {
-                facade.takeOutputs().map { OrderListViewOutput($0) }
+                store.takeOutputs().map { OrderListViewOutput($0) }
             },
-            close: { facade.close() }
+            close: { store.close() }
         )
     }
 }

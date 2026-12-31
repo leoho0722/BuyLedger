@@ -1,21 +1,19 @@
-package com.leoho.buyledger.shared.presentation.settings
+package com.leoho.buyledger.shared.presentation.fx
 
 import com.leoho.buyledger.shared.presentation.Store
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Swift 使用的設定頁 Store
+ * Swift 使用的匯率頁 Store
  *
  * [send]、[takeOutputs] 與 [close] 在主執行緒呼叫
  *
  * @property store 實際處理意圖的 Store
  */
-public class SettingsStoreFacade internal constructor(
-    private val store: Store<SettingsState, SettingsIntent, SettingsOutput>,
-) {
+public class FxStore internal constructor(private val store: Store<FxState, FxIntent, FxOutput>) {
 
     /** 收集時先送出目前的狀態，之後狀態每次改變送出新值；關閉後不會結束 */
-    public val state: Flow<SettingsState> = store.state
+    public val state: Flow<FxState> = store.state
 
     /** 送出過的輸出總數，改變時代表有輸出可取；關閉後不會結束 */
     public val outputSequence: Flow<Long> = store.outputSequence
@@ -25,14 +23,14 @@ public class SettingsStoreFacade internal constructor(
      *
      * @return 最新的狀態；關閉後是最後的值
      */
-    public fun currentState(): SettingsState = store.state.value
+    public fun currentState(): FxState = store.state.value
 
     /**
      * 處理一個意圖，返回時狀態已經更新；關閉後沒有作用
      *
      * @param intent 要處理的意圖
      */
-    public fun send(intent: SettingsIntent) {
+    public fun send(intent: FxIntent) {
         store.send(intent)
     }
 
@@ -41,9 +39,9 @@ public class SettingsStoreFacade internal constructor(
      *
      * @return 依送出順序排列的輸出，取走後不再回傳
      */
-    public fun takeOutputs(): List<SettingsOutput> = store.takeOutputs()
+    public fun takeOutputs(): List<FxOutput> = store.takeOutputs()
 
-    /** 停止讀取與驗證，並丟棄還沒取走的輸出；已經開始的寫入仍會完成，可以重複呼叫 */
+    /** 停止讀取並丟棄還沒取走的輸出；可以重複呼叫 */
     public fun close() {
         store.close()
     }
@@ -52,8 +50,7 @@ public class SettingsStoreFacade internal constructor(
 /**
  * 包住已經建好的 Store
  *
- * @param store 設定頁的 Store
- * @return 供 Swift 使用的外觀類別
+ * @param store 匯率頁的 Store
+ * @return 供 Swift 使用、沒有泛型的 Store
  */
-public fun makeSettingsStoreFacade(store: Store<SettingsState, SettingsIntent, SettingsOutput>): SettingsStoreFacade =
-    SettingsStoreFacade(store)
+public fun wrapFxStore(store: Store<FxState, FxIntent, FxOutput>): FxStore = FxStore(store)

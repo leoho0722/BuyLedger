@@ -136,9 +136,9 @@ private extension CustomersStoreParityTests {
     func loadedCustomers(
         in environment: KotlinReference<SharedEnvironment>
     ) async throws -> [CustomerSummary]? {
-        let facade = environment.object.makeCustomersStore()
-        defer { facade.close() }
-        for try await state in facade.state.asAsyncSequence() {
+        let store = environment.object.makeCustomersStore()
+        defer { store.close() }
+        for try await state in store.state.asAsyncSequence() {
             switch CustomersViewState(state, reader: .failingOnUnreadable).content {
             case .loading:
                 continue

@@ -289,7 +289,7 @@ private extension PlatformCapabilityBridgeTests {
     @concurrent
     func waitForSummary(
         _ text: String,
-        of store: KotlinReference<SharedPresentation.aisummary.AiSummaryStoreFacade>
+        of store: KotlinReference<SharedPresentation.aisummary.AiSummaryStore>
     ) async throws {
         let states = store.object.state.asAsyncSequence()
         for try await state in states where state.summaryText == text {
@@ -305,7 +305,7 @@ private extension PlatformCapabilityBridgeTests {
     /// - Throws: 讀取狀態串流失敗時丟出錯誤
     @concurrent
     func waitForSettings(
-        of store: KotlinReference<SharedPresentation.settings.SettingsStoreFacade>,
+        of store: KotlinReference<SharedPresentation.settings.SettingsStore>,
         until isSatisfied: @Sendable (SharedPresentation.settings.SettingsState) -> Bool
     ) async throws {
         let states = store.object.state.asAsyncSequence()

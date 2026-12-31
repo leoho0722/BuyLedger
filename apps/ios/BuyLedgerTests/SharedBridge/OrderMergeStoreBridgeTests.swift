@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用合併訂單共用 Store 的單元測試
+/// 從 Swift 使用合併訂單共用 Store 的單元測試
 ///
 /// - Note: 狀態或輸出沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -41,17 +41,17 @@ struct OrderMergeStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("選擇候選訂單後交出兩筆編號，輸出只取走一次")
     func makeOrderMergeStore_選擇候選訂單_交出兩筆編號一次() async throws {
-        try await withLoadedCandidates { facade in
+        try await withLoadedCandidates { store in
             // Given
-            let opened = OrderMergeViewState(facade.currentState(), reader: reader)
+            let opened = OrderMergeViewState(store.currentState(), reader: reader)
 
             // When
-            facade.send(intent: OrderMergeIntent.CandidateTapped(orderId: "O2"))
-            for try await count in facade.outputSequence.asAsyncSequence() where count > 0 {
+            store.send(intent: OrderMergeIntent.CandidateTapped(orderId: "O2"))
+            for try await count in store.outputSequence.asAsyncSequence() where count > 0 {
                 break
             }
-            let outputs = facade.takeOutputs().map { OrderMergeViewOutput($0) }
-            let remaining = facade.takeOutputs().map { OrderMergeViewOutput($0) }
+            let outputs = store.takeOutputs().map { OrderMergeViewOutput($0) }
+            let remaining = store.takeOutputs().map { OrderMergeViewOutput($0) }
 
             // Then
             let seed = SharedPresentation.orderedit.OrderEditSeed.Merge(
@@ -71,21 +71,21 @@ struct OrderMergeStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("關閉後沒有輸出而且送出意圖沒有作用")
     func close_有還沒取走的輸出_關閉後沒有輸出() async throws {
-        try await withLoadedCandidates { facade in
+        try await withLoadedCandidates { store in
             // Given
-            facade.send(intent: OrderMergeIntent.SearchTextChanged(text: "O2"))
-            let searched = OrderMergeViewState(facade.currentState(), reader: reader)
-            facade.send(intent: OrderMergeIntent.CancelTapped.shared)
+            store.send(intent: OrderMergeIntent.SearchTextChanged(text: "O2"))
+            let searched = OrderMergeViewState(store.currentState(), reader: reader)
+            store.send(intent: OrderMergeIntent.CancelTapped.shared)
 
             // When
-            facade.close()
-            facade.send(intent: OrderMergeIntent.SearchTextChanged(text: "關閉後的文字"))
-            let outputsAfterClose = facade.takeOutputs().map { OrderMergeViewOutput($0) }
+            store.close()
+            store.send(intent: OrderMergeIntent.SearchTextChanged(text: "關閉後的文字"))
+            let outputsAfterClose = store.takeOutputs().map { OrderMergeViewOutput($0) }
 
             // Then
             #expect(candidateIDs(in: searched) == ["O2"])
             #expect(outputsAfterClose == [])
-            #expect(facade.currentState().searchText == "O2")
+            #expect(store.currentState().searchText == "O2")
         }
     }
 }
@@ -108,7 +108,7 @@ private extension OrderMergeStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單、讀取串流或 `body` 失敗時丟出錯誤
     func withLoadedCandidates(
         _ body: @MainActor (
-            SharedPresentation.ordermerge.OrderMergeStoreFacade
+            SharedPresentation.ordermerge.OrderMergeStore
         ) async throws -> Void
     ) async throws {
         try await SharedTestLedger().withEnvironment { environment in
@@ -119,14 +119,14 @@ private extension OrderMergeStoreBridgeTests {
             for orderID in ["O1", "O2", "O3"] {
                 try await access.putOrder(.fixture(id: orderID, status: .confirmed))
             }
-            let facade = environment.object.makeOrderMergeStore(primaryId: "O1")
-            for try await state in facade.state.asAsyncSequence() {
+            let store = environment.object.makeOrderMergeStore(primaryId: "O1")
+            for try await state in store.state.asAsyncSequence() {
                 if OrderMergeViewState(state, reader: reader).content != .loading {
                     break
                 }
             }
-            try await body(facade)
-            facade.close()
+            try await body(store)
+            store.close()
         }
     }
 

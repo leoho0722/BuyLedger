@@ -38,22 +38,22 @@ extension FxStoreFactory {
 
 private extension FxStoreFactory.Source {
 
-    /// 把外觀類別的成員接成宿主的入口
+    /// 把共用 Store 的成員接成宿主的入口
     ///
-    /// - Parameter facade: 匯率頁的共用 Store
-    init(_ facade: SharedPresentation.fx.FxStoreFacade) {
+    /// - Parameter store: 匯率頁的共用 Store
+    init(_ store: SharedPresentation.fx.FxStore) {
         let reader = SharedFieldReader(screenName: "匯率頁")
         self.init(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
+            state: store.state,
+            outputSequence: store.outputSequence,
             currentState: {
-                facade.currentState()
+                store.currentState()
             },
             makeViewState: { FxViewState($0, reader: reader) },
-            send: { facade.send(intent: $0) },
+            send: { store.send(intent: $0) },
             // 共用模組的匯率頁沒有輸出
             takeOutputs: { [] },
-            close: { facade.close() }
+            close: { store.close() }
         )
     }
 }

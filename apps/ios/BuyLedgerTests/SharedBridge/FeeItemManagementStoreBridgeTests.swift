@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用費用項目管理頁共用 Store 的單元測試
+/// 從 Swift 使用費用項目管理頁共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -44,24 +44,24 @@ struct FeeItemManagementStoreBridgeTests {
     func makeFeeItemManagementStore_新增比例費用_寫入後關閉表單() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeFeeItemManagementStore()
-            facade.send(intent: FeeItemManagementIntent.AddTapped.shared)
-            let opened = FeeItemManagementViewState(facade.currentState(), reader: reader)
-            facade.send(intent: FeeItemManagementIntent.NameChanged(name: "平台手續費"))
-            facade.send(
+            let store = environment.object.makeFeeItemManagementStore()
+            store.send(intent: FeeItemManagementIntent.AddTapped.shared)
+            let opened = FeeItemManagementViewState(store.currentState(), reader: reader)
+            store.send(intent: FeeItemManagementIntent.NameChanged(name: "平台手續費"))
+            store.send(
                 intent: FeeItemManagementIntent.CalculationSelected(
                     calculation: FeeCalculation.rate.sharedFeeCalculation
                 )
             )
-            facade.send(intent: FeeItemManagementIntent.ValueChanged(value: "5"))
-            let edited = FeeItemManagementViewState(facade.currentState(), reader: reader)
+            store.send(intent: FeeItemManagementIntent.ValueChanged(value: "5"))
+            let edited = FeeItemManagementViewState(store.currentState(), reader: reader)
 
             // When
-            facade.send(intent: FeeItemManagementIntent.SaveTapped.shared)
-            let saved = try await firstViewState(of: facade) {
+            store.send(intent: FeeItemManagementIntent.SaveTapped.shared)
+            let saved = try await firstViewState(of: store) {
                 $0.form == nil && !$0.items.isEmpty
             }
-            facade.close()
+            store.close()
 
             // Then
             let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
@@ -101,12 +101,12 @@ struct FeeItemManagementStoreBridgeTests {
                     appliesToNewOrders: true
                 )
             )
-            let facade = environment.object.makeFeeItemManagementStore()
+            let store = environment.object.makeFeeItemManagementStore()
 
             // When
-            facade.send(intent: FeeItemManagementIntent.EditTapped(name: "金流手續費"))
-            let opened = try await firstViewState(of: facade) { $0.form != nil }
-            facade.close()
+            store.send(intent: FeeItemManagementIntent.EditTapped(name: "金流手續費"))
+            let opened = try await firstViewState(of: store) { $0.form != nil }
+            store.close()
 
             // Then
             #expect(
@@ -140,22 +140,22 @@ struct FeeItemManagementStoreBridgeTests {
     func send_比例超過百分之百_留在表單顯示原因() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeFeeItemManagementStore()
-            facade.send(intent: FeeItemManagementIntent.AddTapped.shared)
-            facade.send(intent: FeeItemManagementIntent.NameChanged(name: "平台手續費"))
-            facade.send(
+            let store = environment.object.makeFeeItemManagementStore()
+            store.send(intent: FeeItemManagementIntent.AddTapped.shared)
+            store.send(intent: FeeItemManagementIntent.NameChanged(name: "平台手續費"))
+            store.send(
                 intent: FeeItemManagementIntent.CalculationSelected(
                     calculation: FeeCalculation.rate.sharedFeeCalculation
                 )
             )
-            facade.send(intent: FeeItemManagementIntent.ValueChanged(value: "150"))
+            store.send(intent: FeeItemManagementIntent.ValueChanged(value: "150"))
 
             // When
-            facade.send(intent: FeeItemManagementIntent.SaveTapped.shared)
-            let rejected = FeeItemManagementViewState(facade.currentState(), reader: reader)
-            facade.send(intent: FeeItemManagementIntent.ValueChanged(value: "15"))
-            let corrected = FeeItemManagementViewState(facade.currentState(), reader: reader)
-            facade.close()
+            store.send(intent: FeeItemManagementIntent.SaveTapped.shared)
+            let rejected = FeeItemManagementViewState(store.currentState(), reader: reader)
+            store.send(intent: FeeItemManagementIntent.ValueChanged(value: "15"))
+            let corrected = FeeItemManagementViewState(store.currentState(), reader: reader)
+            store.close()
 
             // Then
             #expect(rejected.form?.rejection == .invalidValue(.rateOutOfRange))
@@ -177,22 +177,22 @@ struct FeeItemManagementStoreBridgeTests {
             try await access.putFeeItem(
                 .fixture(name: "包材費", calculation: .fixedAmount, defaultValue: 30)
             )
-            let facade = environment.object.makeFeeItemManagementStore()
-            facade.send(intent: FeeItemManagementIntent.EditTapped(name: "包材費"))
-            _ = try await firstViewState(of: facade) { $0.form != nil }
+            let store = environment.object.makeFeeItemManagementStore()
+            store.send(intent: FeeItemManagementIntent.EditTapped(name: "包材費"))
+            _ = try await firstViewState(of: store) { $0.form != nil }
             try await access.putFeeItem(
                 .fixture(name: "包材費", calculation: .fixedAmount, defaultValue: 45)
             )
-            facade.send(intent: FeeItemManagementIntent.ValueChanged(value: "50"))
+            store.send(intent: FeeItemManagementIntent.ValueChanged(value: "50"))
 
             // When
-            facade.send(intent: FeeItemManagementIntent.SaveTapped.shared)
-            let conflicted = try await firstViewState(of: facade) { $0.form?.problem != nil }
-            facade.send(intent: FeeItemManagementIntent.LoadLatestTapped.shared)
-            let reloaded = try await firstViewState(of: facade) {
+            store.send(intent: FeeItemManagementIntent.SaveTapped.shared)
+            let conflicted = try await firstViewState(of: store) { $0.form?.problem != nil }
+            store.send(intent: FeeItemManagementIntent.LoadLatestTapped.shared)
+            let reloaded = try await firstViewState(of: store) {
                 $0.form != nil && $0.form?.problem == nil
             }
-            facade.close()
+            store.close()
 
             // Then
             #expect(conflicted.form?.problem == .changedElsewhere)
@@ -210,24 +210,24 @@ struct FeeItemManagementStoreBridgeTests {
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeFeeItemManagementStore()
+            let store = environment.object.makeFeeItemManagementStore()
             var outputCount: Int64?
-            facade.send(intent: FeeItemManagementIntent.AddTapped.shared)
-            facade.send(intent: FeeItemManagementIntent.NameChanged(name: "關閉前"))
-            for try await count in facade.outputSequence.asAsyncSequence() {
+            store.send(intent: FeeItemManagementIntent.AddTapped.shared)
+            store.send(intent: FeeItemManagementIntent.NameChanged(name: "關閉前"))
+            for try await count in store.outputSequence.asAsyncSequence() {
                 outputCount = count
                 break
             }
 
             // When
-            facade.close()
-            facade.send(intent: FeeItemManagementIntent.NameChanged(name: "關閉後"))
-            facade.close()
+            store.close()
+            store.send(intent: FeeItemManagementIntent.NameChanged(name: "關閉後"))
+            store.close()
 
             // Then
-            let viewState = FeeItemManagementViewState(facade.currentState(), reader: reader)
+            let viewState = FeeItemManagementViewState(store.currentState(), reader: reader)
             #expect(outputCount == 0)
-            #expect(facade.takeOutputs().isEmpty)
+            #expect(store.takeOutputs().isEmpty)
             #expect(viewState.form?.name == "關閉前")
         }
     }
@@ -249,20 +249,20 @@ private extension FeeItemManagementStoreBridgeTests {
     /// 等到狀態符合條件
     ///
     /// - Parameters:
-    ///   - facade: 費用項目管理頁的共用 Store
+    ///   - store: 費用項目管理頁的共用 Store
     ///   - condition: 要等的條件
     /// - Returns: 第一個符合條件的畫面值；串流提前結束時是目前的畫面值
     /// - Throws: 讀取串流失敗時丟出錯誤
     func firstViewState(
-        of facade: SharedPresentation.lookups.feeitems.FeeItemManagementStoreFacade,
+        of store: SharedPresentation.lookups.feeitems.FeeItemManagementStore,
         where condition: (_ viewState: FeeItemManagementViewState) -> Bool
     ) async throws -> FeeItemManagementViewState {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             let viewState = FeeItemManagementViewState(state, reader: reader)
             if condition(viewState) {
                 return viewState
             }
         }
-        return FeeItemManagementViewState(facade.currentState(), reader: reader)
+        return FeeItemManagementViewState(store.currentState(), reader: reader)
     }
 }

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * @property store 實際處理意圖的 Store
  */
-public class OrderSourceManagementStoreFacade internal constructor(
+public class OrderSourceManagementStore internal constructor(
     private val store: Store<OrderSourceManagementState, OrderSourceManagementIntent, OrderSourceManagementOutput>,
 ) {
 
@@ -53,8 +53,8 @@ public class OrderSourceManagementStoreFacade internal constructor(
  * 包住已經建好的 Store
  *
  * @param store 訂單來源管理畫面的 Store
- * @return 供 Swift 使用的外觀類別
+ * @return 供 Swift 使用、沒有泛型的 Store
  */
-public fun makeOrderSourceManagementStoreFacade(
+public fun wrapOrderSourceManagementStore(
     store: Store<OrderSourceManagementState, OrderSourceManagementIntent, OrderSourceManagementOutput>,
-): OrderSourceManagementStoreFacade = OrderSourceManagementStoreFacade(store)
+): OrderSourceManagementStore = OrderSourceManagementStore(store)

@@ -19,15 +19,15 @@ struct InsightsStoreReader {
     // MARK: - Properties
 
     /// 分析頁的共用 Store
-    private let facade: SharedPresentation.insights.InsightsStoreFacade
+    private let store: SharedPresentation.insights.InsightsStore
 
     // MARK: - Init
 
     /// 指定讀寫的對象
     ///
-    /// - Parameter facade: 分析頁的共用 Store
-    init(facade: SharedPresentation.insights.InsightsStoreFacade) {
-        self.facade = facade
+    /// - Parameter store: 分析頁的共用 Store
+    init(store: SharedPresentation.insights.InsightsStore) {
+        self.store = store
     }
 }
 
@@ -43,7 +43,7 @@ extension InsightsStoreReader {
     func settledContent(
         range: InsightsDateRange = .twelveMonths
     ) async throws -> InsightsViewState.Content? {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             let content = InsightsViewState(state, reader: .failingOnUnreadable).content
             switch content {
             case .loading:
