@@ -435,24 +435,24 @@ private extension SharedStoreHostPerformanceTests {
         }
     }
 
-    /// 把訂單清單的外觀類別接成宿主的入口，對映改由計算次數的包裝執行
+    /// 把訂單清單的共用 Store 接成宿主的入口，對映改由計算次數的包裝執行
     ///
     /// - Parameters:
-    ///   - facade: 訂單清單的共用 Store
+    ///   - store: 訂單清單的共用 Store
     ///   - mapping: 計算次數的包裝
     /// - Returns: 宿主的入口
     func makeSource(
-        of facade: SharedPresentation.orderlist.OrderListStoreFacade,
+        of store: SharedPresentation.orderlist.OrderListStore,
         mapping: CountingMapping
     ) -> OrderListStoreFactory.Source {
         OrderListStoreFactory.Source(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
-            currentState: { facade.currentState() },
+            state: store.state,
+            outputSequence: store.outputSequence,
+            currentState: { store.currentState() },
             makeViewState: { mapping.makeViewState(from: $0) },
-            send: { facade.send(intent: $0) },
-            takeOutputs: { facade.takeOutputs().map { OrderListViewOutput($0) } },
-            close: { facade.close() }
+            send: { store.send(intent: $0) },
+            takeOutputs: { store.takeOutputs().map { OrderListViewOutput($0) } },
+            close: { store.close() }
         )
     }
 

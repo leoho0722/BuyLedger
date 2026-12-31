@@ -66,26 +66,26 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.bridge {
         public func ledgerInspector() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerInspector
         public func ledgerReset() -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.LedgerReset
         public func lookupLedger() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LookupLedger
-        public func makeAiSummaryStore(prompt: Swift.String, providerId: Swift.String, chosenModel: Swift.String?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryStoreFacade
-        public func makeAppSessionStore(preparer: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppLaunchPreparer) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.session.AppSessionStoreFacade
-        public func makeCampaignDetailStore(windowId: Swift.String, campaignId: Swift.String, isShowingUnpaidOnly: Swift.Bool) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailStoreFacade
-        public func makeCampaignEditFormStore(windowId: Swift.String, campaignId: Swift.String?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormStoreFacade
-        public func makeCampaignListStore(windowId: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListStoreFacade
-        public func makeCustomersStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersStoreFacade
-        public func makeDashboardStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.dashboard.DashboardStoreFacade
-        public func makeFeeItemManagementStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.feeitems.FeeItemManagementStoreFacade
-        public func makeFxStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxStoreFacade
-        public func makeInsightsStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.insights.InsightsStoreFacade
+        public func makeAiSummaryStore(prompt: Swift.String, providerId: Swift.String, chosenModel: Swift.String?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryStore
+        public func makeAppSessionStore(preparer: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppLaunchPreparer) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.session.AppSessionStore
+        public func makeCampaignDetailStore(windowId: Swift.String, campaignId: Swift.String, isShowingUnpaidOnly: Swift.Bool) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailStore
+        public func makeCampaignEditFormStore(windowId: Swift.String, campaignId: Swift.String?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormStore
+        public func makeCampaignListStore(windowId: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListStore
+        public func makeCustomersStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersStore
+        public func makeDashboardStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.dashboard.DashboardStore
+        public func makeFeeItemManagementStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.feeitems.FeeItemManagementStore
+        public func makeFxStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxStore
+        public func makeInsightsStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.insights.InsightsStore
         public func makeLegacyImportSession() -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.LegacyImportSession
-        public func makeLookupManagementStore(kind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementKind) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementStoreFacade
-        public func makeOrderDetailStore(orderId: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailStoreFacade
-        public func makeOrderEditStore(seed: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditStoreFacade
-        public func makeOrderListStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListStoreFacade
-        public func makeOrderMergeStore(primaryId: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeStoreFacade
-        public func makeOrderSourceManagementStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementStoreFacade
-        public func makePaymentMethodManagementStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementStoreFacade
-        public func makeQuoteStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.quote.QuoteStoreFacade
-        public func makeSettingsStore(appVersion: Swift.String, legacyData: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.LegacyDataState) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.settings.SettingsStoreFacade
+        public func makeLookupManagementStore(kind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementKind) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementStore
+        public func makeOrderDetailStore(orderId: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailStore
+        public func makeOrderEditStore(seed: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditStore
+        public func makeOrderListStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListStore
+        public func makeOrderMergeStore(primaryId: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeStore
+        public func makeOrderSourceManagementStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementStore
+        public func makePaymentMethodManagementStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementStore
+        public func makeQuoteStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.quote.QuoteStore
+        public func makeSettingsStore(appVersion: Swift.String, legacyData: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.LegacyDataState) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.settings.SettingsStore
         public func migrationLedger() -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.MigrationLedger
         public func orderLedger() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderLedger
         public func photoNormalizationSpec() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.PhotoNormalizationSpec
@@ -6725,7 +6725,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisumma
         public init(summaryText: Swift.String, phase: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryPhase)
         public func copy(summaryText: Swift.String, phase: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryPhase) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryState
     }
-    public final class AiSummaryStoreFacade: KotlinRuntime.KotlinBase {
+    public final class AiSummaryStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryState> { get }
         public func close() -> Swift.Void
@@ -6970,7 +6970,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
         public var notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignNotice? { get }
         public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailContent, isShowingUnpaidOnly: Swift.Bool, confirmation: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailConfirmation?, isWriting: Swift.Bool, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignNotice?)
     }
-    public final class CampaignDetailStoreFacade: KotlinRuntime.KotlinBase {
+    public final class CampaignDetailStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailState> { get }
         public func close() -> Swift.Void
@@ -7011,7 +7011,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
         public var problem: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignFormProblem? { get }
         public init(isNewCampaign: Swift.Bool, phase: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignFormPhase, draft: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDraft, isNameTaken: Swift.Bool, problem: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignFormProblem?, isSaving: Swift.Bool, isDiscardConfirmationPresented: Swift.Bool)
     }
-    public final class CampaignEditFormStoreFacade: KotlinRuntime.KotlinBase {
+    public final class CampaignEditFormStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormState> { get }
         public func close() -> Swift.Void
@@ -7048,7 +7048,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
         public var statusFilter: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.CampaignStatus? { get }
         public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListContent, statusFilter: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.CampaignStatus?, grouping: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignGrouping, deletionCandidate: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDeletionCandidate?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignNotice?)
     }
-    public final class CampaignListStoreFacade: KotlinRuntime.KotlinBase {
+    public final class CampaignListStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListState> { get }
         public func close() -> Swift.Void
@@ -7153,7 +7153,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.custome
         public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersContent)
         public func copy(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersContent) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersState
     }
-    public final class CustomersStoreFacade: KotlinRuntime.KotlinBase {
+    public final class CustomersStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersState> { get }
         public func close() -> Swift.Void
@@ -7233,7 +7233,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.dashboa
         public var content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.dashboard.DashboardContent { get }
         public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.dashboard.DashboardContent, activeOrderCount: Swift.Int32)
     }
-    public final class DashboardStoreFacade: KotlinRuntime.KotlinBase {
+    public final class DashboardStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.dashboard.DashboardState> { get }
         public func close() -> Swift.Void
@@ -7369,7 +7369,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups
         public var notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.LookupNotice? { get }
         public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.feeitems.FeeItemManagementContent, form: (any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.feeitems.FeeItemManagementForm)?, deletionCandidate: Swift.String?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.LookupNotice?)
     }
-    public final class FeeItemManagementStoreFacade: KotlinRuntime.KotlinBase {
+    public final class FeeItemManagementStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.feeitems.FeeItemManagementState> { get }
         public func close() -> Swift.Void
@@ -7433,7 +7433,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx {
         public var content: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxContent { get }
         public init(content: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxContent)
     }
-    public final class FxStoreFacade: KotlinRuntime.KotlinBase {
+    public final class FxStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxState> { get }
         public func close() -> Swift.Void
@@ -7552,7 +7552,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.insight
         public var selectedRange: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.insights.InsightsRange { get }
         public init(selectedRange: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.insights.InsightsRange, content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.insights.InsightsContent)
     }
-    public final class InsightsStoreFacade: KotlinRuntime.KotlinBase {
+    public final class InsightsStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.insights.InsightsState> { get }
         public func close() -> Swift.Void
@@ -7682,7 +7682,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups
         public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementContent, form: (any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementForm)?, deletionCandidate: Swift.String?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.LookupNotice?)
         public func copy(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementContent, form: (any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementForm)?, deletionCandidate: Swift.String?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.LookupNotice?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementState
     }
-    public final class LookupManagementStoreFacade: KotlinRuntime.KotlinBase {
+    public final class LookupManagementStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementState> { get }
         public func close() -> Swift.Void
@@ -7832,7 +7832,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderde
         public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailContent, isSaving: Swift.Bool, isConfirmingDeletion: Swift.Bool, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailNotice?, isClosing: Swift.Bool)
         public func copy(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailContent, isSaving: Swift.Bool, isConfirmingDeletion: Swift.Bool, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailNotice?, isClosing: Swift.Bool) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailState
     }
-    public final class OrderDetailStoreFacade: KotlinRuntime.KotlinBase {
+    public final class OrderDetailStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailState> { get }
         public func close() -> Swift.Void
@@ -8182,7 +8182,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordered
         public var draft: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderDraft? { get }
         public init(content: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditContent)
     }
-    public final class OrderEditStoreFacade: KotlinRuntime.KotlinBase {
+    public final class OrderEditStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditState> { get }
         public func close() -> Swift.Void
@@ -8402,7 +8402,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderli
         public var timeZoneId: Swift.String? { get }
         public init(searchText: Swift.String, statusFilter: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.OrderStatus?, datePeriod: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListDatePeriod, selectedCategories: Swift.Set<Swift.String>, selectedPaymentMethod: Swift.String?, loadState: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListLoadState, rows: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListRow], sections: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListSection], timeZoneId: Swift.String?, options: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListFilterOptions, isSelecting: Swift.Bool, selectedOrderIds: Swift.Set<Swift.String>, isAllSelected: Swift.Bool, filterSheet: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListFilterSheet?, categoryPicker: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListCategoryPicker?, deleteConfirmation: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListDeleteConfirmation?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListNotice?, isAiSummaryDisabledAlertShown: Swift.Bool, isFilterResultPending: Swift.Bool)
     }
-    public final class OrderListStoreFacade: KotlinRuntime.KotlinBase {
+    public final class OrderListStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListState> { get }
         public func close() -> Swift.Void
@@ -8519,7 +8519,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderme
         public var step: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeStep { get }
         public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeContent, searchText: Swift.String, step: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeStep, loadingCandidateId: Swift.String?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeNotice?, isFinished: Swift.Bool)
     }
-    public final class OrderMergeStoreFacade: KotlinRuntime.KotlinBase {
+    public final class OrderMergeStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeState> { get }
         public func close() -> Swift.Void
@@ -8645,7 +8645,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups
         public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementContent, form: (any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementForm)?, deletionCandidate: Swift.String?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.LookupNotice?)
         public func copy(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementContent, form: (any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementForm)?, deletionCandidate: Swift.String?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.LookupNotice?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementState
     }
-    public final class OrderSourceManagementStoreFacade: KotlinRuntime.KotlinBase {
+    public final class OrderSourceManagementStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementState> { get }
         public func close() -> Swift.Void
@@ -8750,7 +8750,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups
         public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementContent, form: (any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementForm)?, deletionCandidate: Swift.String?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.LookupNotice?)
         public func copy(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementContent, form: (any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementForm)?, deletionCandidate: Swift.String?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.LookupNotice?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementState
     }
-    public final class PaymentMethodManagementStoreFacade: KotlinRuntime.KotlinBase {
+    public final class PaymentMethodManagementStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementState> { get }
         public func close() -> Swift.Void
@@ -8968,7 +8968,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.quote {
         public var content: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.quote.QuoteContent { get }
         public init(content: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.quote.QuoteContent)
     }
-    public final class QuoteStoreFacade: KotlinRuntime.KotlinBase {
+    public final class QuoteStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.quote.QuoteState> { get }
         public func close() -> Swift.Void
@@ -9048,7 +9048,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.session
         public var telemetryConsent: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.TelemetryConsent { get }
         public init(phase: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.session.LaunchPhase, lock: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.session.AppLockState, language: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.PreferredLanguage, telemetryConsent: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.TelemetryConsent, legacyData: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.LegacyDataState?, lateFailureCount: Swift.Int64)
     }
-    public final class AppSessionStoreFacade: KotlinRuntime.KotlinBase {
+    public final class AppSessionStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.session.AppSessionState> { get }
         public func close() -> Swift.Void
@@ -9166,7 +9166,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.setting
         public var showsMigrationStatusEntry: Swift.Bool { get }
         public init(preferences: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.Preferences, availableCurrencyCodes: [Swift.String], biometryKind: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BiometryKind, alert: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.settings.SettingsAlert?, appVersion: Swift.String, showsMigrationStatusEntry: Swift.Bool, aiModelMenu: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiModelMenu?, isAiModelMenuLoading: Swift.Bool, allowsCustomAiModel: Swift.Bool, aiKeySource: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.settings.AiKeySource?, aiKeyEditor: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.settings.AiKeyEditor?)
     }
-    public final class SettingsStoreFacade: KotlinRuntime.KotlinBase {
+    public final class SettingsStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
         public var state: any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.settings.SettingsState> { get }
         public func close() -> Swift.Void

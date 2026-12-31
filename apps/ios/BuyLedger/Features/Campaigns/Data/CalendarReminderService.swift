@@ -69,25 +69,19 @@ extension CalendarReminderService {
                 }
             },
             requestAccess: {
-                let store = EKEventStore()
-                let isRestricted = {
-                    EKEventStore.authorizationStatus(for: .event) == .restricted
-                }
                 // 受限狀態 (家長監護、企業的裝置管理) 請求前就能判定，短路避免徒勞請求
-                if isRestricted() {
+                if EKEventStore.authorizationStatus(for: .event) == .restricted {
                     return .restricted
                 }
-                let isGranted: Bool
-                do {
-                    isGranted = try await store.requestFullAccessToEvents()
-                } catch {
-                    return isRestricted() ? .restricted : .denied
-                }
+                // 請求丟出錯誤與回傳 `false` 的處理相同
+                let isGranted = (try? await EKEventStore().requestFullAccessToEvents()) ?? false
                 if isGranted {
                     return .granted
                 }
-                // 請求回傳 `false` 時以最新授權狀態區分受限與使用者拒絕
-                return isRestricted() ? .restricted : .denied
+                // 請求之後重新讀取授權狀態，區分受限與使用者拒絕
+                return EKEventStore.authorizationStatus(for: .event) == .restricted
+                    ? .restricted
+                    : .denied
             },
             addReminder: { title, date, alarmOffset throws(CalendarReminderError) in
                 let store = EKEventStore()

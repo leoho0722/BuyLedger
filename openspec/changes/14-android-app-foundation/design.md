@@ -12,7 +12,7 @@
   - Store 的執行環境 (`:presentation`)：`StoreRuntime(mainDispatcher, computeDispatcher, isMainThread, faultReporter)` 整個 App 一份，`mainDispatcher` 一定要先排隊再執行；`StoreFaultReporter` 由平台實作，記錄錯誤的種類與不含使用者資料的 `detail`。兩個平台各有自己的建立函式：iOS 的在 iosMain，androidMain 的由本 change 加上。
   - 啟動與 App 鎖：`AppSessionStore` (套件 `presentation.session`) 整個行程一份，處理啟動階段、App 鎖與「畫面關閉後寫入失敗」的通知 (`12`)。平台實作的 `AppLaunchPreparer` 是建立它的參數，不是 Koin 綁定；結果帶平台中立的 `LegacyDataState`，Android 固定回報 `ABSENT`。
   - Store：同步處理意圖，輸出留在 Store 的佇列，由宿主以 `takeOutputs()` 取走 (沒有人取走時保留，各只回傳一次)，壽命等於導覽元素，以畫面為粒度 (`09`)。`close()` 取消 `Effect.Run` 並丟棄還沒取走的輸出；`Effect.Commit` 在 `StoreRuntime` 的範圍執行，不會被取消，關閉後才失敗時 `StoreRuntime.lateFailureCount` 加 1。目的地詞彙是 `:presentation` 的 `Destination` (`12`)，它不可序列化。
-  - Store 的建立：19 個 Store 各由 `:bridge` commonMain 的 `internal fun Koin.build<Feature>Store(...)` 建立，不登記在 Koin。`<Feature>StoreFacade` 是給 Swift 的外觀類別，只在 iosMain，Android 不使用。
+  - Store 的建立：19 個 Store 各由 `:bridge` commonMain 的 `internal fun Koin.build<Feature>Store(...)` 建立，不登記在 Koin。`<Feature>Store` 是給 Swift 的具體型別，只在 iosMain，Android 不使用。
   - `13` 已移除 SwiftData 的寫回，Android 不註冊任何寫回。
 - LeoKit Android：`io.github.leoho0722:leokit:0.3.0` 已在 Maven Central，不需憑證 (2026-12-25 讀 Maven Central 的 `maven-metadata.xml` 確認)；AGP 9.4.1、Kotlin 2.4.20、compileSdk 37、minSdk 31、JVM 17；元件含 `LKAppBar`、`LKListRow`、`LKCard`、`LKAvatar`、`LKEmptyState`、`LKTabBar`、`LKButton`、`LKTheme` 等。`LKTheme` 把 48 個 Material 3 `ColorScheme` 角色與 15 個 `Typography` 角色對應到 LeoKit 的 tokens，交給內層的 `MaterialTheme` (已讀原始碼)。
 - Android Auto Backup (Android Developers「Back up user data with Auto Backup」)：Android 12 以上用 `dataExtractionRules`，分 `cloud-backup`、`device-transfer` (以及 Android 16 QPR2 起的 `cross-platform-transfer`)；`cloud-backup` 可設 `disableIfNoEncryptionCapabilities`，只在裝置能端對端加密時做雲端備份；雲端備份超過 25 MB 時呼叫 `onQuotaExceeded()` 並停止上傳；自訂 `BackupAgent` 要設 `android:fullBackupOnly="true"` 才維持 Auto Backup。受限模式：Android 15 以下一律以受限模式啟動 App (只建立基底 `Application`)；Android 16 起沒有宣告 `PROPERTY_USE_RESTRICTED_BACKUP_MODE` 時，target 為 Android 15 以下才預設受限，target 為 Android 16 以上由系統與備份傳輸動態決定 (架構審查對照官方文件)。
@@ -71,7 +71,7 @@
   - 測試要取出或取代 `:bridge` 自己建立的物件時，用標示 `@SharedTestingApi` 的函式；`:app` 的正式程式由掃描測試確認沒有使用。
   - commonMain 的組合函式維持 `internal`，參數的 Koin 型別不進 Swift 介面；iOS 的組裝方式不變。
 - `:app` 經 `AndroidSharedEnvironment` 取用共用物件，不直接碰 Koin 容器：全域的以 `appSharedEnvironment()` 取得，測試的由 `makeSharedEnvironment` 回傳。它提供：
-  - `make<Feature>Store(...)`：19 個，參數和 `Koin.build<Feature>Store(...)` 相同 (例外是 `makeSettingsStore` 只收 `appVersion`，舊版資料固定是 `ABSENT`)，直接回傳 `Store<S, I, O>`，不經外觀類別 (外觀類別只為了不讓泛型進 Swift 介面)。
+  - `make<Feature>Store(...)`：19 個，參數和 `Koin.build<Feature>Store(...)` 相同 (例外是 `makeSettingsStore` 只收 `appVersion`，舊版資料固定是 `ABSENT`)，直接回傳 `Store<S, I, O>`，不經 iosMain 的 `<Feature>Store` (它只為了不讓泛型進 Swift 介面)。
   - `databaseHandle()`：給啟動準備使用。
   - `waitForCommits()` 與 `close()`：`close()` 先等寫入結束，再取消共用範圍並關閉資料庫連線。兩個平台都呼叫 commonMain 的 `closeSharedObjects()`，呼叫端被取消時也會做完。
 - `:bridge` 的 androidMain 以 `api(...)` 依賴 `:core-model`、`:capabilities`、`:data` 與 `:presentation`，`:app` 才看得到這些型別；commonMain 與 iosMain 維持 `implementation`，Swift 介面不變。

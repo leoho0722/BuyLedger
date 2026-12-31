@@ -28,31 +28,33 @@ extension InsightsStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: {
-            SharedStoreHandle(source: Source(environment.object.makeInsightsStore()))
-        })
+        self.init(
+            make: {
+                SharedStoreHandle(source: Source(environment.object.makeInsightsStore()))
+            }
+        )
     }
 }
 
 private extension InsightsStoreFactory.Source {
 
-    /// 把外觀類別的成員接成宿主的入口
+    /// 把共用 Store 的成員接成宿主的入口
     ///
-    /// - Parameter facade: 分析頁的共用 Store
-    init(_ facade: SharedPresentation.insights.InsightsStoreFacade) {
+    /// - Parameter store: 分析頁的共用 Store
+    init(_ store: SharedPresentation.insights.InsightsStore) {
         let reader = SharedFieldReader(screenName: "分析頁")
         self.init(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
+            state: store.state,
+            outputSequence: store.outputSequence,
             currentState: {
-                facade.currentState()
+                store.currentState()
             },
             makeViewState: { InsightsViewState($0, reader: reader) },
-            send: { facade.send(intent: $0) },
+            send: { store.send(intent: $0) },
             takeOutputs: {
-                facade.takeOutputs().map { InsightsViewOutput($0) }
+                store.takeOutputs().map { InsightsViewOutput($0) }
             },
-            close: { facade.close() }
+            close: { store.close() }
         )
     }
 }

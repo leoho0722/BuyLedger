@@ -7,7 +7,7 @@
 
 /// 宿主需要的 Kotlin Store 入口
 ///
-/// 匯出的外觀類別不能遵循帶 associated type 的 Swift 協定，所以以閉包傳入；測試以閉包建立替身
+/// 匯出的 Store 不能遵循帶 associated type 的 Swift 協定，所以以閉包傳入；測試以閉包建立替身
 @MainActor
 struct SharedStoreSource<
     ViewState: SharedViewState,
@@ -40,7 +40,7 @@ struct SharedStoreSource<
 
     // MARK: - Init
 
-    /// 由外觀類別的成員建立
+    /// 由共用 Store 的成員建立
     ///
     /// - Parameters:
     ///   - currentState: 讀取目前的 Kotlin 狀態

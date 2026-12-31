@@ -29,47 +29,49 @@ extension CampaignDetailStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { request in
-            SharedStoreHandle(
-                source: Source(
-                    environment.object.makeCampaignDetailStore(
-                        windowId: request.windowID,
-                        campaignId: request.campaignID,
-                        isShowingUnpaidOnly: request.isShowingUnpaidOnly
-                    ),
-                    campaignID: request.campaignID
+        self.init(
+            make: { request in
+                SharedStoreHandle(
+                    source: Source(
+                        environment.object.makeCampaignDetailStore(
+                            windowId: request.windowID,
+                            campaignId: request.campaignID,
+                            isShowingUnpaidOnly: request.isShowingUnpaidOnly
+                        ),
+                        campaignID: request.campaignID
+                    )
                 )
-            )
-        })
+            }
+        )
     }
 }
 
 private extension CampaignDetailStoreFactory.Source {
 
-    /// 把外觀類別的成員接成宿主的入口
+    /// 把共用 Store 的成員接成宿主的入口
     ///
     /// - Parameters:
-    ///   - facade: 開團詳情的共用 Store
+    ///   - store: 開團詳情的共用 Store
     ///   - campaignID: 詳情顯示的開團識別值
     init(
-        _ facade: SharedPresentation.campaigns.CampaignDetailStoreFacade,
+        _ store: SharedPresentation.campaigns.CampaignDetailStore,
         campaignID: Campaign.ID
     ) {
         let reader = SharedFieldReader(screenName: "開團詳情")
         self.init(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
+            state: store.state,
+            outputSequence: store.outputSequence,
             currentState: {
-                facade.currentState()
+                store.currentState()
             },
             makeViewState: {
                 CampaignDetailViewState($0, campaignID: campaignID, reader: reader)
             },
-            send: { facade.send(intent: $0) },
+            send: { store.send(intent: $0) },
             takeOutputs: {
-                facade.takeOutputs().map { CampaignDetailViewOutput($0) }
+                store.takeOutputs().map { CampaignDetailViewOutput($0) }
             },
-            close: { facade.close() }
+            close: { store.close() }
         )
     }
 }

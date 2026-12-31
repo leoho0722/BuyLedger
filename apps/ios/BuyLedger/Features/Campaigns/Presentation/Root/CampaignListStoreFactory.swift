@@ -29,33 +29,35 @@ extension CampaignListStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { windowID in
-            SharedStoreHandle(
-                source: Source(environment.object.makeCampaignListStore(windowId: windowID))
-            )
-        })
+        self.init(
+            make: { windowID in
+                SharedStoreHandle(
+                    source: Source(environment.object.makeCampaignListStore(windowId: windowID))
+                )
+            }
+        )
     }
 }
 
 private extension CampaignListStoreFactory.Source {
 
-    /// 把外觀類別的成員接成宿主的入口
+    /// 把共用 Store 的成員接成宿主的入口
     ///
-    /// - Parameter facade: 開團清單的共用 Store
-    init(_ facade: SharedPresentation.campaigns.CampaignListStoreFacade) {
+    /// - Parameter store: 開團清單的共用 Store
+    init(_ store: SharedPresentation.campaigns.CampaignListStore) {
         let reader = SharedFieldReader(screenName: "開團清單")
         self.init(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
+            state: store.state,
+            outputSequence: store.outputSequence,
             currentState: {
-                facade.currentState()
+                store.currentState()
             },
             makeViewState: { CampaignListViewState($0, reader: reader) },
-            send: { facade.send(intent: $0) },
+            send: { store.send(intent: $0) },
             takeOutputs: {
-                facade.takeOutputs().map { CampaignListViewOutput($0) }
+                store.takeOutputs().map { CampaignListViewOutput($0) }
             },
-            close: { facade.close() }
+            close: { store.close() }
         )
     }
 }

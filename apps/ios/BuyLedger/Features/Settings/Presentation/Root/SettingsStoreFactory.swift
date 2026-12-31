@@ -29,35 +29,37 @@ extension SettingsStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { request in
-            let facade = environment.object.makeSettingsStore(
-                appVersion: request.appVersion,
-                legacyData: request.legacyData.sharedState
-            )
-            return SharedStoreHandle(source: Source(facade))
-        })
+        self.init(
+            make: { request in
+                let store = environment.object.makeSettingsStore(
+                    appVersion: request.appVersion,
+                    legacyData: request.legacyData.sharedState
+                )
+                return SharedStoreHandle(source: Source(store))
+            }
+        )
     }
 }
 
 private extension SettingsStoreFactory.Source {
 
-    /// 把外觀類別的成員接成宿主的入口
+    /// 把共用 Store 的成員接成宿主的入口
     ///
-    /// - Parameter facade: 設定頁的共用 Store
-    init(_ facade: SharedPresentation.settings.SettingsStoreFacade) {
+    /// - Parameter store: 設定頁的共用 Store
+    init(_ store: SharedPresentation.settings.SettingsStore) {
         let reader = SharedFieldReader(screenName: "設定頁")
         self.init(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
+            state: store.state,
+            outputSequence: store.outputSequence,
             currentState: {
-                facade.currentState()
+                store.currentState()
             },
             makeViewState: { SettingsViewState($0, reader: reader) },
-            send: { facade.send(intent: $0) },
+            send: { store.send(intent: $0) },
             takeOutputs: {
-                facade.takeOutputs().map { SettingsViewOutput($0) }
+                store.takeOutputs().map { SettingsViewOutput($0) }
             },
-            close: { facade.close() }
+            close: { store.close() }
         )
     }
 }

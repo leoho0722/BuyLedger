@@ -1,21 +1,21 @@
-package com.leoho.buyledger.shared.presentation.customers
+package com.leoho.buyledger.shared.presentation.campaigns
 
 import com.leoho.buyledger.shared.presentation.Store
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Swift 使用的客戶頁 Store
+ * Swift 使用的開團清單 Store
  *
  * [send]、[takeOutputs] 與 [close] 在主執行緒呼叫
  *
  * @property store 實際處理意圖的 Store
  */
-public class CustomersStoreFacade internal constructor(
-    private val store: Store<CustomersState, CustomersIntent, CustomersOutput>,
+public class CampaignListStore internal constructor(
+    private val store: Store<CampaignListState, CampaignListIntent, CampaignListOutput>,
 ) {
 
     /** 收集時先送出目前的狀態，之後狀態每次改變送出新值；關閉後不會結束 */
-    public val state: Flow<CustomersState> = store.state
+    public val state: Flow<CampaignListState> = store.state
 
     /** 送出過的輸出總數，改變時代表有輸出可取；關閉後不會結束 */
     public val outputSequence: Flow<Long> = store.outputSequence
@@ -25,14 +25,14 @@ public class CustomersStoreFacade internal constructor(
      *
      * @return 最新的狀態；關閉後是最後的值
      */
-    public fun currentState(): CustomersState = store.state.value
+    public fun currentState(): CampaignListState = store.state.value
 
     /**
      * 處理一個意圖，返回時狀態已經更新；關閉後沒有作用
      *
      * @param intent 要處理的意圖
      */
-    public fun send(intent: CustomersIntent) {
+    public fun send(intent: CampaignListIntent) {
         store.send(intent)
     }
 
@@ -41,7 +41,7 @@ public class CustomersStoreFacade internal constructor(
      *
      * @return 依送出順序排列的輸出，取走後不再回傳
      */
-    public fun takeOutputs(): List<CustomersOutput> = store.takeOutputs()
+    public fun takeOutputs(): List<CampaignListOutput> = store.takeOutputs()
 
     /** 停止讀取並丟棄還沒取走的輸出；可以重複呼叫 */
     public fun close() {
@@ -52,9 +52,9 @@ public class CustomersStoreFacade internal constructor(
 /**
  * 包住已經建好的 Store
  *
- * @param store 客戶頁的 Store
- * @return 供 Swift 使用的外觀類別
+ * @param store 開團清單的 Store
+ * @return 供 Swift 使用、沒有泛型的 Store
  */
-public fun makeCustomersStoreFacade(
-    store: Store<CustomersState, CustomersIntent, CustomersOutput>,
-): CustomersStoreFacade = CustomersStoreFacade(store)
+public fun wrapCampaignListStore(
+    store: Store<CampaignListState, CampaignListIntent, CampaignListOutput>,
+): CampaignListStore = CampaignListStore(store)

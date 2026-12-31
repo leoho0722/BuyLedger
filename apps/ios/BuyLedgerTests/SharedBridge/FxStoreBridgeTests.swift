@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用匯率頁共用 Store 的單元測試
+/// 從 Swift 使用匯率頁共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -44,21 +44,21 @@ struct FxStoreBridgeTests {
     func makeFxStore_讀完匯率後選新台幣_換算金額等於輸入金額() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeFxStore()
-            let initial = FxViewState(facade.currentState(), reader: reader)
-            for try await state in facade.state.asAsyncSequence() {
+            let store = environment.object.makeFxStore()
+            let initial = FxViewState(store.currentState(), reader: reader)
+            for try await state in store.state.asAsyncSequence() {
                 let viewState = FxViewState(state, reader: reader)
                 if !viewState.isLoading, viewState.availableCurrencyCodes.count == 3 {
                     break
                 }
             }
-            let loaded = FxViewState(facade.currentState(), reader: reader)
+            let loaded = FxViewState(store.currentState(), reader: reader)
 
             // When
-            facade.send(intent: SharedPresentation.fx.FxIntent.CurrencySelected(code: "TWD"))
-            facade.send(intent: SharedPresentation.fx.FxIntent.AmountChanged(amount: "1234.5"))
-            let converted = FxViewState(facade.currentState(), reader: reader)
-            facade.close()
+            store.send(intent: SharedPresentation.fx.FxIntent.CurrencySelected(code: "TWD"))
+            store.send(intent: SharedPresentation.fx.FxIntent.AmountChanged(amount: "1234.5"))
+            let converted = FxViewState(store.currentState(), reader: reader)
+            store.close()
 
             // Then
             #expect(initial.isLoading)
@@ -80,23 +80,23 @@ struct FxStoreBridgeTests {
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeFxStore()
+            let store = environment.object.makeFxStore()
             var outputCount: Int64?
-            facade.send(intent: SharedPresentation.fx.FxIntent.AmountChanged(amount: "100"))
-            for try await count in facade.outputSequence.asAsyncSequence() {
+            store.send(intent: SharedPresentation.fx.FxIntent.AmountChanged(amount: "100"))
+            for try await count in store.outputSequence.asAsyncSequence() {
                 outputCount = count
                 break
             }
 
             // When
-            facade.close()
-            facade.send(intent: SharedPresentation.fx.FxIntent.AmountChanged(amount: "200"))
-            facade.close()
+            store.close()
+            store.send(intent: SharedPresentation.fx.FxIntent.AmountChanged(amount: "200"))
+            store.close()
 
             // Then
-            let viewState = FxViewState(facade.currentState(), reader: .failingOnUnreadable)
+            let viewState = FxViewState(store.currentState(), reader: .failingOnUnreadable)
             #expect(outputCount == 0)
-            #expect(facade.takeOutputs().isEmpty)
+            #expect(store.takeOutputs().isEmpty)
             #expect(viewState.amount == 100)
         }
     }

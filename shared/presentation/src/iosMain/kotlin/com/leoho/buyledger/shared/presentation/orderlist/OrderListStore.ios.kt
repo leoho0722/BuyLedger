@@ -1,21 +1,21 @@
-package com.leoho.buyledger.shared.presentation.campaigns
+package com.leoho.buyledger.shared.presentation.orderlist
 
 import com.leoho.buyledger.shared.presentation.Store
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Swift 使用的開團表單 Store
+ * Swift 使用的訂單清單 Store
  *
  * [send]、[takeOutputs] 與 [close] 在主執行緒呼叫
  *
  * @property store 實際處理意圖的 Store
  */
-public class CampaignEditFormStoreFacade internal constructor(
-    private val store: Store<CampaignEditFormState, CampaignEditFormIntent, CampaignEditFormOutput>,
+public class OrderListStore internal constructor(
+    private val store: Store<OrderListState, OrderListIntent, OrderListOutput>,
 ) {
 
     /** 收集時先送出目前的狀態，之後狀態每次改變送出新值；關閉後不會結束 */
-    public val state: Flow<CampaignEditFormState> = store.state
+    public val state: Flow<OrderListState> = store.state
 
     /** 送出過的輸出總數，改變時代表有輸出可取；關閉後不會結束 */
     public val outputSequence: Flow<Long> = store.outputSequence
@@ -25,14 +25,14 @@ public class CampaignEditFormStoreFacade internal constructor(
      *
      * @return 最新的狀態；關閉後是最後的值
      */
-    public fun currentState(): CampaignEditFormState = store.state.value
+    public fun currentState(): OrderListState = store.state.value
 
     /**
      * 處理一個意圖，返回時狀態已經更新；關閉後沒有作用
      *
      * @param intent 要處理的意圖
      */
-    public fun send(intent: CampaignEditFormIntent) {
+    public fun send(intent: OrderListIntent) {
         store.send(intent)
     }
 
@@ -41,7 +41,7 @@ public class CampaignEditFormStoreFacade internal constructor(
      *
      * @return 依送出順序排列的輸出，取走後不再回傳
      */
-    public fun takeOutputs(): List<CampaignEditFormOutput> = store.takeOutputs()
+    public fun takeOutputs(): List<OrderListOutput> = store.takeOutputs()
 
     /** 停止讀取並丟棄還沒取走的輸出；可以重複呼叫 */
     public fun close() {
@@ -52,9 +52,8 @@ public class CampaignEditFormStoreFacade internal constructor(
 /**
  * 包住已經建好的 Store
  *
- * @param store 開團表單的 Store
- * @return 供 Swift 使用的外觀類別
+ * @param store 訂單清單的 Store
+ * @return 供 Swift 使用、沒有泛型的 Store
  */
-public fun makeCampaignEditFormStoreFacade(
-    store: Store<CampaignEditFormState, CampaignEditFormIntent, CampaignEditFormOutput>,
-): CampaignEditFormStoreFacade = CampaignEditFormStoreFacade(store)
+public fun wrapOrderListStore(store: Store<OrderListState, OrderListIntent, OrderListOutput>): OrderListStore =
+    OrderListStore(store)

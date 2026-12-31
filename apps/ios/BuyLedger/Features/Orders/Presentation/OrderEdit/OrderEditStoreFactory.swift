@@ -29,36 +29,38 @@ extension OrderEditStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { seed in
-            let handle = SharedStoreHandle(
-                source: Source(environment.object.makeOrderEditStore(seed: seed))
-            )
-            // 讀取完成得夠快時，第一份狀態就可以編輯，不會再有「讀取中變成可以編輯」的改變
-            handle.host.focusedField = handle.host.viewState.initialFocus
-            return handle
-        })
+        self.init(
+            make: { seed in
+                let handle = SharedStoreHandle(
+                    source: Source(environment.object.makeOrderEditStore(seed: seed))
+                )
+                // 讀取完成得夠快時，第一份狀態就可以編輯，不會再有「讀取中變成可以編輯」的改變
+                handle.host.focusedField = handle.host.viewState.initialFocus
+                return handle
+            }
+        )
     }
 }
 
 private extension OrderEditStoreFactory.Source {
 
-    /// 把外觀類別的成員接成宿主的入口
+    /// 把共用 Store 的成員接成宿主的入口
     ///
-    /// - Parameter facade: 訂單編輯表單的共用 Store
-    init(_ facade: SharedPresentation.orderedit.OrderEditStoreFacade) {
+    /// - Parameter store: 訂單編輯表單的共用 Store
+    init(_ store: SharedPresentation.orderedit.OrderEditStore) {
         let reader = SharedFieldReader(screenName: "訂單編輯表單")
         self.init(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
+            state: store.state,
+            outputSequence: store.outputSequence,
             currentState: {
-                facade.currentState()
+                store.currentState()
             },
             makeViewState: { OrderEditViewState($0, reader: reader) },
-            send: { facade.send(intent: $0) },
+            send: { store.send(intent: $0) },
             takeOutputs: {
-                facade.takeOutputs().map { OrderEditViewOutput($0) }
+                store.takeOutputs().map { OrderEditViewOutput($0) }
             },
-            close: { facade.close() }
+            close: { store.close() }
         )
     }
 }

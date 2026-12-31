@@ -154,20 +154,20 @@ struct InsightsStoreFiguresTests {
                 "Item 11",
                 "Item 12",
             ]
-            let facade = environment.object.makeInsightsStore()
-            defer { facade.close() }
+            let store = environment.object.makeInsightsStore()
+            defer { store.close() }
             var results: [[String]] = []
 
             // When
             for index in 0..<20 {
                 let range: InsightsDateRange = index.isMultiple(of: 2) ? .sixMonths : .twelveMonths
-                facade.send(
+                store.send(
                     intent: SharedPresentation.insights.InsightsIntent.RangeSelected(
                         range: range.sharedRange
                     )
                 )
                 let analytics = try #require(
-                    try await InsightsStoreReader(facade: facade).settledAnalytics(range: range)
+                    try await InsightsStoreReader(store: store).settledAnalytics(range: range)
                 )
                 results.append(analytics.categories.map(\.name))
             }
@@ -302,9 +302,9 @@ private extension InsightsStoreFiguresTests {
     func loadedAnalytics(
         in environment: KotlinReference<SharedEnvironment>
     ) async throws -> InsightsAnalytics? {
-        let facade = environment.object.makeInsightsStore()
-        defer { facade.close() }
-        return try await InsightsStoreReader(facade: facade).settledAnalytics()
+        let store = environment.object.makeInsightsStore()
+        defer { store.close() }
+        return try await InsightsStoreReader(store: store).settledAnalytics()
     }
 
     /// 建立只屬於一個類別、沒有成本的訂單，獲利等於收款金額

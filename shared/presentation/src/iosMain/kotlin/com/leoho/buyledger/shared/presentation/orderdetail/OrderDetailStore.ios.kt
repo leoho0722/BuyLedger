@@ -1,21 +1,21 @@
-package com.leoho.buyledger.shared.presentation.orderedit
+package com.leoho.buyledger.shared.presentation.orderdetail
 
 import com.leoho.buyledger.shared.presentation.Store
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Swift 使用的訂單表單 Store
+ * Swift 使用的訂單詳情 Store
  *
  * [send]、[takeOutputs] 與 [close] 在主執行緒呼叫
  *
  * @property store 實際處理意圖的 Store
  */
-public class OrderEditStoreFacade internal constructor(
-    private val store: Store<OrderEditState, OrderEditIntent, OrderEditOutput>,
+public class OrderDetailStore internal constructor(
+    private val store: Store<OrderDetailState, OrderDetailIntent, OrderDetailOutput>,
 ) {
 
     /** 收集時先送出目前的狀態，之後狀態每次改變送出新值；關閉後不會結束 */
-    public val state: Flow<OrderEditState> = store.state
+    public val state: Flow<OrderDetailState> = store.state
 
     /** 送出過的輸出總數，改變時代表有輸出可取；關閉後不會結束 */
     public val outputSequence: Flow<Long> = store.outputSequence
@@ -25,14 +25,14 @@ public class OrderEditStoreFacade internal constructor(
      *
      * @return 最新的狀態；關閉後是最後的值
      */
-    public fun currentState(): OrderEditState = store.state.value
+    public fun currentState(): OrderDetailState = store.state.value
 
     /**
      * 處理一個意圖，返回時狀態已經更新；關閉後沒有作用
      *
      * @param intent 要處理的意圖
      */
-    public fun send(intent: OrderEditIntent) {
+    public fun send(intent: OrderDetailIntent) {
         store.send(intent)
     }
 
@@ -41,7 +41,7 @@ public class OrderEditStoreFacade internal constructor(
      *
      * @return 依送出順序排列的輸出，取走後不再回傳
      */
-    public fun takeOutputs(): List<OrderEditOutput> = store.takeOutputs()
+    public fun takeOutputs(): List<OrderDetailOutput> = store.takeOutputs()
 
     /** 停止讀取並丟棄還沒取走的輸出；可以重複呼叫 */
     public fun close() {
@@ -52,9 +52,9 @@ public class OrderEditStoreFacade internal constructor(
 /**
  * 包住已經建好的 Store
  *
- * @param store 訂單表單的 Store
- * @return 供 Swift 使用的外觀類別
+ * @param store 訂單詳情的 Store
+ * @return 供 Swift 使用、沒有泛型的 Store
  */
-public fun makeOrderEditStoreFacade(
-    store: Store<OrderEditState, OrderEditIntent, OrderEditOutput>,
-): OrderEditStoreFacade = OrderEditStoreFacade(store)
+public fun wrapOrderDetailStore(
+    store: Store<OrderDetailState, OrderDetailIntent, OrderDetailOutput>,
+): OrderDetailStore = OrderDetailStore(store)

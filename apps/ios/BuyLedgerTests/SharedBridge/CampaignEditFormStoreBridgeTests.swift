@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用開團表單共用 Store 的單元測試
+/// 從 Swift 使用開團表單共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -46,13 +46,13 @@ struct CampaignEditFormStoreBridgeTests {
             )
 
             // When
-            let facade = environment.object.makeCampaignEditFormStore(
+            let store = environment.object.makeCampaignEditFormStore(
                 windowId: "window",
                 campaignId: "C1"
             )
-            let initial = CampaignEditFormViewState(facade.currentState())
-            let ready = try await firstViewState(of: facade) { $0.phase == .ready }
-            facade.close()
+            let initial = CampaignEditFormViewState(store.currentState())
+            let ready = try await firstViewState(of: store) { $0.phase == .ready }
+            store.close()
 
             // Then
             #expect(!initial.isNewCampaign)
@@ -80,32 +80,32 @@ struct CampaignEditFormStoreBridgeTests {
     func send_逐欄輸入後儲存_寫入同樣內容() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeCampaignEditFormStore(
+            let store = environment.object.makeCampaignEditFormStore(
                 windowId: "window",
                 campaignId: nil
             )
-            facade.send(intent: CampaignEditFormIntent.NameChanged(name: "五月日本團"))
-            facade.send(
+            store.send(intent: CampaignEditFormIntent.NameChanged(name: "五月日本團"))
+            store.send(
                 intent: CampaignEditFormIntent.OpenDateChanged(epochMillis: 1_777_593_600_000)
             )
-            facade.send(
+            store.send(
                 intent: CampaignEditFormIntent.CloseDateChanged(epochMillis: 1_778_803_200_000)
             )
-            facade.send(
+            store.send(
                 intent: CampaignEditFormIntent.StatusSelected(
                     status: CampaignStatus.closed.sharedCampaignStatus
                 )
             )
-            facade.send(intent: CampaignEditFormIntent.NotesChanged(notes: "備註"))
-            let edited = CampaignEditFormViewState(facade.currentState())
+            store.send(intent: CampaignEditFormIntent.NotesChanged(notes: "備註"))
+            let edited = CampaignEditFormViewState(store.currentState())
 
             // When
-            facade.send(intent: CampaignEditFormIntent.SaveTapped.shared)
-            for try await count in facade.outputSequence.asAsyncSequence() where count > 0 {
+            store.send(intent: CampaignEditFormIntent.SaveTapped.shared)
+            for try await count in store.outputSequence.asAsyncSequence() where count > 0 {
                 break
             }
-            let outputs = facade.takeOutputs().map { CampaignEditFormViewOutput($0) }
-            facade.close()
+            let outputs = store.takeOutputs().map { CampaignEditFormViewOutput($0) }
+            store.close()
 
             // Then
             let campaigns = try await SharedCampaignTestAccess(environment: environment)
@@ -129,21 +129,21 @@ struct CampaignEditFormStoreBridgeTests {
     func close_有還沒取走的輸出_關閉後沒有輸出() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeCampaignEditFormStore(
+            let store = environment.object.makeCampaignEditFormStore(
                 windowId: "window",
                 campaignId: nil
             )
-            facade.send(intent: CampaignEditFormIntent.CloseRequested.shared)
+            store.send(intent: CampaignEditFormIntent.CloseRequested.shared)
 
             // When
-            facade.close()
-            facade.send(intent: CampaignEditFormIntent.NameChanged(name: "關閉後的名稱"))
-            let outputs = facade.takeOutputs().map { CampaignEditFormViewOutput($0) }
-            facade.close()
+            store.close()
+            store.send(intent: CampaignEditFormIntent.NameChanged(name: "關閉後的名稱"))
+            let outputs = store.takeOutputs().map { CampaignEditFormViewOutput($0) }
+            store.close()
 
             // Then
             #expect(outputs == [])
-            #expect(CampaignEditFormViewState(facade.currentState()).draft.name == "")
+            #expect(CampaignEditFormViewState(store.currentState()).draft.name == "")
         }
     }
 }
@@ -163,20 +163,20 @@ private extension CampaignEditFormStoreBridgeTests {
     /// 等到狀態符合條件
     ///
     /// - Parameters:
-    ///   - facade: 開團表單的共用 Store
+    ///   - store: 開團表單的共用 Store
     ///   - condition: 要等的條件
     /// - Returns: 第一個符合條件的畫面值；串流提前結束時是目前的畫面值
     /// - Throws: 讀取串流失敗時丟出錯誤
     func firstViewState(
-        of facade: SharedPresentation.campaigns.CampaignEditFormStoreFacade,
+        of store: SharedPresentation.campaigns.CampaignEditFormStore,
         where condition: (_ viewState: CampaignEditFormViewState) -> Bool
     ) async throws -> CampaignEditFormViewState {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             let viewState = CampaignEditFormViewState(state)
             if condition(viewState) {
                 return viewState
             }
         }
-        return CampaignEditFormViewState(facade.currentState())
+        return CampaignEditFormViewState(store.currentState())
     }
 }

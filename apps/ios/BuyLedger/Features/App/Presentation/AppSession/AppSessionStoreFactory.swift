@@ -35,35 +35,39 @@ extension AppSessionStoreFactory {
         preparer: any SharedCapabilities.AppLaunchPreparer
     ) {
         let preparer = KotlinReference(preparer)
-        self.init(make: {
-            SharedStoreHandle(
-                source: Source(environment.object.makeAppSessionStore(preparer: preparer.object))
-            )
-        })
+        self.init(
+            make: {
+                SharedStoreHandle(
+                    source: Source(
+                        environment.object.makeAppSessionStore(preparer: preparer.object)
+                    )
+                )
+            }
+        )
     }
 }
 
 private extension AppSessionStoreFactory.Source {
 
-    /// 把外觀類別的成員接成宿主的入口
+    /// 把共用 Store 的成員接成宿主的入口
     ///
-    /// - Parameter facade: App 層級的共用 Store
-    init(_ facade: SharedPresentation.session.AppSessionStoreFacade) {
+    /// - Parameter store: App 層級的共用 Store
+    init(_ store: SharedPresentation.session.AppSessionStore) {
         let reader = SharedFieldReader(screenName: "啟動與鎖定")
         self.init(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
+            state: store.state,
+            outputSequence: store.outputSequence,
             currentState: {
-                facade.currentState()
+                store.currentState()
             },
             makeViewState: { state in
                 AppSessionViewState(state, reader: reader)
             },
             send: { intent in
-                facade.send(intent: intent)
+                store.send(intent: intent)
             },
             takeOutputs: { [] },
-            close: { facade.close() }
+            close: { store.close() }
         )
     }
 }

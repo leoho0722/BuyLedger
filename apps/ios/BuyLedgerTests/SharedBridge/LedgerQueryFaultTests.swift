@@ -58,13 +58,13 @@ struct LedgerQueryFaultTests {
             let configuration = BLUITestConfiguration(arguments: arguments)
             BLUITestHarness(configuration: configuration)
                 .injectLedgerQueryFaultIfNeeded(into: environment.object)
-            let facade = environment.object.makeCustomersStore()
+            let store = environment.object.makeCustomersStore()
 
             // When
-            let firstOutcome = try await waitForOutcome(of: facade)
-            facade.send(intent: SharedPresentation.customers.CustomersIntent.RetryRequested.shared)
-            let retriedOutcome = try await waitForOutcome(of: facade)
-            facade.close()
+            let firstOutcome = try await waitForOutcome(of: store)
+            store.send(intent: SharedPresentation.customers.CustomersIntent.RetryRequested.shared)
+            let retriedOutcome = try await waitForOutcome(of: store)
+            store.close()
 
             // Then
             #expect([firstOutcome, retriedOutcome] == expected)
@@ -138,16 +138,16 @@ struct LedgerQueryFaultTests {
                     await sleepFinished.wait()
                 }
             )
-            let facade = environment.object.makeCustomersStore()
+            let store = environment.object.makeCustomersStore()
 
             // When
             await sleepStarted.wait()
-            let outcomeDuringSleep = QueryOutcome(facade.currentState())
+            let outcomeDuringSleep = QueryOutcome(store.currentState())
             sleepFinished.send()
-            let firstOutcome = try await waitForOutcome(of: facade)
-            facade.send(intent: SharedPresentation.customers.CustomersIntent.RetryRequested.shared)
-            let retriedOutcome = try await waitForOutcome(of: facade)
-            facade.close()
+            let firstOutcome = try await waitForOutcome(of: store)
+            store.send(intent: SharedPresentation.customers.CustomersIntent.RetryRequested.shared)
+            let retriedOutcome = try await waitForOutcome(of: store)
+            store.close()
 
             // Then
             #expect(outcomeDuringSleep == nil)
@@ -194,18 +194,18 @@ struct LedgerQueryFaultTests {
 
             // When
             // 兩個畫面都在讀取開始之前訂閱；讀取失敗之後才訂閱的畫面會重新讀取
-            let firstFacade = environment.object.makeCustomersStore()
-            let secondFacade = environment.object.makeCustomersStore()
+            let firstStore = environment.object.makeCustomersStore()
+            let secondStore = environment.object.makeCustomersStore()
             await sleepStarted.wait()
             sleepFinished.send()
-            let firstOutcome = try await waitForOutcome(of: firstFacade)
-            let secondOutcome = try await waitForOutcome(of: secondFacade)
-            secondFacade.send(
+            let firstOutcome = try await waitForOutcome(of: firstStore)
+            let secondOutcome = try await waitForOutcome(of: secondStore)
+            secondStore.send(
                 intent: SharedPresentation.customers.CustomersIntent.RetryRequested.shared
             )
-            let retriedOutcome = try await waitForOutcome(of: secondFacade)
-            firstFacade.close()
-            secondFacade.close()
+            let retriedOutcome = try await waitForOutcome(of: secondStore)
+            firstStore.close()
+            secondStore.close()
 
             // Then
             #expect(firstOutcome == .failed)
@@ -244,11 +244,11 @@ struct LedgerQueryFaultTests {
                     }
                 }
             )
-            let facade = environment.object.makeCustomersStore()
+            let store = environment.object.makeCustomersStore()
 
             // When
-            let outcome = try await waitForOutcome(of: facade)
-            facade.close()
+            let outcome = try await waitForOutcome(of: store)
+            store.close()
 
             // Then
             #expect(outcome == .failed)
@@ -288,11 +288,11 @@ struct LedgerQueryFaultTests {
 
         // When
         let gate = await service.finishPreparing()
-        let facade = environment.object.makeCustomersStore()
-        let outcome = try await waitForOutcome(of: facade)
+        let store = environment.object.makeCustomersStore()
+        let outcome = try await waitForOutcome(of: store)
         try await orders.putOrder(makeOrder(id: "A2"))
         let status = await service.refreshStatus()
-        facade.close()
+        store.close()
 
         // Then
         let report = try #require(status.report)
@@ -348,13 +348,13 @@ private extension LedgerQueryFaultTests {
 
     /// 等到目前這次讀取有結果
     ///
-    /// - Parameter facade: 客戶頁的共用 Store
+    /// - Parameter store: 客戶頁的共用 Store
     /// - Returns: 查詢結果；串流先結束時為 `nil`
     /// - Throws: 讀取串流失敗時丟出錯誤
     func waitForOutcome(
-        of facade: SharedPresentation.customers.CustomersStoreFacade
+        of store: SharedPresentation.customers.CustomersStore
     ) async throws -> QueryOutcome? {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             if let outcome = QueryOutcome(state) {
                 return outcome
             }
@@ -364,13 +364,13 @@ private extension LedgerQueryFaultTests {
 
     /// 等到開團清單第一次讀取有結果
     ///
-    /// - Parameter facade: 開團清單的共用 Store
+    /// - Parameter store: 開團清單的共用 Store
     /// - Returns: 讀取是否失敗；串流先結束時為 `nil`
     /// - Throws: 讀取串流失敗時丟出錯誤
     func waitForFailure(
-        of facade: SharedPresentation.campaigns.CampaignListStoreFacade
+        of store: SharedPresentation.campaigns.CampaignListStore
     ) async throws -> Bool? {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             switch state.content.sealedType() {
             case .loading:
                 continue
@@ -387,13 +387,13 @@ private extension LedgerQueryFaultTests {
 
     /// 等到主檔管理頁第一次讀取有結果
     ///
-    /// - Parameter facade: 主檔管理頁的共用 Store
+    /// - Parameter store: 主檔管理頁的共用 Store
     /// - Returns: 讀取是否失敗；串流先結束時為 `nil`
     /// - Throws: 讀取串流失敗時丟出錯誤
     func waitForFailure(
-        of facade: SharedPresentation.lookups.management.LookupManagementStoreFacade
+        of store: SharedPresentation.lookups.management.LookupManagementStore
     ) async throws -> Bool? {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             switch state.content.sealedType() {
             case .loading:
                 continue

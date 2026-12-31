@@ -258,14 +258,14 @@ private extension InsightsStoreParityTests {
         in environment: KotlinReference<SharedEnvironment>,
         range: InsightsDateRange
     ) async throws -> InsightsViewState.Content? {
-        let facade = environment.object.makeInsightsStore()
-        defer { facade.close() }
-        facade.send(
+        let store = environment.object.makeInsightsStore()
+        defer { store.close() }
+        store.send(
             intent: SharedPresentation.insights.InsightsIntent.RangeSelected(
                 range: range.sharedRange
             )
         )
-        return try await InsightsStoreReader(facade: facade).settledContent(range: range)
+        return try await InsightsStoreReader(store: store).settledContent(range: range)
     }
 
     /// 比對名稱、順序、金額與筆數；讀不懂的金額會少一筆，比對不相同
