@@ -64,7 +64,7 @@ struct OrdersCoordinatorSheetTests {
     func present_篩選面板開著_不開sheet() {
         // Given
         environment.listStore.viewStateOnIntent = .makeSample(
-            filterSheet: OrderFilterPreviewFixtures.makeSheet()
+            filterSheet: OrderFilterPreviewFixtures().makeSheet()
         )
         coordinator.sendToList(OrderListIntent.FilterSheetTapped.shared)
 
@@ -119,7 +119,7 @@ struct OrdersCoordinatorSheetTests {
     func listSheetDidDismiss_有等待中的sheet_呈現它() {
         // Given
         environment.listStore.viewStateOnIntent = .makeSample(
-            filterSheet: OrderFilterPreviewFixtures.makeSheet()
+            filterSheet: OrderFilterPreviewFixtures().makeSheet()
         )
         coordinator.sendToList(OrderListIntent.FilterSheetTapped.shared)
         environment.listStore.viewStateOnIntent = .sample
@@ -176,7 +176,7 @@ struct OrdersCoordinatorSheetTests {
     func tabDeselected_篩選面板關閉動畫途中_不再佔用畫面() {
         // Given
         environment.listStore.viewStateOnIntent = .makeSample(
-            filterSheet: OrderFilterPreviewFixtures.makeSheet()
+            filterSheet: OrderFilterPreviewFixtures().makeSheet()
         )
         coordinator.sendToList(OrderListIntent.FilterSheetTapped.shared)
         environment.listStore.viewStateOnIntent = .sample

@@ -96,11 +96,10 @@ private extension OrderMergeCandidateSheet {
     /// 沒有可合併或符合搜尋的訂單
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("orders.merge.label.noMergeableOrders", locale: locale),
+            AppLanguage(locale: locale).resolve("orders.merge.label.noMergeableOrders"),
             systemImage: "tray",
-            message: AppLanguage.resolve(
-                "orders.merge.message.mergeEligibilityNotice",
-                locale: locale
+            message: AppLanguage(locale: locale).resolve(
+                "orders.merge.message.mergeEligibilityNotice"
             )
         )
         .accessibilityIdentifier(BLAccessibilityID.OrderMerge.candidateListEmptyState)

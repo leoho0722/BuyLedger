@@ -234,7 +234,9 @@ private extension OptionPickerSheet {
             title: "orders.edit.label.noCurrencies",
             description: "orders.edit.message.internetConnectionRequired"
         ),
-        labeling: CurrencyDisplayName.optionLabeling(locale: AppLanguage.traditionalChinese.locale),
+        labeling: CurrencyDisplayName(
+            locale: AppLanguage.traditionalChinese.locale
+        ).optionLabeling(),
         isSearchEnabled: true
     )
 }

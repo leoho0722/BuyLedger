@@ -17,12 +17,12 @@ struct BLDonutChartTests {
 
     /// 驗證英文 locale 下，未提供的無障礙文字依 `locale` 解析為英文預設文字
     @Test
-    func titles_未提供標題_依英文環境解析預設文字() {
+    func init_未提供標題_依英文環境解析預設文字() {
         // Given
         let locale = AppLanguage.english.locale
 
         // When
-        let titles = BLDonutChart.ChartAccessibilityDescriptor.titles(
+        let titles = BLDonutChart.ChartAccessibilityDescriptor.Titles(
             axisX: nil,
             axisY: nil,
             series: nil,
@@ -37,12 +37,12 @@ struct BLDonutChartTests {
 
     /// 驗證正體中文 locale 下，未提供的無障礙文字依 `locale` 解析為正體中文預設文字
     @Test
-    func titles_未提供標題_依正體中文環境解析預設文字() {
+    func init_未提供標題_依正體中文環境解析預設文字() {
         // Given
         let locale = AppLanguage.traditionalChinese.locale
 
         // When
-        let titles = BLDonutChart.ChartAccessibilityDescriptor.titles(
+        let titles = BLDonutChart.ChartAccessibilityDescriptor.Titles(
             axisX: nil,
             axisY: nil,
             series: nil,
@@ -57,12 +57,12 @@ struct BLDonutChartTests {
 
     /// 驗證提供的無障礙文字原樣使用，不因 `locale` 改寫
     @Test
-    func titles_提供標題_原樣使用() {
+    func init_提供標題_原樣使用() {
         // Given
         let locale = AppLanguage.english.locale
 
         // When
-        let titles = BLDonutChart.ChartAccessibilityDescriptor.titles(
+        let titles = BLDonutChart.ChartAccessibilityDescriptor.Titles(
             axisX: "餐飲",
             axisY: "金額",
             series: "成本結構",
@@ -104,10 +104,7 @@ struct BLDonutChartTests {
         ]
 
         // When
-        let summary = BLDonutChart.ChartAccessibilityDescriptor.summary(
-            for: segments,
-            locale: AppLanguage.english.locale
-        )
+        let summary = makeDescriptor(segments).summary(locale: AppLanguage.english.locale)
 
         // Then
         #expect(summary == "Donut chart, 3 categories in total, highest share is Dining NT$420")
@@ -142,10 +139,8 @@ struct BLDonutChartTests {
         ]
 
         // When
-        let summary = BLDonutChart.ChartAccessibilityDescriptor.summary(
-            for: segments,
-            locale: AppLanguage.traditionalChinese.locale
-        )
+        let summary = makeDescriptor(segments)
+            .summary(locale: AppLanguage.traditionalChinese.locale)
 
         // Then
         #expect(summary == "圈狀圖，共 3 個類別，占比最高為 餐飲 NT$420")
@@ -158,10 +153,7 @@ struct BLDonutChartTests {
         let segments: [BLDonutSegment] = []
 
         // When
-        let summary = BLDonutChart.ChartAccessibilityDescriptor.summary(
-            for: segments,
-            locale: AppLanguage.english.locale
-        )
+        let summary = makeDescriptor(segments).summary(locale: AppLanguage.english.locale)
 
         // Then
         #expect(summary == "Donut chart, no data")
@@ -174,10 +166,8 @@ struct BLDonutChartTests {
         let segments: [BLDonutSegment] = []
 
         // When
-        let summary = BLDonutChart.ChartAccessibilityDescriptor.summary(
-            for: segments,
-            locale: AppLanguage.traditionalChinese.locale
-        )
+        let summary = makeDescriptor(segments)
+            .summary(locale: AppLanguage.traditionalChinese.locale)
 
         // Then
         #expect(summary == "圈狀圖，目前沒有資料")
@@ -257,12 +247,30 @@ struct BLDonutChartTests {
         ]
 
         // When
-        let summary = BLDonutChart.ChartAccessibilityDescriptor.summary(
-            for: segments,
-            locale: AppLanguage.traditionalChinese.locale
-        )
+        let summary = makeDescriptor(segments)
+            .summary(locale: AppLanguage.traditionalChinese.locale)
 
         // Then
         #expect(summary == "圈狀圖，共 2 個類別，占比最高為 國際運費 NT$320")
+    }
+}
+
+// MARK: - Private Method
+
+private extension BLDonutChartTests {
+
+    /// 建立只用來讀取摘要的描述，標題不影響摘要
+    ///
+    /// - Parameter segments: 圖表的資料
+    /// - Returns: 標題都是空字串的描述
+    func makeDescriptor(
+        _ segments: [BLDonutSegment]
+    ) -> BLDonutChart.ChartAccessibilityDescriptor {
+        BLDonutChart.ChartAccessibilityDescriptor(
+            segments: segments,
+            axisXTitle: "",
+            axisYTitle: "",
+            seriesName: ""
+        )
     }
 }

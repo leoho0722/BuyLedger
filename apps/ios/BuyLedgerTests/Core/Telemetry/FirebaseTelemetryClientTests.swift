@@ -1,5 +1,5 @@
 //
-//  TelemetrySDKTests.swift
+//  FirebaseTelemetryClientTests.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/27.
@@ -14,7 +14,14 @@ import Testing
 ///
 /// - Note: 測試會讀寫並刪除 SDK 的檔案，所以依序執行
 @Suite(.serialized)
-struct TelemetrySDKTests {
+struct FirebaseTelemetryClientTests {
+
+    // MARK: - Properties
+
+    /// Firebase 留在裝置上的檔案
+    private let storedFiles = FirebaseTelemetryClient.StoredFiles()
+
+    // MARK: - Tests
 
     /// 驗證刪除的檔案就是 Crashlytics 保存收集開關的檔案；位置不同時，升級的裝置會在同意之前傳出舊的當機紀錄
     @Test("刪除的檔案和 Crashlytics 保存開關的檔案相同")
@@ -26,7 +33,7 @@ struct TelemetrySDKTests {
         let stored = try #require(type.init().value(forKey: "fileURL") as? URL)
 
         // Then
-        #expect(stored.standardizedFileURL == TelemetrySDK.crashSettingsFileURL.standardizedFileURL)
+        #expect(stored.standardizedFileURL == storedFiles.crashSettingsFileURL.standardizedFileURL)
     }
 
     /// 驗證 Firebase 存放待傳紀錄的兩個目錄都在刪除的目錄裡；位置不同時，沒有同意也會傳出先前的紀錄
@@ -47,7 +54,7 @@ struct TelemetrySDKTests {
 
         // Then
         let queueURL = URL(filePath: queue, directoryHint: .isDirectory).standardizedFileURL
-        let removedURL = TelemetrySDK.queuedRecordsDirectoryURL.standardizedFileURL
+        let removedURL = storedFiles.queuedRecordsDirectoryURL.standardizedFileURL
         #expect(
             queueURL.path(percentEncoded: false)
                 .hasPrefix(removedURL.path(percentEncoded: false))
@@ -60,9 +67,9 @@ struct TelemetrySDKTests {
     @Test("正式實作刪除保存的開關與佇列")
     func removeStoredFiles_有保存的開關與佇列_都刪除() throws {
         // Given
-        let queuedRecord = TelemetrySDK.queuedRecordsDirectoryURL
-            .appending(path: "TelemetrySDKTests/record")
-        let files = [TelemetrySDK.crashSettingsFileURL, queuedRecord]
+        let queuedRecord = storedFiles.queuedRecordsDirectoryURL
+            .appending(path: "FirebaseTelemetryClientTests/record")
+        let files = [storedFiles.crashSettingsFileURL, queuedRecord]
         for file in files {
             try FileManager.default.createDirectory(
                 at: file.deletingLastPathComponent(),
@@ -72,8 +79,9 @@ struct TelemetrySDKTests {
         }
 
         // When
-        TelemetrySDK().removeStoredCrashSettings()
-        TelemetrySDK().removeQueuedRecords()
+        let client = FirebaseTelemetryClient()
+        client.removeStoredCrashSettings()
+        client.removeQueuedRecords()
 
         // Then
         let remaining = files.filter {

@@ -21,7 +21,7 @@ struct SnapshotOrderFilterSheetTests {
     @Test
     func orderFilterSheet_已選日期類別付款方式_符合基準圖() {
         // Given
-        let sheet = OrderFilterPreviewFixtures.makeSheet(
+        let sheet = OrderFilterPreviewFixtures().makeSheet(
             datePeriod: .thisMonth,
             categories: ["美妝"],
             paymentMethod: "信用卡"
@@ -41,7 +41,7 @@ struct SnapshotOrderFilterSheetTests {
     @Test
     func orderFilterSheet_已收單展開含長名稱_符合基準圖() {
         // Given
-        let sheet = OrderFilterPreviewFixtures.makeSheet(
+        let sheet = OrderFilterPreviewFixtures().makeSheet(
             datePeriod: .thisMonth,
             categories: ["美妝", "書籍"],
             paymentMethod: "信用卡"
@@ -64,7 +64,7 @@ struct SnapshotOrderFilterSheetTests {
     @Test("篩選面板的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
     func orderFilterSheet_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) throws {
         // Given
-        let sheet = OrderFilterPreviewFixtures.makeSheet(
+        let sheet = OrderFilterPreviewFixtures().makeSheet(
             datePeriod: .thisMonth,
             categories: ["美妝", "書籍"],
             paymentMethod: "信用卡"
@@ -94,7 +94,7 @@ private extension SnapshotOrderFilterSheetTests {
     /// - Parameter sheet: 面板的暫存內容
     /// - Returns: 固定語系、行事曆、時區與尺寸分類的面板
     func makeFilterSheet(_ sheet: OrderFilterSheetContent) -> some View {
-        let viewState = OrderFilterPreviewFixtures.makeViewState(filterSheet: sheet)
+        let viewState = OrderFilterPreviewFixtures().makeViewState(filterSheet: sheet)
         return OrderFilterSheet(
             host: OrderListStoreFactory.Handle(fixed: viewState).host,
             presentedSheet: sheet,

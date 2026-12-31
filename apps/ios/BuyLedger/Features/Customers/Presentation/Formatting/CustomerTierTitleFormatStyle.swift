@@ -36,7 +36,7 @@ extension CustomerTierTitleFormatStyle: FormatStyle {
     func format(_ value: CustomerTier) -> String {
         switch value.title {
         case .localized(let resource):
-            AppLanguage.resolve(resource, locale: locale)
+            AppLanguage(locale: locale).resolve(resource)
 
         case .verbatim(let text):
             text

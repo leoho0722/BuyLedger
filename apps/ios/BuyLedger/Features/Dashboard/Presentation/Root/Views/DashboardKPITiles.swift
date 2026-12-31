@@ -95,7 +95,7 @@ private extension DashboardKPITiles {
     /// 進行中訂單數，沒有上月比較值，變化指標改顯示件數；兩處的筆數都不加千分位
     var activeOrdersTile: some View {
         DashboardKPITile(
-            delta: AppLanguage.resolve(activeOrderNote, locale: locale),
+            delta: AppLanguage(locale: locale).resolve(activeOrderNote),
             kpi: .activeOrders,
             label: "dashboard.overview.label.activeOrders",
             tint: .blPurple,

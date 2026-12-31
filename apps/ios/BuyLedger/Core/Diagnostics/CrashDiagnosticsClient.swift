@@ -21,15 +21,15 @@ extension CrashDiagnosticsClient {
 
     /// 建立正式實作
     ///
-    /// - Parameter sdk: 遙測 SDK 的操作
-    init(sdk: TelemetrySDK) {
+    /// - Parameter client: Firebase 遙測的操作
+    init(client: FirebaseTelemetryClient) {
         self.init(
             record: { message in
-                guard sdk.isCrashCollectionEnabled() else {
+                guard client.isCrashCollectionEnabled() else {
                     return
                 }
 
-                sdk.logCrashMessage(message)
+                client.logCrashMessage(message)
             }
         )
     }

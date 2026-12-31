@@ -47,7 +47,7 @@ apps/ios/
 │   │   ├── Environment/          # RuntimeEnvironment (判斷 Preview／UI 測試／單元測試)
 │   │   ├── Diagnostics/          # AppLogger、CrashDiagnosticsClient (啟動診斷的可替換介面)
 │   │   ├── Firebase/             # FirebaseSetupClient (初始化 Firebase 與 App Check 的可替換介面)、AppAttestProviderFactory
-│   │   ├── Telemetry/            # TelemetryConsent (使用者的選擇)、TelemetryService (依選擇開關 Firebase 的收集、送出資料遷移的摘要)、TelemetrySDK (唯一呼叫 Firebase 遙測 API 的地方)
+│   │   ├── Telemetry/            # TelemetryConsent (使用者的選擇)、TelemetryService (依選擇開關 Firebase 的收集、送出資料遷移的摘要)、FirebaseTelemetryClient (唯一呼叫 Firebase 遙測 API 的地方)
 │   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名、金額與時間的交換格式、列舉轉換與讀取紀錄的解碼
 │   │   ├── Platform/             # 以 Swift 實作 shared/ 的平台能力介面，不引用 Feature 型別：偏好儲存、本機驗證、曆法、匯率、幣別清單、AI 憑證與模型選單、使用者自己的 AI 摘要金鑰，以及 Store 錯誤回報
 │   │   ├── Migration/            # 匯入並切換到共用資料庫，以及資料不能使用時的處理 (見「架構速覽 › 資料遷移」)

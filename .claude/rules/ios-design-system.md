@@ -77,7 +77,7 @@ paths:
     - 呼叫端不內嵌狀態到顏色的映射。
 - **資料型別帶語意色調與方向，不持有 `Color`，由畫面換算色彩**：如 `InsightsCostSegment.tone`、走勢方向 `BLTrend` (`init(delta:)` 依差值正負判定)；成功、危險、次要文字色等換算留在畫面的 Private Method。
 - **`Shared/DesignSystem/` 不得引用 `Core/Domain/` 的領域型別** (`LayerBoundaryTests` 守門)：領域值由呼叫端轉成 primitive 或 Design System 自有型別。
-- **幣別顯示名稱一律用 `CurrencyNameFormatStyle`，Foundation 查表只在 `CurrencyDisplayName`**：避免其他模組重新建立查表；選擇器的標題與搜尋補充文字由 `CurrencyDisplayName.optionLabeling(locale:)` 提供。
+- **幣別顯示名稱一律用 `CurrencyNameFormatStyle`，Foundation 查表只在 `CurrencyDisplayName`**：避免其他模組重新建立查表；選擇器的標題與搜尋補充文字由 `CurrencyDisplayName(locale:).optionLabeling()` 提供。
 - **語言判斷只能由 `AppLanguage(locale:)` 提供**：畫面不得自行以 `languageCode?.identifier` 比對 locale，否則兩個畫面的語言判斷不一致時沒有任何測試會偵測到。
 - **彩底 hero 卡一律用 `.blHeroCardBackground()`，不以系統色自組漸層，也不在其他地方讀取 `BLHeroGradientStart`／`End` 資源**：漸層端點 (`BLHeroCardBackground.gradientColors`) 由 `ContrastComplianceTests` 以白字對比把關，自組或另讀都會繞過這組受測色。
     - hero 卡文字固定 `.foregroundStyle(.white)` 是刻意例外 (疊在受測漸層上取得最高對比)。

@@ -106,7 +106,7 @@ private extension FxStatusBanner {
     /// - Returns: 成功狀態內容
     func loadedContent(message: LocalizedStringResource) -> some View {
         LKBanner(
-            AppLanguage.resolve(message, locale: locale),
+            AppLanguage(locale: locale).resolve(message),
             tone: .success,
             systemImage: "checkmark.circle.fill"
         )

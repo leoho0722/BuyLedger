@@ -178,7 +178,7 @@ private extension InsightsCostStructureCard {
     func titleText(for title: InsightsCostSegment.Title) -> String {
         switch title {
         case .catalog(let resource):
-            AppLanguage.resolve(resource, locale: locale)
+            AppLanguage(locale: locale).resolve(resource)
 
         case .verbatim(let name):
             name

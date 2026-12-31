@@ -69,7 +69,7 @@ struct OrderEditDisplayTextTests {
 
         // Then
         #expect(resource.key == "orders.detail.label.quantity")
-        #expect(AppLanguage.resolve(resource, locale: locale) == testCase.expected)
+        #expect(AppLanguage(locale: locale).resolve(resource) == testCase.expected)
     }
 
     /// 驗證商品明細標題依語言翻譯，並原樣帶入草稿幣別與半形括號
@@ -108,7 +108,7 @@ struct OrderEditDisplayTextTests {
 
         // Then
         #expect(resource.key == "orders.edit.label.itemDetailsCurrency")
-        #expect(AppLanguage.resolve(resource, locale: locale) == testCase.expected)
+        #expect(AppLanguage(locale: locale).resolve(resource) == testCase.expected)
     }
 
     // spectra-scenario: app-localization / The order editor shows the timestamp in the environment's time zone
@@ -141,7 +141,7 @@ struct OrderEditDisplayTextTests {
 
         // Then
         #expect(resource.key == "orders.edit.label.orderDateTimestamp")
-        #expect(AppLanguage.resolve(resource, locale: locale) == expected)
+        #expect(AppLanguage(locale: locale).resolve(resource) == expected)
     }
 
     /// 驗證衝突畫面的費用：比例顯示百分比最多兩位小數，固定金額顯示新台幣，讀不懂時是「—」
@@ -196,7 +196,7 @@ struct OrderEditDisplayTextTests {
 
         // Then
         #expect(message.key == "orders.edit.message.feeRateInputNotice")
-        #expect(AppLanguage.resolve(message, locale: language.locale) == expected)
+        #expect(AppLanguage(locale: language.locale).resolve(message) == expected)
     }
 }
 

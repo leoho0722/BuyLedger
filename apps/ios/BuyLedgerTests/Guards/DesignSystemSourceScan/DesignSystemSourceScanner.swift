@@ -195,7 +195,7 @@ extension DesignSystemSourceScanner {
     /// - Returns: 指出替代寫法與違規位置的訊息
     func currencyLookupFailureMessage(_ violations: [Violation]) -> String {
         "production code 不得建立第二份幣別名稱查表，改用 "
-            + "`CurrencyDisplayName.localizedName(code:locale:)`：\(describe(violations))"
+            + "`CurrencyDisplayName.localizedName(code:)`：\(describe(violations))"
     }
 
     /// 自行推導語言違規的失敗訊息

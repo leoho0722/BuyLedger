@@ -95,9 +95,9 @@ private extension OptionPickerList {
     /// 沒有符合選項時顯示的空狀態
     var emptyPlaceholder: some View {
         LKEmptyState(
-            AppLanguage.resolve(emptyState.title, locale: locale),
+            AppLanguage(locale: locale).resolve(emptyState.title),
             systemImage: "tray",
-            message: AppLanguage.resolve(emptyState.description, locale: locale)
+            message: AppLanguage(locale: locale).resolve(emptyState.description)
         )
     }
 

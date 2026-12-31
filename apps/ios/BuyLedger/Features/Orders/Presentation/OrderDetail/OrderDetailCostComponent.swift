@@ -178,6 +178,6 @@ extension OrderDetailCostComponent {
         case .fee(let name, _):
             return name
         }
-        return AppLanguage.resolve(resource, locale: locale)
+        return AppLanguage(locale: locale).resolve(resource)
     }
 }

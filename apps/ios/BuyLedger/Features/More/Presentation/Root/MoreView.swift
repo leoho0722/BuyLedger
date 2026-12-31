@@ -125,9 +125,9 @@ private extension MoreView {
                 .id(route.id)
         } else {
             LKEmptyState(
-                AppLanguage.resolve("common.navigation.detailEmptyState", locale: locale),
+                AppLanguage(locale: locale).resolve("common.navigation.detailEmptyState"),
                 systemImage: "square.grid.2x2",
-                message: AppLanguage.resolve("common.navigation.selectItemPrompt", locale: locale)
+                message: AppLanguage(locale: locale).resolve("common.navigation.selectItemPrompt")
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(LKColor.bgCanvas)

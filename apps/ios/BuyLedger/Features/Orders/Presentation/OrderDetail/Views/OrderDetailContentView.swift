@@ -100,7 +100,7 @@ private extension OrderDetailContentView {
 
             headerMetadataLayout {
                 LKBadge(
-                    AppLanguage.resolve(content.status.title, locale: locale),
+                    AppLanguage(locale: locale).resolve(content.status.title),
                     tone: OrderStatusStyle.tone(for: content.status),
                     showsDot: true
                 )

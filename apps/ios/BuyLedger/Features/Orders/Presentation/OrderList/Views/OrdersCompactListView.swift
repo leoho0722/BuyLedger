@@ -126,9 +126,9 @@ private extension OrdersCompactListView {
     /// 沒有符合條件的訂單時顯示的空狀態
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("orders.list.label.noMatchingOrders", locale: locale),
+            AppLanguage(locale: locale).resolve("orders.list.label.noMatchingOrders"),
             systemImage: "tray",
-            message: AppLanguage.resolve("orders.list.message.tryChangingSearch", locale: locale)
+            message: AppLanguage(locale: locale).resolve("orders.list.message.tryChangingSearch")
         )
         .frame(maxWidth: .infinity)
         .accessibilityIdentifier(BLAccessibilityID.Orders.listEmptyState)

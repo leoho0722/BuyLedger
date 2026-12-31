@@ -91,7 +91,7 @@
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
 | `writeRunner_三種帳本寫入_都寫入共用資料庫並寫回` | 行為不再存在 | 寫入共用資料庫之後不再寫回 SwiftData，由 `WriteBackStoppedTests.perform_退役後新增修改與刪除訂單_不寫入SwiftData` 驗證 |
-| `fetch_切換之後讀取_只使用共用資料庫` | 接手 | `LaunchDecisionTests.next_已經切換或退役_不開啟也不匯入SwiftData`、`MigrationOwnershipScanTests.legacyReaders_App原始碼_只在比對使用` |
+| `fetch_切換之後讀取_只使用共用資料庫` | 接手 | `LaunchDeciderTests.decide_已經切換或退役_不開啟也不匯入SwiftData`、`MigrationOwnershipScanTests.legacyReaders_App原始碼_只在比對使用` |
 
 ### `MigrationAssemblyTests`
 
@@ -242,7 +242,7 @@
 
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
-| `init_兩個資料庫的紀錄_依優先順序決定模式` | 接手 | `LaunchDecisionTests.next_每一種狀況_回傳對應的下一步` |
+| `init_兩個資料庫的紀錄_依優先順序決定模式` | 接手 | `LaunchDeciderTests.decide_每一種狀況_回傳對應的下一步` |
 
 ### `MigrationMoveAsideTests`
 
@@ -357,8 +357,8 @@
 
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
-| `next_以共用資料庫為主的出口_阻擋後重試有下一步` | 改名 | `next_每一種出口_阻擋後重試有下一步` |
-| `next_共用資料庫版本的任何狀況_不以SwiftData進入` | 改名 | `next_任何狀況_共用資料庫可以使用而且SwiftData已經退役才進入主內容` |
+| `next_以共用資料庫為主的出口_阻擋後重試有下一步` | 改名 | `LaunchDeciderTests.decide_每一種出口_阻擋後重試有下一步` |
+| `next_共用資料庫版本的任何狀況_不以SwiftData進入` | 改名 | `LaunchDeciderTests.decide_任何狀況_共用資料庫可以使用而且SwiftData已經退役才進入主內容` |
 | `resolutions_落地沒有完成_試過兩次才可以用現有的資料繼續` | 行為不再存在 | 落地的阻擋原因移除 |
 
 ### `LaunchPreparationTests`

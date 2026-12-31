@@ -1,12 +1,12 @@
 //
-//  LaunchFacts.swift
+//  LaunchConditions.swift
 //  BuyLedger
 //
 //  Created by Leo Ho on 2026/12/24.
 //
 
-/// 啟動時看到的狀況，由 `LaunchDecision` 決定下一步
-struct LaunchFacts: Equatable, Sendable {
+/// 決定啟動下一步的條件：看到的狀況、做過的步驟與使用者放行的例外
+struct LaunchConditions: Equatable, Sendable {
 
     // MARK: - Properties
 
@@ -46,7 +46,7 @@ struct LaunchFacts: Equatable, Sendable {
 
 // MARK: - Nested Types
 
-extension LaunchFacts {
+extension LaunchConditions {
 
     /// 檢查共用資料庫檔案的結果
     enum LedgerIntegrity: Equatable, Sendable {
@@ -79,7 +79,7 @@ extension LaunchFacts {
 
 // MARK: - Computed Properties
 
-extension LaunchFacts {
+extension LaunchConditions {
 
     /// 之前一直在開啟時終止，而且這次還沒有開啟成功
     var isLedgerAvoided: Bool {
@@ -97,7 +97,7 @@ extension LaunchFacts {
     }
 }
 
-extension LaunchFacts.LegacyOrderCount {
+extension LaunchConditions.LegacyOrderCount {
 
     /// 算出的筆數，還沒計算或讀不到時為 `nil`
     var count: Int? {

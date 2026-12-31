@@ -59,13 +59,13 @@ private extension CampaignDetailInfoSection {
         LabeledContent("orders.list.label.status") {
             badgeLayout {
                 LKBadge(
-                    AppLanguage.resolve(content.status.title, locale: locale),
+                    AppLanguage(locale: locale).resolve(content.status.title),
                     tone: CampaignStatusStyle.tone(for: content.status),
                     showsDot: true
                 )
 
                 if content.isSettled {
-                    LKBadge(AppLanguage.resolve("campaigns.list.label.settled", locale: locale))
+                    LKBadge(AppLanguage(locale: locale).resolve("campaigns.list.label.settled"))
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier(BLAccessibilityID.Campaigns.detailSettledBadge)
                 }

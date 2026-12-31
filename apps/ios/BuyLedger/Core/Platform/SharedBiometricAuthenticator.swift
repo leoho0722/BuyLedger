@@ -94,9 +94,8 @@ private extension SharedBiometricAuthenticator {
         switch purpose {
         case .UNLOCK_APP, .ENABLE_APP_LOCK:
             // 開啟 App 鎖定與解鎖使用同一句
-            return AppLanguage.resolve(
-                LocalizedStringResource("settings.preference.label.authenticateUnlockApp"),
-                locale: locale
+            return AppLanguage(locale: locale).resolve(
+                LocalizedStringResource("settings.preference.label.authenticateUnlockApp")
             )
         }
     }

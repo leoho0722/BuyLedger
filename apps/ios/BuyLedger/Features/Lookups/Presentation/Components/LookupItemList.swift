@@ -125,9 +125,9 @@ private extension LookupItemList {
         Section {
             if items.isEmpty {
                 LKEmptyState(
-                    AppLanguage.resolve(kind.emptyTitle, locale: locale),
+                    AppLanguage(locale: locale).resolve(kind.emptyTitle),
                     systemImage: "tray",
-                    message: AppLanguage.resolve(kind.emptyDescription, locale: locale)
+                    message: AppLanguage(locale: locale).resolve(kind.emptyDescription)
                 )
             } else {
                 ForEach(items, id: \.self) { item in

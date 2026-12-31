@@ -116,9 +116,8 @@ extension LookupFormProblem {
         }
         return BLFormProblemNotice(
             reason: reason,
-            message: AppLanguage.resolve(
-                message(saveFailedMessage: saveFailedMessage),
-                locale: locale
+            message: AppLanguage(locale: locale).resolve(
+                message(saveFailedMessage: saveFailedMessage)
             )
         )
     }

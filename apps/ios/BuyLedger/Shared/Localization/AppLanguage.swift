@@ -101,16 +101,6 @@ extension AppLanguage {
         resource.locale = locale
         return String(localized: resource)
     }
-
-    /// 依指定 Locale 判斷 App 語言並解析 String Catalog resource
-    ///
-    /// - Parameters:
-    ///   - resource: 要解析的 `LocalizedStringResource`
-    ///   - locale: 目前的 Locale，通常來自 `@Environment(\.locale)`
-    /// - Returns: 依該 App 語言解析後的字串
-    static func resolve(_ resource: LocalizedStringResource, locale: Locale) -> String {
-        AppLanguage(locale: locale).resolve(resource)
-    }
 }
 
 // MARK: - Identifiable

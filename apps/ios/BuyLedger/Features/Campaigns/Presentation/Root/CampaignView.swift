@@ -86,9 +86,9 @@ private extension CampaignView {
                 )
         } else {
             LKEmptyState(
-                AppLanguage.resolve("common.navigation.detailEmptyState", locale: locale),
+                AppLanguage(locale: locale).resolve("common.navigation.detailEmptyState"),
                 systemImage: "shippingbox",
-                message: AppLanguage.resolve("common.navigation.selectItemPrompt", locale: locale)
+                message: AppLanguage(locale: locale).resolve("common.navigation.selectItemPrompt")
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(LKColor.bgCanvas)

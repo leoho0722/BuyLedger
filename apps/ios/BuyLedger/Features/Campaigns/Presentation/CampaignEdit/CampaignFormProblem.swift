@@ -97,7 +97,7 @@ extension CampaignFormProblem {
         }
         return BLFormProblemNotice(
             reason: reason,
-            message: AppLanguage.resolve(message, locale: locale)
+            message: AppLanguage(locale: locale).resolve(message)
         )
     }
 }

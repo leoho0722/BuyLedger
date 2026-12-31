@@ -126,7 +126,7 @@ private extension OrderRowView {
         case .statusAndProfit(let status, let revenue, let profit):
             VStack(alignment: trailingAlignment, spacing: LKSpacing.spacing4) {
                 LKBadge(
-                    AppLanguage.resolve(status.title, locale: locale),
+                    AppLanguage(locale: locale).resolve(status.title),
                     tone: OrderStatusStyle.tone(for: status),
                     showsDot: true
                 )

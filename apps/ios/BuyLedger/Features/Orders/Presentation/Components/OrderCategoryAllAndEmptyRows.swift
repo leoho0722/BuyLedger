@@ -78,9 +78,9 @@ private extension OrderCategoryAllAndEmptyRows {
     /// 沒有符合類別時的空狀態
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("orders.list.label.noMatchingCategories", locale: locale),
+            AppLanguage(locale: locale).resolve("orders.list.label.noMatchingCategories"),
             systemImage: "tray",
-            message: AppLanguage.resolve("orders.filter.message.tryAnotherSearch", locale: locale)
+            message: AppLanguage(locale: locale).resolve("orders.filter.message.tryAnotherSearch")
         )
     }
 }

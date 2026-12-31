@@ -122,9 +122,9 @@ private extension InsightsView {
     /// 沒有訂單時的空狀態，引導使用者先建立訂單
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("insights.chart.label.notEnoughDataForInsights", locale: locale),
+            AppLanguage(locale: locale).resolve("insights.chart.label.notEnoughDataForInsights"),
             systemImage: "chart.bar.xaxis",
-            message: AppLanguage.resolve("insights.chart.message.addFewOrders", locale: locale)
+            message: AppLanguage(locale: locale).resolve("insights.chart.message.addFewOrders")
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityIdentifier(BLAccessibilityID.Insights.emptyState)

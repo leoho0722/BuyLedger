@@ -54,14 +54,12 @@ private extension QuoteBreakdownCard {
     var unavailableContent: some View {
         LKCard {
             LKEmptyState(
-                AppLanguage.resolve(
-                    "quote.calculator.label.exchangeRateUnavailable",
-                    locale: locale
+                AppLanguage(locale: locale).resolve(
+                    "quote.calculator.label.exchangeRateUnavailable"
                 ),
                 systemImage: "dollarsign.arrow.circlepath",
-                message: AppLanguage.resolve(
-                    "quote.calculator.message.networkConnectionNeeded",
-                    locale: locale
+                message: AppLanguage(locale: locale).resolve(
+                    "quote.calculator.message.networkConnectionNeeded"
                 )
             )
             .frame(maxWidth: .infinity)
@@ -75,12 +73,9 @@ private extension QuoteBreakdownCard {
     func noEstimateContent(message: LocalizedStringResource) -> some View {
         LKCard {
             LKEmptyState(
-                AppLanguage.resolve(
-                    "quote.calculator.label.breakdownUnavailable",
-                    locale: locale
-                ),
+                AppLanguage(locale: locale).resolve("quote.calculator.label.breakdownUnavailable"),
                 systemImage: "percent",
-                message: AppLanguage.resolve(message, locale: locale)
+                message: AppLanguage(locale: locale).resolve(message)
             )
             .frame(maxWidth: .infinity)
         }

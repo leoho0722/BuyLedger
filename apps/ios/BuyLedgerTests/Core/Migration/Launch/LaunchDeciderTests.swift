@@ -1,5 +1,5 @@
 //
-//  LaunchDecisionTests.swift
+//  LaunchDeciderTests.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/24.
@@ -9,8 +9,8 @@ import Testing
 
 @testable import BuyLedger
 
-/// `LaunchDecision` 的單元測試，每一列狀況對照一個結果
-struct LaunchDecisionTests {
+/// `LaunchDecider` 的單元測試，每一列狀況對照一個結果
+struct LaunchDeciderTests {
 
     // MARK: - Tests
 
@@ -18,9 +18,9 @@ struct LaunchDecisionTests {
     ///
     /// - Parameter situation: 啟動時的狀況與預期的結果
     @Test(arguments: LaunchSituation.situations)
-    func next_每一種狀況_回傳對應的下一步(situation: LaunchSituation) {
+    func decide_每一種狀況_回傳對應的下一步(situation: LaunchSituation) {
         // When
-        let decision = LaunchDecision.next(for: situation.facts)
+        let decision = LaunchDecider(conditions: situation.conditions).decide()
 
         // Then
         #expect(decision == situation.decision)
@@ -30,30 +30,30 @@ struct LaunchDecisionTests {
     ///
     /// - Parameter situation: 啟動時的狀況
     @Test(arguments: LaunchSituation.situations)
-    func next_每一步都做不成_每一步最多做一次就有結果(situation: LaunchSituation) {
+    func decide_每一步都做不成_每一步最多做一次就有結果(situation: LaunchSituation) {
         // Given
-        var facts = situation.facts
-        facts.attemptedSteps = []
-        facts.legacyOrders = .notCounted
+        var conditions = situation.conditions
+        conditions.attemptedSteps = []
+        conditions.legacyOrders = .notCounted
         var performedSteps: [LaunchStep] = []
 
         // When
-        while case .perform(let step) = LaunchDecision.next(for: facts),
+        while case .perform(let step) = LaunchDecider(conditions: conditions).decide(),
               performedSteps.count <= LaunchStep.allCases.count {
             performedSteps.append(step)
-            facts.attemptedSteps.insert(step)
+            conditions.attemptedSteps.insert(step)
             switch step {
             case .openLedger:
-                facts.ledgerAccess = .unopenable
+                conditions.ledgerAccess = .unopenable
 
             case .openLegacyStore:
-                facts.legacyStore = .unopenable
+                conditions.legacyStore = .unopenable
 
             case .checkLedger:
-                facts.ledgerIntegrity = .damaged
+                conditions.ledgerIntegrity = .damaged
 
             case .countLegacyOrders:
-                facts.legacyOrders = .unreadable
+                conditions.legacyOrders = .unreadable
 
             default:
                 break
@@ -62,8 +62,8 @@ struct LaunchDecisionTests {
 
         // Then
         #expect(performedSteps.count == Set(performedSteps).count)
-        if case .established(let state) = facts.stateAccess, state.primaryStore == .swiftData {
-            #expect(isBlockingDecision(LaunchDecision.next(for: facts)))
+        if case .established(let state) = conditions.stateAccess, state.primaryStore == .swiftData {
+            #expect(isBlockingDecision(LaunchDecider(conditions: conditions).decide()))
         }
     }
 
@@ -71,10 +71,10 @@ struct LaunchDecisionTests {
     ///
     /// - Parameter exit: 一種出口
     @Test("每一種出口的原因、動作與重試的下一步", arguments: LaunchSituation.exits)
-    func next_每一種出口_阻擋後重試有下一步(exit: LaunchSituation.Exit) {
+    func decide_每一種出口_阻擋後重試有下一步(exit: LaunchSituation.Exit) {
         // When
-        let decision = LaunchDecision.next(for: exit.facts)
-        let retryDecision = LaunchDecision.next(for: exit.retryFacts)
+        let decision = LaunchDecider(conditions: exit.conditions).decide()
+        let retryDecision = LaunchDecider(conditions: exit.retryConditions).decide()
 
         // Then
         #expect(decision == exit.decision)
@@ -86,31 +86,31 @@ struct LaunchDecisionTests {
 
     /// 驗證任何狀況都要已經切換，共用資料庫也開啟並通過檢查，裝置上的 SwiftData 又已經退役，才進入主內容
     @Test("已經切換、檢查過也不再需要 SwiftData 才進入主內容")
-    func next_任何狀況_共用資料庫可以使用而且SwiftData已經退役才進入主內容() {
+    func decide_任何狀況_共用資料庫可以使用而且SwiftData已經退役才進入主內容() {
         // Given
-        let bases = LaunchSituation.situations.map(\.facts)
+        let bases = LaunchSituation.situations.map(\.conditions)
 
         // When
-        let enteringFacts = bases.flatMap { base in
-            makeVariants(of: base).filter { LaunchDecision.next(for: $0) == .enter }
+        let enteringConditions = bases.flatMap { base in
+            makeVariants(of: base).filter { LaunchDecider(conditions: $0).decide() == .enter }
         }
 
         // Then
-        #expect(!enteringFacts.isEmpty)
-        #expect(enteringFacts.allSatisfy(isLedgerUsable(_:)))
-        #expect(enteringFacts.allSatisfy(isLegacyStoreRetiredOrUnrelated(_:)))
+        #expect(!enteringConditions.isEmpty)
+        #expect(enteringConditions.allSatisfy(isLedgerUsable(_:)))
+        #expect(enteringConditions.allSatisfy(isLegacyStoreRetiredOrUnrelated(_:)))
     }
 
     /// 驗證已經切換或 SwiftData 已經退役時，任何狀況都不會自動開啟或匯入 SwiftData
     @Test("切換或退役之後不開啟 SwiftData")
-    func next_已經切換或退役_不開啟也不匯入SwiftData() {
+    func decide_已經切換或退役_不開啟也不匯入SwiftData() {
         // Given
-        let bases = LaunchSituation.situations.map(\.facts).filter(isLegacyStoreUnneeded(_:))
+        let bases = LaunchSituation.situations.map(\.conditions).filter(isLegacyStoreUnneeded(_:))
         let legacySteps: [LaunchStep] = [.openLegacyStore, .countLegacyOrders, .switchPrimary]
 
         // When
         let decisions = bases.flatMap { base in
-            makeVariants(of: base).map { LaunchDecision.next(for: $0) }
+            makeVariants(of: base).map { LaunchDecider(conditions: $0).decide() }
         }
 
         // Then
@@ -131,7 +131,7 @@ struct LaunchDecisionTests {
 
 // MARK: - Private Method
 
-private extension LaunchDecisionTests {
+private extension LaunchDeciderTests {
 
     /// 結果是否讓主內容出現不了：阻擋畫面，或先復原 SwiftData
     ///
@@ -149,24 +149,26 @@ private extension LaunchDecisionTests {
 
     /// 狀態檔是否以共用資料庫為主，而且共用資料庫已經開啟、檔案通過檢查，也有完成標記
     ///
-    /// - Parameter facts: 啟動時看到的狀況
+    /// - Parameter conditions: 啟動時看到的狀況
     /// - Returns: 可以用來顯示主內容時為 `true`
-    func isLedgerUsable(_ facts: LaunchFacts) -> Bool {
-        guard case .established(let state) = facts.stateAccess,
-              case .readable(let status) = facts.ledgerAccess else {
+    func isLedgerUsable(_ conditions: LaunchConditions) -> Bool {
+        guard case .established(let state) = conditions.stateAccess,
+              case .readable(let status) = conditions.ledgerAccess else {
             return false
         }
-        return state.primaryStore == .shared && facts.ledgerIntegrity == .intact && status.isFilled
+        return state.primaryStore == .shared
+            && conditions.ledgerIntegrity == .intact
+            && status.isFilled
     }
 
     /// 裝置上的 SwiftData 是否已經退役，不會再自動匯入
     ///
-    /// - Parameter facts: 啟動時看到的狀況
+    /// - Parameter conditions: 啟動時看到的狀況
     /// - Returns: 退役的紀錄不用重寫、沒有 SwiftData 的檔案，或帳本從空白開始而和它沒有相同過時為 `true`
-    func isLegacyStoreRetiredOrUnrelated(_ facts: LaunchFacts) -> Bool {
-        guard case .established(let state) = facts.stateAccess,
-              facts.legacyStore != .missing,
-              let lastMatchedAt = facts.ledgerAccess.status?.lastMatchedAt else {
+    func isLegacyStoreRetiredOrUnrelated(_ conditions: LaunchConditions) -> Bool {
+        guard case .established(let state) = conditions.stateAccess,
+              conditions.legacyStore != .missing,
+              let lastMatchedAt = conditions.ledgerAccess.status?.lastMatchedAt else {
             return true
         }
         return !state.isRetirementNeeded(lastMatchedAt: lastMatchedAt)
@@ -174,10 +176,10 @@ private extension LaunchDecisionTests {
 
     /// 狀態檔是否已經確定不再需要 SwiftData
     ///
-    /// - Parameter facts: 啟動時看到的狀況
+    /// - Parameter conditions: 啟動時看到的狀況
     /// - Returns: 以共用資料庫為主，或 SwiftData 已經退役時為 `true`
-    func isLegacyStoreUnneeded(_ facts: LaunchFacts) -> Bool {
-        guard case .established(let state) = facts.stateAccess else {
+    func isLegacyStoreUnneeded(_ conditions: LaunchConditions) -> Bool {
+        guard case .established(let state) = conditions.stateAccess else {
             return false
         }
         return state.primaryStore == .shared || state.isLegacyStoreRetired
@@ -187,10 +189,10 @@ private extension LaunchDecisionTests {
     ///
     /// - Parameter base: 原本的狀況
     /// - Returns: 各項條件的所有組合
-    func makeVariants(of base: LaunchFacts) -> [LaunchFacts] {
+    func makeVariants(of base: LaunchConditions) -> [LaunchConditions] {
         let steps: [Set<LaunchStep>] = [[], Set(LaunchStep.allCases)]
             + LaunchStep.allCases.map { [$0] }
-        let legacyOrders: [LaunchFacts.LegacyOrderCount] = [
+        let legacyOrders: [LaunchConditions.LegacyOrderCount] = [
             .notCounted, .unreadable, .counted(0), .counted(3),
         ]
 
@@ -211,16 +213,16 @@ private extension LaunchDecisionTests {
     /// 讓每一個狀況的一項條件換成每一個值
     ///
     /// - Parameters:
-    ///   - facts: 目前的組合
+    ///   - conditions: 目前的組合
     ///   - keyPath: 要替換的條件
     ///   - values: 這項條件的值
     /// - Returns: 展開之後的組合
     func expanding<Value>(
-        _ facts: [LaunchFacts],
-        _ keyPath: WritableKeyPath<LaunchFacts, Value>,
+        _ conditions: [LaunchConditions],
+        _ keyPath: WritableKeyPath<LaunchConditions, Value>,
         with values: [Value]
-    ) -> [LaunchFacts] {
-        facts.flatMap { base in
+    ) -> [LaunchConditions] {
+        conditions.flatMap { base in
             values.map { value in
                 var variant = base
                 variant[keyPath: keyPath] = value

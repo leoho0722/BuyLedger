@@ -248,9 +248,8 @@ struct LocalizationCatalogAppLanguageTests {
 
         // When
         let resolvedValue = scenario.language.resolve(resource)
-        let resolvedValueFromLocale = AppLanguage.resolve(
-            resource,
-            locale: scenario.language.locale
+        let resolvedValueFromLocale = AppLanguage(locale: scenario.language.locale).resolve(
+            resource
         )
 
         // Then
@@ -287,7 +286,7 @@ struct LocalizationCatalogAppLanguageTests {
             "orders.merge.message.photoLimitNotice",
             defaultValue: "\(totalCount)\(maximumCount)\(selectedCount)\(maximumCount)"
         )
-        let value = AppLanguage.resolve(resource, locale: scenario.language.locale)
+        let value = AppLanguage(locale: scenario.language.locale).resolve(resource)
 
         // Then
         #expect(resource.key == "orders.merge.message.photoLimitNotice")
@@ -320,7 +319,7 @@ struct LocalizationCatalogAppLanguageTests {
             "orders.edit.label.orderDateTimestamp",
             defaultValue: "\(timestamp)"
         )
-        let value = AppLanguage.resolve(resource, locale: scenario.language.locale)
+        let value = AppLanguage(locale: scenario.language.locale).resolve(resource)
 
         // Then
         #expect(resource.key == "orders.edit.label.orderDateTimestamp")
@@ -354,7 +353,7 @@ struct LocalizationCatalogAppLanguageTests {
             "orders.merge.message.candidateFilterNotice",
             defaultValue: "\(currency)\(customer)"
         )
-        let value = AppLanguage.resolve(resource, locale: scenario.language.locale)
+        let value = AppLanguage(locale: scenario.language.locale).resolve(resource)
 
         // Then
         #expect(resource.key == "orders.merge.message.candidateFilterNotice")

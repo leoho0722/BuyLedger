@@ -175,9 +175,8 @@ extension CampaignEditFormViewState {
         }
         return BLFormProblemNotice(
             reason: .inputRejected,
-            message: AppLanguage.resolve(
-                "campaigns.edit.message.anotherCampaignAlready",
-                locale: locale
+            message: AppLanguage(locale: locale).resolve(
+                "campaigns.edit.message.anotherCampaignAlready"
             )
         )
     }

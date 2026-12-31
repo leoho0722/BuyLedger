@@ -392,7 +392,7 @@ struct DesignSystemSourceScanTests {
         #expect(language.map(\.file) == ["Features/Sample/SampleView.swift"])
         #expect(language.map(\.line) == [3])
         #expect(currencyMessage.contains("Features/Sample/SampleView.swift:2"))
-        #expect(currencyMessage.contains("`CurrencyDisplayName.localizedName(code:locale:)`"))
+        #expect(currencyMessage.contains("`CurrencyDisplayName.localizedName(code:)`"))
         #expect(languageMessage.contains("Features/Sample/SampleView.swift:3"))
         #expect(languageMessage.contains("`AppLanguage(locale:)`"))
     }

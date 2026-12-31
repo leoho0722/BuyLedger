@@ -73,7 +73,7 @@ private extension AISummaryView {
 
     /// AI 總結開始前即常駐呈現的第三方雲端資料傳送揭露
     var dataTransferDisclosure: some View {
-        LKBanner(AppLanguage.resolve("ai.summary.message.currentListsProduct", locale: locale))
+        LKBanner(AppLanguage(locale: locale).resolve("ai.summary.message.currentListsProduct"))
             .accessibilityIdentifier(BLAccessibilityID.AISummary.dataTransferDisclosure)
             .padding(.horizontal, LKSpacing.spacing16)
             .padding(.vertical, LKSpacing.spacing8)

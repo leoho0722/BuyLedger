@@ -695,12 +695,11 @@ private extension FormattingCasesParity {
 
         case .countInText:
             let count = try required(input.count, "count")
-            let text = AppLanguage.resolve(
+            let text = AppLanguage(locale: locale).resolve(
                 LocalizedStringResource(
                     "customers.list.label.orderCount",
                     defaultValue: "\(count)"
-                ),
-                locale: locale
+                )
             )
             // 兩種語言都是數字在前，空格之後是單位
             return String(text.prefix { $0 != " " })
@@ -804,7 +803,7 @@ private extension FormattingCasesParity {
 
         case .currencySearchName:
             let code = try required(input.currencyCode, "currencyCode")
-            return CurrencyDisplayName.localizedName(code: code, locale: locale)
+            return CurrencyDisplayName(locale: locale).localizedName(code: code)
 
         case .weekdayInitials:
             return InsightsHeatmap(cells: [:], maxCount: 1)

@@ -1,5 +1,5 @@
 //
-//  TelemetrySDK.swift
+//  FirebaseTelemetryClient.swift
 //  BuyLedger
 //
 //  Created by Leo Ho on 2026/12/27.
@@ -12,7 +12,7 @@ import Foundation
 import os
 
 /// Firebase 遙測 SDK 的開關與記錄操作；什麼時候可以呼叫由 `TelemetryService` 與 `CrashDiagnosticsClient` 決定
-struct TelemetrySDK: Sendable {
+struct FirebaseTelemetryClient: Sendable {
 
     // MARK: - Properties
 
@@ -57,11 +57,11 @@ struct TelemetrySDK: Sendable {
 
 // MARK: - Init
 
-extension TelemetrySDK {
+extension FirebaseTelemetryClient {
 
     /// 建立正式 App 的實作，直接呼叫 Firebase
     init() {
-        let fileRemover = StoredFileRemover()
+        let storedFiles = StoredFiles()
         self.init(
             setAnalyticsCollection: { Analytics.setAnalyticsCollectionEnabled($0) },
             setPerformanceCollection: { isEnabled in
@@ -73,8 +73,8 @@ extension TelemetrySDK {
             deleteUsageRecords: { Analytics.resetAnalyticsData() },
             isCrashCollectionEnabled: { Crashlytics.crashlytics().isCrashlyticsCollectionEnabled() },
             deleteUnsentCrashReports: { Crashlytics.crashlytics().deleteUnsentReports() },
-            removeStoredCrashSettings: { fileRemover.remove(Self.crashSettingsFileURL) },
-            removeQueuedRecords: { fileRemover.remove(Self.queuedRecordsDirectoryURL) },
+            removeStoredCrashSettings: { storedFiles.removeCrashSettings() },
+            removeQueuedRecords: { storedFiles.removeQueuedRecords() },
             recordCrashError: { Crashlytics.crashlytics().record(error: $0) },
             logCrashMessage: { Crashlytics.crashlytics().log($0) }
         )
@@ -83,20 +83,39 @@ extension TelemetrySDK {
 
 // MARK: - Nested Types
 
-extension TelemetrySDK {
+extension FirebaseTelemetryClient {
 
     /// 開關資料收集的函式型別
     ///
     /// - Parameter isEnabled: 是否收集
     typealias SetCollection = @Sendable (_ isEnabled: Bool) -> Void
 
-    /// 刪除 SDK 留在裝置上的檔案或目錄
-    private struct StoredFileRemover: Sendable {
+    /// Firebase 留在裝置上的檔案；位置由 SDK 決定，升級 SDK 後改變時測試會失敗
+    struct StoredFiles: Sendable {
+
+        /// Crashlytics 保存收集開關的檔案
+        let crashSettingsFileURL = URL.applicationSupportDirectory
+            .appending(path: "com.crashlytics", directoryHint: .isDirectory)
+            .appending(path: "CLSUserDefaults.plist", directoryHint: .notDirectory)
+
+        /// Firebase 各產品共用的傳送佇列
+        let queuedRecordsDirectoryURL = URL.cachesDirectory
+            .appending(path: "google-sdks-events", directoryHint: .isDirectory)
+
+        /// 刪除 Crashlytics 保存的收集開關
+        func removeCrashSettings() {
+            remove(crashSettingsFileURL)
+        }
+
+        /// 刪除傳送佇列
+        func removeQueuedRecords() {
+            remove(queuedRecordsDirectoryURL)
+        }
 
         /// 刪除一個檔案或目錄；刪不掉時只留下 log
         ///
         /// - Parameter url: 要刪除的位置，不存在時不用做任何事
-        func remove(_ url: URL) {
+        private func remove(_ url: URL) {
             do {
                 try FileManager.default.removeItem(at: url)
             } catch CocoaError.fileNoSuchFile {
@@ -111,22 +130,5 @@ extension TelemetrySDK {
                 logger.error("刪不掉 \(fileName)：\(error)")
             }
         }
-    }
-}
-
-// MARK: - Computed Properties
-
-extension TelemetrySDK {
-
-    /// Crashlytics 保存收集開關的檔案；位置由 SDK 決定，升級 SDK 後改變時測試會失敗
-    static var crashSettingsFileURL: URL {
-        URL.applicationSupportDirectory
-            .appending(path: "com.crashlytics", directoryHint: .isDirectory)
-            .appending(path: "CLSUserDefaults.plist", directoryHint: .notDirectory)
-    }
-
-    /// Firebase 各產品共用的傳送佇列；位置由 SDK 決定，升級 SDK 後改變時測試會失敗
-    static var queuedRecordsDirectoryURL: URL {
-        URL.cachesDirectory.appending(path: "google-sdks-events", directoryHint: .isDirectory)
     }
 }

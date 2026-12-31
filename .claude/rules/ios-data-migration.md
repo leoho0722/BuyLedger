@@ -37,7 +37,7 @@ paths:
   - 使用者選的動作要略過次數時，以 `LaunchResolution.allowances` 放行，不另外開啟：只有重試會再開啟之前讓 App 終止的檔案，其他動作不開啟就移開它。
   - 沒有通過完整性檢查、打不開或讀不出內容時，自動移開之前先確認 SwiftData 有訂單，或共用資料庫讀得到而且沒有訂單：它可能是唯一有訂單的一份，移開之後 App 內沒有還原的入口。不能確定時阻擋，由使用者確認後才移開。
 - **SwiftData 打不開時不匯入，也不讀寫替代的 in-memory 容器的內容**：它是空的，當成來源會切換成沒有訂單的帳本。還沒切換時由使用者復原它的檔案，已經切換時不受影響。
-- **`LaunchDecision` 只放純判斷，每個步驟在同一次啟動最多執行一次** (`LaunchFacts.attemptedSteps`)：重複要求同一步，啟動就不會結束。新增阻擋原因時一定要有出口：`LaunchBlockReason.resolutions` 只有較新版本寫入的狀態檔可以是空的。
+- **`LaunchDecider` 只放純判斷，每個步驟在同一次啟動最多執行一次** (`LaunchConditions.attemptedSteps`)：重複要求同一步，啟動就不會結束。新增阻擋原因時一定要有出口：`LaunchBlockReason.resolutions` 只有較新版本寫入的狀態檔可以是空的。
   - 會清空資料、改變主要來源，或讓使用者暫時看不到已經在用的資料的動作放在 `LaunchPreparation.resolve(_:from:)`，不放進 `LaunchStep` (搬移 SwiftData 檔案的例外見 `apps/ios/CLAUDE.md`)；它要列在 `needsConfirmation` 與 `needsUnlock`，說明要寫出會保留什麼、接著會使用哪一份資料。
   - 使用者選擇不還原共用資料庫的訂單時移開保留，不就地清空；就地清空只用在 SwiftData 有完整的一份、要重新匯入的時候。
   - 選擇動作之後以當時的原因再判斷一次，原因已經改變時不執行 (`MigrationRequest.resolveBlock` 帶著原因)。

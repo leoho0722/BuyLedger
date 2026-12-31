@@ -303,7 +303,7 @@ private extension MigrationStatusView {
     /// - Parameter resource: 要顯示的文字資源
     /// - Returns: App 語言的文字
     func text(_ resource: LocalizedStringResource) -> String {
-        AppLanguage.resolve(resource, locale: locale)
+        AppLanguage(locale: locale).resolve(resource)
     }
 }
 

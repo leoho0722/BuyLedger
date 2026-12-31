@@ -130,7 +130,7 @@
   - 已切換：走「共用資料庫不在時的移開順序」。
   - 移開做到一半又終止時，啟動不自動接著做，因為次數仍在上限：顯示阻擋畫面，使用者按重試後才以同一個目標名稱、不讀舊檔的方式做完 (`09`)。
 - 阻擋的原因與可以選的動作都以沒有 `default` 的 `switch` 列舉，新增原因時編譯會要求補上；除了狀態檔由較新的版本寫入，每一種原因都至少有一個動作。重試帶的是放行的項目，不是一個布林值。按下動作時原因已經改變 (另一個視窗先處理了)，那次動作不執行。
-- 測試在 `BuyLedgerTests/Core/Migration/Launch/`，依情況分成多個類別：`LaunchDecisionTests` 列舉全部的狀況與下一步；`NewInstallationTests`、`PrimarySwitchTests`、`EmptyLegacyStoreTests`、`RetiredStoreRecoveryTests` 各涵蓋一種情況；`UnreadableStateFileTests`、`LaunchPreparationTests`、`LegacyStoreUnavailableTests` 涵蓋出口；`LegacyStoreRetirementRecordTests`、`SwitchInterruptionTests` 與各類別的「途中終止」案例涵蓋每個「兩步之間中斷後重啟」；`MigrationLaunchPreparerEngineTests` 接上正式的引擎確認交給畫面的結果。
+- 測試在 `BuyLedgerTests/Core/Migration/Launch/`，依情況分成多個類別：`LaunchDeciderTests` 列舉全部的狀況與下一步；`NewInstallationTests`、`PrimarySwitchTests`、`EmptyLegacyStoreTests`、`RetiredStoreRecoveryTests` 各涵蓋一種情況；`UnreadableStateFileTests`、`LaunchPreparationTests`、`LegacyStoreUnavailableTests` 涵蓋出口；`LegacyStoreRetirementRecordTests`、`SwitchInterruptionTests` 與各類別的「途中終止」案例涵蓋每個「兩步之間中斷後重啟」；`MigrationLaunchPreparerEngineTests` 接上正式的引擎確認交給畫面的結果。
 - 決策來源：四種情況、完成標記、順序與狀態檔讀不出來時的處理由主對話代選，前三項依架構審查建議；沒有舊資料而共用資料庫有訂單、SwiftData 讀不出來、沒有訂單而連續中斷的處理是實作時決定 (主對話代選)，兩個出口的替代做法列在 `decisions.md`「等使用者決定」，使用者 2026-12-27 決定維持。「不還原並繼續」原本就地清空，使用者認為像是捨棄過去的資料，要保險一點，所以保留確認並改成移開保留 (改成移開由主對話代選)。新安裝不走匯入是因為 3.0.0 第一次上架，每位 App Store 使用者都會走這條路徑。未採用「狀態檔讀不出來時自動以 `MigrationMeta` 重建」：讀檔失敗可能只是暫時的，重試就能恢復，自動改寫會蓋掉原檔。
 
 ### 共用資料庫不在時的移開順序
@@ -223,7 +223,7 @@
   - 關閉或不同意時刪除裝置上還沒傳出的紀錄。收集關閉時當機仍會寫在裝置上，之後同意就會一起送出；Firebase 共用的傳送佇列則不看收集的開關就會送出。
   - 沒有同意時，App 一啟動就刪除兩樣 2.x 留下的東西，之後才建立其他物件：Crashlytics 自己保存的開關 (2.x 曾設為開啟，SDK 一初始化就會依它傳出舊的當機紀錄)，以及傳送佇列 (SDK 載入後 0.5 秒就開始送出，不等 `FirebaseApp.configure()`)。Analytics 的紀錄不在這個佇列，初始化之後套用「不收集」時以 `resetAnalyticsData()` 刪除。
   - 正在傳送的紀錄攔不回來，Android 的佇列也刪不掉，所以兩個平台的設定頁都寫明關閉前已準備傳送的紀錄仍可能送出。
-  - 三個 SDK 的呼叫集中在 `TelemetrySDK`，`TelemetryService` 與 `CrashDiagnosticsClient` 只決定什麼時候呼叫，測試以替身確認順序。
+  - 三個 SDK 的呼叫集中在 `FirebaseTelemetryClient`，`TelemetryService` 與 `CrashDiagnosticsClient` 只決定什麼時候呼叫，測試以替身確認順序。
   - 資料遷移的摘要也是當機服務的一筆紀錄，沒有同意時不記。
 - 詢問頁只有一個問題：說明收集什麼、不含什麼 (訂單內容、客戶姓名、金額、備註與照片)、由誰代為收集、之後在哪裡更改。兩個回答的外觀份量相同，沒有預選，也不能不回答就略過。
 - 保證的範圍是「紀錄不會離開裝置」，不寫成「不會連線」：Performance 在關閉時仍可能向 Google 取得設定。實機檢查網路之後，再由使用者決定維持這個寫法或移除 Performance。App Check 用來保護後端，不收集使用情形，不受這個選擇影響。
@@ -310,7 +310,7 @@
 - **送審前的後端條件**：五項條件的結果與日期都在紀錄；`.claude/rules/ios-integrations.md` 與 `apps/ios/README.md` 寫明自填優先、發放的憑證只放記憶體而自填的金鑰存在鑰匙圈，`apps/backend/README.md` 的暫停步驟寫明自填的使用者不受影響。
 - **冷備份**：`ColdBackupRetentionTests` 以注入時間涵蓋停止寫回 29 天與 31 天 (`landing-`、`alignment-` 只在 31 天刪除)、從切換與停止寫回之中較晚的時間起算、剛好滿 30 天、裝置時間倒退時保留、沒有切換過而滿 40 天仍全部保留；`original-` 與移開目錄在任何天數都保留。
 - **狀態頁**：snapshot (淺色與深色) 只含狀態、匯入、切換、退役、筆數、移開目錄與問題的區段；匯入沒有完成而需要處理時只列 SwiftData 目前的筆數；切換之後的筆數等於匯入當時的筆數；從空白開始的帳本沒有筆數區段；新安裝的設定頁沒有資料遷移入口。
-- **收集的同意**：沒有保存選擇時，啟動檢查與解鎖之後先出現詢問頁，三個 SDK 都是關閉；同意後立即開始收集並進入主內容，不同意後不再詢問；寫不進偏好設定時不套用並再詢問；設定頁的開關立即生效，關閉時刪除裝置上還沒傳出的紀錄；從 2.x 升級而沒有同意時，App 一啟動就清掉 Crashlytics 保存的開關與傳送佇列；沒有同意時不記資料遷移的摘要。Kotlin 的 `AppSessionTelemetryConsentTest` 與設定 Store 的測試、iOS 的 `TelemetryServiceTests`、`TelemetrySDKTests` 與 `AppLaunchConfiguratorFirebaseTests`、`OnboardingUITests` 與 snapshot 涵蓋。
+- **收集的同意**：沒有保存選擇時，啟動檢查與解鎖之後先出現詢問頁，三個 SDK 都是關閉；同意後立即開始收集並進入主內容，不同意後不再詢問；寫不進偏好設定時不套用並再詢問；設定頁的開關立即生效，關閉時刪除裝置上還沒傳出的紀錄；從 2.x 升級而沒有同意時，App 一啟動就清掉 Crashlytics 保存的開關與傳送佇列；沒有同意時不記資料遷移的摘要。Kotlin 的 `AppSessionTelemetryConsentTest` 與設定 Store 的測試、iOS 的 `TelemetryServiceTests`、`FirebaseTelemetryClientTests` 與 `AppLaunchConfiguratorFirebaseTests`、`OnboardingUITests` 與 snapshot 涵蓋。
 - **沒有螢幕鎖定**：App 鎖定開啟而系統回報不能驗證時，畫面維持鎖定並說明要先設定密碼；設定好之後回到 App 可以解鎖；阻擋畫面的動作使用同一份說明。
 - **不還原並繼續**：確認後原本的訂單與照片留在 `BuyLedger-shared-retired-*`，空間不夠時說明需要多少而且檔案不變。
 - **新增選項**：四種主檔寫入失敗時留在新增頁並保留輸入，成功後選取並回到表單；寫入途中返回時照常寫完：成功時只更新選項，失敗時由表單說明，之後選擇頁與表單仍可操作；寫完之前不能儲存、關閉或再新增。

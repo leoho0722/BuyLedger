@@ -247,7 +247,7 @@ private extension OrderFilterSheet {
 @MainActor private func filterSheetPreview(_ sheet: OrderFilterSheetContent) -> some View {
     OrderFilterSheet(
         host: OrderListStoreFactory.Handle(
-            fixed: OrderFilterPreviewFixtures.makeViewState(filterSheet: sheet)
+            fixed: OrderFilterPreviewFixtures().makeViewState(filterSheet: sheet)
         ).host,
         presentedSheet: sheet,
         send: { _ in }
@@ -255,18 +255,18 @@ private extension OrderFilterSheet {
 }
 
 #Preview("整合篩選 sheet (.all + nil)") {
-    filterSheetPreview(OrderFilterPreviewFixtures.makeSheet())
+    filterSheetPreview(OrderFilterPreviewFixtures().makeSheet())
 }
 
 #Preview("整合篩選 sheet (.thisMonth + 美妝)") {
     filterSheetPreview(
-        OrderFilterPreviewFixtures.makeSheet(datePeriod: .thisMonth, categories: ["美妝"])
+        OrderFilterPreviewFixtures().makeSheet(datePeriod: .thisMonth, categories: ["美妝"])
     )
 }
 
 #Preview("整合篩選 sheet (兩組展開含長名稱)") {
     filterSheetPreview(
-        OrderFilterPreviewFixtures.makeSheet(
+        OrderFilterPreviewFixtures().makeSheet(
             datePeriod: .thisMonth,
             categories: ["美妝", "書籍"],
             paymentMethod: "信用卡"
@@ -275,7 +275,7 @@ private extension OrderFilterSheet {
 }
 
 #Preview("整合篩選 sheet (搜尋食)") {
-    filterSheetPreview(OrderFilterPreviewFixtures.makeSheet(searchText: "食"))
+    filterSheetPreview(OrderFilterPreviewFixtures().makeSheet(searchText: "食"))
 }
 
 #endif

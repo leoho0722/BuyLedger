@@ -75,7 +75,7 @@ private extension LookupItemRow {
     /// - Returns: 分類徽章
     func classificationBadge(_ title: LocalizedStringResource) -> some View {
         // 分類只是標籤、沒有好壞之分，用中性色調
-        LKBadge(AppLanguage.resolve(title, locale: locale), tone: .neutral)
+        LKBadge(AppLanguage(locale: locale).resolve(title), tone: .neutral)
             .accessibilityHidden(true)
     }
 
@@ -111,7 +111,7 @@ private extension LookupItemRow {
         guard !titles.isEmpty else {
             return ""
         }
-        let names = titles.map { AppLanguage.resolve($0, locale: locale) }
+        let names = titles.map { AppLanguage(locale: locale).resolve($0) }
         return names.formatted(.list(type: .and).locale(locale))
     }
 }

@@ -66,7 +66,7 @@ struct OrdersCoordinatorPromptTests {
     func alertPlan_篩選面板關閉中_動畫結束後才出現() {
         // Given
         environment.listStore.viewStateOnIntent = .makeSample(
-            filterSheet: OrderFilterPreviewFixtures.makeSheet()
+            filterSheet: OrderFilterPreviewFixtures().makeSheet()
         )
         coordinator.sendToList(OrderListIntent.FilterSheetTapped.shared)
         environment.listStore.viewStateOnIntent = .makeSample(notice: .deleteFailed)

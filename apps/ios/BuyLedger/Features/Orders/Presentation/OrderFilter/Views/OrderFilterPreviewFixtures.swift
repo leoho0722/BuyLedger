@@ -10,12 +10,12 @@ import Foundation
 #if DEBUG
 
 /// 篩選面板與類別選擇器的 Preview 與畫面快照使用的固定內容
-enum OrderFilterPreviewFixtures {
+struct OrderFilterPreviewFixtures {
 
     // MARK: - Properties
 
     /// 付款方式選單的選項
-    static let paymentMethods = ["信用卡", "現金", "銀行轉帳", "貨到付款"]
+    let paymentMethods = ["信用卡", "現金", "銀行轉帳", "貨到付款"]
 }
 
 // MARK: - Internal Method
@@ -30,7 +30,7 @@ extension OrderFilterPreviewFixtures {
     ///   - paymentMethod: 暫存的付款方式
     ///   - searchText: 搜尋類別的文字
     /// - Returns: 帶有兩組類別的暫存內容
-    static func makeSheet(
+    func makeSheet(
         datePeriod: OrderDatePeriod = .all,
         categories: Set<String> = [],
         paymentMethod: String? = nil,
@@ -52,7 +52,7 @@ extension OrderFilterPreviewFixtures {
     ///
     /// - Parameter categories: 暫存的類別
     /// - Returns: 帶有兩組類別的暫存內容
-    static func makePicker(categories: Set<String> = []) -> OrderCategoryPickerContent {
+    func makePicker(categories: Set<String> = []) -> OrderCategoryPickerContent {
         OrderCategoryPickerContent(
             selectedCategories: categories,
             searchText: "",
@@ -66,7 +66,7 @@ extension OrderFilterPreviewFixtures {
     ///
     /// - Parameter filterSheet: 面板的暫存內容
     /// - Returns: 有四種付款方式可以選的清單
-    static func makeViewState(filterSheet: OrderFilterSheetContent) -> OrderListViewState {
+    func makeViewState(filterSheet: OrderFilterSheetContent) -> OrderListViewState {
         .makeSample(availablePaymentMethods: paymentMethods, filterSheet: filterSheet)
     }
 }
@@ -81,7 +81,7 @@ private extension OrderFilterPreviewFixtures {
     ///   - selected: 勾選的類別
     ///   - searchText: 搜尋類別的文字
     /// - Returns: 有符合類別的分組
-    static func makeGroups(
+    func makeGroups(
         selected: Set<String>,
         searchText: String
     ) -> [OrderCategoryGroups.Display] {

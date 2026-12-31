@@ -239,7 +239,7 @@ private extension SettingsView {
                 title: "orders.edit.label.noCurrencies",
                 description: "orders.edit.message.internetConnectionRequired"
             ),
-            labeling: CurrencyDisplayName.optionLabeling(locale: locale),
+            labeling: CurrencyDisplayName(locale: locale).optionLabeling(),
             isSearchEnabled: true,
             isEmbedded: true
         )

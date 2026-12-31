@@ -21,7 +21,7 @@ struct CurrencyDisplayNameTests {
         let locale = Locale(identifier: "zh-Hant-TW")
 
         // When
-        let keywords = CurrencyDisplayName.optionLabeling(locale: locale).searchKeywords(code)
+        let keywords = CurrencyDisplayName(locale: locale).optionLabeling().searchKeywords(code)
 
         // Then
         #expect(keywords == "新台幣")
@@ -35,7 +35,7 @@ struct CurrencyDisplayNameTests {
         let locale = Locale(identifier: "en")
 
         // When
-        let keywords = CurrencyDisplayName.optionLabeling(locale: locale).searchKeywords(code)
+        let keywords = CurrencyDisplayName(locale: locale).optionLabeling().searchKeywords(code)
 
         // Then
         #expect(keywords == "New Taiwan Dollar")
@@ -49,7 +49,7 @@ struct CurrencyDisplayNameTests {
         let locale = Locale(identifier: "en")
 
         // When
-        let keywords = CurrencyDisplayName.optionLabeling(locale: locale).searchKeywords(code)
+        let keywords = CurrencyDisplayName(locale: locale).optionLabeling().searchKeywords(code)
 
         // Then
         #expect(keywords.isEmpty)
@@ -63,7 +63,7 @@ struct CurrencyDisplayNameTests {
         let locale = Locale(identifier: "zh-Hant-TW")
 
         // When
-        let title = CurrencyDisplayName.optionLabeling(locale: locale).displayName(code)
+        let title = CurrencyDisplayName(locale: locale).optionLabeling().displayName(code)
 
         // Then
         #expect(title == "新台幣")
@@ -77,7 +77,7 @@ struct CurrencyDisplayNameTests {
         let locale = Locale(identifier: "en")
 
         // When
-        let title = CurrencyDisplayName.optionLabeling(locale: locale).displayName(code)
+        let title = CurrencyDisplayName(locale: locale).optionLabeling().displayName(code)
 
         // Then
         #expect(title == "TWD")
