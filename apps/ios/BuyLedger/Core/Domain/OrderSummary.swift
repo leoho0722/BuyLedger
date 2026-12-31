@@ -223,7 +223,7 @@ extension OrderSummary {
     /// 成本明細，依商品成本、國內運費、國際運費、來源國當地運費排列，其後是依名稱排序的費用
     ///
     /// - Note: 金額為零的區塊照樣列出，各金額相加等於 `totalCost`；是否省略零值由呈現端決定
-    /// - Note: 費用依 `LookupNameOrdering` 排序；同一張訂單的費用名稱不重複，所以費用以名稱區分
+    /// - Note: 費用依 `precedesInNameOrder(_:)` 排序；同一張訂單的費用名稱不重複，所以費用以名稱區分
     var costLines: [CostLine] {
         let fixedLines = [
             CostLine(kind: .itemCost, amount: itemCost),
@@ -232,7 +232,7 @@ extension OrderSummary {
             CostLine(kind: .foreignDomesticShipping, amount: foreignDomesticShipping),
         ]
         let feeCostLines = feeLines
-            .sorted { lhs, rhs in LookupNameOrdering().areInIncreasingOrder(lhs.name, rhs.name) }
+            .sorted { lhs, rhs in lhs.name.precedesInNameOrder(rhs.name) }
             .map { CostLine(kind: .fee(name: $0.name), amount: $0.amount) }
 
         return fixedLines + feeCostLines

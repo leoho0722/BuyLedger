@@ -49,7 +49,7 @@ paths:
 - **AI 摘要的 30 秒上限、截斷與失敗都由共用模組的 `AiSummaryReducer` 判斷**，Swift 只提供串流，不另設逾時、也不自行判斷摘要是否為空。
     - 結束或到上限時已有內容 (去除空白後不為空) 就保留，到上限的標示截斷；沒有內容時顯示失敗與重試。
     - 摘要指令只留在 reducer、Swift 端的憑證只留在一次請求，不放進狀態、意圖與紀錄；失敗的紀錄只寫類別名稱。
-    - 摘要的連線一律用 `AISummaryService.Connection().sessionConfiguration`，不用 `URLSession.shared`：後者的快取會把摘要內容寫入磁碟。
+    - 摘要的連線一律用 `.ephemeral` 的設定，由 `AISummaryService` 的 `init` 關閉快取，不用 `URLSession.shared`：後者的快取會把摘要內容寫入磁碟。
 - **新增 AI 摘要供應商要一起改四處**：`AISummaryProvider` 的 case 與 `displayName` (設定畫面的說明用它稱呼供應商)、`AISummaryService` 建立 LKAIKit client 的分支、共用模組的 `AiSummaryProviderOption`，以及發放憑證與模型選單的後端；App 兩邊的目錄由 `ai-summary-provider-catalog` 案例檔比對。
     - 只有 `AISummaryService` import LKAIKit，並把它的錯誤轉成 `APIError`，再由 `SharedAiSummaryGenerator` 轉成共用模組的失敗種類；畫面與 reducer 只看失敗種類，換供應商不影響 Presentation。
 - **使用者自填的 AI 摘要金鑰只存在 Keychain，經 iCloud 鑰匙圈同步**：讀取、更新與刪除的查詢都帶 `kSecAttrSynchronizableAny`，少了它就找不到同步的項目；accessibility 不可用 `ThisDeviceOnly` 結尾的值，否則不會同步。

@@ -39,21 +39,25 @@ extension BackendClient {
         configurationStore: any AppConfigurationStoreProtocol,
         tokenSource: AppCheckTokenSource
     ) {
-        let urlBuilder = RouteURLBuilder(configurationStore: configurationStore)
-        let sender = RequestSender(httpClient: httpClient)
         self.init(
             fetchResponse: { route throws(APIError) in
-                let url = try urlBuilder.makeURL(for: route)
+                let url = try route.url(
+                    host: configurationStore.string(forKey: ConfigurationKey.host.rawValue)
+                )
 
                 let firstToken = try await tokenSource.token(route.firstTokenKind)
-                let firstResponse = try await sender.send(route, to: url, token: firstToken)
+                let firstResponse = try await httpClient.send(route, to: url, token: firstToken)
                 guard firstResponse.statusCode == 401 else {
                     return firstResponse
                 }
 
                 // token 剛好過期或簽署的公鑰輪替時，換新就能通過
                 let renewedToken = try await tokenSource.token(route.retryTokenKind)
-                let secondResponse = try await sender.send(route, to: url, token: renewedToken)
+                let secondResponse = try await httpClient.send(
+                    route,
+                    to: url,
+                    token: renewedToken
+                )
                 guard secondResponse.statusCode != 401 else {
                     throw .appVerificationFailed(underlying: nil)
                 }
@@ -77,82 +81,6 @@ extension BackendClient {
 
         /// 後端主機名稱
         case host = "BACKEND_HOST"
-    }
-
-    /// 由設定的主機與路由的路徑組出網址
-    private struct RouteURLBuilder: Sendable {
-
-        /// 提供後端主機名稱的設定來源
-        let configurationStore: any AppConfigurationStoreProtocol
-
-        /// 組出呼叫一個路由的網址
-        ///
-        /// - Parameter route: 要呼叫的路由
-        /// - Returns: HTTPS 網址
-        /// - Throws: 主機名稱沒有設定、含不允許的字元或組不出網址時丟出 `.transport(underlying:)`，
-        ///   訊息不含設定值
-        func makeURL(for route: BackendRoute) throws(APIError) -> URL {
-            var components = URLComponents()
-            components.scheme = "https"
-            components.host = validHost
-            components.path = route.path
-            guard components.host != nil, let url = components.url else {
-                throw .transport(
-                    underlying: NSError(
-                        domain: "com.leoho.BuyLedger.networking",
-                        code: 6,
-                        userInfo: [
-                            NSLocalizedDescriptionKey: "後端主機名稱沒有設定或格式不對，無法建立請求。",
-                        ]
-                    )
-                )
-            }
-            return url
-        }
-
-        /// 設定的主機名稱；沒有設定或含不允許的字元時為 `nil`
-        private var validHost: String? {
-            let host = configurationStore.string(forKey: ConfigurationKey.host.rawValue)
-            return host?.wholeMatch(of: /[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*/) == nil ? nil : host
-        }
-    }
-
-    /// 以同一個 HTTP client 送出請求
-    private struct RequestSender: Sendable {
-
-        /// 送出請求的 HTTP client
-        let httpClient: any HTTPClientProtocol
-
-        /// 送出一次請求
-        ///
-        /// - Parameters:
-        ///   - route: 要呼叫的路由
-        ///   - url: 完整的網址
-        ///   - token: 放進標頭的 App Check token
-        /// - Returns: 任何狀態碼的答覆
-        /// - Throws: 傳輸失敗或呼叫端已經被取消時丟出 `.transport(underlying:)`
-        func send(
-            _ route: BackendRoute,
-            to url: URL,
-            token: String
-        ) async throws(APIError) -> BackendResponse {
-            // 畫面已經關閉時不再送出，取 token 期間的取消也在這裡擋下
-            guard !Task.isCancelled else {
-                throw .transport(underlying: CancellationError() as NSError)
-            }
-
-            var headers = ["X-Firebase-AppCheck": token]
-            if route.body != nil {
-                headers["Content-Type"] = "application/json"
-            }
-            let request = URLRequestBuilder(url: url, timeout: 15)
-                .method(route.method)
-                .headers(headers)
-                .body(route.body)
-                .build()
-            let (body, response) = try await httpClient.data(for: request)
-            return BackendResponse(statusCode: response.statusCode, body: body)
-        }
     }
 }
 
@@ -209,5 +137,70 @@ extension BackendClient {
         from route: BackendRoute
     ) async throws(APIError) -> Value {
         try await fetchResponse(route).value(type)
+    }
+}
+
+// MARK: - Private Method
+
+private extension BackendRoute {
+
+    /// 組出呼叫這個路由的 HTTPS 網址
+    ///
+    /// - Parameter host: 設定的後端主機名稱；沒有設定時為 `nil`
+    /// - Returns: HTTPS 網址
+    /// - Throws: 主機名稱沒有設定、含不允許的字元或組不出網址時丟出 `.transport(underlying:)`，
+    ///   訊息不含設定值
+    func url(host: String?) throws(APIError) -> URL {
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = host
+        components.path = path
+        guard host?.wholeMatch(of: /[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*/) != nil,
+              let url = components.url else {
+            throw .transport(
+                underlying: NSError(
+                    domain: "com.leoho.BuyLedger.networking",
+                    code: 6,
+                    userInfo: [
+                        NSLocalizedDescriptionKey: "後端主機名稱沒有設定或格式不對，無法建立請求。",
+                    ]
+                )
+            )
+        }
+        return url
+    }
+}
+
+private extension HTTPClientProtocol {
+
+    /// 送出一次呼叫後端的請求
+    ///
+    /// - Parameters:
+    ///   - route: 要呼叫的路由
+    ///   - url: 完整的網址
+    ///   - token: 放進標頭的 App Check token
+    /// - Returns: 任何狀態碼的答覆
+    /// - Throws: 傳輸失敗或呼叫端已經被取消時丟出 `.transport(underlying:)`
+    func send(
+        _ route: BackendRoute,
+        to url: URL,
+        token: String
+    ) async throws(APIError) -> BackendResponse {
+        // 畫面已經關閉時不再送出，取 token 期間的取消也在這裡擋下
+        guard !Task.isCancelled else {
+            throw .transport(underlying: CancellationError() as NSError)
+        }
+
+        var headers = ["X-Firebase-AppCheck": token]
+        if route.body != nil {
+            headers["Content-Type"] = "application/json"
+        }
+        let request = URLRequestBuilder(url: url, timeout: 15)
+            .method(route.method)
+            .headers(headers)
+            .body(route.body)
+            .build()
+        let (body, response) = try await data(for: request)
+        return BackendResponse(statusCode: response.statusCode, body: body)
     }
 }

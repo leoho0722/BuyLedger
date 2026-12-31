@@ -34,15 +34,12 @@ struct AISummaryService: Sendable {
 
 extension AISummaryService {
 
-    /// 建立正式 App 使用的實作，連線設定是 `Connection`
-    init() {
-        self.init(sessionConfiguration: Connection().sessionConfiguration)
-    }
-
-    /// 建立正式實作，經 LKAIKit 呼叫供應商串流摘要；不跟隨轉址
+    /// 建立正式實作，經 LKAIKit 呼叫供應商串流摘要；不跟隨轉址，也不使用快取
     ///
-    /// - Parameter sessionConfiguration: 送出請求的連線設定
-    init(sessionConfiguration: URLSessionConfiguration) {
+    /// - Parameter sessionConfiguration: 送出請求的連線設定，快取會被關閉；正式 App 使用預設值，
+    ///   摘要內容與 cookie 都不寫入磁碟
+    init(sessionConfiguration: URLSessionConfiguration = .ephemeral) {
+        sessionConfiguration.urlCache = nil
         let streamer = SummaryStreamer(
             urlSession: URLSession(
                 configuration: sessionConfiguration,
@@ -270,20 +267,6 @@ extension AISummaryService {
             @unknown default:
                 .apiError(code: "unknown")
             }
-        }
-    }
-}
-
-extension AISummaryService {
-
-    /// 正式 App 連到 AI 供應商的方式
-    struct Connection {
-
-        /// 連線設定：不使用快取，摘要內容與 cookie 都不寫入磁碟
-        var sessionConfiguration: URLSessionConfiguration {
-            let configuration = URLSessionConfiguration.ephemeral
-            configuration.urlCache = nil
-            return configuration
         }
     }
 }

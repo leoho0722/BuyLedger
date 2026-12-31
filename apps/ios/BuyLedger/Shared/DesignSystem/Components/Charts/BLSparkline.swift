@@ -121,23 +121,6 @@ private extension BLSparkline {
 
 extension BLSparkline {
 
-    /// 預設的資料點朗讀文字，如「第 2 筆」、「Point 2」
-    struct DefaultOrdinalDescription {
-
-        /// 目前的 `Locale`
-        let locale: Locale
-
-        /// 依 `locale` 解析 `common.general.label.pointLd`
-        ///
-        /// - Parameter ordinal: 該資料點在序列中的順位 (1-based)
-        /// - Returns: 該資料點的朗讀文字
-        func text(for ordinal: Int) -> String {
-            AppLanguage(locale: locale).resolve(
-                LocalizedStringResource("common.general.label.pointLd", defaultValue: "\(ordinal)")
-            )
-        }
-    }
-
     /// 走勢圖的輔助技術描述
     struct ChartAccessibilityDescriptor: AXChartDescriptorRepresentable {
 
@@ -226,6 +209,21 @@ extension BLSparkline {
     }
 }
 
+// MARK: - Internal Method
+
+extension AppLanguage {
+
+    /// 圖表資料點的預設朗讀文字，如「第 2 筆」、「Point 2」
+    ///
+    /// - Parameter ordinal: 該資料點在序列中的順位 (1-based)
+    /// - Returns: 該資料點的朗讀文字
+    func chartPointDescription(ordinal: Int) -> String {
+        resolve(
+            LocalizedStringResource("common.general.label.pointLd", defaultValue: "\(ordinal)")
+        )
+    }
+}
+
 // MARK: - Private Method
 
 private extension BLSparkline {
@@ -245,7 +243,7 @@ private extension BLSparkline {
         if let pointOrdinalDescription {
             return pointOrdinalDescription
         }
-        return DefaultOrdinalDescription(locale: locale).text(for:)
+        return AppLanguage(locale: locale).chartPointDescription(ordinal:)
     }
 
     /// 供輔助技術讀取的趨勢摘要文字

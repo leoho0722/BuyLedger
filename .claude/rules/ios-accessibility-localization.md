@@ -41,7 +41,7 @@ paths:
     - `AccessibilityConventionScanTests` 以「`.buttonStyle(.plain)` 加條件式勾號」的程式碼形狀守門；改用其他 button style 或非 `Button` 呈現選取時掃描涵蓋不到，要人工複核。
     - 加上 `.accessibilityLabel(...)` 不能取代選取特徵：動作描述無法提供 rotor 需要的標準選取語意。
 - **新增動畫先判斷減少動態效果**：`accessibilityReduceMotion` 為真時傳 `nil` 給 `.animation(_:value:)`。
-    - 判斷放在動畫來源 (元件內，或可測的型別，如 `BLPhotoViewer.ZoomMotion`)，不散在呼叫端。
+    - 判斷放在動畫來源 (元件內，要測試時寫成元件的方法，如 `BLPhotoViewer.zoomAnimation(isMotionReduced:)`)，不散在呼叫端。
     - 掃描守門涵蓋 `.animation(` 與 `withAnimation`；新增 `.transition`／`.symbolEffect` 時要人工確認。
 - **圖表元件呼叫 `.accessibilityChartDescriptor(_:)` 提供原生圖表導覽**，新增圖表元件比照。
     - `AXChartDescriptor` 的標題與序列名是 `String`，不隨 App 內語言切換翻譯；`BLBarChart`／`BLDonutChart`／`BLSparkline` 因此開放為建構參數，由呼叫端以 `AppLanguage.resolve(_:)` 傳入已解析的字串，未傳入 (`nil`) 時元件依環境 `locale` 解析預設文字。

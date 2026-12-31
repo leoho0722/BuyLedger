@@ -136,7 +136,7 @@ private extension AISummaryServiceTestSupport {
     ///
     /// - Returns: 除了替身 `URLProtocol`，其他設定和正式 App 相同的連線設定
     func makeSessionConfiguration() -> URLSessionConfiguration {
-        let configuration = AISummaryService.Connection().sessionConfiguration
+        let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [MockChatURLProtocol.self]
         return configuration
     }
