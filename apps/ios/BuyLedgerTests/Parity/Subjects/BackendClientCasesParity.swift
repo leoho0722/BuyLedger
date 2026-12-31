@@ -121,7 +121,7 @@ extension BackendClientCasesParity: ParitySubjectProtocol {
         }
         let configurationStore = MockAppConfigurationStore()
         configurationStore.stringResult = [
-            BackendClient.hostConfigurationKey: "backend.example.invalid"
+            BackendClient.ConfigurationKey.host.rawValue: "backend.example.invalid"
         ]
         let tokenRequests = LockedValue<[TokenKind]>([])
         let outcomes = input.tokens

@@ -120,7 +120,9 @@ private extension UnsetOperationTests {
                 _ = $0.significantTimeChangeService.changes()
             },
             UnsetCall(operation: "SettingsService.load") { _ = $0.settingsService.load() },
-            UnsetCall(operation: "SettingsService.save") { $0.settingsService.save(.default) },
+            UnsetCall(operation: "SettingsService.save") {
+                $0.settingsService.save(SettingsSnapshot())
+            },
             UnsetCall(operation: "FirebaseSetupClient.installAppCheckProvider") {
                 $0.firebaseSetupClient.installAppCheckProvider()
             },

@@ -135,24 +135,16 @@ extension PersistenceContainer {
         private func open(
             _ configuration: ModelConfiguration
         ) throws(PersistenceError) -> ModelContainer {
-            try PersistenceError.mapContainerCreation {
-                try ModelContainer(
+            do {
+                return try ModelContainer(
                     for: schema,
                     migrationPlan: BuyLedgerMigrationPlan.self,
                     configurations: configuration
                 )
+            } catch {
+                throw .containerCreationFailed(underlying: error as NSError)
             }
         }
-    }
-}
-
-// MARK: - Computed Properties
-
-extension PersistenceContainer {
-
-    /// 正式資料庫的檔案位置；檔案不在代表裝置上沒有 SwiftData 的資料
-    static var defaultStoreURL: URL {
-        .applicationSupportDirectory.appending(path: "BuyLedger.store")
     }
 }
 

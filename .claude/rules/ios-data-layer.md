@@ -28,7 +28,7 @@ paths:
     - 新增 stored property 時同步補 `rebuilt` 的參數，並在 `LedgerOrderRebuildTests.makeOrder` 給非預設值：漏補時新欄位每次重建都靜默回到預設值，`makeOrder` 只用預設值時測試抓不到。
     - 新欄位帶預設值時，以下逐欄對映漏傳照樣編得過，要逐一補上：`SharedRecordDecoder` 的 `LedgerOrder(...)`，以及 `OrderRecord` 的 `init(order:)` 與 `toDomain`。
 - **照片位元組不隨訂單列常駐**：共用模組的查詢只帶照片的參照，需要顯示時才由 `OrderPhotoLoader` 讀出並核對內容。`LegacyOrderReader.fetchOrders` 以 `propertiesToFetch` 排除 `photos` (回傳空陣列不代表沒有照片)；整表或多筆的讀取路徑不得碰 `photos`。
-    - `OrderRecord` 新增欄位要同步加進 `OrderRecord.propertiesToFetchExcludingPhotos`：漏加時讀回的值仍正確，讀取效能卻無聲退化 (`OrderRecordPropertiesToFetchTests` 守門)。
+    - `OrderRecord` 新增欄位要同步加進 `FetchDescriptor<OrderRecord>.excludingPhotos()` 的清單：漏加時讀回的值仍正確，讀取效能卻無聲退化 (`OrderRecordPropertiesToFetchTests` 守門)。
     - `@Attribute(.externalStorage)` 對 `[Data]` 陣列不生效，不要依賴它。
 
 ## 跨檔不變式
@@ -47,7 +47,7 @@ paths:
 - **開團是否已收單只由共用模組的 `Campaign.evaluatingAutoClose` 判斷**，畫面使用狀態帶出來的結果，不自己比對日期；Swift 的 `Campaign.evaluatingAutoClose(asOf:calendar:)` 只供 `campaign-auto-close` 對照，兩邊要一起改。
     - 結單日當天仍進行中，隔天 00:00 才轉已收單。
     - 自動結單的更新與存檔只由共用模組的 `CampaignAutoCloser` 負責 (開團清單的 Store 呼叫，同一個本地日只評估一次)；訂單的篩選與表單選項只評估、不寫回。
-- **營收歸屬一律經同一個函式** (Kotlin 的 `revenueAttributionOrders()`，用於總覽本月損益、分析走勢與成本結構、客戶累計消費)，不各寫 predicate；Swift 的 `LedgerOrder.revenueAttributionOrders(from:)` 只供 `revenue-attribution` 對照，兩邊要一起改。
+- **營收歸屬一律經同一個函式** (Kotlin 的 `revenueAttributionOrders()`，用於總覽本月損益、分析走勢與成本結構、客戶累計消費)，不各寫 predicate；Swift 的 `[LedgerOrder].revenueAttributionOrders()` 只供 `revenue-attribution` 對照，兩邊要一起改。
     - 類別彙總用另一口徑 `isCountedInCategoryBreakdown`，開團彙總 (共用模組的 `CampaignSummary`) 只排除合併結果；這些口徑刻意並存、不可互換。
     - 被現存合併結果列為來源的訂單不計入營收；合併結果刪除後來源恢復計入。不在來源訂單上寫永久標記。
     - 合併結果被取消時，來源維持排除且該筆營收不計；這與刪除後恢復計入是刻意不同的規則。

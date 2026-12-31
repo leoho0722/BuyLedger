@@ -109,7 +109,7 @@ struct AISummaryServiceTests {
     @Test("正式的摘要連線不使用快取")
     func sessionConfiguration_正式的連線_沒有快取() {
         // When
-        let configuration = AISummaryService.sessionConfiguration
+        let configuration = AISummaryService.Connection().sessionConfiguration
 
         // Then
         #expect(configuration.urlCache == nil)

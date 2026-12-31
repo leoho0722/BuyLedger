@@ -35,8 +35,8 @@ extension SharedLookupReader {
     /// - Returns: 目錄與讀取失敗的種類，失敗的種類在目錄內是空清單
     func fetchCatalog() async -> LookupCatalogReadResult {
         do throws(SharedLedgerError) {
-            let read = try await SharedLedgerError.mapCall {
-                try await ledger.object.fetchCatalog()
+            let read = try await ledger.mapCall {
+                try await $0.fetchCatalog()
             }
             return SharedLookupConverter().decode(read)
         } catch {
@@ -54,8 +54,8 @@ extension SharedLookupReader {
     /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying: SharedLedgerError)`
     func countOrders(paymentMethod: String) async throws(PersistenceError) -> Int {
         do throws(SharedLedgerError) {
-            let result = try await SharedLedgerError.mapCall {
-                try await ledger.object.countOrders(paymentMethod: paymentMethod)
+            let result = try await ledger.mapCall {
+                try await $0.countOrders(paymentMethod: paymentMethod)
             }
             switch result.sealedType() {
             case .counted(let result):

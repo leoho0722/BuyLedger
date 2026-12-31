@@ -82,7 +82,7 @@ extension SharedLedgerStatus {
             consecutiveImportFailures: Int(status.importConsecutiveFailures),
             switchedAt: status.primarySwitchedAtEpochMillis.map { EpochMilliseconds($0) },
             landedAt: status.landedAtEpochMillis.map { EpochMilliseconds($0) },
-            recordCounts: Self.makeCounts(status.recordCounts),
+            recordCounts: status.recordCounts.countsByEntity,
             issues: status.issues.map { issue in
                 MigrationIssue(
                     code: issue.code,
@@ -91,7 +91,7 @@ extension SharedLedgerStatus {
                     detail: issue.detail
                 )
             },
-            importedRecordCounts: status.importedRecordCounts.map { Self.makeCounts($0) },
+            importedRecordCounts: status.importedRecordCounts?.countsByEntity,
             isRebuildPending: status.isRebuildPending,
             retirement: status.retirement.map { LegacyStoreRetirement($0) },
             lastMatchedAt: status.lastMatchedAtEpochMillis.map { EpochMilliseconds($0) },
@@ -147,24 +147,19 @@ extension SharedLedgerStatus {
     }
 }
 
-// MARK: - Private Method
+private extension SharedData.LedgerRecordCounts {
 
-private extension SharedLedgerStatus {
-
-    /// 把共用模組的筆數改成以紀錄種類為鍵
-    ///
-    /// - Parameter counts: 共用模組讀出的筆數
-    /// - Returns: 每一種紀錄的筆數
-    static func makeCounts(_ counts: SharedData.LedgerRecordCounts) -> [DatasetEntity: Int] {
+    /// 以紀錄種類為鍵的筆數
+    var countsByEntity: [DatasetEntity: Int] {
         [
-            .category: Int(counts.categories),
-            .paymentMethod: Int(counts.paymentMethods),
-            .orderSource: Int(counts.orderSources),
-            .reconciliationStatus: Int(counts.reconciliationStatuses),
-            .feeItem: Int(counts.feeItems),
-            .campaign: Int(counts.campaigns),
-            .campaignReminderLink: Int(counts.reminderLinks),
-            .order: Int(counts.orders),
+            .category: Int(categories),
+            .paymentMethod: Int(paymentMethods),
+            .orderSource: Int(orderSources),
+            .reconciliationStatus: Int(reconciliationStatuses),
+            .feeItem: Int(feeItems),
+            .campaign: Int(campaigns),
+            .campaignReminderLink: Int(reminderLinks),
+            .order: Int(orders),
         ]
     }
 }

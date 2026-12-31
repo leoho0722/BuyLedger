@@ -70,21 +70,24 @@ extension CalendarReminderService {
             },
             requestAccess: {
                 let store = EKEventStore()
+                let isRestricted = {
+                    EKEventStore.authorizationStatus(for: .event) == .restricted
+                }
                 // 受限狀態 (家長監護、企業的裝置管理) 請求前就能判定，短路避免徒勞請求
-                if Self.isAccessRestricted() {
+                if isRestricted() {
                     return .restricted
                 }
                 let isGranted: Bool
                 do {
                     isGranted = try await store.requestFullAccessToEvents()
                 } catch {
-                    return Self.isAccessRestricted() ? .restricted : .denied
+                    return isRestricted() ? .restricted : .denied
                 }
                 if isGranted {
                     return .granted
                 }
                 // 請求回傳 `false` 時以最新授權狀態區分受限與使用者拒絕
-                return Self.isAccessRestricted() ? .restricted : .denied
+                return isRestricted() ? .restricted : .denied
             },
             addReminder: { title, date, alarmOffset throws(CalendarReminderError) in
                 let store = EKEventStore()
@@ -157,7 +160,7 @@ extension CalendarReminderService {
     /// Preview 不觸碰系統行事曆，只回傳固定的提醒結果
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "CalendarReminderService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(
@@ -170,15 +173,3 @@ extension CalendarReminderService {
 }
 
 #endif
-
-// MARK: - Private Method
-
-private extension CalendarReminderService {
-
-    /// 判斷目前的行事曆授權狀態是否為受限 (家長監護、企業的裝置管理)
-    ///
-    /// - Returns: 授權狀態為受限時為 `true`
-    static func isAccessRestricted() -> Bool {
-        EKEventStore.authorizationStatus(for: .event) == .restricted
-    }
-}

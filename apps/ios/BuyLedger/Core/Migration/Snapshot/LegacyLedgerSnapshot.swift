@@ -60,13 +60,10 @@ extension LegacyLedgerSnapshot {
         func fetch<Record: PersistentModel>(
             _ descriptor: FetchDescriptor<Record>
         ) throws(PersistenceError) -> [Record] {
-            try PersistenceError.mapFetch {
-                try context.fetch(descriptor)
+            try context.mapFetch {
+                try $0.fetch(descriptor)
             }
         }
-
-        var orderDescriptor = FetchDescriptor<OrderRecord>()
-        orderDescriptor.propertiesToFetch = OrderRecord.propertiesToFetchExcludingPhotos
 
         categories = try fetch(FetchDescriptor<CategoryRecord>()).map(\.name)
         paymentMethods = try fetch(FetchDescriptor<PaymentMethodRecord>())
@@ -79,7 +76,7 @@ extension LegacyLedgerSnapshot {
         campaigns = try fetch(FetchDescriptor<CampaignRecord>()).map { LegacyCampaign($0) }
         reminderLinks = try fetch(FetchDescriptor<CampaignReminderRecord>())
             .map { LegacyReminderLink($0) }
-        orders = try fetch(orderDescriptor).map { LegacyOrder($0) }
+        orders = try fetch(FetchDescriptor<OrderRecord>().excludingPhotos()).map { LegacyOrder($0) }
     }
 }
 

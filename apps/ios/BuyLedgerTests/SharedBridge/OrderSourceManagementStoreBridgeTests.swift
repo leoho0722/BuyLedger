@@ -159,7 +159,7 @@ struct OrderSourceManagementStoreBridgeTests {
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             try await seedCatalog(access)
-            try await access.putPaymentMethod(PaymentMethodInfo(name: "銀行轉帳", flags: .none))
+            try await access.putPaymentMethod(PaymentMethodInfo(name: "銀行轉帳"))
             try await access.putOrderSource(
                 .fixture(
                     name: "蝦皮",
@@ -347,7 +347,7 @@ private extension OrderSourceManagementStoreBridgeTests {
     /// - Throws: 寫入失敗時丟出錯誤
     func seedCatalog(_ access: SharedLookupTestAccess) async throws {
         try await access.putOrderSource(.fixture(name: "蝦皮"))
-        try await access.putPaymentMethod(PaymentMethodInfo(name: "信用卡", flags: .none))
+        try await access.putPaymentMethod(PaymentMethodInfo(name: "信用卡"))
         for name in ["平台手續費", "金流手續費"] {
             try await access.putFeeItem(.fixture(name: name, calculation: .rate))
         }

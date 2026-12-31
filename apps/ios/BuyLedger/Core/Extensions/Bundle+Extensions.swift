@@ -23,8 +23,7 @@ extension Bundle {
 extension Bundle {
 
     /// App 的短版號與建置號文字，格式為「短版號 (建置號)」；讀不到時以破折號替代
-    static var appVersion: String {
-        let infoDictionary = Bundle.main.infoDictionary
+    var appVersion: String {
         let shortVersion = infoDictionary?["CFBundleShortVersionString"] as? String
         let buildVersion = infoDictionary?["CFBundleVersion"] as? String
         guard let shortVersion, let buildVersion else {

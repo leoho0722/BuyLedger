@@ -43,6 +43,13 @@ struct PaymentMethodInfo: Codable, Equatable, Hashable, Sendable {
     init(name: String, flags: PaymentMethodFlags) {
         self.init(name: name, isCardless: flags.isCardless, isBankTransfer: flags.isBankTransfer)
     }
+
+    /// 以名稱建立兩個旗標都關閉的付款方式資訊
+    ///
+    /// - Parameter name: 付款方式名稱
+    init(name: String) {
+        self.init(name: name, flags: PaymentMethodFlags())
+    }
 }
 
 // MARK: - Computed Properties
@@ -52,18 +59,5 @@ extension PaymentMethodInfo {
     /// 付款方式目前的分類旗標
     var currentFlags: PaymentMethodFlags {
         PaymentMethodFlags(isCardless: isCardless, isBankTransfer: isBankTransfer)
-    }
-}
-
-// MARK: - Internal Method
-
-extension PaymentMethodInfo {
-
-    /// 以名稱建立兩個旗標都關閉的付款方式資訊
-    ///
-    /// - Parameter name: 付款方式名稱
-    /// - Returns: 沒有任何分類旗標的付款方式資訊
-    static func withoutFlags(name: String) -> PaymentMethodInfo {
-        PaymentMethodInfo(name: name, flags: .none)
     }
 }

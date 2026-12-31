@@ -77,7 +77,7 @@ struct OrderEditStoreBridgeTests {
             let lookupAccess = SharedLookupTestAccess(environment: environment)
             try await lookupAccess.putOrderSource(.fixture(name: "IG"))
             try await lookupAccess.acceptPaymentMethod(
-                PaymentMethodInfo(name: "銀行轉帳", flags: .none),
+                PaymentMethodInfo(name: "銀行轉帳"),
                 for: "IG"
             )
             try await OrderEditTestLedger(environment: environment).makeOrderAccess()

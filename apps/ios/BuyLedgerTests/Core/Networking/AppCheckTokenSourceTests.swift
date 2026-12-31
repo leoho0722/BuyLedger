@@ -123,7 +123,7 @@ struct AppCheckTokenSourceTests {
         )
 
         // When
-        let diagnosis = AppCheckTokenSource.diagnosis(of: error)
+        let diagnosis = AppCheckTokenSource.Failure(error: error).diagnosis
 
         // Then
         #expect(diagnosis == "com.firebase.appCheck 0 → com.apple.devicecheck.error 2")
@@ -146,7 +146,7 @@ struct AppCheckTokenSourceTests {
         )
 
         // When
-        let diagnosis = AppCheckTokenSource.diagnosis(of: error)
+        let diagnosis = AppCheckTokenSource.Failure(error: error).diagnosis
 
         // Then
         #expect(diagnosis == "com.firebase.appCheck 0 (HTTP 403)")

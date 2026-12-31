@@ -288,7 +288,7 @@ struct OrderCalculationTests {
         )
 
         // When
-        let corrected = order.applyingPaymentMethodFlags(.none)
+        let corrected = order.applyingPaymentMethodFlags(PaymentMethodFlags())
 
         // Then
         #expect(corrected.cardlessDeductionAmount == 0)

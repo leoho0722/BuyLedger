@@ -31,7 +31,7 @@ extension BackendClientTestSupport {
     ) -> BackendClient {
         let configurationStore = MockAppConfigurationStore()
         if let host {
-            configurationStore.stringResult = [BackendClient.hostConfigurationKey: host]
+            configurationStore.stringResult = [BackendClient.ConfigurationKey.host.rawValue: host]
         }
         return BackendClient(
             httpClient: httpClient,

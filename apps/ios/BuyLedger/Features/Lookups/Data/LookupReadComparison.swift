@@ -93,7 +93,7 @@ private extension LookupReadComparison {
     func describe(catalog: LookupCatalog) -> ReturnedContent {
         ReturnedContent(
             fields: [
-                "categories": .strings(catalog.categories),
+                "categories": DatasetValue(catalog.categories),
                 "paymentMethods": .list(
                     catalog.paymentMethods.map {
                         .fields(DatasetLine(LegacyPaymentMethod($0)).fields)
@@ -104,7 +104,7 @@ private extension LookupReadComparison {
                         .fields(DatasetLine(LegacyOrderSource($0)).fields)
                     }
                 ),
-                "reconciliationStatuses": .strings(catalog.reconciliationStatuses),
+                "reconciliationStatuses": DatasetValue(catalog.reconciliationStatuses),
                 "feeItems": .list(
                     catalog.feeItems.map {
                         .fields(DatasetLine(LegacyFeeItem($0)).fields)

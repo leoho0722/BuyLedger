@@ -81,7 +81,7 @@ struct FeeBackfillRecordsTests {
         #expect(
             content.paymentMethodFlags == [
                 "信用卡": existingCardlessFlags,
-                "銀行轉帳": PaymentMethodFlags.none,
+                "銀行轉帳": PaymentMethodFlags(),
             ]
         )
     }

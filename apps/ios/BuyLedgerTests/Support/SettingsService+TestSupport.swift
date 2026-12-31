@@ -14,7 +14,7 @@ extension SettingsService {
     /// 每個操作都沒有指定，被呼叫就讓測試失敗
     static var unset: Self {
         Self(
-            load: UnsetOperation(name: "SettingsService.load").returning(.default),
+            load: UnsetOperation(name: "SettingsService.load").returning(SettingsSnapshot()),
             save: UnsetOperation(name: "SettingsService.save").returningNothing()
         )
     }

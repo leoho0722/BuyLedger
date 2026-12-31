@@ -149,7 +149,7 @@ extension CurrencyMetadataService {
     /// Preview 使用只存在記憶體的資料庫，讀取預先放入、不會過期的預設幣別
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "CurrencyMetadataService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(

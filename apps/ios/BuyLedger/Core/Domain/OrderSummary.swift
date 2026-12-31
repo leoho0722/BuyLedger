@@ -232,7 +232,7 @@ extension OrderSummary {
             CostLine(kind: .foreignDomesticShipping, amount: foreignDomesticShipping),
         ]
         let feeCostLines = feeLines
-            .sorted { lhs, rhs in LookupNameOrdering.areInIncreasingOrder(lhs.name, rhs.name) }
+            .sorted { lhs, rhs in LookupNameOrdering().areInIncreasingOrder(lhs.name, rhs.name) }
             .map { CostLine(kind: .fee(name: $0.name), amount: $0.amount) }
 
         return fixedLines + feeCostLines

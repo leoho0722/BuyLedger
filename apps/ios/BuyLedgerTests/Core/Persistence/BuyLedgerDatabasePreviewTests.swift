@@ -25,8 +25,8 @@ struct BuyLedgerDatabasePreviewTests {
 
         // When
         let firstReadIDs = try await database.read { context throws(PersistenceError) in
-            try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<OrderRecord>()).map(\.id).sorted()
+            try context.mapFetch {
+                try $0.fetch(FetchDescriptor<OrderRecord>()).map(\.id).sorted()
             }
         }
 

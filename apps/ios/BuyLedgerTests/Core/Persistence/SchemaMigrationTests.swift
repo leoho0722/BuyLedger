@@ -467,7 +467,7 @@ struct SchemaMigrationTests {
 
         // Then
         #expect(store.orderSources == unlistedNamesOrderSources)
-        #expect(store.paymentMethods == ["街口支付": PaymentMethodFlags.none])
+        #expect(store.paymentMethods == ["街口支付": PaymentMethodFlags()])
         #expect(
             store.orders["D"] == MigratedV18Order(
                 orderSource: "IG",
@@ -580,8 +580,8 @@ struct SchemaMigrationTests {
         #expect(store.orderSources["IG"] != nil)
         #expect(store.paymentMethods["無卡"] == cardlessFlags)
         #expect(store.paymentMethods["匯款"] == bankTransferFlags)
-        #expect(store.paymentMethods["信用卡"] == PaymentMethodFlags.none)
-        #expect(store.paymentMethods["貨到付款"] == PaymentMethodFlags.none)
+        #expect(store.paymentMethods["信用卡"] == PaymentMethodFlags())
+        #expect(store.paymentMethods["貨到付款"] == PaymentMethodFlags())
         try #require(store.orderContents.count == 1)
         #expect(
             store.orderContents["BL-V16-000"] == MigratedOrderContent(
@@ -675,7 +675,7 @@ struct SchemaMigrationTests {
         // Then
         #expect(store.feeItems == backfilledFeeItems(cardDefaultValue: Decimal.literal("0.015")))
         #expect(store.orderSources == unlistedNamesOrderSources)
-        #expect(store.paymentMethods == ["街口支付": PaymentMethodFlags.none])
+        #expect(store.paymentMethods == ["街口支付": PaymentMethodFlags()])
         #expect(
             store.orders["D"] == MigratedOrder(
                 orderSource: "IG",
@@ -745,8 +745,8 @@ struct SchemaMigrationTests {
         )
         #expect(
             store.paymentMethods == [
-                "信用卡": PaymentMethodFlags.none,
-                "銀行轉帳": PaymentMethodFlags.none,
+                "信用卡": PaymentMethodFlags(),
+                "銀行轉帳": PaymentMethodFlags(),
             ]
         )
         #expect(store.orders["E"]?.feeEntries == [])
@@ -814,7 +814,7 @@ struct SchemaMigrationTests {
                 "蝦皮": MigratedOrderSource(fees: [], acceptedPaymentMethods: []),
             ]
         )
-        #expect(store.paymentMethods == ["信用卡": PaymentMethodFlags.none])
+        #expect(store.paymentMethods == ["信用卡": PaymentMethodFlags()])
         #expect(
             store.orders == [
                 "A": MigratedOrder(orderSource: "蝦皮", paymentMethod: "信用卡", feeEntries: []),

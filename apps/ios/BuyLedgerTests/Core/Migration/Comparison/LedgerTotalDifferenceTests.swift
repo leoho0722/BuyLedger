@@ -14,7 +14,7 @@ struct LedgerTotalDifferenceTests {
 
     /// 驗證只列出不同的幣別與合計名稱，依幣別代碼排序
     @Test
-    func find_各種合計不同_列出幣別與合計名稱() {
+    func findDifferences_各種合計不同_列出幣別與合計名稱() {
         // Given
         typealias Totals = LedgerTotalDifference.Totals
         let legacy = [
@@ -30,7 +30,7 @@ struct LedgerTotalDifferenceTests {
         ]
 
         // When
-        let differences = LedgerTotalDifference.find(legacy: legacy, shared: shared)
+        let differences = LedgerTotalComparison(legacy: legacy, shared: shared).findDifferences()
 
         // Then
         #expect(

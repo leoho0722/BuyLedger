@@ -42,7 +42,7 @@ struct SettingsServiceCaseTests {
     func save_月目標_讀回原本的值(_ text: String) throws {
         // Given
         let goal = try #require(Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")))
-        var settings = SettingsSnapshot.default
+        var settings = SettingsSnapshot()
         settings.monthlyProfitGoalTWD = goal
         let service = SettingsService(userDefaultsStore: MockUserDefaultsStore())
 

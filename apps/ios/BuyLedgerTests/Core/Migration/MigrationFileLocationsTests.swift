@@ -15,13 +15,14 @@ struct MigrationFileLocationsTests {
 
     /// 驗證正式執行的位置；已經發出的版本會在這些位置留下檔案，改動後新版本會找不到
     @Test
-    func production_各檔案位置_在ApplicationSupport之下() {
+    func init_ApplicationSupport目錄_各檔案在固定的位置() {
         // Given
-        let locations = MigrationFileLocations.production
+        let locations = MigrationFileLocations(rootDirectory: .applicationSupportDirectory)
         let root = URL.applicationSupportDirectory.path
 
         // When
         let paths = [
+            locations.legacyStoreURL,
             locations.sharedDatabaseDirectory,
             locations.photosDirectory,
             locations.backupsDirectory,
@@ -30,6 +31,7 @@ struct MigrationFileLocationsTests {
         // Then
         #expect(
             paths == [
+                "\(root)/BuyLedger.store",
                 "\(root)/BuyLedger-shared",
                 "\(root)/BuyLedger-shared/OrderPhotos",
                 "\(root)/MigrationBackups",

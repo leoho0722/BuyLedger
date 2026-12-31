@@ -482,7 +482,7 @@ extension DependencyConventionSystemValueCases {
             ),
             DependencyScanPassingCase(
                 name: "與曆法無關的 current",
-                source: "let configuration = BLUITestConfiguration.current",
+                source: "let configuration = ExampleConfiguration.current",
                 relativePath: "App/AppLaunchConfigurator.swift",
                 sourceTree: .production,
                 rules: [.systemValue]
@@ -490,7 +490,7 @@ extension DependencyConventionSystemValueCases {
             DependencyScanPassingCase(
                 name: "型別或標籤與系統值無關的 current",
                 source: """
-                func reset(configuration: BLUITestConfiguration = .current) {}
+                func reset(configuration: ExampleConfiguration = .current) {}
                 let bundle = makeBundle(configuration: .current)
                 let title = makeLocale(configuration: .current)
                 let model = UIDevice.current.model

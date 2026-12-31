@@ -24,6 +24,7 @@ extension AppPlatform {
             locale: Locale(identifier: "zh_Hant_TW"),
             makeUUID: UnsetOperation(name: "AppPlatform.makeUUID").returning(UUID(0)),
             clock: ManualClock(),
+            appVersion: "1.0 (1)",
             migrationFileLocations: MigrationFileLocations(
                 rootDirectory: .temporaryDirectory.appending(path: "AppPlatform-unset")
             ),

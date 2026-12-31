@@ -69,7 +69,7 @@ extension OrderEditTestLedger {
     func openForm(
         _ seed: any SharedPresentation.orderedit.OrderEditSeed
     ) async -> OrderEditStoreFactory.Handle {
-        let handle = OrderEditStoreFactory.live(environment: environment).make(seed)
+        let handle = OrderEditStoreFactory(environment: environment).make(seed)
         await handle.host.waitUntil { $0.phase == .editing }
         return handle
     }

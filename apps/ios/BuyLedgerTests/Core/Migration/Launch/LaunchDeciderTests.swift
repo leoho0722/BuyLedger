@@ -206,7 +206,7 @@ private extension LaunchDeciderTests {
         return expanding(
             variants,
             \.allowances,
-            with: [LaunchAllowances.none, LaunchResolution.retry.allowances]
+            with: [LaunchAllowances(), LaunchResolution.retry.allowances]
         )
     }
 

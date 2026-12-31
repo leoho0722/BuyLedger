@@ -28,8 +28,8 @@ extension LegacyLedgerSnapshot {
         defer {
             withExtendedLifetime(context) {}
         }
-        let records = try PersistenceError.mapFetch {
-            try context.fetch(FetchDescriptor<OrderRecord>())
+        let records = try context.mapFetch {
+            try $0.fetch(FetchDescriptor<OrderRecord>())
         }
         orders = records.map { LegacyOrder(includingPhotoHashes: $0) }
     }

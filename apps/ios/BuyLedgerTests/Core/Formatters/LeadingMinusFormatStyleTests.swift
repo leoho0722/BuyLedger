@@ -26,7 +26,7 @@ struct LeadingMinusFormatStyleTests {
         let locale = Locale(identifier: scenario.localeIdentifier)
 
         // When
-        let text = scenario.amount.formatted(.leadingMinus(.twd(locale: locale)))
+        let text = LeadingMinusFormatStyle(.twd(locale: locale)).format(scenario.amount)
 
         // Then
         #expect(text == scenario.expected)

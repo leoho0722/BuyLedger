@@ -14,11 +14,6 @@ enum AISummaryProvider: String, CaseIterable, Sendable {
 
     /// Anthropic (Claude 系列模型)
     case anthropic
-
-    // MARK: - Properties
-
-    /// 沒有設定或設定值無法辨識時使用的供應商
-    static let `default`: Self = .anthropic
 }
 
 // MARK: - Computed Properties

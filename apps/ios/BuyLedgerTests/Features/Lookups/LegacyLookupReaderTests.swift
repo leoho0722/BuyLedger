@@ -72,7 +72,7 @@ struct LegacyLookupReaderTests {
             LookupCatalog(
                 orderSourceInfos: names.map { .fixture(name: $0) },
                 categories: names,
-                paymentMethods: names.map { PaymentMethodInfo(name: $0, flags: .none) },
+                paymentMethods: names.map { PaymentMethodInfo(name: $0) },
                 reconciliationStatuses: names,
                 feeItems: names.map { .fixture(name: $0) }
             )

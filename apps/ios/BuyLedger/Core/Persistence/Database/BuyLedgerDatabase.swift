@@ -79,12 +79,12 @@ extension BuyLedgerDatabase {
     /// Preview 使用已載入範例訂單與預設幣別的記憶體資料庫，每次取用都建立新的一份
     static var previewValue: BuyLedgerDatabase {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "BuyLedgerDatabase.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         let modelContainer = PersistenceContainer.InMemory(context: .preview).makeContainer()
         let context = ModelContext(modelContainer)
-        for order in LedgerOrder.sampleOrders {
+        for order in SampleLedger().orders {
             context.insert(OrderRecord(order: order))
         }
         // 幣別快取標成永不過期，Preview 的 `refreshIfStale` 不會發出網路請求

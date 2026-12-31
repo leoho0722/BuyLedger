@@ -61,8 +61,8 @@ struct LegacyStoreTests {
             context.insert(PaymentMethodRecord(name: "現金"))
         }
         let count = try await legacyStore.read { context throws(PersistenceError) in
-            try PersistenceError.mapFetch {
-                try context.fetchCount(FetchDescriptor<PaymentMethodRecord>())
+            try context.mapFetch {
+                try $0.fetchCount(FetchDescriptor<PaymentMethodRecord>())
             }
         }
 

@@ -68,7 +68,7 @@ struct SharedBackendAiProviderStorageTests {
         )
 
         // When
-        let handle = AISummaryStoreFactory.live(environment: environment).make(
+        let handle = AISummaryStoreFactory(environment: environment).make(
             AISummaryStoreFactory.Request(
                 prompt: "整理訂單",
                 providerID: "anthropic",

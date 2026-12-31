@@ -34,10 +34,11 @@ extension LedgerContentPair {
     /// - Returns: 兩邊的差異，相同時是空的
     /// - Throws: 找不出不同的欄位時丟出 `SharedLedgerError`
     func findDifferences() throws(SharedLedgerError) -> [LedgerDifference] {
-        try LedgerDifference.find(
+        try LedgerRecordComparison(
             legacy: LedgerDifference.Side(legacy: legacy, records: legacyReport.records),
             shared: LedgerDifference.Side(shared: shared, records: sharedReport.object.records)
         )
+        .findDifferences()
     }
 
     /// 找出兩邊依幣別不同的金額合計
@@ -65,10 +66,11 @@ extension LedgerContentPair {
                 )
             )
         }
-        return LedgerTotalDifference.find(
+        return LedgerTotalComparison(
             // Swift 把不同的 Unicode 寫法視為同一個鍵，幣別代碼不是標準寫法時可能重複
             legacy: Dictionary(legacyTotals) { first, _ in first },
             shared: Dictionary(sharedTotals) { first, _ in first }
         )
+        .findDifferences()
     }
 }

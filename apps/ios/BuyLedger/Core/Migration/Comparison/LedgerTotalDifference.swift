@@ -34,31 +34,3 @@ extension LedgerTotalDifference {
         let itemCost: String
     }
 }
-
-// MARK: - Internal Method
-
-extension LedgerTotalDifference {
-
-    /// 找出兩邊不同的合計；只有一邊有的幣別，三個合計都算不同
-    ///
-    /// - Parameters:
-    ///   - legacy: SwiftData 依幣別代碼的合計
-    ///   - shared: 共用資料庫依幣別代碼的合計
-    /// - Returns: 依幣別代碼排序的差異，兩邊相同時是空的
-    static func find(legacy: [String: Totals], shared: [String: Totals]) -> [Self] {
-        Set(legacy.keys).union(shared.keys).sorted().compactMap { currency in
-            let (legacyTotals, sharedTotals) = (legacy[currency], shared[currency])
-            var totalNames: [String] = []
-            if legacyTotals?.orderCount != sharedTotals?.orderCount {
-                totalNames.append("orderCount")
-            }
-            if legacyTotals?.chargedAmount != sharedTotals?.chargedAmount {
-                totalNames.append("chargedAmount")
-            }
-            if legacyTotals?.itemCost != sharedTotals?.itemCost {
-                totalNames.append("itemCost")
-            }
-            return totalNames.isEmpty ? nil : Self(currency: currency, totalNames: totalNames)
-        }
-    }
-}

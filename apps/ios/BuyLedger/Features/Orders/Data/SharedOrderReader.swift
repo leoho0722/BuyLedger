@@ -36,8 +36,8 @@ extension SharedOrderReader {
     /// - Throws: 讀取失敗或有讀不懂的值時丟出 `.fetchFailed(underlying: SharedLedgerError)`
     func fetchOrders() async throws(PersistenceError) -> [LedgerOrder] {
         do throws(SharedLedgerError) {
-            let result = try await SharedLedgerError.mapCall {
-                try await ledger.object.fetchOrders()
+            let result = try await ledger.mapCall {
+                try await $0.fetchOrders()
             }
             switch result.sealedType() {
             case .loaded(let result):

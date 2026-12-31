@@ -35,35 +35,41 @@ extension SettingsService {
     init(userDefaultsStore: any UserDefaultsStoreProtocol) {
         self.init(
             load: {
+                let defaults = SettingsSnapshot()
                 let language = AppLanguage(
-                    storedValue: userDefaultsStore.string(forKey: Keys.language)
+                    storedValue: userDefaultsStore.string(forKey: Key.language.rawValue)
                 )
-                let storedCurrency = userDefaultsStore.string(forKey: Keys.defaultCurrency) ?? ""
+                let storedCurrency = userDefaultsStore
+                    .string(forKey: Key.defaultCurrency.rawValue) ?? ""
                 let defaultCurrency: CurrencyCode = storedCurrency.isEmpty
                     ? .twd
                     : CurrencyCode(rawValue: storedCurrency)
                 let monthlyProfitGoalTWD: Decimal
-                if userDefaultsStore.hasValue(forKey: Keys.monthlyProfitGoalTWD) {
+                if userDefaultsStore.hasValue(forKey: Key.monthlyProfitGoalTWD.rawValue) {
                     monthlyProfitGoalTWD = Decimal(
-                        userDefaultsStore.double(forKey: Keys.monthlyProfitGoalTWD)
+                        userDefaultsStore.double(forKey: Key.monthlyProfitGoalTWD.rawValue)
                     )
                 } else {
-                    monthlyProfitGoalTWD = SettingsSnapshot.default.monthlyProfitGoalTWD
+                    monthlyProfitGoalTWD = defaults.monthlyProfitGoalTWD
                 }
-                let isAISummaryEnabled = userDefaultsStore.bool(forKey: Keys.isAISummaryEnabled)
+                let isAISummaryEnabled = userDefaultsStore.bool(
+                    forKey: Key.isAISummaryEnabled.rawValue
+                )
                 let aiSummaryProvider: AISummaryProvider
                 let aiSummaryModel: String
-                if let storedProvider = userDefaultsStore.string(forKey: Keys.aiSummaryProvider),
+                if let storedProvider = userDefaultsStore
+                    .string(forKey: Key.aiSummaryProvider.rawValue),
                    let provider = AISummaryProvider(rawValue: storedProvider) {
                     aiSummaryProvider = provider
-                    let storedModel = userDefaultsStore.string(forKey: Keys.aiSummaryModel) ?? ""
+                    let storedModel = userDefaultsStore
+                        .string(forKey: Key.aiSummaryModel.rawValue) ?? ""
                     aiSummaryModel = storedModel.isEmpty ? provider.defaultModel : storedModel
                 } else {
-                    aiSummaryProvider = .default
-                    aiSummaryModel = AISummaryProvider.default.defaultModel
+                    aiSummaryProvider = defaults.aiSummaryProvider
+                    aiSummaryModel = defaults.aiSummaryModel
                 }
                 let isAppLockEnabled = userDefaultsStore.bool(
-                    forKey: Keys.isAppLockEnabled
+                    forKey: Key.isAppLockEnabled.rawValue
                 )
 
                 return SettingsSnapshot(
@@ -75,38 +81,41 @@ extension SettingsService {
                     aiSummaryModel: aiSummaryModel,
                     isAppLockEnabled: isAppLockEnabled,
                     telemetryConsent: TelemetryConsent(
-                        storedValue: userDefaultsStore.string(forKey: Keys.telemetryConsent)
+                        storedValue: userDefaultsStore.string(forKey: Key.telemetryConsent.rawValue)
                     )
                 )
             },
             save: { snapshot in
-                userDefaultsStore.set(snapshot.language.rawValue, forKey: Keys.language)
+                userDefaultsStore.set(snapshot.language.rawValue, forKey: Key.language.rawValue)
                 userDefaultsStore.set(
                     snapshot.defaultCurrency.rawValue,
-                    forKey: Keys.defaultCurrency
+                    forKey: Key.defaultCurrency.rawValue
                 )
                 userDefaultsStore.set(
                     NSDecimalNumber(decimal: snapshot.monthlyProfitGoalTWD).doubleValue,
-                    forKey: Keys.monthlyProfitGoalTWD
+                    forKey: Key.monthlyProfitGoalTWD.rawValue
                 )
-                userDefaultsStore.set(snapshot.isAISummaryEnabled, forKey: Keys.isAISummaryEnabled)
+                userDefaultsStore.set(
+                    snapshot.isAISummaryEnabled,
+                    forKey: Key.isAISummaryEnabled.rawValue
+                )
                 userDefaultsStore.set(
                     snapshot.aiSummaryProvider.rawValue,
-                    forKey: Keys.aiSummaryProvider
+                    forKey: Key.aiSummaryProvider.rawValue
                 )
                 // 等於供應商預設模型時存空字串，讀取時跟隨供應商目前的預設模型
                 let defaultModel = snapshot.aiSummaryProvider.defaultModel
                 let modelToStore = snapshot.aiSummaryModel == defaultModel
                     ? ""
                     : snapshot.aiSummaryModel
-                userDefaultsStore.set(modelToStore, forKey: Keys.aiSummaryModel)
+                userDefaultsStore.set(modelToStore, forKey: Key.aiSummaryModel.rawValue)
                 userDefaultsStore.set(
                     snapshot.isAppLockEnabled,
-                    forKey: Keys.isAppLockEnabled
+                    forKey: Key.isAppLockEnabled.rawValue
                 )
                 userDefaultsStore.set(
                     snapshot.telemetryConsent.rawValue,
-                    forKey: Keys.telemetryConsent
+                    forKey: Key.telemetryConsent.rawValue
                 )
             }
         )
@@ -124,31 +133,31 @@ extension SettingsService {
     typealias Save = @Sendable (_ snapshot: SettingsSnapshot) -> Void
 
     /// `UserDefaults` 使用的設定 key
-    private enum Keys {
+    private enum Key: String {
 
         /// App 介面語言偏好的 key
-        static let language = "settings.language"
+        case language = "settings.language"
 
         /// 預設幣別的 key
-        static let defaultCurrency = "settings.defaultCurrency"
+        case defaultCurrency = "settings.defaultCurrency"
 
         /// 月度淨獲利目標的 key
-        static let monthlyProfitGoalTWD = "settings.monthlyProfitGoalTwd"
+        case monthlyProfitGoalTWD = "settings.monthlyProfitGoalTwd"
 
         /// AI 摘要開關的 key
-        static let isAISummaryEnabled = "settings.useAiSummary"
+        case isAISummaryEnabled = "settings.useAiSummary"
 
         /// AI 摘要供應商的 key
-        static let aiSummaryProvider = "settings.aiSummaryProvider"
+        case aiSummaryProvider = "settings.aiSummaryProvider"
 
         /// AI 摘要模型名稱的 key
-        static let aiSummaryModel = "settings.aiSummaryModel"
+        case aiSummaryModel = "settings.aiSummaryModel"
 
         /// App 鎖定開關的 key，字串沿用舊名以讀到已保存的設定
-        static let isAppLockEnabled = "settings.isBiometricUnlockEnabled"
+        case isAppLockEnabled = "settings.isBiometricUnlockEnabled"
 
         /// 是否同意收集紀錄的 key
-        static let telemetryConsent = "settings.telemetryConsent"
+        case telemetryConsent = "settings.telemetryConsent"
     }
 }
 
@@ -161,11 +170,11 @@ extension SettingsService {
     /// Preview 使用預設設定；在正式 App 中誤用時偵錯版會立刻中止
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "SettingsService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(
-            load: { .default },
+            load: { SettingsSnapshot() },
             save: { _ in }
         )
     }

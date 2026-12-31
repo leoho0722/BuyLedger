@@ -33,8 +33,8 @@ extension LegacyCampaignReader {
                 // 預設的字串比較隨語系改變且數字依數值比較，指定位元組順序才和共用模組的讀取順序相同
                 SortDescriptor(\.id, comparator: .lexical),
             ])
-            let records = try PersistenceError.mapFetch {
-                try context.fetch(descriptor)
+            let records = try context.mapFetch {
+                try $0.fetch(descriptor)
             }
             return try records.map { record throws(PersistenceError) in
                 try record.toDomain()
@@ -48,8 +48,8 @@ extension LegacyCampaignReader {
     /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`
     func fetchReminderLinks() async throws(PersistenceError) -> [String: CampaignReminderLink] {
         try await database.read { context throws(PersistenceError) in
-            let records = try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<CampaignReminderRecord>())
+            let records = try context.mapFetch {
+                try $0.fetch(FetchDescriptor<CampaignReminderRecord>())
             }
             return records.reduce(into: [String: CampaignReminderLink]()) { links, record in
                 links[record.campaignID] = CampaignReminderLink(

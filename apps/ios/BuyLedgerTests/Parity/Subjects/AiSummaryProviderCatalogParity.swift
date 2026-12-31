@@ -59,7 +59,7 @@ extension AiSummaryProviderCatalogParity: ParitySubjectProtocol {
     /// - Returns: 整份目錄
     func evaluate(_ input: Input) -> Expected {
         Expected(
-            defaultProviderId: AISummaryProvider.default.rawValue,
+            defaultProviderId: SettingsSnapshot().aiSummaryProvider.rawValue,
             providers: AISummaryProvider.allCases.map { provider in
                 Provider(id: provider.rawValue, defaultModel: provider.defaultModel)
             }

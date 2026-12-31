@@ -14,9 +14,6 @@ struct BackendClient: Sendable {
 
     // MARK: - Properties
 
-    /// 後端主機名稱在 `Info.plist` 中的設定名稱
-    static let hostConfigurationKey = "BACKEND_HOST"
-
     /// 送出一個請求並取得答覆
     ///
     /// - Parameter route: 要呼叫的路由
@@ -42,13 +39,11 @@ extension BackendClient {
         configurationStore: any AppConfigurationStoreProtocol,
         tokenSource: AppCheckTokenSource
     ) {
+        let urlBuilder = RouteURLBuilder(configurationStore: configurationStore)
         let sender = RequestSender(httpClient: httpClient)
         self.init(
             fetchResponse: { route throws(APIError) in
-                let url = try Self.makeURL(
-                    host: configurationStore.string(forKey: Self.hostConfigurationKey),
-                    path: route.path
-                )
+                let url = try urlBuilder.makeURL(for: route)
 
                 let firstToken = try await tokenSource.token(route.firstTokenKind)
                 let firstResponse = try await sender.send(route, to: url, token: firstToken)
@@ -76,6 +71,51 @@ extension BackendClient {
     typealias FetchResponse = @Sendable (
         _ route: BackendRoute
     ) async throws(APIError) -> BackendResponse
+
+    /// `BackendClient` 讀取的設定在 `Info.plist` 中的名稱
+    enum ConfigurationKey: String {
+
+        /// 後端主機名稱
+        case host = "BACKEND_HOST"
+    }
+
+    /// 由設定的主機與路由的路徑組出網址
+    private struct RouteURLBuilder: Sendable {
+
+        /// 提供後端主機名稱的設定來源
+        let configurationStore: any AppConfigurationStoreProtocol
+
+        /// 組出呼叫一個路由的網址
+        ///
+        /// - Parameter route: 要呼叫的路由
+        /// - Returns: HTTPS 網址
+        /// - Throws: 主機名稱沒有設定、含不允許的字元或組不出網址時丟出 `.transport(underlying:)`，
+        ///   訊息不含設定值
+        func makeURL(for route: BackendRoute) throws(APIError) -> URL {
+            var components = URLComponents()
+            components.scheme = "https"
+            components.host = validHost
+            components.path = route.path
+            guard components.host != nil, let url = components.url else {
+                throw .transport(
+                    underlying: NSError(
+                        domain: "com.leoho.BuyLedger.networking",
+                        code: 6,
+                        userInfo: [
+                            NSLocalizedDescriptionKey: "後端主機名稱沒有設定或格式不對，無法建立請求。",
+                        ]
+                    )
+                )
+            }
+            return url
+        }
+
+        /// 設定的主機名稱；沒有設定或含不允許的字元時為 `nil`
+        private var validHost: String? {
+            let host = configurationStore.string(forKey: ConfigurationKey.host.rawValue)
+            return host?.wholeMatch(of: /[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*/) == nil ? nil : host
+        }
+    }
 
     /// 以同一個 HTTP client 送出請求
     private struct RequestSender: Sendable {
@@ -125,7 +165,7 @@ extension BackendClient {
     /// Preview 使用，每個請求都直接失敗，不連線
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "BackendClient.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(
@@ -169,45 +209,5 @@ extension BackendClient {
         from route: BackendRoute
     ) async throws(APIError) -> Value {
         try await fetchResponse(route).value(type)
-    }
-}
-
-// MARK: - Private Method
-
-private extension BackendClient {
-
-    /// 由設定的主機與固定的路徑組出網址
-    ///
-    /// - Parameters:
-    ///   - host: 設定的主機名稱；沒有設定時為 `nil`
-    ///   - path: 主機之後的路徑
-    /// - Returns: HTTPS 網址
-    /// - Throws: 主機名稱沒有設定、含不允許的字元或組不出網址時丟出 `.transport(underlying:)`，
-    ///   訊息不含設定值
-    static func makeURL(host: String?, path: String) throws(APIError) -> URL {
-        var components = URLComponents()
-        components.scheme = "https"
-        components.path = path
-        guard let host, host.wholeMatch(of: /[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*/) != nil else {
-            throw Self.invalidRequestError()
-        }
-        components.host = host
-        guard let url = components.url else {
-            throw Self.invalidRequestError()
-        }
-        return url
-    }
-
-    /// 建立組不出請求時的錯誤
-    ///
-    /// - Returns: 底層為診斷碼 6 的 `NSError` 的 `.transport(underlying:)`
-    static func invalidRequestError() -> APIError {
-        .transport(
-            underlying: NSError(
-                domain: "com.leoho.BuyLedger.networking",
-                code: 6,
-                userInfo: [NSLocalizedDescriptionKey: "後端主機名稱沒有設定或格式不對，無法建立請求。"]
-            )
-        )
     }
 }

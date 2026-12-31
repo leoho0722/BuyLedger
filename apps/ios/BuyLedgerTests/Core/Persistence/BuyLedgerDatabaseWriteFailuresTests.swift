@@ -138,8 +138,8 @@ struct BuyLedgerDatabaseWriteFailuresTests {
             isSaveFailure = false
         }
         let secondWrite = try await database.write { context throws(PersistenceError) in
-            let names = try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<ResidueProbeModels.ResidueProbeParent>())
+            let names = try context.mapFetch {
+                try $0.fetch(FetchDescriptor<ResidueProbeModels.ResidueProbeParent>())
                     .map(\.name)
             }
             return (hasChanges: context.hasChanges, parentNames: names)

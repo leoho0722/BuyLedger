@@ -88,7 +88,7 @@ extension RevenueAttributionParity: ParitySubjectProtocol {
             mergedOrder = ParityOrder(merged.result)
         }
         return Expected(
-            attributedOrderIDs: LedgerOrder.revenueAttributionOrders(from: orders).map(\.id),
+            attributedOrderIDs: orders.revenueAttributionOrders().map(\.id),
             categoryCountedOrderIDs: orders.filter(\.isCountedInCategoryBreakdown).map(\.id),
             mergedOrder: mergedOrder
         )

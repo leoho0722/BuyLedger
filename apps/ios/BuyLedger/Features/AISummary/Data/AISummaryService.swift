@@ -34,9 +34,9 @@ struct AISummaryService: Sendable {
 
 extension AISummaryService {
 
-    /// 建立正式 App 使用的實作，連線設定是 `sessionConfiguration`
+    /// 建立正式 App 使用的實作，連線設定是 `Connection`
     init() {
-        self.init(sessionConfiguration: Self.sessionConfiguration)
+        self.init(sessionConfiguration: Connection().sessionConfiguration)
     }
 
     /// 建立正式實作，經 LKAIKit 呼叫供應商串流摘要；不跟隨轉址
@@ -274,19 +274,21 @@ extension AISummaryService {
     }
 }
 
-// MARK: - Computed Properties
-
 extension AISummaryService {
 
-    /// 正式 App 的連線設定：不使用快取，摘要內容與 cookie 都不寫入磁碟
-    ///
-    /// - Note: 為什麼是 `static`：`init()` 建立 `URLSession` 時還沒有實例可用
-    static var sessionConfiguration: URLSessionConfiguration {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.urlCache = nil
-        return configuration
+    /// 正式 App 連到 AI 供應商的方式
+    struct Connection {
+
+        /// 連線設定：不使用快取，摘要內容與 cookie 都不寫入磁碟
+        var sessionConfiguration: URLSessionConfiguration {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.urlCache = nil
+            return configuration
+        }
     }
 }
+
+// MARK: - Computed Properties
 
 #if DEBUG
 
@@ -295,7 +297,7 @@ extension AISummaryService {
     /// Preview 使用固定的 Markdown 摘要
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "AISummaryService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(

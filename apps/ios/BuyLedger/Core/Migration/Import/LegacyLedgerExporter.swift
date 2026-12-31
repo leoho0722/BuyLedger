@@ -169,8 +169,8 @@ private extension LegacyLedgerExporter {
                 predicate: #Predicate { $0.id == orderID }
             )
             descriptor.fetchLimit = 1
-            let records = try PersistenceError.mapFetch {
-                try context.fetch(descriptor)
+            let records = try context.mapFetch {
+                try $0.fetch(descriptor)
             }
             return records.first?.photos ?? []
         }

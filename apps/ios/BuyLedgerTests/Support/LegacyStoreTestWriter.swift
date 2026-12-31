@@ -144,8 +144,8 @@ private extension LegacyStoreTestWriter {
         _ predicate: Predicate<Record>,
         in context: ModelContext
     ) throws(PersistenceError) {
-        let records = try PersistenceError.mapFetch {
-            try context.fetch(FetchDescriptor<Record>(predicate: predicate))
+        let records = try context.mapFetch {
+            try $0.fetch(FetchDescriptor<Record>(predicate: predicate))
         }
         for record in records {
             context.delete(record)

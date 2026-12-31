@@ -65,7 +65,8 @@ extension BackendClient {
                 } catch {
                     throw .decoding(underlying: error as NSError)
                 }
-                return try Self.makeCredentialResponse(to: body, credential: credential, type: type)
+                return try BLUITestCredentialIssuer(credential: credential, type: type)
+                    .makeResponse(to: body)
             }
         )
     }

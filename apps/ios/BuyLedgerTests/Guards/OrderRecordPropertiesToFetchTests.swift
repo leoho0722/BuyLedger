@@ -18,7 +18,7 @@ struct OrderRecordPropertiesToFetchTests {
     ///
     /// - Throws: 原始碼、遷移計畫或 schema 缺少必要資料時丟出錯誤
     @Test
-    func propertiesToFetchExcludingPhotos_清單與呼叫端共用_包含除照片外全部欄位() throws {
+    func excludingPhotos_清單與呼叫端共用_包含除照片外全部欄位() throws {
         // Given
         let root = TestPaths.iosRoot.appending(path: "BuyLedger")
         let sources = try [
@@ -33,7 +33,7 @@ struct OrderRecordPropertiesToFetchTests {
         let expectedProperties = Set(entity.attributes.map(\.name)).subtracting(["photos"])
 
         // When
-        let marker = "static var propertiesToFetchExcludingPhotos: [PartialKeyPath<OrderRecord>] {"
+        let marker = "descriptor.propertiesToFetch = "
         let declaration = try #require(recordSource.range(of: marker), "找不到共用預取欄位清單")
         let remainder = recordSource[declaration.upperBound...]
         let listStart = try #require(remainder.firstIndex(of: "["), "共用預取欄位清單沒有起點")
@@ -52,11 +52,7 @@ struct OrderRecordPropertiesToFetchTests {
         try #require(!expectedProperties.isEmpty)
         #expect(listedProperties == expectedProperties, "OrderRecord 新增儲存屬性時要同步加入共用預取清單")
         for source in sources.dropFirst() {
-            #expect(
-                source.contains(
-                    "propertiesToFetch = OrderRecord.propertiesToFetchExcludingPhotos"
-                )
-            )
+            #expect(source.contains(".excludingPhotos()"))
             #expect(!source.contains("propertiesToFetch = ["))
         }
     }

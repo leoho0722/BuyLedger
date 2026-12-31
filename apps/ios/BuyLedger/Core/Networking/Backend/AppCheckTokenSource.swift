@@ -34,13 +34,10 @@ extension AppCheckTokenSource {
     ///   - clock: 計算等待上限的時鐘
     ///   - requestToken: 開始取得 token，完成時呼叫一次傳入的 closure；開始之後不能取消
     init(clock: any Clock<Duration>, requestToken: @escaping RequestToken) {
+        let waiter = TokenWaiter(clock: clock, requestToken: requestToken)
         self.init(
             token: { kind throws(APIError) in
-                let outcome = await Self.firstOutcome(
-                    of: kind,
-                    clock: clock,
-                    requestToken: requestToken
-                )
+                let outcome = await waiter.waitForToken(kind)
                 let logger = Logger(
                     subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger",
                     category: "Networking"
@@ -50,13 +47,15 @@ extension AppCheckTokenSource {
                     return token
 
                 case .answered(.failure(let error)):
-                    let reason = Self.diagnosis(of: error as NSError)
-                    logger.error("取得 App Check token 失敗：\(reason, privacy: .public)")
-                    throw Self.apiError(for: error)
+                    let failure = Failure(error: error as NSError)
+                    logger.error(
+                        "取得 App Check token 失敗：\(failure.diagnosis, privacy: .public)"
+                    )
+                    throw failure.apiError
 
                 case .timedOut:
                     logger.error("取得 App Check token 逾時")
-                    throw .transport(underlying: Self.timeoutError())
+                    throw .transport(underlying: SourceError.timedOut.nsError)
 
                 case .cancelled:
                     throw .transport(underlying: CancellationError() as NSError)
@@ -72,12 +71,12 @@ extension AppCheckTokenSource {
         self.init(clock: clock) { kind, completion in
             // 沒有初始化時 `AppCheck.appCheck()` 會丟出 Swift 接不住的例外
             guard let app = FirebaseApp.app(), let appCheck = AppCheck.appCheck(app: app) else {
-                completion(.failure(Self.notConfiguredError()))
+                completion(.failure(SourceError.notConfigured.nsError))
                 return
             }
 
             let handler: @Sendable (AppCheckToken?, (any Error)?) -> Void = { token, error in
-                completion(Self.answer(token: token, error: error))
+                completion(Answer(token: token, error: error))
             }
             switch kind {
             case .cached:
@@ -110,6 +109,38 @@ extension AppCheckTokenSource {
         _ kind: AppCheckTokenKind,
         _ completion: @escaping @Sendable (Answer) -> Void
     ) -> Void
+
+    /// App Check 回報的失敗
+    struct Failure: Sendable {
+
+        /// App Check 回報的錯誤
+        let error: NSError
+
+        /// 錯誤與它的底層錯誤，供診斷紀錄使用；由外到內列出錯誤網域與代碼，伺服器拒絕時加上 HTTP 狀態碼
+        ///
+        /// - Note: App Check 把狀態碼、網址與回應內容寫在同一段原因說明，只取狀態碼
+        var diagnosis: String {
+            sequence(first: error) { $0.userInfo[NSUnderlyingErrorKey] as? NSError }
+                .map { error in
+                    let reason = error.userInfo[NSLocalizedFailureReasonErrorKey] as? String ?? ""
+                    guard let match = reason.firstMatch(of: /HTTP status code: (\d{3})/) else {
+                        return "\(error.domain) \(error.code)"
+                    }
+                    return "\(error.domain) \(error.code) (HTTP \(match.1))"
+                }
+                .joined(separator: " → ")
+        }
+
+        /// 網路層的分類：連不上伺服器時是 `.transport(underlying:)`，其他原因是
+        /// `.appVerificationFailed(underlying:)`
+        var apiError: APIError {
+            guard error.domain == AppCheckErrorDomain,
+                  error.code == AppCheckErrorCode.serverUnreachable.rawValue else {
+                return .appVerificationFailed(underlying: error)
+            }
+            return .transport(underlying: error)
+        }
+    }
 }
 
 private extension AppCheckTokenSource {
@@ -127,132 +158,100 @@ private extension AppCheckTokenSource {
         /// 呼叫端被取消
         case cancelled
     }
-}
 
-// MARK: - Internal Method
+    /// 不是 App Check 回報的失敗，原始值是診斷碼
+    enum SourceError: Int {
 
-extension AppCheckTokenSource {
+        /// Firebase 沒有初始化
+        case notConfigured = 3
 
-    /// 列出錯誤與它的底層錯誤，供診斷紀錄使用
-    ///
-    /// - Parameter error: App Check 回報的錯誤
-    /// - Returns: 由外到內的錯誤網域與代碼，伺服器拒絕時加上 HTTP 狀態碼
-    /// - Note: App Check 把狀態碼、網址與回應內容寫在同一段原因說明，只取狀態碼
-    static func diagnosis(of error: NSError) -> String {
-        sequence(first: error) { $0.userInfo[NSUnderlyingErrorKey] as? NSError }
-            .map { error in
-                let reason = error.userInfo[NSLocalizedFailureReasonErrorKey] as? String ?? ""
-                guard let match = reason.firstMatch(of: /HTTP status code: (\d{3})/) else {
-                    return "\(error.domain) \(error.code)"
-                }
-                return "\(error.domain) \(error.code) (HTTP \(match.1))"
+        /// 等待 App Check 逾時
+        case timedOut = 4
+
+        /// App Check 沒有回傳 token 與錯誤
+        case missingAnswer = 5
+
+        /// 交給網路層的錯誤
+        var nsError: NSError {
+            let message = switch self {
+            case .notConfigured:
+                "Firebase 尚未初始化，無法取得 App Check token。"
+
+            case .timedOut:
+                "取得 App Check token 逾時。"
+
+            case .missingAnswer:
+                "App Check 沒有回傳 token 與錯誤。"
             }
-            .joined(separator: " → ")
+            return NSError(
+                domain: "com.leoho.BuyLedger.networking",
+                code: rawValue,
+                userInfo: [NSLocalizedDescriptionKey: message]
+            )
+        }
     }
-}
 
-// MARK: - Private Method
+    /// 要求一個 token，並等待答覆、等待上限與取消三者中最先發生的一個
+    struct TokenWaiter: Sendable {
 
-private extension AppCheckTokenSource {
+        /// 計算等待上限的時鐘
+        let clock: any Clock<Duration>
 
-    /// 等待 App Check 的答覆、等待上限與取消三者中最先發生的一個
-    ///
-    /// - Parameters:
-    ///   - kind: 要取得哪一種 token
-    ///   - clock: 計算等待上限的時鐘
-    ///   - requestToken: 開始取得 token
-    /// - Returns: 最先發生的結果；之後才到的答覆不處理
-    static func firstOutcome(
-        of kind: AppCheckTokenKind,
-        clock: any Clock<Duration>,
-        requestToken: RequestToken
-    ) async -> Outcome {
-        guard !Task.isCancelled else {
-            return .cancelled
-        }
+        /// 開始取得 token
+        let requestToken: RequestToken
 
-        let (answers, continuation) = AsyncStream.makeStream(of: Answer.self)
-        requestToken(kind) { answer in
-            continuation.yield(answer)
-            continuation.finish()
-        }
-
-        return await withTaskGroup(of: Outcome.self) { group in
-            group.addTask {
-                for await answer in answers {
-                    return .answered(answer)
-                }
+        /// 要求一個 token 並等待結果
+        ///
+        /// - Parameter kind: 要取得哪一種 token
+        /// - Returns: 最先發生的結果；之後才到的答覆不處理
+        func waitForToken(_ kind: AppCheckTokenKind) async -> Outcome {
+            guard !Task.isCancelled else {
                 return .cancelled
             }
-            group.addTask {
-                do {
-                    try await clock.sleep(for: .seconds(15))
-                    return .timedOut
-                } catch {
+
+            let (answers, continuation) = AsyncStream.makeStream(of: Answer.self)
+            requestToken(kind) { answer in
+                continuation.yield(answer)
+                continuation.finish()
+            }
+
+            return await withTaskGroup(of: Outcome.self) { group in
+                group.addTask {
+                    for await answer in answers {
+                        return .answered(answer)
+                    }
                     return .cancelled
                 }
+                group.addTask {
+                    do {
+                        try await clock.sleep(for: .seconds(15))
+                        return .timedOut
+                    } catch {
+                        return .cancelled
+                    }
+                }
+                let outcome = await group.next() ?? .cancelled
+                group.cancelAll()
+                return outcome
             }
-            let outcome = await group.next() ?? .cancelled
-            group.cancelAll()
-            return outcome
         }
     }
+}
 
-    /// 把 App Check 的回呼參數轉成答覆
+private extension AppCheckTokenSource.Answer {
+
+    /// 以 App Check 的回呼參數建立
     ///
     /// - Parameters:
     ///   - token: 取得的 token；失敗時為 `nil`
     ///   - error: 失敗的原因；成功時為 `nil`
-    /// - Returns: token 的內容或失敗的原因
-    static func answer(token: AppCheckToken?, error: (any Error)?) -> Answer {
+    init(token: AppCheckToken?, error: (any Error)?) {
         if let token {
-            return .success(token.token)
-        }
-        guard let error else {
-            return .failure(
-                NSError(
-                    domain: "com.leoho.BuyLedger.networking",
-                    code: 5,
-                    userInfo: [NSLocalizedDescriptionKey: "App Check 沒有回傳 token 與錯誤。"]
-                )
+            self = .success(token.token)
+        } else {
+            self = .failure(
+                error.map { $0 as NSError } ?? AppCheckTokenSource.SourceError.missingAnswer.nsError
             )
         }
-        return .failure(error as NSError)
-    }
-
-    /// 依 App Check 失敗的原因決定網路層的分類
-    ///
-    /// - Parameter error: App Check 回報的錯誤
-    /// - Returns: 連不上伺服器時是 `.transport(underlying:)`，其他原因是
-    ///   `.appVerificationFailed(underlying:)`
-    static func apiError(for error: any Error & Sendable) -> APIError {
-        let underlying = error as NSError
-        guard underlying.domain == AppCheckErrorDomain,
-              underlying.code == AppCheckErrorCode.serverUnreachable.rawValue else {
-            return .appVerificationFailed(underlying: underlying)
-        }
-        return .transport(underlying: underlying)
-    }
-
-    /// 建立 Firebase 沒有初始化時的錯誤
-    ///
-    /// - Returns: 診斷碼 3 的 `NSError`
-    static func notConfiguredError() -> NSError {
-        NSError(
-            domain: "com.leoho.BuyLedger.networking",
-            code: 3,
-            userInfo: [NSLocalizedDescriptionKey: "Firebase 尚未初始化，無法取得 App Check token。"]
-        )
-    }
-
-    /// 建立等待 App Check 逾時的錯誤
-    ///
-    /// - Returns: 診斷碼 4 的 `NSError`
-    static func timeoutError() -> NSError {
-        NSError(
-            domain: "com.leoho.BuyLedger.networking",
-            code: 4,
-            userInfo: [NSLocalizedDescriptionKey: "取得 App Check token 逾時。"]
-        )
     }
 }

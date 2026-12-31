@@ -98,7 +98,7 @@ extension LedgerOrder {
 
     /// 是否計入「類別收益」彙總
     var isCountedInCategoryBreakdown: Bool {
-        !isMergeResult && (OrderStatus.realizedStatuses.contains(status) || status == .merged)
+        !isMergeResult && (status.isRealized || status == .merged)
     }
 
     /// 費用計算用的基準金額：國外刷卡支付金額為商品成本加來源國當地運費，收款金額取實際收款
@@ -132,17 +132,6 @@ extension LedgerOrder {
 // MARK: - Internal Method
 
 extension LedgerOrder {
-
-    /// 篩出總覽本月損益、分析走勢與成本結構、客戶累計消費共用的營收歸屬訂單
-    ///
-    /// - Parameter orders: 要篩選的訂單
-    /// - Returns: 排除合併來源後的已實現訂單
-    static func revenueAttributionOrders(from orders: [LedgerOrder]) -> [LedgerOrder] {
-        let mergedSourceIDs = Set(orders.flatMap(\.mergedSourceIDs))
-        return orders.filter {
-            OrderStatus.realizedStatuses.contains($0.status) && !mergedSourceIDs.contains($0.id)
-        }
-    }
 
     /// 依付款方式主檔旗標正規化訂單上會影響損益的欄位
     ///
@@ -509,5 +498,16 @@ private extension LedgerOrder {
             mergedEntry = entry.replacingValue(withPercentage: weightedTotal / totalWeight * 100)
         }
         return mergedEntry.clampedToValidRange().value
+    }
+}
+
+extension [LedgerOrder] {
+
+    /// 篩出總覽本月損益、分析走勢與成本結構、客戶累計消費共用的營收歸屬訂單
+    ///
+    /// - Returns: 排除合併來源後的已實現訂單
+    func revenueAttributionOrders() -> [LedgerOrder] {
+        let mergedSourceIDs = Set(flatMap(\.mergedSourceIDs))
+        return filter { $0.status.isRealized && !mergedSourceIDs.contains($0.id) }
     }
 }

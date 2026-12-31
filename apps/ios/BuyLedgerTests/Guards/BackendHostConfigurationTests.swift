@@ -17,7 +17,7 @@ struct BackendHostConfigurationTests {
     @Test
     func info_產物_帶有主機名稱的設定() {
         // Given
-        let key = BackendClient.hostConfigurationKey
+        let key = BackendClient.ConfigurationKey.host.rawValue
 
         // When
         let isPresent = Bundle.main.object(forInfoDictionaryKey: key) is String
@@ -69,7 +69,7 @@ struct BackendHostConfigurationTests {
             .map { String($0.prefix { $0.isLetter || $0.isNumber || $0 == "_" }) }
 
         // Then
-        #expect(Set(names) == [BackendClient.hostConfigurationKey])
+        #expect(Set(names) == [BackendClient.ConfigurationKey.host.rawValue])
     }
 
     // spectra-scenario: backend-client-access / A fresh clone without a configured host
@@ -81,7 +81,7 @@ struct BackendHostConfigurationTests {
     func template_每個建置設定_使用假的主機名稱(configuration: String) throws {
         // Given
         let template = try readTemplate()
-        let prefix = "\(BackendClient.hostConfigurationKey)[config=\(configuration)] = "
+        let prefix = "\(BackendClient.ConfigurationKey.host.rawValue)[config=\(configuration)] = "
 
         // When
         let hosts = template.components(separatedBy: "\n")

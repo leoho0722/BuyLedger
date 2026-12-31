@@ -53,16 +53,16 @@ struct OrderStatusTests {
         #expect(mergedIndex > cancelledIndex)
     }
 
-    /// 驗證 `realizedStatuses` 不含合併狀態，且依序為明列的七種狀態
+    /// 驗證已實現的狀態是明列的七種，不含合併、取消與報價
     @Test
-    func realizedStatuses_合併狀態_不計入已實現狀態() {
+    func isRealized_每個狀態_只有明列的七種為已實現() {
         // Given
+        let statuses = OrderStatus.allCases
 
         // When
-        let realizedStatuses = OrderStatus.realizedStatuses
+        let realizedStatuses = statuses.filter(\.isRealized)
 
         // Then
-        #expect(!realizedStatuses.contains(.merged))
         #expect(
             realizedStatuses
                 == [
@@ -99,19 +99,6 @@ struct OrderStatusTests {
 
         // Then
         #expect(title.key == "common.general.label.pickedUp")
-    }
-
-    /// 驗證已取貨狀態屬於 `realizedStatuses`
-    @Test
-    func realizedStatuses_已取貨狀態_屬於已實現狀態() {
-        // Given
-        let realizedStatuses = OrderStatus.realizedStatuses
-
-        // When
-        let isRealized = realizedStatuses.contains(.pickedUp)
-
-        // Then
-        #expect(isRealized)
     }
 
     /// 驗證 `allCases` 的宣告順序中，已取貨位於已交付之後

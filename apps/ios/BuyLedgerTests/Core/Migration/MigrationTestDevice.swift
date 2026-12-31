@@ -413,8 +413,8 @@ extension MigrationTestDevice {
     func legacyChecksum() async throws -> String {
         try await makeDatabase().read { context throws(PersistenceError) -> String in
             var snapshot = try LegacyLedgerSnapshot(context: context)
-            let records = try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<OrderRecord>())
+            let records = try context.mapFetch {
+                try $0.fetch(FetchDescriptor<OrderRecord>())
             }
             snapshot.orders = records.map { record in
                 var order = LegacyOrder(record)

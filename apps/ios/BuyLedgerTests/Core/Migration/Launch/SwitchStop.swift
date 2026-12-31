@@ -142,8 +142,10 @@ extension SwitchStop {
         /// - Throws: 讀取或改變權限失敗時丟出 `.fetchFailed(underlying:)`
         func fetch() async throws(PersistenceError) -> CurrencyCacheContent {
             let content = try await cache.fetch()
-            try PersistenceError.mapFetch {
+            do {
                 try TestFileItem(url: directory).setPermissions(0o555)
+            } catch {
+                throw .fetchFailed(underlying: error as NSError)
             }
             return content
         }

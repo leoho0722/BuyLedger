@@ -19,7 +19,7 @@ struct LookupNameOrderingTests {
         let names = ["運費", "金流手續費", "包材費"]
 
         // When
-        let sortedNames = names.sorted(by: LookupNameOrdering.areInIncreasingOrder)
+        let sortedNames = names.sorted(by: LookupNameOrdering().areInIncreasingOrder)
 
         // Then
         #expect(sortedNames == ["包材費", "金流手續費", "運費"])
@@ -32,7 +32,7 @@ struct LookupNameOrderingTests {
         let names = ["手續費10", "手續費2"]
 
         // When
-        let sortedNames = names.sorted(by: LookupNameOrdering.areInIncreasingOrder)
+        let sortedNames = names.sorted(by: LookupNameOrdering().areInIncreasingOrder)
 
         // Then
         #expect(sortedNames == ["手續費2", "手續費10"])
