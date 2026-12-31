@@ -20,12 +20,6 @@ struct AccessibilityIdentifierSourceModel: Sendable {
         "nonisolated", "indirect", "@", "#if", "#elseif", "#else", "#endif",
     ]
 
-    /// 修飾詞，緊接在後的關鍵字與它屬於同一個宣告
-    private let modifiers: Set<String> = [
-        "static", "public", "private", "internal", "fileprivate", "final", "override",
-        "mutating", "nonisolated", "indirect",
-    ]
-
     /// 原文字元
     let original: [Character]
 
@@ -213,6 +207,11 @@ extension AccessibilityIdentifierSourceModel {
         in range: Range<Int>,
         endLimit: Int
     ) -> [AccessibilityIdentifierDeclaration] {
+        // 緊接在修飾詞後的關鍵字與它屬於同一個宣告
+        let modifiers: Set<String> = [
+            "static", "public", "private", "internal", "fileprivate", "final", "override",
+            "mutating", "nonisolated", "indirect",
+        ]
         var starts: [Int] = []
         var depth = 0
         var isPreviousModifier = false

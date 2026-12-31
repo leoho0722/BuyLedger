@@ -27,19 +27,19 @@ struct CampaignListLanguageSwitchTests {
         // Given
         var english = AppSessionViewState.sample
         english.language = .english
-        let englishSupport = AppCoordinatorTestEnvironment(session: english)
+        let englishEnvironment = AppCoordinatorTestEnvironment(session: english)
         let englishHost = CampaignListStoreFactory.Handle(fixed: .makeSample(content: .failed)).host
         let measurer = ViewLayoutMeasurer()
         let englishWindow = try await measurer.show(
-            Harness(session: englishSupport.dependencies.session, host: englishHost) {}
+            Harness(session: englishEnvironment.dependencies.session, host: englishHost) {}
         )
         defer { close(englishWindow) }
         let englishImage = try centerImage(of: englishWindow)
         let applied = AsyncStream<Void>.makeStream()
-        let support = AppCoordinatorTestEnvironment()
+        let environment = AppCoordinatorTestEnvironment()
         let host = CampaignListStoreFactory.Handle(fixed: .makeSample(content: .failed)).host
         let window = try await measurer.show(
-            Harness(session: support.dependencies.session, host: host) {
+            Harness(session: environment.dependencies.session, host: host) {
                 applied.continuation.yield()
             }
         )
@@ -48,7 +48,7 @@ struct CampaignListLanguageSwitchTests {
         let chineseTitle = navigationTitle(in: window)
 
         // When
-        await support.updateSession { $0.language = .english }
+        await environment.updateSession { $0.language = .english }
         for await _ in applied.stream {
             break
         }
@@ -56,7 +56,7 @@ struct CampaignListLanguageSwitchTests {
         _ = try await BoundedPolling.wait { navigationTitle(in: window) == "Campaigns" }
         let switchedImage = try centerImage(of: window)
         let switchedTitle = navigationTitle(in: window)
-        await support.updateSession { $0.language = .traditionalChinese }
+        await environment.updateSession { $0.language = .traditionalChinese }
         for await _ in applied.stream {
             break
         }

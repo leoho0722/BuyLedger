@@ -162,7 +162,7 @@ struct LegacyCampaignReaderTests {
     func fetchReminderLinks_兩筆開團都有提醒_以開團編號讀出() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-        let access = LegacyStoreTestWriter(database: database)
+        let writer = LegacyStoreTestWriter(database: database)
         let links = [
             "C1": CampaignReminderLink(
                 eventIdentifier: "EVT-1",
@@ -174,7 +174,7 @@ struct LegacyCampaignReaderTests {
             ),
         ]
         for (campaignID, link) in links {
-            try await access.putReminderLink(link, forCampaign: campaignID)
+            try await writer.putReminderLink(link, forCampaign: campaignID)
         }
 
         // When
