@@ -26,7 +26,7 @@ struct CustomerTierTitleFormatStyleTests {
     ])
     func customerTierTitle_各分級與兩種地區_回傳完整名稱(scenario: Scenario) {
         // Given
-        let style = CustomerTierTitleFormatStyle.customerTierTitle(locale: scenario.locale)
+        let style = CustomerTierTitleFormatStyle(locale: scenario.locale)
 
         // When
         let title = style.format(scenario.tier)

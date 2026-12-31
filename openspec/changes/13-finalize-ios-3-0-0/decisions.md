@@ -18,7 +18,7 @@
 | F8 | Store 工廠的寫法 | `make` 都標示主執行緒，正式環境的工廠都收 `KotlinReference<SharedEnvironment>` | 不再靠執行時的斷言確認主執行緒；呼叫端本來就持有包裝好的物件 | 維持三種寫法 | 實作時決定 (主對話代選) |
 | F9 | 標記配色的對比測試 | 測 `LKBadgeTone` 全部六種，包含還沒用到的一種 | 之後用到時已經有保證 | 只測用到的五種 | 實作時決定 (主對話代選) |
 | F10 | 「使用者輸入的文字不翻譯」的測試 | 改畫一列訂單，同一列有翻譯過的狀態可以對照 | 規格寫的就是訂單列；單獨畫 `LKBadge` 測不到 App 的程式 | 隨舊元件刪除：這個情境會沒有測試 | 實作時決定 (主對話代選) |
-| F11 | 沒有使用者的舊間距與圓角 | 不刪，列在這裡：`BLListMetrics` 全部、`BLSpacing.extraLarge`、`.section`、`BLRadius.extraSmall`、`.medium`、`.extraLarge`、`.pill`、`blSecondaryBackground`、`blSeparator`、`blFillTertiary` | 不在這個 change 要移除的名單，之前就沒有使用者 | 一起刪除 | 實作時決定 (主對話代選) |
+| F11 | 沒有使用者的舊間距與圓角 | 不刪，列在這裡：`BLListMetrics` 全部、`BLSpacing.extraLarge`、`.section`、`BLRadius.extraSmall`、`.medium`、`.extraLarge`、`.pill`、`blSecondaryBackground`、`blSeparator`、`blFillTertiary` | 不在這個 change 要移除的名單，之前就沒有使用者；之後在 PR #90 依使用者的審查意見 (只留必要的 `static`) 刪除 | 一起刪除 | 實作時決定 (主對話代選) |
 | F12 | 主檔讀不到而無法開啟表單的通知 | 叫 `OPEN_FAILED` | 和 `DELETE_FAILED` 同一種寫法 | `CANNOT_OPEN` | 實作時決定 (主對話代選) |
 | F13 | 付款方式載入最新內容的結果 | 帶上名稱，名稱不符就忽略 | 和另外兩個 Store 一致；關閉表單時讀取已經取消，正常操作遇不到差別 | 維持不帶名稱 | 實作時決定 (主對話代選) |
 | F14 | 情境標記 | 「提高對比」標在兩個涵蓋四種外觀的測試；從原始分量建構色彩的兩個標記改用新的情境標題 | 原標題寫的兩個位置已經只剩一個 | 沿用原標題：和規格不符 | 實作時決定 (主對話代選) |

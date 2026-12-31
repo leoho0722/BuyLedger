@@ -78,7 +78,8 @@ extension SettingsViewState {
     @MainActor
     init(_ state: SharedPresentation.settings.SettingsState, reader: SharedFieldReader) {
         let preferences = state.preferences
-        let provider = AISummaryProvider(rawValue: preferences.aiSummaryProviderId) ?? .default
+        let provider = AISummaryProvider(rawValue: preferences.aiSummaryProviderId)
+            ?? SettingsSnapshot().aiSummaryProvider
         let biometryKind: BiometricAuthService.BiometryKind
         switch state.biometryKind {
         case .FACE:
@@ -433,7 +434,7 @@ extension SettingsViewState {
 
     /// Preview 與畫面快照使用的固定內容，偏好是還沒改過任何設定時的值，並已收到模型選單
     static var sample: SettingsViewState {
-        let snapshot = SettingsSnapshot.default
+        let snapshot = SettingsSnapshot()
         let defaultModel = AIModel(id: snapshot.aiSummaryModel, name: "Claude Sonnet 5.6")
         return SettingsViewState(
             language: snapshot.language,

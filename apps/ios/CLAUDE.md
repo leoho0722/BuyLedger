@@ -160,8 +160,8 @@
 - **Production 的 SwiftData 容器在同一 process 最多建立一個，需要匯入時才建立**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。`BuyLedgerApp.init` 以 `AppLaunchConfigurator.prepareLegacyStore()` 取得還沒開啟的 `LegacyStore`，由它開啟一次並保管；不另建容器或存取全域單例。
   - 啟動時不先開啟：已經切換的裝置不需要它，打不開或開啟時終止都不應該擋住帳本。
   - `makeBootstrap` 只由 `AppLaunchConfigurator` 呼叫，`make` 維持 `private`。
-- **正式 App 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.sample` 只用於 Preview 與測試。
-  - Preview 的記憶體 Database 只 seed 一次 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 寫在型別的主檔，以 `#if DEBUG` 包住。
+- **正式 App 不載入範例資料**，首次啟動是真正的空狀態；`SampleLedger().orders`、`FxRateSnapshot.sample` 只用於 Preview 與測試。
+  - Preview 的記憶體 Database 只 seed 一次 `SampleLedger().orders` 與 `CurrencyCode.defaults`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 寫在型別的主檔，以 `#if DEBUG` 包住。
 
 ### 資料遷移 (SwiftData → 共用資料庫)
 
@@ -205,7 +205,7 @@
 
 - **待另開 change 處理**：
   - Service 直接呼叫系統 framework (例如 EventKit、PhotosUI、LocalAuthentication、UIApplication)。
-- **暫不遷移**：跨檔 extension 自己型別的既有檔 (`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`) 維持現狀；新程式不再新增這類檔。
+- **暫不遷移**：跨檔 extension 自己型別的既有檔 (`LedgerOrder+OrderMutation`) 維持現狀；新程式不再新增這類檔。
 
 ## 已裁定的產品決策
 

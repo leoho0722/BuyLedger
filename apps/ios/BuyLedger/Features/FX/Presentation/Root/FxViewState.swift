@@ -70,7 +70,7 @@ extension FxViewState {
             convertedTWD: reader.decimal(content.convertedTwd, field: "convertedTwd"),
             isConversionOutOfRange: content.rate != nil && content.convertedTwd == nil,
             isLoading: content.isLoading,
-            loadFailureMessage: content.loadFailure.map { Self.message(for: $0) },
+            loadFailureMessage: content.loadFailure?.fxMessage,
             rateDate: content.rateEpochMillis.map { EpochMilliseconds($0).date },
             rateSource: content.rateSource,
             listedRates: content.listedRates.map {
@@ -254,18 +254,11 @@ extension FxViewState {
     #endif
 }
 
-// MARK: - Private Method
+private extension SharedCapabilities.NetworkFailure {
 
-private extension FxViewState {
-
-    /// 把讀取匯率失敗的類別轉成顯示給使用者的訊息
-    ///
-    /// - Parameter failure: 讀取匯率失敗的類別
-    /// - Returns: 依 App 語言顯示給使用者的錯誤訊息
-    static func message(
-        for failure: any SharedCapabilities.NetworkFailure
-    ) -> LocalizedStringResource {
-        switch failure.sealedType() {
+    /// 讀取匯率失敗時顯示給使用者的訊息，依 App 語言呈現
+    var fxMessage: LocalizedStringResource {
+        switch sealedType() {
         case .transport:
             return "fx.rates.message.networkErrorOccurred"
 

@@ -23,10 +23,4 @@ enum BLSpacing {
 
     /// 大間距
     static let large: CGFloat = 16
-
-    /// 特大間距
-    static let extraLarge: CGFloat = 24
-
-    /// 區段之間的標準間距
-    static let section: CGFloat = 32
 }

@@ -461,7 +461,7 @@ private extension SnapshotToolsTests {
                 title: .verbatim(fee.name),
                 value: fee.amount,
                 share: share(fee.amount),
-                tone: .feeTone(at: index)
+                tone: QuoteBreakdownItem.Tone(feeIndex: index)
             )
         }
         return fixedItems + feeItems

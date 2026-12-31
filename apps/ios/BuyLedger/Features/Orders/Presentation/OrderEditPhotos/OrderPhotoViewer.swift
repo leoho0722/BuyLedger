@@ -75,7 +75,7 @@ private extension OrderPhotoViewer {
                 OrderPhotoReference(savedPhotoHash: "second"),
             ],
             initialIndex: 0,
-            loader: .fixed()
+            loader: OrderPhotoLoader(photosByHash: [:])
         )
     }
 }

@@ -285,9 +285,9 @@ private extension OrdersCompactListView {
 #Preview("窄版訂單清單多選模式") {
     compactListPreview(
         .makeSample(
-            orders: LedgerOrder.sampleOrders,
+            orders: SampleLedger().orders,
             isSelecting: true,
-            selectedOrderIDs: [LedgerOrder.sampleOrders[0].id]
+            selectedOrderIDs: [SampleLedger().orders[0].id]
         )
     )
 }

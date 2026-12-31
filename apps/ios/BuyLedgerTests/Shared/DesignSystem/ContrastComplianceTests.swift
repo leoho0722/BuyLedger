@@ -205,7 +205,7 @@ struct ContrastComplianceTests {
         // Given
         // 承載資訊的文字對比下限
         let textFloor = 4.5
-        let ends = BLHeroCardBackground.gradientColors
+        let ends = BLHeroCardBackground().gradientColors
         let contrast = ColorContrast(appearance: appearance)
 
         // When
@@ -231,8 +231,8 @@ struct ContrastComplianceTests {
             of: Color("BLResourceThatDoesNotExist", bundle: .assets)
         )
         var resources: [(name: String, color: Color)] = [
-            ("BLHeroGradientStart", BLHeroCardBackground.gradientColors[0]),
-            ("BLHeroGradientEnd", BLHeroCardBackground.gradientColors[1]),
+            ("BLHeroGradientStart", BLHeroCardBackground().gradientColors[0]),
+            ("BLHeroGradientEnd", BLHeroCardBackground().gradientColors[1]),
         ]
         for depth in BLHeatmapDepth.allCases {
             resources.append(("熱力圖第 \(depth.rawValue) 級底色", depth.background))
@@ -251,15 +251,15 @@ struct ContrastComplianceTests {
     }
 
     // spectra-scenario: design-system-color-contrast / Form and list footers are held to the floor
-    /// 驗證改走次要標籤色的圖表軸標籤與區段標題，疊在三種背景上都達到文字對比下限
+    /// 驗證改走次要標籤色的圖表軸標籤與區段標題，疊在卡片與畫面背景上都達到文字對比下限
     ///
     /// - Parameter appearance: 要驗證的外觀情境
     @Test(arguments: ColorContrast.Appearance.allCases)
-    func blSecondaryLabel_疊在三種背景_對比達文字下限(appearance: ColorContrast.Appearance) {
+    func blSecondaryLabel_疊在卡片與畫面背景_對比達文字下限(appearance: ColorContrast.Appearance) {
         // Given
         // 承載資訊的文字對比下限
         let textFloor = 4.5
-        let backgrounds: [Color] = [.blSurface, .blBackground, .blSecondaryBackground]
+        let backgrounds: [Color] = [.blSurface, .blBackground]
         let contrast = ColorContrast(appearance: appearance)
 
         // When

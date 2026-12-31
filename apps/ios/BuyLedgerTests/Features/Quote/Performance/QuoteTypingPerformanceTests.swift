@@ -33,7 +33,7 @@ final class QuoteTypingPerformanceTests: XCTestCase {
             let roundCount = 6
             // 每按一鍵主執行緒執行時間的上限，約為模擬器平常值的 6 倍，用來發現明顯變慢
             let busyThreshold = Duration.milliseconds(100)
-            let handle = QuoteStoreFactory.live(environment: environment).make()
+            let handle = QuoteStoreFactory(environment: environment).make()
             // 新台幣不用等匯率，每次輸入都會重算建議售價與成本拆解
             handle.host.send(SharedPresentation.quote.QuoteIntent.CurrencySelected(code: "TWD"))
             let window = try await ViewLayoutMeasurer().show(

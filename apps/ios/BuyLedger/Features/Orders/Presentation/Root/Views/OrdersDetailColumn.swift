@@ -56,7 +56,7 @@ private extension OrdersDetailColumn {
     @Previewable @State var coordinator = OrdersCoordinator(
         factories: .previewValue,
         photoService: .previewValue,
-        photoLoader: .fixed(photosByHash: [:]),
+        photoLoader: OrderPhotoLoader(photosByHash: [:]),
         navigate: { _ in }
     )
 

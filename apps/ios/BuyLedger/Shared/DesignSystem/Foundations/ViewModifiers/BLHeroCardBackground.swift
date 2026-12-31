@@ -17,7 +17,7 @@ struct BLHeroCardBackground {
 extension BLHeroCardBackground {
 
     /// 漸層端點色彩，需符合白字對比度
-    static var gradientColors: [Color] {
+    var gradientColors: [Color] {
         [
             Color("BLHeroGradientStart", bundle: .assets),
             Color("BLHeroGradientEnd", bundle: .assets),
@@ -37,7 +37,7 @@ extension BLHeroCardBackground: ViewModifier {
         content
             .background(
                 LinearGradient(
-                    colors: Self.gradientColors,
+                    colors: gradientColors,
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )

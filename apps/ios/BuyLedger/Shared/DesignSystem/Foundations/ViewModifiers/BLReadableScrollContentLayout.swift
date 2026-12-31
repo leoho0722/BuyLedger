@@ -126,12 +126,9 @@ extension BLReadableScrollContentLayout: ViewModifier {
 
 private extension BLReadableScrollContentLayout {
 
-    /// 超出閱讀上限後需要套用的水平邊距
-    var horizontalMargin: CGFloat? {
-        BLReadableContentLayout.scrollContentHorizontalMargin(
-            containerWidth: availableWidth,
-            maximumWidth: maximumWidth
-        )
+    /// 依容器寬度與內容上限計算的邊距
+    var margins: BLReadableScrollMargins {
+        BLReadableScrollMargins(containerWidth: availableWidth, maximumWidth: maximumWidth)
     }
 
     /// 依容器的安全區計算左右邊距並套用到捲動內容
@@ -143,7 +140,7 @@ private extension BLReadableScrollContentLayout {
         switch marginMode {
         case .scrollView:
             content
-                .contentMargins(.horizontal, horizontalMargin, for: .scrollContent)
+                .contentMargins(.horizontal, margins.horizontal, for: .scrollContent)
 
         case .safeAreaAware:
             contentWithSafeAreaAwareMargins(content)
@@ -155,16 +152,11 @@ private extension BLReadableScrollContentLayout {
     /// - Parameter content: 被修飾的捲動容器
     /// - Returns: 套用左右安全區與閱讀邊距的捲動容器
     func contentWithSafeAreaAwareMargins(_ content: Content) -> some View {
-        let margins = BLReadableContentLayout.scrollContentEdgeMargins(
-            containerWidth: availableWidth,
-            maximumWidth: maximumWidth,
-            leadingSafeAreaInset: safeAreaInsets.leading,
-            trailingSafeAreaInset: safeAreaInsets.trailing
-        )
+        let edges = margins.edges(including: safeAreaInsets)
 
         return content
-            .contentMargins(.leading, margins.leading, for: .scrollContent)
-            .contentMargins(.trailing, margins.trailing, for: .scrollContent)
+            .contentMargins(.leading, edges.leading, for: .scrollContent)
+            .contentMargins(.trailing, edges.trailing, for: .scrollContent)
     }
 }
 

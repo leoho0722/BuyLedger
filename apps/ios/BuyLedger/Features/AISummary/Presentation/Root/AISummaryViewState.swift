@@ -39,7 +39,7 @@ extension AISummaryViewState {
 
         case .failed(let failed):
             phase = .failed(
-                message: Self.failureMessage(for: failed.value.reason),
+                message: failed.value.reason.message,
                 canRetry: failed.value.canRetry
             )
         }
@@ -108,18 +108,11 @@ extension AISummaryViewState {
     #endif
 }
 
-// MARK: - Private Method
+private extension SharedPresentation.aisummary.AiSummaryFailure {
 
-private extension AISummaryViewState {
-
-    /// 依失敗的類別決定顯示的文字，共用模組只提供類別
-    ///
-    /// - Parameter failure: 共用模組回報的失敗原因
-    /// - Returns: 顯示給使用者的失敗原因
-    static func failureMessage(
-        for failure: any SharedPresentation.aisummary.AiSummaryFailure
-    ) -> LocalizedStringResource {
-        switch failure.sealedType() {
+    /// 顯示給使用者的失敗原因，共用模組只提供類別
+    var message: LocalizedStringResource {
+        switch sealedType() {
         case .notOffered:
             return "ai.summary.message.summariesUnavailable"
 
@@ -127,21 +120,19 @@ private extension AISummaryViewState {
             return "ai.summary.message.ownKeyRejected"
 
         case .service(let service):
-            return serviceFailureMessage(for: service.value.failure)
+            return service.value.failure.aiSummaryMessage
 
         case .emptySummary:
             return "ai.summary.message.summaryFailedTry"
         }
     }
+}
 
-    /// 依 AI 服務失敗的類別決定顯示的文字
-    ///
-    /// - Parameter failure: AI 服務的失敗類別
-    /// - Returns: 顯示給使用者的失敗原因
-    static func serviceFailureMessage(
-        for failure: any SharedCapabilities.NetworkFailure
-    ) -> LocalizedStringResource {
-        switch failure.sealedType() {
+private extension SharedCapabilities.NetworkFailure {
+
+    /// AI 服務失敗時顯示給使用者的原因
+    var aiSummaryMessage: LocalizedStringResource {
+        switch sealedType() {
         case .invalidKey, .permissionDenied:
             return "ai.summary.message.aiServiceAuthenticationFailed"
 

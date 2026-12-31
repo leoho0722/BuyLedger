@@ -93,7 +93,7 @@ private extension OrderEditPhotoThumbnail {
             reference: OrderPhotoReference(savedPhotoHash: "sample")
         ),
         index: 0,
-        loader: .fixed(),
+        loader: OrderPhotoLoader(photosByHash: [:]),
         onTap: {},
         onDelete: {}
     )

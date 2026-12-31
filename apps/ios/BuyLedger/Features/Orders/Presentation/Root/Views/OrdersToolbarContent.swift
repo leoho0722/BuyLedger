@@ -176,7 +176,7 @@ private extension OrdersToolbarContent {
         Color.clear
             .toolbar {
                 OrdersToolbarContent(
-                    viewState: .makeSample(orders: LedgerOrder.sampleOrders, isSelecting: true),
+                    viewState: .makeSample(orders: SampleLedger().orders, isSelecting: true),
                     send: { _ in }
                 )
             }

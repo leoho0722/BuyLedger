@@ -73,13 +73,13 @@ private extension OrderSelectableRow {
 #Preview("可勾選訂單列") {
     List {
         OrderSelectableRow(
-            item: OrderListItem(sample: LedgerOrder.sampleOrders[0]),
+            item: OrderListItem(sample: SampleLedger().orders[0]),
             isSelected: true
         ) {
         }
 
         OrderSelectableRow(
-            item: OrderListItem(sample: LedgerOrder.sampleOrders[1]),
+            item: OrderListItem(sample: SampleLedger().orders[1]),
             isSelected: false
         ) {
         }

@@ -24,7 +24,7 @@ struct SnapshotOrdersTests {
     @Test
     func ordersCompactView_一般訂單清單_符合基準圖() {
         // Given
-        let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
+        let viewState = OrderListViewState.makeSample(orders: SampleLedger().orders)
 
         // When
         let view = makeCompactView(viewState)
@@ -116,7 +116,7 @@ struct SnapshotOrdersTests {
     func ordersCompactView_多選模式_顯示勾選與工具列() {
         // Given
         let viewState = OrderListViewState.makeSample(
-            orders: LedgerOrder.sampleOrders,
+            orders: SampleLedger().orders,
             isSelecting: true,
             selectedOrderIDs: ["BL-2604-018"]
         )
@@ -138,7 +138,7 @@ struct SnapshotOrdersTests {
     func ordersRegularListContent_寬版清單欄多選模式_顯示選取列() {
         // Given
         let viewState = OrderListViewState.makeSample(
-            orders: LedgerOrder.sampleOrders,
+            orders: SampleLedger().orders,
             isSelecting: true,
             selectedOrderIDs: ["BL-2604-018"]
         )
@@ -252,7 +252,7 @@ struct SnapshotOrdersTests {
     @Test
     func ordersRegularListContent_寬版清單欄最大輔助字級_符合基準圖() {
         // Given
-        let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
+        let viewState = OrderListViewState.makeSample(orders: SampleLedger().orders)
 
         // When
         let view = makeRegularListContent(viewState)
@@ -271,7 +271,7 @@ struct SnapshotOrdersTests {
     @Test
     func ordersRegularListContent_寬版清單欄選取一筆訂單_選取的列沒有底色() {
         // Given
-        let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
+        let viewState = OrderListViewState.makeSample(orders: SampleLedger().orders)
 
         // When
         let view = makeRegularListContent(viewState, selectedOrderID: "BL-2604-018")
@@ -288,7 +288,7 @@ struct SnapshotOrdersTests {
     @Test
     func ordersView_大尺寸iPhone橫向_分欄顯示清單與整合篩選鈕() {
         // Given
-        let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
+        let viewState = OrderListViewState.makeSample(orders: SampleLedger().orders)
         let coordinator = makeCoordinator(viewState)
         coordinator.open()
 
@@ -394,7 +394,7 @@ private extension SnapshotOrdersTests {
         return OrdersCoordinator(
             factories: factories,
             photoService: .previewValue,
-            photoLoader: .fixed(photosByHash: [:]),
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
             navigate: { _ in }
         )
     }
@@ -473,7 +473,7 @@ private extension SnapshotOrdersTests {
         return OrdersCoordinator(
             factories: factories,
             photoService: .previewValue,
-            photoLoader: .fixed(photosByHash: [:]),
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
             navigate: { _ in }
         )
     }

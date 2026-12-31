@@ -14,9 +14,6 @@ struct DashboardView: View {
 
     // MARK: - Properties
 
-    /// 目前的動態字級；用來讓載入骨架的 KPI 格欄數與實際畫面一致
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
@@ -110,10 +107,7 @@ private extension DashboardView {
                     .frame(height: heroPlaceholderHeight)
                     .foregroundStyle(LKColor.bgSubtle)
 
-                LazyVGrid(
-                    columns: DashboardKPITiles.columns(for: dynamicTypeSize),
-                    spacing: LKSpacing.spacing8
-                ) {
+                DashboardKPIGrid {
                     ForEach(0..<4, id: \.self) { _ in
                         LKShape.lg
                             .frame(height: kpiPlaceholderHeight)

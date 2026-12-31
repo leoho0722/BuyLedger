@@ -332,7 +332,7 @@ extension PaymentMethodManagementViewState {
     /// - Returns: 第一筆同名付款方式的分類，找不到時沒有分類
     func classification(for name: String) -> PaymentMethodFlags {
         guard let paymentMethod = paymentMethods.first(where: { $0.name == name }) else {
-            return .none
+            return PaymentMethodFlags()
         }
         return PaymentMethodFlags(
             isCardless: paymentMethod.isCardless,

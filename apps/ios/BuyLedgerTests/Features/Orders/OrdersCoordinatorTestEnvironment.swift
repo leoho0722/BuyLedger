@@ -35,7 +35,7 @@ struct OrdersCoordinatorTestEnvironment {
         coordinator = OrdersCoordinator(
             factories: stores.factories.orders,
             photoService: .previewValue,
-            photoLoader: .fixed(),
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
             navigate: { destinationLog.append($0) }
         )
         coordinator.open()
@@ -73,17 +73,17 @@ extension OrdersCoordinatorTestEnvironment {
 
     /// 清單列出的第一筆訂單
     var firstOrderID: LedgerOrder.ID {
-        LedgerOrder.sampleOrders[0].id
+        SampleLedger().orders[0].id
     }
 
     /// 清單列出的第二筆訂單
     var secondOrderID: LedgerOrder.ID {
-        LedgerOrder.sampleOrders[1].id
+        SampleLedger().orders[1].id
     }
 
     /// 清單不再列出第一筆訂單的內容
     var listWithoutFirstOrder: OrderListViewState {
-        .makeSample(orders: Array(LedgerOrder.sampleOrders.dropFirst()))
+        .makeSample(orders: Array(SampleLedger().orders.dropFirst()))
     }
 
     /// 新增訂單

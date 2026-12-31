@@ -1,5 +1,5 @@
 //
-//  OrderStatusStyleTests.swift
+//  OrderStatusBadgeToneTests.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/10/10.
@@ -10,11 +10,11 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderStatusStyle` 的單元測試，逐一核對各狀態的語意色調
+/// `OrderStatus.badgeTone` 的單元測試，逐一核對各狀態的語意色調
 ///
 /// - Note: 依 interface-consistency 規格，已採購屬進行中，不使用警示色
 /// - Note: 需要注意的狀態保留警示色
-struct OrderStatusStyleTests {
+struct OrderStatusBadgeToneTests {
 
     // spectra-scenario: interface-consistency / Purchased status reads as progress, not warning
     // spectra-scenario: interface-consistency / Statuses genuinely needing attention keep the warning color
@@ -33,12 +33,12 @@ struct OrderStatusStyleTests {
         StatusToneCase(status: .cancelled, tone: .danger),
         StatusToneCase(status: .merged, tone: .neutral),
     ])
-    func tone_各訂單狀態_對應語意色調(testCase: StatusToneCase) {
+    func badgeTone_各訂單狀態_對應語意色調(testCase: StatusToneCase) {
         // Given
         let status = testCase.status
 
         // When
-        let actualTone = OrderStatusStyle.tone(for: status)
+        let actualTone = status.badgeTone
 
         // Then
         #expect(actualTone == testCase.tone)
@@ -47,7 +47,7 @@ struct OrderStatusStyleTests {
 
 // MARK: - Nested Types
 
-extension OrderStatusStyleTests {
+extension OrderStatusBadgeToneTests {
 
     /// 訂單狀態與色調的對應
     struct StatusToneCase: Sendable {

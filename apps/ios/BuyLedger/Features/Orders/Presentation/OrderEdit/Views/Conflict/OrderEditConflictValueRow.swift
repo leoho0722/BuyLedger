@@ -229,7 +229,7 @@ private extension OrderEditConflictValueRow {
                 OrderEditItem(id: "item-1", name: "保濕化妝水", quantity: 2, unitPrice: 580),
                 OrderEditItem(id: "item-2", name: "面膜", quantity: 1, unitPrice: nil),
             ]),
-            photoLoader: .fixed()
+            photoLoader: OrderPhotoLoader(photosByHash: [:])
         )
     }
 }

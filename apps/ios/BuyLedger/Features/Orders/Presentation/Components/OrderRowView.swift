@@ -127,7 +127,7 @@ private extension OrderRowView {
             VStack(alignment: trailingAlignment, spacing: LKSpacing.spacing4) {
                 LKBadge(
                     AppLanguage(locale: locale).resolve(status.title),
-                    tone: OrderStatusStyle.tone(for: status),
+                    tone: status.badgeTone,
                     showsDot: true
                 )
 
@@ -225,9 +225,9 @@ private extension OrderRowView {
 
 #Preview("訂單列") {
     List {
-        OrderRowView(content: OrderRowContent(LedgerOrder.sampleOrders[0]))
+        OrderRowView(content: OrderRowContent(SampleLedger().orders[0]))
 
-        OrderRowView(content: OrderRowContent(mergeCandidate: LedgerOrder.sampleOrders[0]))
+        OrderRowView(content: OrderRowContent(mergeCandidate: SampleLedger().orders[0]))
     }
 }
 

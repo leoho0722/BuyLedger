@@ -25,7 +25,7 @@ paths:
 ## LeoKit
 
 - **畫面只用 LeoKit 的 tokens 與元件** (`Features/` 與 `App/`)：間距、字級、顏色、圓角用 `LKSpacing`、`LKFont`、`LKColor`、`LKShape`，不用 `BLSpacing`、`.blTextStyle(_:)`、`.blX` 與 `BLRadius`；例外是下面列出的 `BL*`、類別顏色與滑動操作的 `.tint`。
-    - 保留的 `BL*`：輸入欄 (`BLTextField`、`BLNumberField`，LeoKit 的輸入欄沒有焦點、選取與鍵盤類型的參數)、`BLLoadFailureView`、閱讀寬度修飾、彩色主卡的背景與陰影 (`blCardShadow()`)、清單列的尺寸 (`BLListMetrics`)、可指定顏色與軌道的進度條 (`BLProgressViewStyle`)，以及圖表與熱度圖。
+    - 保留的 `BL*`：輸入欄 (`BLTextField`、`BLNumberField`，LeoKit 的輸入欄沒有焦點、選取與鍵盤類型的參數)、`BLLoadFailureView`、閱讀寬度修飾、彩色主卡的背景與陰影 (`blCardShadow()`)、可指定顏色與軌道的進度條 (`BLProgressViewStyle`)，以及圖表與熱度圖。
     - 長條有兩種：表示完成多少的進度用 `LKProgress`；排行與成本拆解的長條是圖表，同一頁用同一種樣式，和疊在彩底上要指定軌道色的進度一樣用 `ProgressView` 加 `BLProgressViewStyle`。
     - 只用來分辨類別的顏色 (成本拆解、圓環圖、指標的色點) 保留 `.blX` 色盤：LeoKit 沒有分類色，成功、警告、危險不可以拿來分類。
     - 元件不足或有缺陷時在 LeoKit 的 repo 修正後升版，不在 App 內複製元件。
@@ -73,7 +73,7 @@ paths:
     - LeoKit 與系統都沒有的顏色 (主卡漸層、熱力圖) 才定義成 asset catalog 的具名資源，熱力圖另含 High Contrast 變體，不在程式碼計算。
     - 具名色彩資源缺失時 SwiftUI 會靜默回退系統預設色：新增 Color Set 與引用它的程式碼同批合入，並加進 `components_所有具名色彩資源_皆解析到資源而非系統預設色`。
     - 旁有文字標籤的圖形 (如標記的圓點) 屬裝飾，豁免 3:1 且不朗讀；3:1 只約束單獨承載意義的圖形。
-- **訂單狀態色由 `OrderStatusStyle.tone(for:)` 統一映射到 `LKBadgeTone`**：依狀態的語意選色，畫面不自己選色。
+- **訂單狀態色由 `OrderStatus.badgeTone` 統一映射到 `LKBadgeTone`**：依狀態的語意選色，畫面不自己選色。
     - 呼叫端不內嵌狀態到顏色的映射。
 - **資料型別帶語意色調與方向，不持有 `Color`，由畫面換算色彩**：如 `InsightsCostSegment.tone`、走勢方向 `BLTrend` (`init(delta:)` 依差值正負判定)；成功、危險、次要文字色等換算留在畫面的 Private Method。
 - **`Shared/DesignSystem/` 不得引用 `Core/Domain/` 的領域型別** (`LayerBoundaryTests` 守門)：領域值由呼叫端轉成 primitive 或 Design System 自有型別。

@@ -33,7 +33,7 @@ struct OrderPhotoViewerTests {
             PhotoNavigationHost(
                 navigation: navigation,
                 references: hashes.map(OrderPhotoReference.init(savedPhotoHash:)),
-                loader: .fixed(photosByHash: photosByHash)
+                loader: OrderPhotoLoader(photosByHash: photosByHash)
             )
         )
         defer {

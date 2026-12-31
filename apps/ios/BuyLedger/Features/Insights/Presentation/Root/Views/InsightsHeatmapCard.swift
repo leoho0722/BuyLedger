@@ -205,7 +205,7 @@ private extension InsightsHeatmapCard {
     @ViewBuilder
     func heatmapCell(week: Int, weekday: Int) -> some View {
         let count = heatmap.cells[InsightsHeatmap.Key(week: week, weekday: weekday)] ?? 0
-        let depth = BLHeatmapDepth.depth(for: count, maxCount: maxCount)
+        let depth = BLHeatmapDepth(count: count, maxCount: maxCount)
 
         // 明確設定高度撐起格子，因為形狀沒有 intrinsic size，
         // 在 `LazyVGrid` 中靠 `aspectRatio` 會被旁邊 `Text` 那列壓成 0 高度而完全不顯示

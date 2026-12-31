@@ -273,7 +273,7 @@ private extension OrderEditPickerDestination {
         OrderEditPickerDestination(
             route: .picker(.orderSource),
             editor: .sample,
-            photoLoader: .fixed(),
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
             send: { _ in },
             onAddOption: { _ in }
         )

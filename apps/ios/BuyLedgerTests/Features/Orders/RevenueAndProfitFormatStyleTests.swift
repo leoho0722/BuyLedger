@@ -53,7 +53,7 @@ struct RevenueAndProfitFormatStyleTests {
         let locale = Locale(identifier: scenario.localeIdentifier)
 
         // When
-        let text = RevenueAndProfitFormatStyle.revenueAndProfit(locale: locale).format(amounts)
+        let text = RevenueAndProfitFormatStyle(locale: locale).format(amounts)
 
         // Then
         #expect(text == scenario.expected)

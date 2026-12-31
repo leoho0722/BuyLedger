@@ -683,16 +683,17 @@ struct BLReadableContentLayoutTests {
 
     /// 驗證容器寬度小於內容上限時不套用額外水平邊距，沿用系統預設
     @Test
-    func scrollContentHorizontalMargin_容器寬度小於上限_回傳nil() {
+    func horizontal_容器寬度小於上限_回傳nil() {
         // Given
         let containerWidth: CGFloat = 600
         let maximumWidth: CGFloat = 640
 
         // When
-        let margin = BLReadableContentLayout.scrollContentHorizontalMargin(
+        let margin = BLReadableScrollMargins(
             containerWidth: containerWidth,
             maximumWidth: maximumWidth
         )
+        .horizontal
 
         // Then
         #expect(margin == nil)
@@ -700,16 +701,17 @@ struct BLReadableContentLayoutTests {
 
     /// 驗證容器寬度等於內容上限時不套用額外水平邊距，沿用系統預設
     @Test
-    func scrollContentHorizontalMargin_容器寬度等於上限_回傳nil() {
+    func horizontal_容器寬度等於上限_回傳nil() {
         // Given
         let containerWidth: CGFloat = 640
         let maximumWidth: CGFloat = 640
 
         // When
-        let margin = BLReadableContentLayout.scrollContentHorizontalMargin(
+        let margin = BLReadableScrollMargins(
             containerWidth: containerWidth,
             maximumWidth: maximumWidth
         )
+        .horizontal
 
         // Then
         #expect(margin == nil)
@@ -717,16 +719,17 @@ struct BLReadableContentLayoutTests {
 
     /// 驗證容器寬度大於內容上限時，兩側水平邊距各為超出部分的一半，使內容限制在上限寬度
     @Test
-    func scrollContentHorizontalMargin_容器寬度大於上限_回傳超出部分的一半() {
+    func horizontal_容器寬度大於上限_回傳超出部分的一半() {
         // Given
         let containerWidth: CGFloat = 1024
         let maximumWidth: CGFloat = 640
 
         // When
-        let margin = BLReadableContentLayout.scrollContentHorizontalMargin(
+        let margin = BLReadableScrollMargins(
             containerWidth: containerWidth,
             maximumWidth: maximumWidth
         )
+        .horizontal
 
         // Then
         #expect(margin == 192)
@@ -734,16 +737,17 @@ struct BLReadableContentLayoutTests {
 
     /// 驗證字級放大後的內容上限超過容器寬度時不套用額外水平邊距，窄區填滿可用寬度
     @Test
-    func scrollContentHorizontalMargin_字級放大後上限超過容器_回傳nil() {
+    func horizontal_字級放大後上限超過容器_回傳nil() {
         // Given
         let containerWidth: CGFloat = 700
         let maximumWidth: CGFloat = 960
 
         // When
-        let margin = BLReadableContentLayout.scrollContentHorizontalMargin(
+        let margin = BLReadableScrollMargins(
             containerWidth: containerWidth,
             maximumWidth: maximumWidth
         )
+        .horizontal
 
         // Then
         #expect(margin == nil)

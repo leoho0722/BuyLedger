@@ -264,7 +264,7 @@ private extension OrderMergeCandidateSheet {
     OrderMergeCandidateSheet(
         host: OrderMergeStoreFactory.Handle(fixed: viewState).host,
         send: { _ in },
-        photoLoader: .fixed()
+        photoLoader: OrderPhotoLoader(photosByHash: [:])
     )
 }
 

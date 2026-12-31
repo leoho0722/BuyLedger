@@ -60,7 +60,7 @@ private extension CampaignDetailInfoSection {
             badgeLayout {
                 LKBadge(
                     AppLanguage(locale: locale).resolve(content.status.title),
-                    tone: CampaignStatusStyle.tone(for: content.status),
+                    tone: content.status.badgeTone,
                     showsDot: true
                 )
 

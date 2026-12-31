@@ -104,7 +104,7 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
             // When
             for round in 0...customersRoundCount {
                 let start = clock.now
-                let handle = CustomersStoreFactory.live(environment: environment).make()
+                let handle = CustomersStoreFactory(environment: environment).make()
                 let window = try await showCustomers(handle)
                 let customers = await waitForCustomers(in: handle.host) { !$0.isEmpty }
                 let wait = start.duration(to: clock.now)
@@ -137,7 +137,7 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
         // Given
         try await withCustomersLedger { [self] environment, access in
             let ledger = KotlinReference(environment.object.orderLedger())
-            let handle = CustomersStoreFactory.live(environment: environment).make()
+            let handle = CustomersStoreFactory(environment: environment).make()
             let window = try await showCustomers(handle)
             _ = await waitForCustomers(in: handle.host) { !$0.isEmpty }
             // 計入統計的次數，另外多做一次暖機
@@ -416,7 +416,7 @@ private extension SharedStoreHostPerformanceTests {
                 makeOrder(at: index, customerName: "customer \(index % listCustomerCount)")
             }
             try await SharedLookupTestAccess(environment: environment).putPaymentMethod(
-                PaymentMethodInfo(name: unusedPaymentMethod, flags: .none)
+                PaymentMethodInfo(name: unusedPaymentMethod)
             )
             let mapping = CountingMapping()
             let handle = SharedStoreHandle(

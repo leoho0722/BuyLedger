@@ -251,7 +251,7 @@ private extension LookupItemList {
             PaymentMethodFlags(isCardless: false, isBankTransfer: true)
 
         default:
-            PaymentMethodFlags.none
+            PaymentMethodFlags()
         }
     }
     return NavigationStack {

@@ -29,51 +29,6 @@ struct BLReadableContentLayout {
     }
 }
 
-// MARK: - Internal Method
-
-extension BLReadableContentLayout {
-
-    /// 計算 List 與 Form 需套用的左右安全區與閱讀邊距
-    ///
-    /// - Parameters:
-    ///   - containerWidth: 捲動容器量測寬度
-    ///   - maximumWidth: 閱讀內容寬度上限
-    ///   - leadingSafeAreaInset: 左側安全區寬度
-    ///   - trailingSafeAreaInset: 右側安全區寬度
-    /// - Returns: 左右邊距；容器寬度不超過上限時兩者皆為 `nil`
-    static func scrollContentEdgeMargins(
-        containerWidth: CGFloat,
-        maximumWidth: CGFloat,
-        leadingSafeAreaInset: CGFloat,
-        trailingSafeAreaInset: CGFloat
-    ) -> (leading: CGFloat?, trailing: CGFloat?) {
-        guard let horizontalMargin = scrollContentHorizontalMargin(
-            containerWidth: containerWidth,
-            maximumWidth: maximumWidth
-        ) else {
-            return (nil, nil)
-        }
-
-        return (leadingSafeAreaInset + horizontalMargin, trailingSafeAreaInset + horizontalMargin)
-    }
-
-    /// 計算捲動容器內容的水平邊距；窄區沿用系統預設，寬區回傳超出上限部分的一半
-    ///
-    /// - Parameters:
-    ///   - containerWidth: 捲動容器的可用寬度
-    ///   - maximumWidth: 已依字級縮放的內容上限寬度
-    /// - Returns: 兩側各自的水平內容邊距；容器寬度不超過上限時為 `nil`
-    static func scrollContentHorizontalMargin(
-        containerWidth: CGFloat,
-        maximumWidth: CGFloat
-    ) -> CGFloat? {
-        guard containerWidth > maximumWidth else {
-            return nil
-        }
-        return (containerWidth - maximumWidth) / 2
-    }
-}
-
 // MARK: - ViewModifier
 
 extension BLReadableContentLayout: ViewModifier {

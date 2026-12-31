@@ -37,11 +37,17 @@ struct BLReadableScrollContentLayoutTests {
         let trailingSafeAreaInset: CGFloat = 0
 
         // When
-        let margins = BLReadableContentLayout.scrollContentEdgeMargins(
+        let margins = BLReadableScrollMargins(
             containerWidth: containerWidth,
-            maximumWidth: maximumWidth,
-            leadingSafeAreaInset: leadingSafeAreaInset,
-            trailingSafeAreaInset: trailingSafeAreaInset
+            maximumWidth: maximumWidth
+        )
+        .edges(
+            including: EdgeInsets(
+                top: 0,
+                leading: leadingSafeAreaInset,
+                bottom: 0,
+                trailing: trailingSafeAreaInset
+            )
         )
 
         // Then
@@ -59,11 +65,17 @@ struct BLReadableScrollContentLayoutTests {
         let trailingSafeAreaInset: CGFloat = 62
 
         // When
-        let margins = BLReadableContentLayout.scrollContentEdgeMargins(
+        let margins = BLReadableScrollMargins(
             containerWidth: containerWidth,
-            maximumWidth: maximumWidth,
-            leadingSafeAreaInset: leadingSafeAreaInset,
-            trailingSafeAreaInset: trailingSafeAreaInset
+            maximumWidth: maximumWidth
+        )
+        .edges(
+            including: EdgeInsets(
+                top: 0,
+                leading: leadingSafeAreaInset,
+                bottom: 0,
+                trailing: trailingSafeAreaInset
+            )
         )
 
         // Then
@@ -81,11 +93,17 @@ struct BLReadableScrollContentLayoutTests {
         let trailingSafeAreaInset: CGFloat = 62
 
         // When
-        let margins = BLReadableContentLayout.scrollContentEdgeMargins(
+        let margins = BLReadableScrollMargins(
             containerWidth: containerWidth,
-            maximumWidth: maximumWidth,
-            leadingSafeAreaInset: leadingSafeAreaInset,
-            trailingSafeAreaInset: trailingSafeAreaInset
+            maximumWidth: maximumWidth
+        )
+        .edges(
+            including: EdgeInsets(
+                top: 0,
+                leading: leadingSafeAreaInset,
+                bottom: 0,
+                trailing: trailingSafeAreaInset
+            )
         )
 
         // Then

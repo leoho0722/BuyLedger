@@ -196,7 +196,7 @@ private extension SnapshotOrderMergeTests {
                 fixed: .makeSample(content: .loaded(sections))
             ).host,
             send: { _ in },
-            photoLoader: .fixed()
+            photoLoader: OrderPhotoLoader(photosByHash: [:])
         )
         .environment(\.locale, AppLanguage.traditionalChinese.locale)
         .frame(width: 393, height: height)
