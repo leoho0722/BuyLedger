@@ -1,6 +1,6 @@
 ## Context
 
-- KMP 遷移第 15 個 change，Phase 5 第二段，和 `14` 在同一條分支上開發，一起在 iOS 3.0.0 送審之前合併進 `features/kmp-3.0.0` (依 `13` 修改後的 `kmp-migration-governance`；兩個 PR 的分法見 `14` 的 design「發佈與分支銜接」)。對共用模組與 iOS App 的改動隨 iOS 3.0.0 的 430 出貨。
+- KMP 遷移第 15 個 change，Phase 5 第二段，和 `14` 在同一條分支上開發，一起在 iOS 3.0.0 送審之前合併進 `features/kmp-3.0.0` (依 `13` 修改後的 `kmp-migration-governance`；兩個 PR 的分法見 `14` 的 design「發佈與分支銜接」)。對共用模組與 iOS App 的改動隨 iOS 3.0.0 的 430 出貨，再由 431 取代。
 - BuyLedger 後端 (`01-backend-service`、`02-backend-deployment`) 已上線，iOS 3.0.0 使用它，正式主機名稱由使用者在 `13` 決定。正式環境目前只接受 iOS App：每個平台的 App ID 各自一個 GitHub secret，Android 的 `FIREBASE_ANDROID_APP_ID` 還沒填。
 - `14` 已合併：
   - Android 專案與 `:bridge` 的 Android 入口：`AndroidSharedEnvironment` 以 `make<Feature>Store(...)` 建立 19 個共用 Store，`:app` 以 `appSharedEnvironment()` 取得它；Store 不登記在 Koin。

@@ -331,7 +331,7 @@ adb install app/build/outputs/apk/release/app-release.apk            # 裝到模
 ### 上架的要求
 
 - 內部測試軌不需要先填完 App 的設定與資料安全性表單，上架到正式版時才需要。
-- 上架到正式版之前，在 Android 手機上從 Google Play 安裝同一個 build，確認匯率與 AI 摘要可以使用：Play Integrity 在模擬器無法驗證，設定有誤時兩者都取不到憑證。
+- 上架到正式版之前，在 Android 手機上從 Google Play 安裝同一個 build，確認匯率與後端提供的 AI 摘要可以使用，測試時不要填自己的金鑰，否則摘要不經過後端：Play Integrity 在模擬器無法驗證，設定有誤時兩者都取不到憑證。
 - 新的 App 與更新都要符合 Google Play 當時的 [`targetSdk` 下限](https://support.google.com/googleplay/android-developer/answer/11926878)。這裡的 `targetSdk` 和 `shared/gradle/libs.versions.toml` 的 `androidCompileSdk` 相同。
 - 隱私權政策的網址填 <https://buyledger.leoho.app/privacy>，頁面放在 [`apps/website`](../website/README.md)。
 - 資料安全性表單依下表填寫。每一類都是「會收集、不分享、不是暫時處理、傳輸時加密」；給服務供應商代為處理不算分享。連結的 Firebase 套件、AI 摘要傳出的欄位或供應商改變時，在同一個 PR 更新這張表與隱私權政策，發佈前核對表單：

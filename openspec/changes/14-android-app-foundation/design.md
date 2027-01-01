@@ -330,7 +330,7 @@
 
 ## Migration Plan
 
-- 本 change 的共用改動隨 iOS 3.0.0 的 430 出貨，由 `13` 的 5.11 負責出 build 與實機確認。
+- 本 change 的共用改動隨 iOS 3.0.0 的 430 出貨，再由 431 取代，由 `13` 的 5.11 與 5.12 負責出 build 與實機確認。
   - iOS 的行為只有兩處改變：有遺失照片的訂單可以存檔與合併並保留那一列，照片檢視對無法顯示的照片加上說明文字。移開資料庫的共用函式只換位置，行為不變；客戶名單強調區塊的名額改由共用模組提供，顯示不變。
   - 以 iOS 單元測試、snapshot 與受影響的 UI 測試類別 (`PhotoViewerUITests`、`MergeFlowUITests`；開工時以實際改到的畫面確認) 確認；安裝該 iOS build 前依 `kmp-migration-governance` 做 Finder 備份。
 - feature branch 合併回 `main` 之後，從 `main` 出第一個 Android 內部測試 build。
