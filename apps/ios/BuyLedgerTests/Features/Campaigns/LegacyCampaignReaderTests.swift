@@ -14,6 +14,11 @@ import Testing
 /// 讀取 SwiftData 開團與行事曆提醒的單元測試，涵蓋狀態的解碼與排序
 struct LegacyCampaignReaderTests {
 
+    // MARK: - Properties
+
+    /// 建立只在記憶體內的資料庫
+    private let databaseSupport = BuyLedgerDatabaseTestSupport()
+
     // spectra-scenario: persistence-error-contract / An unknown campaign status fails the read
     /// 驗證開團狀態原始值無法解碼時，讀取丟出 `.fetchFailed`，底層 `RecordDecodingError` 保留實體、識別值、欄位與原始值
     ///
@@ -23,7 +28,7 @@ struct LegacyCampaignReaderTests {
     @Test
     func fetchCampaigns_狀態無法解碼_保留四個診斷欄位() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
+        let database = databaseSupport.makeInMemoryDatabase()
         try await database.write { context throws(PersistenceError) in
             let record = CampaignRecord(
                 campaign: Campaign.fixture(
@@ -71,7 +76,7 @@ struct LegacyCampaignReaderTests {
     @Test
     func fetchCampaigns_合法狀態原始值_還原相同領域值() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
+        let database = databaseSupport.makeInMemoryDatabase()
         try await database.write { context throws(PersistenceError) in
             let ongoingCampaign = CampaignRecord(
                 campaign: Campaign.fixture(
@@ -112,9 +117,7 @@ struct LegacyCampaignReaderTests {
     @Test
     func fetchCampaigns_全新資料庫_回傳空陣列() async throws {
         // Given
-        let reader = LegacyCampaignReader(
-            database: BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
-        )
+        let reader = LegacyCampaignReader(database: databaseSupport.makeInMemoryDatabase())
 
         // When
         let campaigns = try await reader.fetchCampaigns()
@@ -131,7 +134,7 @@ struct LegacyCampaignReaderTests {
     @Test
     func fetchCampaigns_日期不同與相同_依日期再依編號排列() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
+        let database = databaseSupport.makeInMemoryDatabase()
         let sameDateCampaigns = ["campaign-2", "b", "campaign-10", "A"].map { id in
             Campaign.fixture(
                 id: id,
@@ -161,7 +164,7 @@ struct LegacyCampaignReaderTests {
     @Test
     func fetchReminderLinks_兩筆開團都有提醒_以開團編號讀出() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
+        let database = databaseSupport.makeInMemoryDatabase()
         let writer = LegacyStoreTestWriter(database: database)
         let links = [
             "C1": CampaignReminderLink(

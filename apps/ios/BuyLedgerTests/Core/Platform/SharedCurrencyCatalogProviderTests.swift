@@ -15,6 +15,11 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct SharedCurrencyCatalogProviderTests {
 
+    // MARK: - Properties
+
+    /// 建立底層錯誤
+    private let errors = TestErrors()
+
     /// 驗證快取的代碼依服務回傳的順序交出
     ///
     /// - Throws: 讀取快取失敗時丟出錯誤
@@ -45,7 +50,7 @@ struct SharedCurrencyCatalogProviderTests {
         let provider = makeProvider(records: records) {
             () throws(CurrencyMetadataServiceError) in
             throw .persistence(
-                .storage(.fetchFailed(underlying: TestErrors().makeUnderlyingError(message: "毀損")))
+                .storage(.fetchFailed(underlying: errors.makeUnderlyingError(message: "毀損")))
             )
         }
 
@@ -118,7 +123,7 @@ struct SharedCurrencyCatalogProviderTests {
             []
         } refreshIfStale: { _ throws(CurrencyMetadataServiceError) in
             throw .persistence(
-                .storage(.saveFailed(underlying: TestErrors().makeUnderlyingError(message: "寫入")))
+                .storage(.saveFailed(underlying: errors.makeUnderlyingError(message: "寫入")))
             )
         }
 

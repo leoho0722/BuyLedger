@@ -13,6 +13,14 @@ import Testing
 /// `CurrencyMetadataService` 的單元測試，涵蓋契約樣本的解碼與請求的對象，使用真的共用資料庫；錯誤分類由案例表涵蓋
 struct CurrencyMetadataServiceTests {
 
+    // MARK: - Properties
+
+    /// 建立受測的幣別清單服務
+    private let support = CurrencyMetadataServiceTestSupport()
+
+    /// 測試共用的固定時間與曆法
+    private let testEnvironment = TestEnvironment()
+
     // spectra-scenario: backend-client-access / Observing the network traffic
     /// 驗證只送出一個請求，對象是後端，不是匯率供應商
     ///
@@ -22,10 +30,10 @@ struct CurrencyMetadataServiceTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let httpClient = try makeHTTPClient(sample: "currencies.json")
-            let service = CurrencyMetadataServiceTestSupport().makeService(
+            let service = support.makeService(
                 environment: environment,
                 httpClient: httpClient,
-                now: TestEnvironment().fixedNow
+                now: testEnvironment.fixedNow
             )
 
             // When
@@ -49,10 +57,10 @@ struct CurrencyMetadataServiceTests {
     func refreshIfStale_契約樣本與未來版_存下相同的清單(sample: String) async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let service = CurrencyMetadataServiceTestSupport().makeService(
+            let service = support.makeService(
                 environment: environment,
                 httpClient: try makeHTTPClient(sample: sample),
-                now: TestEnvironment().fixedNow
+                now: testEnvironment.fixedNow
             )
 
             // When
@@ -64,7 +72,7 @@ struct CurrencyMetadataServiceTests {
             #expect(try await service.fetchCodes() == [
                 CurrencyCode(rawValue: "AED"), .jpy, .twd, .usd,
             ])
-            #expect(content.updatedAt == TestEnvironment().fixedNow)
+            #expect(content.updatedAt == testEnvironment.fixedNow)
         }
     }
 }

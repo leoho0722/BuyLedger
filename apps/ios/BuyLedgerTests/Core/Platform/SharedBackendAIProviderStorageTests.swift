@@ -38,6 +38,7 @@ struct SharedBackendAIProviderStorageTests {
             modelMenu: try BackendContractSampleReader().read("ai-models.json")
         )
         let ownKeys = MockCredentialStore()
+        let aiSummarySupport = AISummaryServiceTestSupport()
         let directory = try TemporaryLedgerDirectory()
         let environment = KotlinReference(
             makeSharedEnvironment(
@@ -46,7 +47,7 @@ struct SharedBackendAIProviderStorageTests {
                     backendAI: SharedBackendAIProvider(makeClient: { client }),
                     aiSummary: IosAISummaryBindings(
                         generator: SharedAISummaryGenerator {
-                            AISummaryServiceTestSupport().makeService()
+                            aiSummarySupport.makeService()
                         },
                         userCredentials: SharedSecureCredentialStorage(
                             makeStore: { ownKeys }
@@ -62,8 +63,8 @@ struct SharedBackendAIProviderStorageTests {
         MockChatURLProtocol.setStub(
             credential: credential,
             statusCode: 200,
-            body: AISummaryServiceTestSupport().makeSSEBody(
-                AISummaryServiceTestSupport().makeAnswerEvents(texts: ["本週共 3 筆"])
+            body: aiSummarySupport.makeSSEBody(
+                aiSummarySupport.makeAnswerEvents(texts: ["本週共 3 筆"])
             )
         )
 

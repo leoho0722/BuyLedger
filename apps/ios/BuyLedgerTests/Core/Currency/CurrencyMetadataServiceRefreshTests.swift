@@ -13,6 +13,14 @@ import Testing
 /// `CurrencyMetadataService` 的單元測試，涵蓋刷新時的快取期限、快取取代與失敗時保留快取，使用真的共用資料庫
 struct CurrencyMetadataServiceRefreshTests {
 
+    // MARK: - Properties
+
+    /// 建立受測的幣別清單服務
+    private let support = CurrencyMetadataServiceTestSupport()
+
+    /// 建立後端的測試回應
+    private let backendSupport = BackendClientTestSupport()
+
     // spectra-scenario: persistence-error-contract / An empty code list does not clear an existing cache
     /// 驗證 API 回傳空清單時，刷新回報空清單錯誤，既有的 TWD 與 USD 快取保持不變
     ///
@@ -29,9 +37,9 @@ struct CurrencyMetadataServiceRefreshTests {
             let httpClient = MockHTTPClient()
             let responseBody = Data(#"{"updatedAt":1700000000,"codes":[]}"#.utf8)
             httpClient.dataResult = .success(
-                try BackendClientTestSupport().makeHTTPResponse(body: responseBody)
+                try backendSupport.makeHTTPResponse(body: responseBody)
             )
-            let service = CurrencyMetadataServiceTestSupport().makeService(
+            let service = support.makeService(
                 environment: environment,
                 httpClient: httpClient,
                 now: Date(timeIntervalSince1970: 1_700_000_100)
@@ -78,9 +86,9 @@ struct CurrencyMetadataServiceRefreshTests {
             let responseBody = Data(#"{"updatedAt":1700000000,"codes":["JPY","EUR"]}"#.utf8)
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .success(
-                try BackendClientTestSupport().makeHTTPResponse(body: responseBody)
+                try backendSupport.makeHTTPResponse(body: responseBody)
             )
-            let service = CurrencyMetadataServiceTestSupport().makeService(
+            let service = support.makeService(
                 environment: environment,
                 httpClient: httpClient,
                 now: Date(timeIntervalSince1970: 1_700_000_100)
@@ -106,9 +114,9 @@ struct CurrencyMetadataServiceRefreshTests {
             let responseBody = Data(#"{"updatedAt":1700000000,"codes":["JPY","EUR"]}"#.utf8)
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .success(
-                try BackendClientTestSupport().makeHTTPResponse(body: responseBody)
+                try backendSupport.makeHTTPResponse(body: responseBody)
             )
-            let service = CurrencyMetadataServiceTestSupport().makeService(
+            let service = support.makeService(
                 environment: environment,
                 httpClient: httpClient,
                 now: Date(timeIntervalSince1970: 1_700_000_100)
@@ -150,7 +158,7 @@ struct CurrencyMetadataServiceRefreshTests {
             )
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .failure(.transport(underlying: expectedUnderlying))
-            let service = CurrencyMetadataServiceTestSupport().makeService(
+            let service = support.makeService(
                 environment: environment,
                 httpClient: httpClient,
                 now: Date(timeIntervalSince1970: 1_700_000_100)
@@ -220,9 +228,9 @@ struct CurrencyMetadataServiceRefreshTests {
             let responseBody = Data(responseJSON.utf8)
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .success(
-                try BackendClientTestSupport().makeHTTPResponse(body: responseBody)
+                try backendSupport.makeHTTPResponse(body: responseBody)
             )
-            let service = CurrencyMetadataServiceTestSupport().makeService(
+            let service = support.makeService(
                 environment: environment,
                 httpClient: httpClient,
                 now: now

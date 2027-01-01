@@ -18,6 +18,11 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct AppSessionTests {
 
+    // MARK: - Properties
+
+    /// 等待觀察的內容改變
+    private let observationSupport = ObservationTestSupport()
+
     /// 驗證建立時只建立一個 Store，並立刻送出目前的場景階段
     ///
     /// - Parameter scenePhase: 建立時的場景階段
@@ -46,7 +51,7 @@ struct AppSessionTests {
 
         // When
         storeFactory.update { $0.phase = .preparing }
-        await ObservationTestSupport().wait { session.viewState.phase == .preparing }
+        await observationSupport.wait { session.viewState.phase == .preparing }
         let requestsBeforeReady = engine.requests
         storeFactory.update {
             $0.phase = .ready
@@ -71,9 +76,9 @@ struct AppSessionTests {
 
         // When
         storeFactory.update { $0.showsLockScreen = true }
-        await ObservationTestSupport().wait { session.viewState.showsLockScreen }
+        await observationSupport.wait { session.viewState.showsLockScreen }
         storeFactory.update { $0.showsLockScreen = false }
-        await ObservationTestSupport().wait { !session.viewState.showsLockScreen }
+        await observationSupport.wait { !session.viewState.showsLockScreen }
 
         // Then
         #expect(engine.requests == [.cleanUpAfterLaunch])

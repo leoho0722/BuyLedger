@@ -13,6 +13,11 @@ import Testing
 /// SwiftData 打不開時的單元測試：切換之後完全不開啟它，還沒切換時先復原它
 struct LegacyStoreUnavailableTests {
 
+    // MARK: - Properties
+
+    /// 建立只在記憶體內的資料庫
+    private let databaseSupport = BuyLedgerDatabaseTestSupport()
+
     // spectra-scenario: persistence-failure-recovery / SwiftData is not opened after the switch
     /// 驗證切換之後 SwiftData 的檔案讀不出來時照常顯示主內容，整次啟動都不開啟它
     ///
@@ -21,7 +26,7 @@ struct LegacyStoreUnavailableTests {
     func perform_切換後SwiftData讀不出來_照常使用而且不開啟它() async throws {
         // Given
         let device = try await makeSwitchedDevice()
-        let database = LegacyDatabaseSpy(BuyLedgerDatabaseTestSupport().makeInMemoryDatabase())
+        let database = LegacyDatabaseSpy(databaseSupport.makeInMemoryDatabase())
         let launch = await device.launchNextDay(
             isLegacyStoreAvailable: false,
             database: database
@@ -58,7 +63,7 @@ struct LegacyStoreUnavailableTests {
         if hasLaunchedBefore {
             try await device.importLegacyStore()
         }
-        let database = LegacyDatabaseSpy(BuyLedgerDatabaseTestSupport().makeInMemoryDatabase())
+        let database = LegacyDatabaseSpy(databaseSupport.makeInMemoryDatabase())
         let assembly = device.makeAssembly(
             isLegacyStoreAvailable: false,
             database: database

@@ -13,6 +13,11 @@ import Testing
 /// `DashboardRecentOrder` 的單元測試，涵蓋交給訂單列的值
 struct DashboardRecentOrderTests {
 
+    // MARK: - Properties
+
+    /// 測試共用的固定時間與曆法
+    private let environment = TestEnvironment()
+
     /// 驗證近期訂單的客戶、日期、摘要、類別、狀態與金額都交給訂單列
     @Test("近期訂單的每個欄位都交給訂單列")
     func rowContent_有商品的訂單_欄位逐一帶入() {
@@ -26,7 +31,7 @@ struct DashboardRecentOrderTests {
         #expect(
             content == OrderRowContent(
                 customerName: "林小明",
-                date: TestEnvironment().fixedNow,
+                date: environment.fixedNow,
                 itemSummary: "香水 x1\n針織外套 x2",
                 categories: ["美妝"],
                 trailing: .statusAndProfit(status: .shipping, revenue: 1_000, profit: nil)
@@ -62,7 +67,7 @@ private extension DashboardRecentOrderTests {
             id: "A1",
             customerName: "林小明",
             status: .shipping,
-            date: TestEnvironment().fixedNow,
+            date: environment.fixedNow,
             itemSummary: itemSummary,
             categories: ["美妝"],
             revenue: 1_000,

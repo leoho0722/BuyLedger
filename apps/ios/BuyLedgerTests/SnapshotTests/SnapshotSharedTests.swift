@@ -20,8 +20,9 @@ struct SnapshotSharedTests {
     @Test
     func blBarChart_近三十天資料_捲動停在最新日期() {
         // Given
-        let calendar = TestEnvironment().fixedCalendar()
-        let base = TestEnvironment().fixedNow
+        let environment = TestEnvironment()
+        let calendar = environment.fixedCalendar()
+        let base = environment.fixedNow
 
         let bars: [BLBarChartValue] = (0..<30).reversed().compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: -offset, to: base) else {

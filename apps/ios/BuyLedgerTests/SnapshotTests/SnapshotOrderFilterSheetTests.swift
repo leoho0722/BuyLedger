@@ -94,6 +94,7 @@ private extension SnapshotOrderFilterSheetTests {
     /// - Parameter sheet: 面板的暫存內容
     /// - Returns: 固定語系、行事曆、時區與尺寸分類的面板
     func makeFilterSheet(_ sheet: OrderFilterSheetContent) -> some View {
+        let environment = TestEnvironment()
         let viewState = OrderFilterPreviewFixtures().makeViewState(filterSheet: sheet)
         return OrderFilterSheet(
             host: OrderListStoreFactory.Handle(fixed: viewState).host,
@@ -101,8 +102,8 @@ private extension SnapshotOrderFilterSheetTests {
             send: { _ in }
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.calendar, TestEnvironment().fixedCalendar())
-            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
+            .environment(\.calendar, environment.fixedCalendar())
+            .environment(\.timeZone, environment.fixedCalendar().timeZone)
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.verticalSizeClass, .regular)
     }

@@ -84,18 +84,19 @@ struct BLUITestHarnessMigrationTests {
         expectsSwitch: Bool
     ) throws {
         // Given
+        let fixedNow = TestEnvironment().fixedNow
         let directory = try TemporaryLedgerDirectory()
         let configuration = BLUITestConfiguration(arguments: arguments)
         let makeStateStore = BLUITestHarness(configuration: configuration).stateStoreFactory(
             replacing: { MigrationStateStore(directory: $0, writerBuild: $1) },
-            now: { TestEnvironment().fixedNow }
+            now: { fixedNow }
         )
 
         // When
         let stateStore = makeStateStore(directory.locations.rootDirectory, values.appVersion)
 
         // Then
-        let switchTime = EpochMilliseconds(TestEnvironment().fixedNow)
+        let switchTime = EpochMilliseconds(fixedNow)
         let switchedState = MigrationState(
             primaryStore: .shared,
             writerBuild: values.appVersion,

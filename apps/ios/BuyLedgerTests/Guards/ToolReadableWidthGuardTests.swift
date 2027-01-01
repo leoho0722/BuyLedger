@@ -11,6 +11,11 @@ import Testing
 /// 工具頁閱讀寬度的原始碼守門，確認工具的捲動容器與編輯表單直接接上對照表指定類型的閱讀寬度修飾，且工具頁不讀取全域尺寸分類
 struct ToolReadableWidthGuardTests {
 
+    // MARK: - Properties
+
+    /// 取得 `apps/ios` 的位置
+    private let paths = TestPaths()
+
     /// 驗證各工具的捲動容器與編輯表單都直接套用對照表指定類型的閱讀寬度修飾
     ///
     /// - Throws: 原始碼讀取失敗時丟出錯誤
@@ -52,7 +57,7 @@ struct ToolReadableWidthGuardTests {
         var missing: [String] = []
         for expectation in expectations {
             let source = try String(
-                contentsOf: TestPaths().iosRoot.appending(path: expectation.path),
+                contentsOf: paths.iosRoot.appending(path: expectation.path),
                 encoding: .utf8
             )
             let reason = modifierMismatch(
@@ -89,7 +94,7 @@ struct ToolReadableWidthGuardTests {
         ]
         var files: [URL] = []
         for directory in toolFeatureDirectories {
-            let root = TestPaths().iosRoot.appending(path: directory)
+            let root = paths.iosRoot.appending(path: directory)
             let found = try SwiftSourceDirectory(root: root).swiftFiles()
             files += found
         }
@@ -97,7 +102,7 @@ struct ToolReadableWidthGuardTests {
 
         // When
         var hits: [String] = []
-        let directory = SwiftSourceDirectory(root: TestPaths().iosRoot)
+        let directory = SwiftSourceDirectory(root: paths.iosRoot)
         for file in files {
             let source = try String(contentsOf: file, encoding: .utf8)
             let code = String(masked(source))

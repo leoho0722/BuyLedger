@@ -17,6 +17,11 @@ import Testing
 /// `LegacyLedgerExporter` 的單元測試，以真正的共用資料庫匯入
 struct LegacyLedgerExporterTests {
 
+    // MARK: - Properties
+
+    /// 建立共用模組的環境
+    private let sharedSupport = SharedLedgerTestSupport()
+
     // spectra-scenario: legacy-store-import / The store is unchanged by an import
     // spectra-scenario: legacy-store-import / Photos cross as file paths
     // spectra-scenario: legacy-store-import / A successful import
@@ -30,7 +35,7 @@ struct LegacyLedgerExporterTests {
         let checksumBeforeImport = try checksum(of: container)
         let database = LegacyDatabaseSpy(makeDatabase(container))
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
+        let environment = sharedSupport.makeEnvironment(in: directory)
         let session = environment.makeLegacyImportSession()
 
         // When
@@ -76,7 +81,7 @@ struct LegacyLedgerExporterTests {
             }
         )
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
+        let environment = sharedSupport.makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(makeDatabase(container)).run(
@@ -116,7 +121,7 @@ struct LegacyLedgerExporterTests {
             }
         }
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
+        let environment = sharedSupport.makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(database).run(
@@ -159,7 +164,7 @@ struct LegacyLedgerExporterTests {
             }
         }
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
+        let environment = sharedSupport.makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(database).run(
@@ -187,7 +192,7 @@ struct LegacyLedgerExporterTests {
         let anomaly = try #require(makeAnomaly(code))
         let container = try makeContainer(inserting: anomaly.records)
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
+        let environment = sharedSupport.makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(makeDatabase(container)).run(
@@ -232,7 +237,7 @@ struct LegacyLedgerExporterTests {
         // Given
         let container = try makeContainer(inserting: names.map { CategoryRecord(name: $0) })
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
+        let environment = sharedSupport.makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(makeDatabase(container)).run(
@@ -258,7 +263,7 @@ struct LegacyLedgerExporterTests {
         let container = try makeContainer(inserting: [OrderRecord(order: .fixture(id: "A0001"))])
         let database = LegacyDatabaseSpy(makeDatabase(container), failingFromRead: 2)
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
+        let environment = sharedSupport.makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(database).run(
@@ -285,7 +290,7 @@ struct LegacyLedgerExporterTests {
         let directory = try TemporaryLedgerDirectory()
         // 目錄的位置已經有一個檔案，資料庫就建立不起來
         try Data().write(to: directory.locations.sharedDatabaseDirectory)
-        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
+        let environment = sharedSupport.makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(database).run(

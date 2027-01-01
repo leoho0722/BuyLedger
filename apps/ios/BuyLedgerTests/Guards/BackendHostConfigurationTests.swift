@@ -13,6 +13,11 @@ import Testing
 /// 安裝檔設定的守門：主機名稱在 `Info.plist`、設定範本與程式碼要一致，而且沒有其他會進入安裝檔的設定
 struct BackendHostConfigurationTests {
 
+    // MARK: - Properties
+
+    /// 取得 `apps/ios` 的位置
+    private let paths = TestPaths()
+
     /// 驗證產物帶有程式碼讀取的設定；失敗訊息不印出設定值
     @Test
     func info_產物_帶有主機名稱的設定() {
@@ -33,7 +38,7 @@ struct BackendHostConfigurationTests {
     @Test
     func info_專案的設定_只有已知的項目() throws {
         // Given
-        let url = TestPaths().iosRoot.appending(path: "BuyLedger/Resources/Info.plist")
+        let url = paths.iosRoot.appending(path: "BuyLedger/Resources/Info.plist")
 
         // When
         let info = try PropertyListSerialization.propertyList(
@@ -104,7 +109,7 @@ private extension BackendHostConfigurationTests {
     /// - Throws: 檔案讀取失敗時丟出錯誤
     func readTemplate() throws -> String {
         try String(
-            contentsOf: TestPaths().iosRoot
+            contentsOf: paths.iosRoot
                 .appending(path: "BuyLedger/Resources/Config.example.xcconfig"),
             encoding: .utf8
         )
