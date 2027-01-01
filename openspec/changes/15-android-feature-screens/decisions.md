@@ -1561,7 +1561,7 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 - **決定** (使用者)：`14` 的 4.7 與 `15` 的 7.5 只留 release 在模擬器的確認；建立 Play Console 的 App、簽章、上傳內部測試軌、上傳 mapping 與標 tag 移出 task，在準備上架時一次做完。7.4 中連結 Google Cloud 專案、登記 Play Integrity 與設定正式環境的 `FIREBASE_ANDROID_APP_ID` 一併移出，只留使用者確認和 iOS 的差異。
 - **理由**：當初保留上傳，是為了從 Google Play 安裝到手機實測 Play Integrity；略過 Android 實機之後，上傳了也沒有手機可以裝。兩個 change 又各上傳一次，內容重複。三項設定只有從 Google Play 安裝的 App 用得到，而且登記 Play Integrity 要先有 Google Play 產生的簽章憑證。
 - **替代做法**：維持原樣，先把簽章與上傳走通。沒有採用，因為封存會一直等使用者在 Play Console 的操作。代價是簽章、上傳或正式環境的設定有誤時，到準備上架才會發現；iOS 不受影響。
-- **規格** (主對話提出，使用者同意)：`kmp-migration-governance`「Each phase closes in a fixed order」原本要求 build 從 `main` 出並標 tag 之後才封存。補上：不上傳的 Android build 可以在合併回 `main` 之前從審查過的提交建出，不標 tag，但封存前 `main` 要有相同的程式；上傳到 Google Play 不作為 task。現行規格與 `13` 的 delta 同步。上傳的 build 只能從 `main` 出、公開發佈前要在手機上確認，都沒有改變。
+- **規格** (主對話提出，使用者同意)：`kmp-migration-governance`「Each phase closes in a fixed order」原本要求 build 從 `main` 出並標 tag 之後才封存。補上：不上傳的 Android build 可以在合併回 `main` 之前從審查過的提交建出，不標 tag，但封存前 `main` 要有相同的程式 (這個條件已由 `13` 的「封存不等合併回 `main`」取代)；上傳到 Google Play 不作為 task。現行規格與 `13` 的 delta 同步。上傳的 build 只能從 `main` 出、公開發佈前要在手機上確認，都沒有改變。
 - **步驟的位置**：正式環境的三項設定寫進 `apps/android/README.md` 的「發佈」，封存之後仍找得到。
 
 ## 審查：最低支援版本改為 Android 16 與 431 的版號 (2027-01-02)

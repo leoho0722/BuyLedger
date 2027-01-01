@@ -270,7 +270,7 @@ Consecutive changes of one phase MAY share one build and be confirmed on the dev
 
 - **GIVEN** the user has confirmed the last build on the device, the release checks are complete, and the first store build has not been submitted or has no review result yet
 - **WHEN** the Phase 6 change is ready to be archived
-- **THEN** it is archived without waiting for the result, and a later rejection that needs a code change is fixed through `release/ios-3.0` without reopening the change
+- **THEN** it is archived without waiting for the result, and a later rejection that needs a code change is fixed on the branch that "Distributed builds come only from the feature branch" allows at that time, without reopening the change
 
 #### Scenario: The check of an Android build fails
 
