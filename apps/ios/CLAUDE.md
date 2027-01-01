@@ -141,7 +141,7 @@
 ### 寫法
 
 - **不用 `switch`／`if` 運算式賦值** (`let x = switch …`)：先宣告 `let x: T` 再於各分支賦值；在 `@ViewBuilder` 內與 result builder 衝突時抽成 helper。
-- **標在型別、方法與計算屬性上的 `@MainActor`、`@ViewBuilder`、`@Test` 等標記獨立一行，多個時一行一個**：標在儲存屬性上的 (如 `@State`、`@Environment`、`@ViewBuilder let`) 和屬性同一行。
+- **標在型別、方法與計算屬性上的 `@MainActor`、`@ViewBuilder`、`@Test` 等標記獨立一行，多個時一行一個**：儲存屬性上的標記 (如 `@State`) 不受這條限制。
 - **不為補註解新增顯式 `init`**：能用合成的 memberwise init 就用；只有需要 `@ViewBuilder` trailing closure、無標籤的語意化參數、驗證、轉換或相依注入時才寫。
 
 ## 環境相依性與依賴注入

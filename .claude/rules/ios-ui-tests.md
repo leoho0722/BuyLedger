@@ -73,7 +73,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 - **類別與檔名依 kit 命名**：`<Screen>UITests`；同一畫面有多個測試型別時用 `<Screen><行為>UITests`；流程跨越根目的地的歸 `RootNavigation<行為>UITests`；不用 `SmokeTests` 後綴，冒煙類別同樣以受測對象命名 (如 `RootNavigationLaunchUITests`)。一個型別涵蓋多個畫面時依畫面拆型別，拆出的檔留在原資料夾。
     - 沒有 Page Object 的受測對象 (「更多」入口清單、App 啟動、UI 測試 harness) 以受測對象命名：「更多」入口清單屬根導覽，歸 `RootNavigation<行為>UITests`。
     - 保留原名：`LaunchPerformanceTests` (kit 的 `<TypeUnderTest>PerformanceTests`)、`AdaptiveLayoutCheckCounterexampleTests` (不啟動 App 的純值檢查)。
-- **方法依 kit 命名為 `test<Member>_<情境>_<預期>`**，後兩段用正體中文；`<Member>` 首字大寫，縮寫照來源名稱的寫法 (如 `testAISummaryTapped_`)。`<Member>` 依序取：
+- **方法依 kit 命名為 `test<Member>_<情境>_<預期>`**，後兩段用正體中文；`<Member>` 首字大寫，縮寫照來源名稱的寫法 (如 `testAISummaryTapped_`)，來源以小寫的兩個字母縮寫開頭時兩個字母都大寫 (如 `aiKeySource` 寫成 `testAIKeySource_`)。`<Member>` 依序取：
     - 共用 Store 的意圖名稱 (如 `testSearchTextChanged_`)，含 alert 上執行動作的按鈕送出的意圖；輸入、焦點、`Picker` 選取這類綁定不算；畫面出現 (`ScreenAppeared`) 也不算，進入畫面取 `open`。
     - 沒有對應意圖的 (綁定、版面量測、轉向、系統手勢) 取 Page Object 方法名，再沒有才取 Support 方法名；alert 上只關閉提示、維持原狀的按鈕 (取消、知道了、繼續編輯) 不論有沒有意圖都取 `tapAlertButton`。
     - 旅程測試取旅程中重複的操作 (如 `testTabSelected_`)，沒有時取連續性主體 (如 `testDraft_`)。
