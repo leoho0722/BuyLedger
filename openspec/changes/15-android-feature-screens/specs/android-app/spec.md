@@ -200,9 +200,9 @@ The in-app language preference SHALL be read from and written to the system per-
 - **WHEN** the user changes only the default currency
 - **THEN** the system per-app language of the app is still not set
 
-#### Scenario: Restarting on Android 12 after choosing a language
+#### Scenario: Restarting after choosing a language
 
-- **GIVEN** a device with Android 12 whose language is Traditional Chinese
+- **GIVEN** a device whose language is Traditional Chinese
 - **WHEN** the user selects English in the app settings and the app is started again
 - **THEN** the app texts are English
 
@@ -498,7 +498,7 @@ When the shared order edit store reports that the order was changed after the ed
 
 ### Requirement: The app lock hides ledger content in the recent apps view
 
-While the app lock is enabled, the preview that the system keeps of the app for the recent apps view SHALL NOT show ledger content. This covers the time after the user has left the app; when the user opens the recent apps view directly from the unlocked app, the system shows the running app itself, as it does on iOS. On an Android version that has no setting for this alone, the app MAY also block screenshots while the app lock is enabled.
+While the app lock is enabled, the preview that the system keeps of the app for the recent apps view SHALL NOT show ledger content. This covers the time after the user has left the app; when the user opens the recent apps view directly from the unlocked app, the system shows the running app itself, as it does on iOS.
 
 #### Scenario: Opening the recent apps view
 

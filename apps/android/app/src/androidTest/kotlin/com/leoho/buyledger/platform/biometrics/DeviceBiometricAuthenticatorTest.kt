@@ -86,7 +86,7 @@ class DeviceBiometricAuthenticatorTest {
         screen.waitForSystemScreen()
         val resultsBeforeGoingBack = results.toList()
         assertInForeground(screen)
-        screen.cancelSystemScreen()
+        screen.goBack()
         screen.waitUntil { results.isNotEmpty() }
 
         // Then
@@ -110,7 +110,7 @@ class DeviceBiometricAuthenticatorTest {
         screen.waitForSystemScreen(previousWindowId = firstPrompt)
         val resultsBeforeGoingBack = results.toList()
         assertInForeground(screen)
-        screen.cancelSystemScreen()
+        screen.goBack()
         screen.waitUntil { results.isNotEmpty() }
 
         // Then
@@ -135,7 +135,7 @@ class DeviceBiometricAuthenticatorTest {
         requestAuthentication()
         screen.waitForSystemScreen(previousWindowId = firstPrompt)
         assertInForeground(screen)
-        screen.cancelSystemScreen()
+        screen.goBack()
         screen.waitUntil { results.size == 2 }
 
         // Then

@@ -1,8 +1,6 @@
 package com.leoho.buyledger.ui.settings
 
 import android.app.LocaleManager
-import android.content.res.Resources
-import android.os.Build
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -184,7 +182,7 @@ class SettingsFlowTest {
     }
 
     // spectra-scenario: android-app / Changing the app language
-    // spectra-scenario: android-app / Restarting on Android 12 after choosing a language
+    // spectra-scenario: android-app / Restarting after choosing a language
     /** 驗證選擇英文後畫面立刻換成英文，系統的 App 語言也是英文，重新啟動之後仍是英文，而且檔案裡沒有另存一份 */
     @Test
     fun selectLanguage_切換成英文_系統的App語言改變而且重新啟動後保留() {
@@ -222,7 +220,6 @@ class SettingsFlowTest {
     @Test
     fun changeSystemAppLanguage_從英文改成正體中文_設定頁顯示正體中文() {
         // Given
-        assumeTrue("系統設定沒有個別 App 的語言", Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
         val screen = launchWithRealPreferences()
         screen.setAppLanguage("en")
         screen.openSettings()
@@ -414,13 +411,8 @@ class SettingsFlowTest {
      * @return 語言代碼，例如 `en`
      */
     private fun deviceLanguage(): String {
-        val locales = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
-            context.getSystemService(LocaleManager::class.java).systemLocales
-        } else {
-            Resources.getSystem().configuration.locales
-        }
-        return locales[0].language
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        return context.getSystemService(LocaleManager::class.java).systemLocales[0].language
     }
 
     /**

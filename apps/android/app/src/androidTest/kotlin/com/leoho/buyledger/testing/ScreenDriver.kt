@@ -1,12 +1,11 @@
 package com.leoho.buyledger.testing
 
 import android.accessibilityservice.AccessibilityService
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.UiAutomation
+import android.content.pm.ActivityInfo
 import android.graphics.Insets
 import android.os.SystemClock
 import android.view.WindowInsets
-import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inspector.WindowInspector
@@ -92,14 +91,11 @@ class ScreenDriver(
     private val scenario: ActivityScenario<out ComponentActivity>,
 ) : AutoCloseable {
 
-    /** 對系統做旋轉與返回等操作 */
+    /** 對系統做返回等操作 */
     private val uiAutomation: UiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
 
     /** 開始之前的深色模式；沒有改過時為 `null` */
     private var originalNightMode: String? = null
-
-    /** 是否旋轉過 */
-    private var isRotated = false
 
     /** 開始之前的 App 語言；沒有改過時為 `null` */
     private var originalAppLocales: LocaleListCompat? = null
@@ -520,13 +516,12 @@ class ScreenDriver(
 
     /** 把直向的裝置轉成橫向，等到新的 Activity 顯示 */
     fun rotate() {
-        isRotated = true
-        recreating { uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_90) }
+        recreating { requestOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE) }
     }
 
     /** 從 [rotate] 的橫向轉回直向，等到新的 Activity 顯示 */
     fun rotateBack() {
-        recreating { uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_0) }
+        recreating { requestOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) }
     }
 
     /** 把系統從淺色切換成深色，等到新的 Activity 顯示 */
@@ -577,6 +572,8 @@ class ScreenDriver(
      * @param action 要執行的操作
      */
     fun recreating(action: () -> Unit) {
+        // 剛輸入的值要先顯示在畫面上，重建時才會保存最新的內容
+        composeRule.waitForIdle()
         val previous = activity
         action()
         composeRule.waitUntil(TIMEOUT_MILLIS) {
@@ -612,19 +609,6 @@ class ScreenDriver(
         uiAutomation.waitForIdle(SETTLED_MILLIS, TIMEOUT_MILLIS)
         composeRule.waitUntil(TIMEOUT_MILLIS) { isShown() }
         return checkNotNull(windowId)
-    }
-
-    /**
-     * 以返回鍵取消蓋在 App 上面的系統畫面
-     *
-     * 系統畫面帶出鍵盤時 (例如 Android 12 的 PIN 驗證)，返回鍵先收起鍵盤，再按一次才會取消
-     */
-    fun cancelSystemScreen() {
-        if (isKeyboardWindowShown()) {
-            goBack()
-            composeRule.waitUntil(TIMEOUT_MILLIS) { !isKeyboardWindowShown() }
-        }
-        goBack()
     }
 
     /** 讓 App 進入背景，直到 [returnToForeground]；行程會延後判斷，太早回來的話，App 收不到進入背景與回到前景 */
@@ -700,28 +684,45 @@ class ScreenDriver(
         assertTrue(textWidth <= available + ROUNDING_PIXELS, "「$label」的內容寬 $textWidth，欄位只有 $available")
     }
 
-    /** 關閉畫面，還原 App 語言、旋轉、深色模式、字級與輸入法 */
+    /** 收起鍵盤並關閉畫面，還原 App 語言、深色模式、字級與輸入法 */
     override fun close() {
         try {
             // 語言由開著的 Activity 設定，關閉之後就還原不了
-            scenario.use { originalAppLocales?.let(::applyAppLocales) }
+            scenario.use {
+                hideKeyboard()
+                originalAppLocales?.let(::applyAppLocales)
+            }
         } finally {
             restoreDeviceSettings()
         }
     }
 
-    /** 還原旋轉、深色模式、字級與輸入法；沒有改過的不處理 */
+    /** 還原深色模式、字級與輸入法；沒有改過的不處理 */
     private fun restoreDeviceSettings() {
         inputMethods.restore()
-        if (isRotated) {
-            uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_0)
-            uiAutomation.setRotation(UiAutomation.ROTATION_UNFREEZE)
-        }
         originalNightMode?.let { runShellCommand("cmd uimode night $it") }
         originalFontScale?.let {
             val isUnset = it == NO_SETTING
             runShellCommand("settings ${if (isUnset) "delete system font_scale" else "put system font_scale $it"}")
         }
+    }
+
+    /** 收起鍵盤；開著就關閉畫面時，鍵盤的返回處理會留到下一個畫面，第一次返回因此沒有作用 */
+    private fun hideKeyboard() {
+        onMain {
+            WindowInspector.getGlobalWindowViews().forEach { it.windowInsetsController?.hide(WindowInsets.Type.ime()) }
+        }
+        val deadline = SystemClock.uptimeMillis() + KEYBOARD_MILLIS
+        while (isKeyboardShown() && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(POLL_MILLIS)
+    }
+
+    /**
+     * 要求畫面的方向；不鎖定系統的旋轉方向，系統的導覽列會改寫它，影響之後的測試
+     *
+     * @param orientation [ActivityInfo] 的方向
+     */
+    private fun requestOrientation(orientation: Int) {
+        scenario.onActivity { it.requestedOrientation = orientation }
     }
 
     /**
@@ -734,19 +735,6 @@ class ScreenDriver(
         val activePackage = root.packageName ?: return null
         val appPackage = InstrumentationRegistry.getInstrumentation().targetContext.packageName
         return root.windowId.takeIf { activePackage.toString() != appPackage }
-    }
-
-    /**
-     * 鍵盤的視窗是否顯示中，包含系統畫面帶出的鍵盤
-     *
-     * @return 正在顯示時為 `true`
-     */
-    private fun isKeyboardWindowShown(): Boolean {
-        // 沒有這個旗標時，讀不到 App 以外的視窗
-        uiAutomation.serviceInfo = uiAutomation.serviceInfo.apply {
-            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
-        }
-        return uiAutomation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
     }
 
     /**

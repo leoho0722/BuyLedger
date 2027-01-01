@@ -2,7 +2,7 @@ KMP 遷移第 14 個 change (Phase 5 第一段)。和 `15` 一起在 iOS 3.0.0 �
 
 **分工**：實作者為主對話；審查者規則同 `01` tasks 開頭，另加 `fable-arch-reviewer` (或 Herdr 架構審查終端) 審 Store 的持有方式、離開畫面時的輸出與寫入、平台綁定、資料庫毀損的處理與備份 agent。
 
-**task 數超過 15 的理由**：開工檢查、`:bridge` 的 Android 入口與中止備份的實測各有自己的證據；發佈與 archive 之間要等使用者在手機上確認，不能合併。
+**task 數超過 15 的理由**：開工檢查、`:bridge` 的 Android 入口與中止備份的實測各有自己的證據；發佈要等 feature branch 合併回 `main` 與使用者建立 Play Console 的 App，不能和 archive 合併。
 
 **平行組**：
 - 組 A：2.1 (`shared/data/`、`shared/migration/` 的 `LedgerReset.kt`) → 2.2 (`apps/ios/`)、3.3 (`shared/data/` 的裝置測試)；2.3 只改 `shared/bridge/`、`shared/build-logic/` 與 `shared/presentation/` 的 androidMain，可與 2.1、2.2 平行。
@@ -79,7 +79,7 @@ KMP 遷移第 14 個 change (Phase 5 第一段)。和 `15` 一起在 iOS 3.0.0 �
   - spectra-exclude: monorepo-layout / Locating the website | 目錄的規定，以 `ls apps` 與審查確認
 - [x] 4.5 [after: 4.4] (依賴理由：回歸跑在全部改動之後) 主對話依序跑 `cd shared && ./gradlew check`、`cd apps/android && ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease`、instrumented 與 Compose UI 測試 (模擬器)、iOS 單元測試與 snapshot (程式和已經通過的提交相同，或之後只有排版與改名時，採用那次的結果)，以及受影響的 iOS UI 測試類別 (`PhotoViewerUITests`、`MergeFlowUITests`，加上這次改到的其他畫面的類別；不跑全集)。裝置測試全部執行過一次之後，每次修改只重跑受影響的類別 (`decisions.md`「任務的勾選」)。驗證：除了已決定不處理的 issue #19 之外 0 失敗，而且執行數大於 0；紀錄列出執行的 UI 測試類別與選擇的理由。
 - [x] 4.6 [after: 4.5] (依賴理由：審查最終 diff) 審查本 change 的整體 diff (分工見本檔開頭，含架構審查)。驗證：審查結果與取捨寫進紀錄。
-- [ ] 4.7 [after: 4.6] (依賴理由：審查後才能發佈) 依 design「發佈與分支銜接」：審查通過後直接提交、推送並開兩個 PR，目標都是 `features/kmp-3.0.0`：先 `kmp/phase-5-shared` (共用模組與 iOS App 的改動、iOS 的 build 號)，再 `kmp/phase-5-android` (Android App)；開之前先併入 feature branch 的最新提交，CI 通過並經使用者同意後合併，這一步不 archive；feature branch 合併回 `main` 之後，使用者建立 Play Console 的 App 與內部測試軌、啟用 Play App Signing；主對話從 `main` 以本機上傳金鑰建出 release (`versionName` 3.0.0、`versionCode` 1，版號在 `kmp/phase-5-android` 的 PR 內設定)，先在模擬器做一次啟動冒煙測試，使用者確認後上傳並標 `android-v3.0.0-b1`。讓 spec「Android test builds come only from the integration branch」成立。驗證：冒煙測試截圖；使用者從內部測試軌安裝成功並進入空白的總覽 (使用者回報)；`git tag --points-at` 列出 tag；`git ls-files | grep -i "\.jks\|\.keystore"` 沒有結果。安裝或冒煙測試不通過時，在 `kmp/phase-5-fix-<m>` 修正、`versionCode` 加 1 後重做本 task。
+- [ ] 4.7 [after: 4.6] (依賴理由：審查後才能發佈) 依 design「發佈與分支銜接」：審查通過後直接提交、推送並開兩個 PR，目標都是 `features/kmp-3.0.0`：先 `kmp/phase-5-shared` (共用模組與 iOS App 的改動、iOS 的 build 號)，再 `kmp/phase-5-android` (Android App)；開之前先併入 feature branch 的最新提交，CI 通過並經使用者同意後合併，這一步不 archive；feature branch 合併回 `main` 之後，使用者建立 Play Console 的 App 與內部測試軌、啟用 Play App Signing；主對話從 `main` 以本機上傳金鑰建出 release (`versionName` 3.0.0、`versionCode` 1，版號在 `kmp/phase-5-android` 的 PR 內設定)，先在模擬器做一次啟動冒煙測試，使用者確認後上傳並標 `android-v3.0.0-b1`。讓 spec「Android test builds come only from the integration branch」成立。驗證：冒煙測試截圖；Play Console 的內部測試軌列出這個版本 (使用者回報)；手機上的安裝略過，見 `decisions.md`「略過 Android 實機驗證」；`git tag --points-at` 列出 tag；`git ls-files | grep -i "\.jks\|\.keystore"` 沒有結果。上傳或冒煙測試不通過時，在 `kmp/phase-5-fix-<m>` 修正、`versionCode` 加 1 後重做本 task。
   - spectra-exclude: kmp-migration-governance / Uploading the first Android build | 發佈流程的規定，由 tag 所在的提交與版號確認
   - spectra-exclude: kmp-migration-governance / Looking for signing material in the repository | 儲存庫內容的規定，以 `git ls-files` 確認沒有金鑰庫，密碼只在使用者自己的 Gradle 設定
-- [ ] 4.8 [after: 4.7] (依賴理由：依固定收尾順序，使用者在手機上確認後才 archive) 使用者在手機上確認後，在 `main` 切出的短命分支 archive 本 change 並開 PR，由使用者合併，並更新 root `README.md` 的遷移進度。`13` 要先封存，delta 才找得到目標需求。驗證：PR 的 CI 通過並合併；`spectra validate --all` 沒有新的警告。
+- [ ] 4.8 [after: 4.7] (依賴理由：依固定收尾順序，build 確認後才 archive) 4.7 的 build 在模擬器確認並上傳之後 (略過手機上的確認，見 `decisions.md`「略過 Android 實機驗證」)，在 `main` 切出的短命分支 archive 本 change 並開 PR，由使用者合併，並更新 root `README.md` 的遷移進度。`13` 要先封存，delta 才找得到目標需求。驗證：PR 的 CI 通過並合併；`spectra validate --all` 沒有新的警告。

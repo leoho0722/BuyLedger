@@ -174,7 +174,7 @@ iOS 還沒有區分這兩種：`:migration` 的 `OpenLedgerResult.Unreadable` �
 ./gradlew :core-model:allTests :domain:allTests :capabilities:allTests :data:allTests
 ```
 
-`:data` 的 `commonTest` 也在 Android 裝置上執行，包含寫入操作與 checksum 的對照：電腦上的測試用 JDBC，只有裝置上才會用到 Android 的資料庫驅動與系統內建的 SQLite。先啟動模擬器或接上裝置，指令會在每一台連接的裝置上各跑一次；改到資料表、驅動或照片檔案的操作時，在 API 31 與最新版各跑一次：
+`:data` 的 `commonTest` 也在 Android 裝置上執行，包含寫入操作與 checksum 的對照：電腦上的測試用 JDBC，只有裝置上才會用到 Android 的資料庫驅動與系統內建的 SQLite。先啟動模擬器或接上裝置，指令會在每一台連接的裝置上各跑一次；改到資料表、驅動或照片檔案的操作時，在 API 36 與最新版各跑一次：
 
 ```bash
 ./gradlew :data:connectedAndroidDeviceTest

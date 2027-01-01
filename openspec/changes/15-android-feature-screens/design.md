@@ -1,6 +1,6 @@
 ## Context
 
-- KMP 遷移第 15 個 change，Phase 5 第二段，和 `14` 在同一條分支上開發，一起在 iOS 3.0.0 送審之前合併進 `features/kmp-3.0.0` (依 `13` 修改後的 `kmp-migration-governance`；兩個 PR 的分法見 `14` 的 design「發佈與分支銜接」)。對共用模組與 iOS App 的改動隨 iOS 3.0.0 的 430 出貨。
+- KMP 遷移第 15 個 change，Phase 5 第二段，和 `14` 在同一條分支上開發，一起在 iOS 3.0.0 送審之前合併進 `features/kmp-3.0.0` (依 `13` 修改後的 `kmp-migration-governance`；兩個 PR 的分法見 `14` 的 design「發佈與分支銜接」)。對共用模組與 iOS App 的改動隨 iOS 3.0.0 的 430 出貨，再由 431 取代。
 - BuyLedger 後端 (`01-backend-service`、`02-backend-deployment`) 已上線，iOS 3.0.0 使用它，正式主機名稱由使用者在 `13` 決定。正式環境目前只接受 iOS App：每個平台的 App ID 各自一個 GitHub secret，Android 的 `FIREBASE_ANDROID_APP_ID` 還沒填。
 - `14` 已合併：
   - Android 專案與 `:bridge` 的 Android 入口：`AndroidSharedEnvironment` 以 `make<Feature>Store(...)` 建立 19 個共用 Store，`:app` 以 `appSharedEnvironment()` 取得它；Store 不登記在 Koin。
@@ -121,7 +121,7 @@
   - 鎖定時不組成 `NavDisplay`，只顯示 `AppLockScreen`；`rememberDecoratedNavEntries` 照常執行，所以每一層的 Store、輸入中的內容與捲動位置都保留。sheet 與對話框有自己的視窗，畫在 Activity 內容裡的鎖定畫面蓋不住它們，不組成才不會露出內容。
   - 根畫面以 `collectAsState()` 讀取鎖定狀態，在背景時也更新：回到前景的第一格就是鎖定畫面。
   - 解鎖後回到原本的畫面；鎖定期間不顯示寫入失敗的通知。
-- **最近使用畫面**：App 鎖開啟時，系統保留的縮圖不顯示帳本內容；直接從已解鎖的 App 打開時看到的是還在執行的 App，和 iOS 相同。Android 13 起用 `setRecentsScreenshotEnabled(false)`；Android 12 沒有這個 API，改用 `FLAG_SECURE`，因此同時不能截圖。
+- **最近使用畫面**：App 鎖開啟時，系統保留的縮圖不顯示帳本內容；直接從已解鎖的 App 打開時看到的是還在執行的 App，和 iOS 相同。以 `setRecentsScreenshotEnabled(false)` 隱藏，仍可以截圖。
 - **寫入失敗的通知**沿用 `14` 的根畫面對話框，寫入畫面都不自己顯示它。所有分頁的表單、sheet、對話框，以及不在返回堆疊上而有登記的確認框、選單與 sheet 都關閉之後，再等 1 秒才出現 (和 iOS 相同)；期間接連發生的失敗合併成一則。
 - 已知限制：App 在背景時因為設定改變 (旋轉、深色模式、語言、字體大小) 而重建 Activity 又上鎖，解鎖後 `OnScreenAppeared` 會少送一次。影響是匯率、報價與設定這一次不重新讀取，和沒有開啟 App 鎖定時相同，離開再進入就恢復；`LKTabBar` 的徽章 TalkBack 讀不到，要在 LeoKit 修正。
 - 決策來源：Coordinator 的職責沿用 `12`，名稱與 iOS 一致是使用者決定 (2026-12-22)；草稿的例外是使用者決定；其餘見 `decisions.md`。
@@ -234,7 +234,7 @@
   - 鍵名由 `PreferencesCodec` 以公開常數提供，`:app` 不寫字串。
   - 第一次開啟跟隨系統的個別 App 語言，裝置的語言既不是中文也不是英文時用正體中文。iOS 沒有設定時固定用正體中文；Android 的使用者可以在系統設定改語言，App 內固定一種會和系統設定不一致。
   - 綁定讀取語言時回報實際套用的語言，寫入相同的值時不動系統設定：`PreferencesCodec` 每次寫入都帶著全部的鍵，只改預設幣別時不可以順便把語言寫成固定值。
-  - Android 13 起由系統保存；Android 12 由 AppCompat 保存，manifest 登記 `AppLocalesMetadataHolderService` 並開啟 `autoStoreLocales`。
+  - 由系統保存，App 不另外保存。
   - 支援的語言清單由 `generateLocaleConfig` 在建置時產生，不另外寫 `res/xml/locales_config.xml`：兩者並存時建置失敗。
   - `preferences-cases.json` 中「沒有任何保存值」的語言欄是 iOS 的規則，Android 的語言另外寫測試。
 - **字串**：正體中文與英文都完整；含數量的字串用 `plurals` (iOS 有 12 則英文沒有處理單數，Android 補上，正體中文不變)；兩個以上的變數用位置參數；句子不以多個字串拼接；百分比由程式格式化。Lint 檢查缺少的翻譯，JVM 測試掃描兩份 `strings.xml` 檢查其他規則。
@@ -482,10 +482,10 @@
   - `optimized` 的後端與 Firebase 設定預設是空的：自動測試每次都清除資料，會一直換成沒有登記過的 debug token，也違反「測試不初始化 Firebase」。要確認縮減後的 App 能使用後端時，以 `-PoptimizedUsesBackend=true` 建置並手動操作，這時以 App Check 的 debug provider 連測試環境：Play Integrity 只認得由 Google Play 安裝的 App。release 的相依仍不含 debug provider，由 `checkReleaseModules` 一起檢查。
   - 在 7.2 執行，不進 CI：需要模擬器。暫時以 `ignoreFrom` 忽略 DataStore 的 consumer rule，確認測試會失敗，再還原。
 
-- 收尾順序與 `14` 相同：PR (含版號) 合併進 `features/kmp-3.0.0` → feature branch 合併回 `main` → 從 `main` 出 build 並上傳內部測試軌 → 使用者實機確認 → 在 `main` 切出的短命分支 archive。build 不通過時在 `kmp/phase-5-fix-<m>` 修正、`versionCode` 加 1 重出。
+- 收尾順序與 `14` 相同：PR (含版號) 合併進 `features/kmp-3.0.0` → feature branch 合併回 `main` → 從 `main` 出 build 並上傳內部測試軌 → 在 `main` 切出的短命分支 archive。build 不通過時在 `kmp/phase-5-fix-<m>` 修正、`versionCode` 加 1 重出。
 - 出 build 前，使用者先完成 Migration Plan 表中「出 build 前」的設定，正式環境才會接受 Android App 的請求。
-- 出 build 帶 `-PrequireBackendSettings=true`，上傳前以 `:app:checkPlayBundle` 檢查 AAB (見「建置設定：後端主機與 Firebase 識別碼」)。使用者從內部測試軌安裝，實測匯率、選擇模型與 AI 摘要各一次，並走一輪代購流程 (開團、接單、對帳)。使用紀錄也在這時第一次實測：同意之前沒有收集與上傳、同意之後有使用統計與後端請求的時間、當機在主控台看得到原本的類別與行號 (步驟在 `apps/android/README.md`)。Play Integrity 只有從 Google Play 安裝的 build 才驗得到，這是第一次實測。
-- 正式版的發佈不屬於本 change (使用者決定 (2027-01-01))：發佈由使用者在 Play Console 操作，時間取決於審核，archive 不等它。上架順序維持使用者的決定 (2026-12-22)：iOS 先上架 3.0.0，Android 的第一個正式版也是 3.0.0，在 iOS 之後上架。發佈前要做的核對依規格：發放憑證的前提見 `api-key-handling`「A release is submitted for review only while the precondition for issued credentials holds」，資料安全表單見 `telemetry-transparency`「The Google Play data safety form matches the telemetry that the app sends」，逐項的填法在 `apps/android/README.md`。
+- 出 build 帶 `-PrequireBackendSettings=true`，上傳前以 `:app:checkPlayBundle` 檢查 AAB (見「建置設定：後端主機與 Firebase 識別碼」)。同一個提交的 release 在模擬器確認可以啟動、沒有同意時沒有收集與上傳，並走一輪代購流程 (開團、接單、對帳)。需要 Android 手機的項目略過 (使用者決定 (2027-01-01))：Play Integrity 只有從 Google Play 安裝的 build 才驗得到，所以正式環境的匯率與 AI 摘要、使用紀錄的上傳在本 change 沒有實測，清單與影響在 `decisions.md`「略過 Android 實機驗證」。
+- 正式版的發佈不屬於本 change (使用者決定 (2027-01-01))：發佈由使用者在 Play Console 操作，時間取決於審核，archive 不等它。上架順序維持使用者的決定 (2026-12-22)：iOS 先上架 3.0.0，Android 的第一個正式版也是 3.0.0，在 iOS 之後上架。發佈前要做的核對依規格：上架順序與公開發佈前的手機確認見 `kmp-migration-governance`「Each phase closes in a fixed order」，發放憑證的前提見 `api-key-handling`「A release is submitted for review only while the precondition for issued credentials holds」，資料安全表單見 `telemetry-transparency`「The Google Play data safety form matches the telemetry that the app sends」，逐項的填法在 `apps/android/README.md`。
 - 沒驗到的範圍寫進紀錄：Block Store 的雲端還原需要經 Play 發佈的 App、直傳需要重設目標裝置，本 change 只在模擬器驗「解除安裝再重裝」。
 - 決策來源：上架順序是使用者的決定；出 build 前的設定檢查與收尾順序依架構審查建議；正式版的發佈不作為 task 是使用者的決定。
 
@@ -494,7 +494,7 @@
 - **平台綁定**：`:app` 少交一個能力時不能編譯，`:bridge` 少註冊一個能力時它的測試失敗並指出型別；以正式的 `makePlatformBindings` 建立並關閉 19 個 Store 的 instrumented 測試通過；`platform/unavailable/` 不存在；每個綁定有 JVM 單元測試或模擬器上的測試 (行事曆、生物辨識、Photo Picker 另以 UI automation 實測並截圖)。
 - **導覽**：`navigation-cases.json` 的每一列通過；Compose UI 測試涵蓋分頁內返回、行程還原到同一個詳情、鎖定時蓋住已開啟的表單與 sheet 而且解鎖後輸入還在、沒有接關閉要求的表單不關閉；根畫面的 Store 在每一層都關閉之後才關閉一次。
 - **先問再關**：每個表單以返回鍵與返回手勢關閉，有修改時出現確認，選繼續編輯後內容還在；沒有修改時直接關閉。以 sheet 顯示的 (篩選與四種主檔表單) 另外驗下滑與點擊外側：有修改時留在原位，沒有修改時關閉。
-- **偏好設定與語言**：Android 的 `PreferenceStorage` 以 `preferences-cases.json` 的每個案例通過 (「沒有任何保存值」的語言欄除外)；寫入後重啟仍保留；已啟用 App 鎖的冷啟動，第一個狀態就是鎖定；在 App 內切換語言後，系統的個別 App 語言設定相同，DataStore 沒有語言的 key；英文裝置第一次開啟時設定頁顯示英文，只改預設幣別時系統的個別 App 語言仍未設定；Android 12 切換語言後重開 App 仍是該語言。
+- **偏好設定與語言**：Android 的 `PreferenceStorage` 以 `preferences-cases.json` 的每個案例通過 (「沒有任何保存值」的語言欄除外)；寫入後重啟仍保留；已啟用 App 鎖的冷啟動，第一個狀態就是鎖定；在 App 內切換語言後，系統的個別 App 語言設定相同，DataStore 沒有語言的 key；英文裝置第一次開啟時設定頁顯示英文，只改預設幣別時系統的個別 App 語言仍未設定；切換語言後重開 App 仍是該語言。
 - **設定檔毀損**：以讀不懂的內容開啟時，讀到的都是預設值而且留下紀錄；紀錄寫不進去時原本的內容還在；說明出現在首次使用頁與一般介面之前，看過後重開不再出現，第二次毀損時再說明；說明期間旋轉與返回都不略過它；帳本打不開時先顯示帳本的畫面；訂單與收集紀錄的選擇不變。
 - **收集紀錄**：沒有選擇或不同意時沒有預設的 `FirebaseApp`；已經同意時在第一個 Activity 之前開啟三種收集；使用中才同意時先刪除舊的當機報告、執行速度等到下次啟動；關閉時三種都停止並刪除使用紀錄與未送出的報告；SDK 失敗時 App 照常啟動。首次使用頁不能略過，選擇後不再出現，設定頁顯示同一個值。同意寫不進檔案時不開始收集；撤回寫不進檔案時仍立刻停止，重新開啟後再詢問一次。合併後的 release manifest 有廣告識別碼的權限、有 `FirebaseInitProvider`，或任何一種收集沒有預設關閉時，`:app:checkReleasePrivacy` 失敗並指出名稱。
 - **後端請求**：`BackendClient` 以 Ktor `MockEngine` 與假的 token 來源執行 `backend-client-cases.json` 的每一列，「error classification」中後端請求的六列都有測試；token 只在標頭，以假 token 搜尋網址、錯誤與 log 沒有結果；主機為空或含不允許的字元時沒有送出請求。
@@ -537,10 +537,9 @@
 - [Block Store 不在兩台使用中的 Android 裝置之間同步，與 iOS 的 iCloud 鑰匙圈不同] → 只在設定新裝置時還原；設定畫面不宣稱「已同步到其他裝置」。
 - [還原後舊裝置的行事曆事件經 Google 帳號同步到新裝置，識別碼不同，改期時建立了新事件而舊事件沒有移除] → 重複的事件由使用者在行事曆刪除；寧可重複也不刪錯事件。
 - [啟動時同步讀 DataStore 拖慢冷啟動] → 只有一個小檔；以冷啟動時間的量測寫進紀錄，過慢時再評估。
-- [Android 的行事曆 App 不一定顯示全天事件的提醒，負的提醒分鐘數也沒有官方說明] → 前者是系統 App 的行為，模擬器只確認系統行事曆的資料與排定的時間，顯示與通知在實機的內部測試確認 (7.5)；後者不行時改成在提示時間開始的定時事件。
+- [Android 的行事曆 App 不一定顯示全天事件的提醒，負的提醒分鐘數也沒有官方說明] → 前者是系統 App 的行為，模擬器只確認系統行事曆的資料與排定的時間，顯示與通知需要 Android 手機，本 change 沒有驗證 (見 `decisions.md`「略過 Android 實機驗證」)；後者不行時改成在提示時間開始的定時事件。
 - [兩個平台的日期輸出無法完全對齊] → 只接受空白與標點的差異並註明理由；超出這個範圍時在 Android 指定樣式對齊，仍做不到才請使用者決定。
 - [`navigation-cases.json` 由人工維護，iOS 改導覽時不會自動發現不同] → 案例的規則逐條對照 iOS 的 Coordinator 測試寫成；改 `12` 的導覽規則時要一起改案例表 (寫進 `shared/README.md`)，iOS 之後也可以用同一份檔案驗證。
-- [Android 12 為了遮住最近使用畫面而不能截圖] → 只有開啟 App 鎖時才會；沒有其他公開的 API。
 - [幾組畫面平行撰寫，各自的測試通過不代表接起來也通過] → 接線與跨畫面的流程測試在整合時由同一個人完成，才算完成畫面。
 
 ## Migration Plan

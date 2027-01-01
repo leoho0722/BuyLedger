@@ -13,7 +13,7 @@ import com.leoho.buyledger.ui.navigation.AppCoordinatorViewModel
 import com.leoho.buyledger.ui.navigation.makeRootStoreFactories
 import io.github.leoho0722.leokit.LKTheme
 
-/** App 唯一的 Activity；繼承 [AppCompatActivity]，Android 12 才能使用個別 App 語言 */
+/** App 唯一的 Activity */
 class MainActivity : AppCompatActivity() {
 
     /** 整個行程共用的物件；備份或還原期間，系統建立的行程使用基底的 `Application`，沒有這些物件時為 `null` */

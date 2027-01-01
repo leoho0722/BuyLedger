@@ -74,7 +74,7 @@
   - 開啟別的畫面並等待結果時，用固定名稱的 `ActivityResultType`：Activity 重建後以同一個名稱重新註冊，才收得到結果。
 - **移除行事曆的事件之前，先確認它是本 App 為同一個開團建立的** (`CUSTOM_APP_PACKAGE` 與 `CUSTOM_APP_URI`)，不符時不刪除並回報成功：事件的編號是這台裝置的流水號，還原到新裝置後，同一個編號可能是使用者自己的事件。
   - 移除時沒有權限就回報沒有移除，不在途中詢問權限。
-- **名稱排序的比較會大量呼叫 `IcuNameCollator`**，語言的來源不可以有跨行程呼叫，例如 Android 13 以上的 `AppCompatDelegate.getApplicationLocales()`。
+- **名稱排序的比較會大量呼叫 `IcuNameCollator`**，語言的來源不可以有跨行程呼叫，例如 `AppCompatDelegate.getApplicationLocales()` 與 `LocaleManager`。
 
 ## 備份
 

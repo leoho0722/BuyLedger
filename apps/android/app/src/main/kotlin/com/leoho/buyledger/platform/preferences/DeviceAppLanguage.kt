@@ -4,11 +4,8 @@ import android.app.LocaleManager
 import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.res.Configuration
-import android.os.Build
 import android.os.LocaleList
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
-import androidx.core.os.LocaleListCompat
 import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 import kotlinx.coroutines.CoroutineScope
@@ -16,7 +13,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 
 /**
- * 系統的個別 App 語言；Android 12 沒有這項設定，由 AppCompat 保存
+ * 系統的個別 App 語言
  *
  * @property context application context
  * @property scope 更改系統設定的工作，在主執行緒執行
@@ -53,10 +50,7 @@ class DeviceAppLanguage(private val context: Context, private val scope: Corouti
         }
         scope.launch {
             apply(language)
-            // Android 12 的 AppCompat 之後才存檔，讀回來的可能是舊的，所以不再讀；這時也沒有其他地方能更改 App 語言
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                synchronized(lock) { unappliedChangeCount -= 1 }
-            }
+            synchronized(lock) { unappliedChangeCount -= 1 }
         }
     }
 
@@ -120,13 +114,9 @@ class DeviceAppLanguage(private val context: Context, private val scope: Corouti
      * @param language 新的語言
      */
     private fun apply(language: PreferredLanguage) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // AppCompat 要有開著的 Activity 才會轉交給系統，所以直接更改
-            context.getSystemService(LocaleManager::class.java).applicationLocales =
-                LocaleList.forLanguageTags(language.languageTag)
-        } else {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(language.languageTag))
-        }
+        // AppCompat 要有開著的 Activity 才會轉交給系統，所以直接更改
+        context.getSystemService(LocaleManager::class.java).applicationLocales =
+            LocaleList.forLanguageTags(language.languageTag)
     }
 }
 

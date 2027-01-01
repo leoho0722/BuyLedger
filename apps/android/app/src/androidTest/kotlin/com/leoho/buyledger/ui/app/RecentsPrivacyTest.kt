@@ -1,8 +1,6 @@
 package com.leoho.buyledger.ui.app
 
 import android.app.Activity
-import android.os.Build
-import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -76,8 +74,7 @@ class RecentsPrivacyTest {
     /**
      * 顯示 App 的根畫面，等到總覽出現後讀取它對系統的要求
      *
-     * Android 13 以上的設定只能寫入，所以把根畫面看到的 Activity 換成記錄要求的替身；
-     * 之前的版本直接讀取視窗的設定
+     * 這項設定只能寫入，所以把根畫面看到的 Activity 換成記錄要求的替身
      *
      * @param isLockEnabled 是否啟用 App 鎖定，啟用時驗證會立刻通過
      * @return 是否要求系統不顯示畫面
@@ -85,7 +82,6 @@ class RecentsPrivacyTest {
     private fun isHiddenAfterLaunch(isLockEnabled: Boolean): Boolean {
         val preferences = MockPreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to isLockEnabled))
         val process = installation.start(overrides = { withMockPlatform(preferences = preferences) })
-        val isSettingWriteOnly = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         val recorder = composeRule.runOnUiThread { RecentsScreenshotRecorder() }
         val host = TestContentHost {
             val dependencies = process.dependencies
@@ -96,16 +92,13 @@ class RecentsPrivacyTest {
                     savedStateHandle = createSavedStateHandle(),
                 )
             }.coordinator
-            val activity = if (isSettingWriteOnly) recorder else LocalActivity.current
-            CompositionLocalProvider(LocalActivity provides activity) {
+            CompositionLocalProvider(LocalActivity provides recorder) {
                 LKTheme { BuyLedgerApp(dependencies, coordinator) }
             }
         }.also { openedHost = it }
         val screen = host.launch(composeRule).also { openedScreen = it }
         screen.waitForText(R.string.dashboard_overview_title_overview)
-        if (isSettingWriteOnly) return screen.onMain { recorder.isScreenshotEnabled } == false
-        val window = screen.activity.window
-        return screen.onMain { window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0 }
+        return screen.onMain { recorder.isScreenshotEnabled } == false
     }
 
     /** 記錄最近使用的 App 能不能顯示畫面，不會真的顯示 */
