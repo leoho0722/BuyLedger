@@ -26,6 +26,20 @@ class SourceRulesTest {
         assertEquals(emptyList(), violations)
     }
 
+    /** 驗證每條規則檢查與排除的目錄都有檔案；檔案改名後規則沒有跟著改時，規則會檢查不到任何檔案而一直通過 */
+    @Test
+    fun sourceRules_檢查與排除的目錄_都有檔案() {
+        // Given
+        val paths = readSources().keys
+        val directories = sourceRules.flatMap { listOfNotNull(it.directory, it.excludedDirectory) }.distinct()
+
+        // When
+        val unmatched = directories.filterNot { directory -> paths.any { it.startsWith(directory) } }
+
+        // Then
+        assertEquals(emptyList(), unmatched)
+    }
+
     /** 驗證設計系統裡開啟視窗的每一個檔案都登記了顯示期間 */
     @Test
     fun sources_設計系統開啟視窗_都有登記() {
