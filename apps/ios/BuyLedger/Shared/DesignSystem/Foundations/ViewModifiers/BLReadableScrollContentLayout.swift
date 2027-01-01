@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/29.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 依內容類型偏好限制捲動內容寬度的 `ViewModifier`，窄區沿用系統預設邊距
@@ -165,7 +166,7 @@ private extension BLReadableScrollContentLayout {
 #Preview("捲動內容閱讀寬度") {
     ScrollView {
         Text(verbatim: "這是一段套用捲動內容閱讀寬度的長段落示範文字，寬區時內容自動限寬並置中。")
-            .padding(BLSpacing.medium)
+            .padding(LKSpacing.spacing12)
             .blTextStyle(.body)
             .background(.blSurface)
     }

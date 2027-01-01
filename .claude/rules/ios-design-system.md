@@ -24,11 +24,12 @@ paths:
 
 ## LeoKit
 
-- **畫面只用 LeoKit 的 tokens 與元件** (`Features/` 與 `App/`)：間距、字級、顏色、圓角用 `LKSpacing`、`LKFont`、`LKColor`、`LKShape`，不用 `BLSpacing`、`.blTextStyle(_:)`、`.blX` 與 `BLRadius`；例外是下面列出的 `BL*`、類別顏色與滑動操作的 `.tint`。
+- **畫面只用 LeoKit 的 tokens 與元件** (`Features/` 與 `App/`)：間距、字級、顏色、圓角用 `LKSpacing`、`LKFont`、`LKColor`、`LKShape`，不用 `.blTextStyle(_:)`、`.blX` 與 `BLRadius`；例外是下面列出的 `BL*`、類別顏色與滑動操作的 `.tint`。
     - 保留的 `BL*`：輸入欄 (`BLTextField`、`BLNumberField`，LeoKit 的輸入欄沒有焦點、選取與鍵盤類型的參數)、`BLLoadFailureView`、閱讀寬度修飾、彩色主卡的背景與陰影 (`blCardShadow()`)、可指定顏色與軌道的進度條 (`BLProgressViewStyle`)，以及圖表與熱度圖。
     - 長條有兩種：表示完成多少的進度用 `LKProgress`；排行與成本拆解的長條是圖表，同一頁用同一種樣式，和疊在彩底上要指定軌道色的進度一樣用 `ProgressView` 加 `BLProgressViewStyle`。
     - 只用來分辨類別的顏色 (成本拆解、圓環圖、指標的色點) 保留 `.blX` 色盤：LeoKit 沒有分類色，成功、警告、危險不可以拿來分類。
     - 元件不足或有缺陷時在 LeoKit 的 repo 修正後升版，不在 App 內複製元件。
+- **`Shared/DesignSystem/` 的元件間距用 `LKSpacing`，圓角用 `LKShape`**：只有彩色主卡用 `BLRadius.large`，LeoKit 沒有這個值。
 - **畫面不寫視覺數值的字面值** (`Features/` 的內距、間距、圓角、字級與由分量建立的顏色，`0` 與條件式的任一個值也算；條件裡用來比較的數字和依元件尺寸乘除的比例不算)，`VisualTokenScanTests` 守門。
 - **`LKAvatar` 的邊長固定，使用處不讓首字隨字級放大** (參考 `CustomerAvatar`)，否則首字會被截成「…」；姓名要另外以文字顯示並隨字級放大。
 - **左右並排的文字與金額在輔助使用的字級改為上下排列** (參考 `CustomerListRow.detailLayout`)：金額被擠到換行時數字會從中間斷開。套 LeoKit 的提交要有最大字級的參考圖：用支援的上限 AX3 (`.accessibility3`)，並放一個原本大小放不進一行的金額，才看得出縮小與斷行。

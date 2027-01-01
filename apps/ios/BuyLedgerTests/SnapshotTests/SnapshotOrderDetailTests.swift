@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import LeoKit
 import SnapshotTesting
 import SwiftUI
 import Testing
@@ -269,7 +270,7 @@ private extension SnapshotOrderDetailTests {
         items: [OrderDetailItem],
         currencyCode: String
     ) -> some View {
-        VStack(alignment: .leading, spacing: BLSpacing.large) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
             OrderDetailCostView(breakdown: breakdown)
                 .frame(maxWidth: .infinity, alignment: .leading)
 

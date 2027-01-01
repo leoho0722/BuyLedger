@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/16.
 //
 
+import LeoKit
 import SwiftUI
 
 // MARK: - Computed Properties
@@ -100,12 +101,12 @@ extension ShapeStyle where Self == Color {
     ]
 
     LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: 96), spacing: BLSpacing.medium)],
-        spacing: BLSpacing.medium
+        columns: [GridItem(.adaptive(minimum: 96), spacing: LKSpacing.spacing12)],
+        spacing: LKSpacing.spacing12
     ) {
         ForEach(colors.indices, id: \.self) { index in
-            VStack(alignment: .leading, spacing: BLSpacing.small) {
-                RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous)
+            VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
+                LKShape.md
                     .frame(height: 48)
                     .foregroundStyle(colors[index].1)
 

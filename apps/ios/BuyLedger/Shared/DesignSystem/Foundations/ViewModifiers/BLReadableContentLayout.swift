@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/27.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 依內容類型偏好在局部可用區域內限制內容寬度，並依 DynamicType 自動縮放退讓的 `ViewModifier`
@@ -40,7 +41,7 @@ extension BLReadableContentLayout: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: maximumWidth)
-            .padding(.horizontal, BLSpacing.large)
+            .padding(.horizontal, LKSpacing.spacing16)
             .frame(maxWidth: .infinity)
     }
 }
@@ -62,25 +63,25 @@ extension View {
 
 #Preview("閱讀版面自適應") {
     let placeholder = "輸入文字"
-    VStack(spacing: BLSpacing.large) {
+    VStack(spacing: LKSpacing.spacing16) {
         Text(verbatim: "這是一段套用文字偏好 (基準上限 640 pt) 的長段落示範文字，隨 DynamicType 與安全區域自動退讓置中。")
-            .padding(BLSpacing.medium)
+            .padding(LKSpacing.spacing12)
             .blReadableContent(.text)
             .blTextStyle(.body)
             .background(.blSurface)
 
-        HStack(spacing: BLSpacing.medium) {
+        HStack(spacing: LKSpacing.spacing12) {
             Text(verbatim: "表單欄位")
                 .blTextStyle(.headline)
 
             TextField(placeholder, text: .constant("示範內容"))
                 .textFieldStyle(.roundedBorder)
         }
-        .padding(BLSpacing.medium)
+        .padding(LKSpacing.spacing12)
         .blReadableContent(.form)
         .background(.blSurface)
     }
-    .padding(BLSpacing.large)
+    .padding(LKSpacing.spacing16)
     .frame(width: 800, height: 400)
     .background(.blBackground)
 }

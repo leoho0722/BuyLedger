@@ -7,6 +7,7 @@
 
 import Accessibility
 import Charts
+import LeoKit
 import SwiftUI
 
 /// 可放置中心文字的圈狀圖
@@ -60,7 +61,7 @@ private extension BLDonutChart {
     var donutContent: some View {
         let layout: AnyLayout
         if dynamicTypeSize.isAccessibilitySize {
-            layout = AnyLayout(VStackLayout(spacing: BLSpacing.small))
+            layout = AnyLayout(VStackLayout(spacing: LKSpacing.spacing8))
         } else {
             layout = AnyLayout(ZStackLayout())
         }
@@ -120,7 +121,7 @@ private extension BLDonutChart {
         }
         // 輔助字級時中心文字移到圖下方並置中，標題放不下時換行；標準字級維持預設對齊
         .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
-        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 0 : BLSpacing.small)
+        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 0 : LKSpacing.spacing8)
         // 標準字級的文字在圓環中央，限制在空白內，放不下時縮小而不壓到圓環
         .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : diameter * innerRadiusRatio)
     }

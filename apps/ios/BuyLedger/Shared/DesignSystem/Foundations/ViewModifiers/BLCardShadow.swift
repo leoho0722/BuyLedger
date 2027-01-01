@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/5/31.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 套用卡片陰影，並在深色模式改以分隔線表達層級
@@ -66,19 +67,19 @@ extension View {
 // MARK: - Preview
 
 #Preview("卡片陰影") {
-    VStack(alignment: .leading, spacing: BLSpacing.large) {
+    VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
         Text(verbatim: "標準卡片陰影")
             .padding()
             .frame(maxWidth: .infinity)
             .background(.background)
-            .clipShape(RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous))
+            .clipShape(LKShape.lg)
             .blCardShadow()
 
         Text(verbatim: "浮層卡片陰影")
             .padding()
             .frame(maxWidth: .infinity)
             .background(.background)
-            .clipShape(RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous))
+            .clipShape(LKShape.lg)
             .blCardShadow(isFloating: true)
     }
     .padding()

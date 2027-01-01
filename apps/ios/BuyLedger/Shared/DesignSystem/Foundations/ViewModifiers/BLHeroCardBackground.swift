@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/7/30.
 //
 
+import LeoKit
 import SwiftUI
 
 /// Hero 卡的底色，使用設計系統的漸層
@@ -61,7 +62,7 @@ extension View {
 // MARK: - Preview
 
 #Preview("Hero 卡底色") {
-    VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
+    VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
         Text("quote.calculator.label.suggestedPrice")
             .font(BLTypographyStyle.caption.font.weight(.semibold))
             .textCase(.uppercase)
@@ -70,7 +71,7 @@ extension View {
             .font(.system(size: 40, weight: .bold))
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(BLSpacing.large)
+    .padding(LKSpacing.spacing16)
     .padding()
     .foregroundStyle(.white)
     .blHeroCardBackground()
