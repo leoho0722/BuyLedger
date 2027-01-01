@@ -21,7 +21,7 @@ struct SnapshotOrderEditSectionsTests {
     @Test
     func orderEditStatusSection_一般既有訂單_符合基準圖() {
         // Given
-        let editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        let editor = makeEditor(order: SampleLedger().orders[0])
 
         // When
         let view = orderEditSection(height: 240) { _ in
@@ -40,7 +40,7 @@ struct SnapshotOrderEditSectionsTests {
     @Test
     func orderEditPaymentSection_一般既有訂單_符合基準圖() {
         // Given
-        let editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        let editor = makeEditor(order: SampleLedger().orders[0])
 
         // When
         let view = orderEditSection(height: 160) {
@@ -59,7 +59,7 @@ struct SnapshotOrderEditSectionsTests {
     @Test
     func orderEditCampaignSection_一般既有訂單_符合基準圖() {
         // Given
-        let editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        let editor = makeEditor(order: SampleLedger().orders[0])
 
         // When
         let view = orderEditSection(height: 200) { _ in
@@ -78,7 +78,7 @@ struct SnapshotOrderEditSectionsTests {
     @Test
     func orderEditCostSection_一般既有訂單_符合基準圖() {
         // Given
-        let editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        let editor = makeEditor(order: SampleLedger().orders[0])
 
         // When
         let view = orderEditSection(height: 380) {
@@ -100,7 +100,7 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditFeesSection_一般既有訂單_符合基準圖() throws {
         // Given
         let order = try #require(
-            LedgerOrder.sampleOrders.first {
+            SampleLedger().orders.first {
                 $0.id == "BL-2604-016"
             }
         )
@@ -124,7 +124,7 @@ struct SnapshotOrderEditSectionsTests {
     @Test
     func orderEditOtherCostsSection_一般既有訂單_符合基準圖() {
         // Given
-        let editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        let editor = makeEditor(order: SampleLedger().orders[0])
 
         // When
         let view = orderEditSection(height: 260) {
@@ -144,7 +144,7 @@ struct SnapshotOrderEditSectionsTests {
     @Test
     func orderEditItemsSection_一般既有訂單_符合基準圖() {
         // Given
-        let editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        let editor = makeEditor(order: SampleLedger().orders[0])
 
         // When
         let view = orderEditSection(height: 380) {
@@ -168,7 +168,7 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditItemsSection_最大輔助字級_商品列堆疊排列() throws {
         // Given
         let order = try #require(
-            LedgerOrder.sampleOrders.first {
+            SampleLedger().orders.first {
                 $0.id == "BL-2604-017"
             }
         )
@@ -193,7 +193,7 @@ struct SnapshotOrderEditSectionsTests {
     @Test
     func orderEditNotesSection_一般既有訂單_符合基準圖() {
         // Given
-        let editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        let editor = makeEditor(order: SampleLedger().orders[0])
 
         // When
         let view = orderEditSection(height: 180) {
@@ -208,13 +208,13 @@ struct SnapshotOrderEditSectionsTests {
     @Test
     func orderEditPhotosSection_一般既有訂單_符合基準圖() {
         // Given
-        let editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        let editor = makeEditor(order: SampleLedger().orders[0])
 
         // When
         let view = orderEditSection(height: 160) { _ in
             OrderEditPhotosSection(
                 gallery: editor.photos,
-                photoLoader: .fixed(),
+                photoLoader: OrderPhotoLoader(photosByHash: [:]),
                 send: { _ in },
                 onPhotosPicked: { _ in },
                 onPhotoTapped: { _ in }
@@ -229,7 +229,7 @@ struct SnapshotOrderEditSectionsTests {
     @Test
     func orderEditOriginalSection_一般既有訂單_符合基準圖() {
         // Given
-        let editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        let editor = makeEditor(order: SampleLedger().orders[0])
 
         // When
         let view = orderEditSection(height: 140) { _ in
@@ -302,7 +302,7 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditCampaignSection_合併訂單情境_以頓號串接開團() throws {
         // Given
         let mergedOrder = try #require(
-            LedgerOrder.sampleOrders.first {
+            SampleLedger().orders.first {
                 !$0.mergedSourceIDs.isEmpty
             }
         )
@@ -375,7 +375,7 @@ struct SnapshotOrderEditSectionsTests {
             customer: LedgerCustomer(name: "長編號測試", initials: "LI", tier: .regular),
             status: .quoting,
             currency: .twd,
-            date: TestEnvironment.fixedNow,
+            date: TestEnvironment().fixedNow,
             items: [LedgerOrderItem(id: UUID(1), name: "示範商品", quantity: 1, unitPrice: 1_000)],
             itemCost: 600,
             domesticShipping: 0,
@@ -416,7 +416,7 @@ struct SnapshotOrderEditSectionsTests {
     @Test("訂單編輯狀態與收款區段的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
     func orderEditUpperSections_不同外觀與字級_文字看得到(variant: SnapshotAppearance) throws {
         // Given
-        var editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        var editor = makeEditor(order: SampleLedger().orders[0])
         editor.flags.isCardless = true
         editor.flags.isCardlessDeductionExceeded = true
         editor.flags.showsReconciliationStatus = true
@@ -451,12 +451,12 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditLowerSections_不同外觀與字級_文字與金額看得到(variant: SnapshotAppearance) throws {
         // Given
         let feeOrder = try #require(
-            LedgerOrder.sampleOrders.first {
+            SampleLedger().orders.first {
                 $0.id == "BL-2604-016"
             }
         )
         let itemOrder = try #require(
-            LedgerOrder.sampleOrders.first {
+            SampleLedger().orders.first {
                 $0.id == "BL-2604-017"
             }
         )
@@ -491,7 +491,7 @@ struct SnapshotOrderEditSectionsTests {
 
             OrderEditPhotosSection(
                 gallery: gallery,
-                photoLoader: .fixed(),
+                photoLoader: OrderPhotoLoader(photosByHash: [:]),
                 send: { _ in },
                 onPhotosPicked: { _ in },
                 onPhotoTapped: { _ in }
@@ -518,9 +518,13 @@ struct SnapshotOrderEditSectionsTests {
         let fields = makeConflictFields()
 
         // When
-        let view = OrderEditConflictView(fields: fields, photoLoader: .fixed(), send: { _ in })
+        let view = OrderEditConflictView(
+            fields: fields,
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
+            send: { _ in }
+        )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
+            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
             .environment(\.colorScheme, variant.colorScheme)
             .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
             .frame(width: 393, height: variant.height(regular: 1_100, largest: 4_800))
@@ -586,7 +590,7 @@ struct SnapshotOrderEditSectionsTests {
     @Test
     func reconciliationStatusPicker_沒有任何狀態_顯示空狀態() {
         // Given
-        var editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        var editor = makeEditor(order: SampleLedger().orders[0])
         editor.options.reconciliationStatuses = []
         editor.form.reconciliationStatus = ""
 
@@ -595,7 +599,7 @@ struct SnapshotOrderEditSectionsTests {
             OrderEditPickerDestination(
                 route: .picker(.reconciliationStatus),
                 editor: editor,
-                photoLoader: .fixed(),
+                photoLoader: OrderPhotoLoader(photosByHash: [:]),
                 send: { _ in },
                 onAddOption: { _ in }
             )
@@ -619,7 +623,7 @@ struct SnapshotOrderEditSectionsTests {
             canSubmit: true,
             hasFailed: true
         )
-        let editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        let editor = makeEditor(order: SampleLedger().orders[0])
         let viewState = OrderEditViewState.makeSample(
             editor: editor,
             presentedPicker: .category,
@@ -769,7 +773,7 @@ private extension SnapshotOrderEditSectionsTests {
     /// - Throws: 範例訂單沒有合併訂單時由 `#require` 丟出
     func makeMergedCampaignEditor(campaignNames: [String]) throws -> OrderEditEditor {
         let mergedOrder = try #require(
-            LedgerOrder.sampleOrders.first {
+            SampleLedger().orders.first {
                 !$0.mergedSourceIDs.isEmpty
             }
         )
@@ -812,8 +816,8 @@ private extension SnapshotOrderEditSectionsTests {
             OrderEditConflictField(
                 id: "date",
                 title: "orders.edit.label.orderDate",
-                current: .date(TestEnvironment.fixedNow),
-                entered: .date(TestEnvironment.fixedNow.addingTimeInterval(-86_400))
+                current: .date(TestEnvironment().fixedNow),
+                entered: .date(TestEnvironment().fixedNow.addingTimeInterval(-86_400))
             ),
         ]
     }

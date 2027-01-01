@@ -1,7 +1,7 @@
 package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
-import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
 import com.leoho.buyledger.shared.capabilities.LaunchReadinessEmitter
 import com.leoho.buyledger.shared.capabilities.LegacyDataState
@@ -201,11 +201,11 @@ class SharedEntryPointsTest {
             photoNormalizationSpec()
             photoStagingDirectory()
             makeCustomersStore().close()
-            makeAiSummaryStore(prompt = "摘要", providerId = "anthropic", chosenModel = "model").close()
+            makeAISummaryStore(prompt = "摘要", providerId = "anthropic", chosenModel = "model").close()
             makeSettingsStore(appVersion = "3.0.0 (1)", legacyData = LegacyDataState.IMPORTED).close()
             makeDashboardStore().close()
             makeInsightsStore().close()
-            makeFxStore().close()
+            makeFXStore().close()
             makeQuoteStore().close()
             LookupManagementKind.entries.forEach { makeLookupManagementStore(it).close() }
             makePaymentMethodManagementStore().close()
@@ -230,14 +230,14 @@ class SharedEntryPointsTest {
     @Test
     fun iosPlatformModule_後端AI能力_取得App傳入的實作() {
         // Given
-        val capabilities = TestCapabilities()
+        val capabilities = MockCapabilities()
         val platformModule = iosPlatformModule(makeBindings(capabilities = capabilities))
 
         // When
         val koin = makeIsolatedKoin(makeConfiguration(), listOf(platformModule))
 
         // Then
-        assertSame<Any>(capabilities, koin.get<BackendAiService>())
+        assertSame<Any>(capabilities, koin.get<BackendAIService>())
     }
 
     // spectra-scenario: kmp-shared-module / Two environments with their own reporter

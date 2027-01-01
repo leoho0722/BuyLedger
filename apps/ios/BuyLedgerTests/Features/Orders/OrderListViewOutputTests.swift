@@ -21,12 +21,12 @@ struct OrderListViewOutputTests {
             SharedPresentation.orderlist.OrderListOutput.Navigate(
                 destination: SharedPresentation.Destination.OrderMerge(primaryId: "O1")
             ),
-            SharedPresentation.orderlist.OrderListOutput.AiSummaryRequested(
+            SharedPresentation.orderlist.OrderListOutput.AISummaryRequested(
                 prompt: "整理成採購清單",
                 providerId: "anthropic",
                 chosenModel: "claude-haiku-5-5"
             ),
-            SharedPresentation.orderlist.OrderListOutput.AiSummaryRequested(
+            SharedPresentation.orderlist.OrderListOutput.AISummaryRequested(
                 prompt: "整理成採購清單",
                 providerId: "anthropic",
                 chosenModel: nil

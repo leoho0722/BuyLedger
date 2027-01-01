@@ -12,9 +12,6 @@ struct CurrencyCode: Hashable, Sendable {
 
     // MARK: - Properties
 
-    /// App 預設的「常用幣別」候選集
-    static let defaults: [CurrencyCode] = [.twd, .krw, .jpy, .usd, .cny]
-
     /// 新台幣 (基準幣別，全 App 預設)
     static let twd = CurrencyCode(rawValue: "TWD")
 

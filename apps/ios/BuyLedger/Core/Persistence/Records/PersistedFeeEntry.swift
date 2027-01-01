@@ -30,3 +30,23 @@ struct PersistedFeeEntry: Codable, Equatable, Sendable {
     /// 費用來源的原始字串
     let origin: String
 }
+
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension PersistedFeeEntry {
+
+    /// 以領域層的費用快照建立，列舉改存原始字串
+    ///
+    /// - Parameter entry: 領域層的費用快照
+    init(_ entry: OrderFeeEntry) {
+        self.init(
+            name: entry.name,
+            calculation: entry.calculation.rawValue,
+            rateBase: entry.rateBase.rawValue,
+            rounding: entry.rounding.rawValue,
+            value: entry.value,
+            origin: entry.origin.rawValue
+        )
+    }
+}

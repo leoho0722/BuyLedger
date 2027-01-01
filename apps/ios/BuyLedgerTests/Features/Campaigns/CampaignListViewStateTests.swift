@@ -100,7 +100,7 @@ struct CampaignListViewStateTests {
                             figures: CampaignListFigures(
                                 orderCount: 3,
                                 receivables: 16_780,
-                                receivedAmount: .literal("11800.5"),
+                                receivedAmount: Decimal(literal: "11800.5"),
                                 receivedRatio: 0.7,
                                 arrivedCount: 1,
                                 expectedArrivalCount: 2,

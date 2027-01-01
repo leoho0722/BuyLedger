@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/5/31.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 套用 BuyLedger 文字層級的 view modifier
@@ -44,7 +45,7 @@ extension View {
 // MARK: - Preview
 
 #Preview("文字層級") {
-    VStack(alignment: .leading, spacing: BLSpacing.medium) {
+    VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
         ForEach(BLTypographyStyle.allCases) { style in
             Text(style.rawValue)
                 .blTextStyle(style)

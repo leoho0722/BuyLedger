@@ -16,22 +16,23 @@ enum LaunchMode: CaseIterable {
 
     /// 帶 UI 測試啟動參數；只有 Debug 會出現
     case uiTest
-}
 
-// MARK: - Computed Properties
+    // MARK: - Init
 
-extension LaunchMode {
-
-    /// 由執行環境與啟動參數判斷出的執行方式
-    static var current: Self {
-        if RuntimeEnvironment.isUnitTesting {
-            return .unitTest
+    /// 由執行環境判斷這次啟動的執行方式
+    ///
+    /// - Parameter environment: 目前的執行環境
+    init(environment: RuntimeEnvironment) {
+        if environment.isUnitTesting {
+            self = .unitTest
+            return
         }
 #if DEBUG
-        if BLUITestConfiguration.current.isEnabled {
-            return .uiTest
+        if environment.isUITesting {
+            self = .uiTest
+            return
         }
 #endif
-        return .standard
+        self = .standard
     }
 }

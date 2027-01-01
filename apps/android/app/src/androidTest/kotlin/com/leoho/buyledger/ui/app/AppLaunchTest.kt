@@ -11,7 +11,7 @@ import com.leoho.buyledger.shared.presentation.session.SessionScenePhase
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -44,7 +44,7 @@ class AppLaunchTest {
     @Test
     fun launch_新安裝_建立空的帳本並顯示總覽() {
         // Given
-        val process = installation.start(overrides = { withFakePlatform() })
+        val process = installation.start(overrides = { withMockPlatform() })
 
         // When
         val screen = launch()
@@ -60,7 +60,7 @@ class AppLaunchTest {
     @Test
     fun rotate_啟動準備期間_沿用同一個Store而且不重做() {
         // Given
-        val process = installation.start(overrides = { withFakePlatform() }, holdsIo = true)
+        val process = installation.start(overrides = { withMockPlatform() }, holdsIO = true)
         val screen = launch()
         val session = process.dependencies.session
         val phases = mutableListOf<SessionScenePhase>()

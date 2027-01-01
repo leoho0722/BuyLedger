@@ -48,7 +48,7 @@ class ScreenshotCoverageTest {
         // Given
         val screens = mapOf(
             "FeesScreen.kt" to "internal fun FeesScreenPreview() {}",
-            "FxScreen.kt" to "internal fun FxScreenPreview() {}\ninternal fun FxScreenFailedPreview() {}",
+            "FXScreen.kt" to "internal fun FXScreenPreview() {}\ninternal fun FXScreenFailedPreview() {}",
             "MediaScreen.kt" to "internal fun MediaScreenPreview() {}",
             "MoreScreen.kt" to "fun MoreScreen() {}",
             "QuoteScreen.kt" to "internal fun QuoteScreenPreview() {}",
@@ -56,8 +56,8 @@ class ScreenshotCoverageTest {
         )
         val screenshots = """
             |@PreviewTest
-            |private fun FxScreenFailedScreenshot() {
-            |    FxScreenFailedPreview()
+            |private fun FXScreenFailedScreenshot() {
+            |    FXScreenFailedPreview()
             |}
             |
             |private fun QuoteScreenScreenshot() {
@@ -83,7 +83,7 @@ class ScreenshotCoverageTest {
         // Then
         val expected = listOf(
             "FeesScreen.kt：FeesScreenPreview 沒有截圖測試",
-            "FxScreen.kt：FxScreenPreview 沒有截圖測試",
+            "FXScreen.kt：FXScreenPreview 沒有截圖測試",
             "MediaScreen.kt：MediaScreenPreview 沒有截圖測試",
             "MoreScreen.kt：沒有 Preview",
             "QuoteScreen.kt：QuoteScreenPreview 沒有截圖測試",

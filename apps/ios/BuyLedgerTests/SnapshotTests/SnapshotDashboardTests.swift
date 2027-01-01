@@ -270,13 +270,13 @@ private extension SnapshotDashboardTests {
         DashboardViewState(
             content: .overview(
                 DashboardOverview(
-                    calculatedAt: TestEnvironment.fixedNow,
+                    calculatedAt: TestEnvironment().fixedNow,
                     timeZone: TimeZone(secondsFromGMT: 0),
                     month: month ?? DashboardMonth(
                         revenue: 53_780,
-                        cost: .literal("44896.368"),
-                        profit: .literal("8883.632"),
-                        margin: .literal("0.1651846783"),
+                        cost: Decimal(literal: "44896.368"),
+                        profit: Decimal(literal: "8883.632"),
+                        margin: Decimal(literal: "0.1651846783"),
                         orderCount: 7,
                         revenueChange: nil,
                         costChange: nil,
@@ -301,7 +301,7 @@ private extension SnapshotDashboardTests {
             revenue: 1_234_567_890,
             cost: 1_246_913_568,
             profit: -12_345_678,
-            margin: .literal("-0.01"),
+            margin: Decimal(literal: "-0.01"),
             orderCount: 128,
             revenueChange: nil,
             costChange: nil,
@@ -357,7 +357,7 @@ private extension SnapshotDashboardTests {
                 itemSummary: "Tamburins 香水 Chamo 50ml x1\nGentle Monster Her 02 x1",
                 categories: ["美妝"],
                 revenue: 11_800,
-                profit: .literal("2374.62")
+                profit: Decimal(literal: "2374.62")
             ),
             DashboardRecentOrder(
                 id: "BL-2604-017",
@@ -367,7 +367,7 @@ private extension SnapshotDashboardTests {
                 itemSummary: "Snidel 春季針織外套 (M) x1",
                 categories: ["服飾"],
                 revenue: 4_980,
-                profit: .literal("604.60475")
+                profit: Decimal(literal: "604.60475")
             ),
             DashboardRecentOrder(
                 id: "BL-2604-016",
@@ -377,7 +377,7 @@ private extension SnapshotDashboardTests {
                 itemSummary: "Aesop Rōzu Eau de Parfum 50ml x1\nHera Black Cushion #21 x2",
                 categories: ["美妝"],
                 revenue: 9_890,
-                profit: .literal("1064.448")
+                profit: Decimal(literal: "1064.448")
             ),
             DashboardRecentOrder(
                 id: "BL-2604-015",
@@ -387,7 +387,7 @@ private extension SnapshotDashboardTests {
                 itemSummary: "Polène Numéro Un Nano 米色 x1",
                 categories: ["精品"],
                 revenue: 0,
-                profit: .literal("-14783.92")
+                profit: Decimal(literal: "-14783.92")
             ),
         ]
     }

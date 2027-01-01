@@ -126,8 +126,8 @@ private extension OrderRowView {
         case .statusAndProfit(let status, let revenue, let profit):
             VStack(alignment: trailingAlignment, spacing: LKSpacing.spacing4) {
                 LKBadge(
-                    AppLanguage.resolve(status.title, locale: locale),
-                    tone: OrderStatusStyle.tone(for: status),
+                    AppLanguage(locale: locale).resolve(status.title),
+                    tone: LKBadgeTone(status),
                     showsDot: true
                 )
 
@@ -225,9 +225,9 @@ private extension OrderRowView {
 
 #Preview("訂單列") {
     List {
-        OrderRowView(content: OrderRowContent(LedgerOrder.sampleOrders[0]))
+        OrderRowView(content: OrderRowContent(SampleLedger().orders[0]))
 
-        OrderRowView(content: OrderRowContent(mergeCandidate: LedgerOrder.sampleOrders[0]))
+        OrderRowView(content: OrderRowContent(mergeCandidate: SampleLedger().orders[0]))
     }
 }
 

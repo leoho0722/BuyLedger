@@ -1,6 +1,6 @@
 package com.leoho.buyledger.platform.preferences
 
-import com.leoho.buyledger.shared.capabilities.AiModelSelection
+import com.leoho.buyledger.shared.capabilities.AIModelSelection
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
@@ -61,7 +61,7 @@ class PreferencesCasesTest {
      * @return 讀到的偏好與檔案的內容
      */
     private suspend fun run(input: CaseInput, file: File): CaseOutput {
-        val appLanguage = FakeAppLanguage(
+        val appLanguage = MockAppLanguage(
             findLanguage(input.stored.strings[PreferencesCodec.LANGUAGE_KEY]) ?: Preferences.defaults.language,
         )
         val telemetryConsentFile = File("${file.path}.telemetry-consent")
@@ -168,7 +168,7 @@ private inline fun <reified T> Map<String, Any>.valuesOfType(): Map<String, T> =
     mapNotNull { (key, value) -> (value as? T)?.let { key to it } }.toMap()
 
 /** 案例表的模型是實際使用的模型，以從未收到選單時的規則和保存的選擇互相轉換 */
-private val selection = AiModelSelection(allowsCustomModels = false)
+private val selection = AIModelSelection(allowsCustomModels = false)
 
 /**
  * 把偏好換成案例表的格式
@@ -180,7 +180,7 @@ private fun Preferences.toCase() = CasePreferences(
     language = language.storedValue,
     defaultCurrencyCode = defaultCurrencyCode,
     monthlyProfitGoalTwd = monthlyProfitGoalTwd,
-    isAiSummaryEnabled = isAiSummaryEnabled,
+    isAISummaryEnabled = isAISummaryEnabled,
     aiSummaryProviderId = aiSummaryProviderId,
     aiSummaryModel = selection.modelInUse(aiSummaryProviderId, aiSummaryModel, menu = null),
     isBiometricUnlockEnabled = isAppLockEnabled,
@@ -299,7 +299,7 @@ private data class CaseStoredValues(
  * @property language 語言保存的字串
  * @property defaultCurrencyCode 預設幣別代碼
  * @property monthlyProfitGoalTwd 每月淨獲利目標的十進位字串
- * @property isAiSummaryEnabled 是否啟用 AI 摘要
+ * @property isAISummaryEnabled 是否啟用 AI 摘要
  * @property aiSummaryProviderId AI 摘要供應商代碼
  * @property aiSummaryModel AI 摘要實際使用的模型
  * @property isBiometricUnlockEnabled 是否啟用 App 鎖定
@@ -310,7 +310,7 @@ private data class CasePreferences(
     val language: String,
     val defaultCurrencyCode: String,
     val monthlyProfitGoalTwd: String,
-    val isAiSummaryEnabled: Boolean,
+    val isAISummaryEnabled: Boolean,
     val aiSummaryProviderId: String,
     val aiSummaryModel: String,
     val isBiometricUnlockEnabled: Boolean,
@@ -326,7 +326,7 @@ private data class CasePreferences(
         language = checkNotNull(findLanguage(language)) { "認不得語言 $language" },
         defaultCurrencyCode = defaultCurrencyCode,
         monthlyProfitGoalTwd = monthlyProfitGoalTwd,
-        isAiSummaryEnabled = isAiSummaryEnabled,
+        isAISummaryEnabled = isAISummaryEnabled,
         aiSummaryProviderId = aiSummaryProviderId,
         aiSummaryModel = selection.choice(aiSummaryProviderId, aiSummaryModel, menu = null),
         isAppLockEnabled = isBiometricUnlockEnabled,

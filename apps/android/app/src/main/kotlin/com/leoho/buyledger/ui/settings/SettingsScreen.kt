@@ -21,11 +21,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.leoho.buyledger.R
-import com.leoho.buyledger.shared.capabilities.AiModelMenu
+import com.leoho.buyledger.shared.capabilities.AIModelMenu
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
-import com.leoho.buyledger.shared.presentation.settings.AiKeySource
+import com.leoho.buyledger.shared.presentation.settings.AIKeySource
 import com.leoho.buyledger.shared.presentation.settings.SettingsAlert
 import com.leoho.buyledger.shared.presentation.settings.SettingsIntent
 import com.leoho.buyledger.shared.presentation.settings.SettingsState
@@ -49,7 +49,7 @@ import io.github.leoho0722.leokit.tokens.LKSpacing
 @Composable
 fun SettingsScreen(
     state: SettingsState,
-    keyInput: AiKeyInputModel,
+    keyInput: AIKeyInputModel,
     onIntent: (SettingsIntent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -74,7 +74,7 @@ fun SettingsScreen(
                 .padding(start = LKSpacing.spacing16, end = LKSpacing.spacing16, bottom = LKSpacing.spacing16),
         ) {
             LanguageSection(preferences.language, onSelect = { onIntent(SettingsIntent.LanguageSelected(it)) })
-            AiSummarySection(
+            AISummarySection(
                 state = state,
                 onIntent = onIntent,
                 onChooseModel = {
@@ -83,7 +83,7 @@ fun SettingsScreen(
                 },
                 onEditKey = {
                     focusManager.clearFocus()
-                    onIntent(SettingsIntent.AiKeyEditorOpened)
+                    onIntent(SettingsIntent.AIKeyEditorOpened)
                 },
             )
             DefaultCurrencySection(
@@ -122,18 +122,18 @@ fun SettingsScreen(
         )
     }
     if (isChoosingModel) {
-        AiModelPicker(
+        AIModelPicker(
             state = state,
             onSelect = {
                 isChoosingModel = false
-                onIntent(SettingsIntent.AiSummaryModelSelected(it))
+                onIntent(SettingsIntent.AISummaryModelSelected(it))
             },
             onDismissRequest = { isChoosingModel = false },
         )
     }
-    AiKeySheet(
+    AIKeySheet(
         editor = state.aiKeyEditor,
-        hasOwnKey = state.canClearAiKey,
+        hasOwnKey = state.canClearAIKey,
         input = keyInput,
         onIntent = onIntent,
     )
@@ -168,7 +168,7 @@ internal fun SettingsScreenPreview() {
     LKTheme {
         SettingsScreen(
             state = previewSettingsState(),
-            keyInput = remember { AiKeyInputModel() },
+            keyInput = remember { AIKeyInputModel() },
             onIntent = {},
             onBack = {},
         )
@@ -182,7 +182,7 @@ private fun SettingsScreenAlertPreview() {
     LKTheme {
         SettingsScreen(
             state = previewSettingsState(alert = SettingsAlert.AUTHENTICATION_FAILED),
-            keyInput = remember { AiKeyInputModel() },
+            keyInput = remember { AIKeyInputModel() },
             onIntent = {},
             onBack = {},
         )
@@ -197,7 +197,7 @@ internal fun SettingsScreenModelsUnavailablePreview() {
     LKTheme {
         SettingsScreen(
             state = previewSettingsState(menu = null),
-            keyInput = remember { AiKeyInputModel() },
+            keyInput = remember { AIKeyInputModel() },
             onIntent = {},
             onBack = {},
         )
@@ -209,15 +209,15 @@ internal fun SettingsScreenModelsUnavailablePreview() {
  *
  * @param menu 模型選單；從未取得時為 `null`
  * @param alert 要顯示的說明；沒有時為 `null`
- * @param allowsCustomAiModel 是否可以自行輸入模型
+ * @param allowsCustomAIModel 是否可以自行輸入模型
  * @param aiKeySource 目前使用誰的金鑰；還沒讀完時為 `null`
  * @return 支援指紋的裝置使用預設偏好時的狀態
  */
 internal fun previewSettingsState(
-    menu: AiModelMenu? = previewAiModelMenu,
+    menu: AIModelMenu? = previewAIModelMenu,
     alert: SettingsAlert? = null,
-    allowsCustomAiModel: Boolean = false,
-    aiKeySource: AiKeySource? = AiKeySource.PROVIDED,
+    allowsCustomAIModel: Boolean = false,
+    aiKeySource: AIKeySource? = AIKeySource.PROVIDED,
 ): SettingsState = SettingsState(
     preferences = Preferences.defaults,
     availableCurrencyCodes = listOf(Preferences.defaults.defaultCurrencyCode),
@@ -226,8 +226,8 @@ internal fun previewSettingsState(
     appVersion = "3.0.0 (1)",
     showsMigrationStatusEntry = false,
     aiModelMenu = menu,
-    isAiModelMenuLoading = false,
-    allowsCustomAiModel = allowsCustomAiModel,
+    isAIModelMenuLoading = false,
+    allowsCustomAIModel = allowsCustomAIModel,
     aiKeySource = aiKeySource,
     aiKeyEditor = null,
 )

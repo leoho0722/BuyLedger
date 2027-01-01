@@ -5,12 +5,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
-import com.leoho.buyledger.testing.FakeInputMethod
+import com.leoho.buyledger.testing.MockInputMethod
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestContentHost
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.ui.navigation.TestNavigationHost
 import com.leoho.buyledger.ui.navigation.TestScreenBody
 import com.leoho.buyledger.ui.navigation.TestScreenKey
@@ -34,7 +34,7 @@ class TextBindingAlternativesTest {
     private val installation = TestInstallation("TextBindingAlternativesTest")
 
     /** Store 使用的行程 */
-    private val process: TestProcess = installation.start(overrides = { withFakePlatform() })
+    private val process: TestProcess = installation.start(overrides = { withMockPlatform() })
 
     /** 顯示輸入畫面的導覽 */
     private var openedHost: TestNavigationHost? = null
@@ -46,7 +46,7 @@ class TextBindingAlternativesTest {
     private var openedScreen: ScreenDriver? = null
 
     /** 代替裝置的輸入法 */
-    private val inputMethod = FakeInputMethod()
+    private val inputMethod = MockInputMethod()
 
     /** 關閉畫面並刪除測試建立的檔案 */
     @AfterTest

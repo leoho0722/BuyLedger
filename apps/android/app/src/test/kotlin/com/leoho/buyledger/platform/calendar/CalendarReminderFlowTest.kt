@@ -18,10 +18,10 @@ import kotlin.test.assertTrue
 class CalendarReminderFlowTest {
 
     /** 代替系統行事曆，一開始有一個可以寫入的行事曆 */
-    private val calendar = FakeCalendarEventStore()
+    private val calendar = MockCalendarEventStore()
 
     /** 代替系統權限，一開始已經允許 */
-    private val permission = FakeCalendarPermission()
+    private val permission = MockCalendarPermission()
 
     /** 受測的實作 */
     private val scheduler = DeviceCalendarReminderScheduler(
@@ -76,7 +76,7 @@ class CalendarReminderFlowTest {
         // Then
         val event = calendar.events.entries.single()
         assertEquals(CalendarReminderCreation.Created(event.key.toString()), creation)
-        assertEquals(FakeCalendarEvent(APP, CAMPAIGN_ID, reminderMinutes = -540), event.value)
+        assertEquals(MockCalendarEvent(APP, CAMPAIGN_ID, reminderMinutes = -540), event.value)
     }
 
     // spectra-scenario: campaign-calendar-reminder / No writable calendar is not a permission message
@@ -107,7 +107,7 @@ class CalendarReminderFlowTest {
     @Test
     fun removeReminder_替這個開團建立的事件_刪除() = runTest {
         // Given
-        calendar.events[EVENT_ID] = FakeCalendarEvent(APP, CAMPAIGN_ID)
+        calendar.events[EVENT_ID] = MockCalendarEvent(APP, CAMPAIGN_ID)
 
         // Then
         assertTrue(scheduler.removeReminder(CAMPAIGN_ID, "$EVENT_ID"))
@@ -118,9 +118,9 @@ class CalendarReminderFlowTest {
     @Test
     fun removeReminder_識別碼指向別的事件_保留並回報成功() = runTest {
         val others = listOf(
-            FakeCalendarEvent(packageName = null, campaignId = null),
-            FakeCalendarEvent(APP, campaignId = "CMP-2"),
-            FakeCalendarEvent("com.example.other", CAMPAIGN_ID),
+            MockCalendarEvent(packageName = null, campaignId = null),
+            MockCalendarEvent(APP, campaignId = "CMP-2"),
+            MockCalendarEvent("com.example.other", CAMPAIGN_ID),
         )
         for (event in others) {
             // Given
@@ -145,7 +145,7 @@ class CalendarReminderFlowTest {
     fun removeReminder_讀寫失敗_回報沒有移除() = runTest {
         for (failure in listOf(CalendarStep.FIND, CalendarStep.DELETE)) {
             // Given
-            calendar.events[EVENT_ID] = FakeCalendarEvent(APP, CAMPAIGN_ID)
+            calendar.events[EVENT_ID] = MockCalendarEvent(APP, CAMPAIGN_ID)
             calendar.failure = failure
 
             // Then
@@ -159,7 +159,7 @@ class CalendarReminderFlowTest {
     @Test
     fun removeReminder_沒有權限_不詢問並回報沒有移除() = runTest {
         // Given
-        calendar.events[EVENT_ID] = FakeCalendarEvent(APP, CAMPAIGN_ID)
+        calendar.events[EVENT_ID] = MockCalendarEvent(APP, CAMPAIGN_ID)
         permission.isAllowed = false
 
         // Then
@@ -213,17 +213,17 @@ private enum class CalendarStep {
  * @property campaignId 標記的開團
  * @property reminderMinutes 提示的分鐘數；沒有提示時為 `null`
  */
-private data class FakeCalendarEvent(
+private data class MockCalendarEvent(
     val packageName: String?,
     val campaignId: String?,
     val reminderMinutes: Int? = null,
 )
 
 /** 把事件放在記憶體的行事曆 */
-private class FakeCalendarEventStore : CalendarEventStore {
+private class MockCalendarEventStore : CalendarEventStore {
 
     /** 目前的事件 */
-    val events = mutableMapOf<Long, FakeCalendarEvent>()
+    val events = mutableMapOf<Long, MockCalendarEvent>()
 
     /** 裝置上的行事曆 */
     var deviceCalendars = listOf(
@@ -255,7 +255,7 @@ private class FakeCalendarEventStore : CalendarEventStore {
     override fun insertEvent(calendarId: Long, fields: CalendarEventFields): Long? {
         if (failure == CalendarStep.INSERT) return null
         val id = events.size + 1L
-        events[id] = FakeCalendarEvent("com.example.app", fields.campaignId, fields.reminderMinutes)
+        events[id] = MockCalendarEvent("com.example.app", fields.campaignId, fields.reminderMinutes)
         return id
     }
 
@@ -285,7 +285,7 @@ private class FakeCalendarEventStore : CalendarEventStore {
 }
 
 /** 由測試決定使用者怎麼回答的權限 */
-private class FakeCalendarPermission : CalendarPermission {
+private class MockCalendarPermission : CalendarPermission {
 
     /** 目前是否允許 */
     var isAllowed = true

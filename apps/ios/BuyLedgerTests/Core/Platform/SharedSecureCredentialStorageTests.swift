@@ -44,7 +44,7 @@ struct SharedSecureCredentialStorageTests {
     ///
     /// - Throws: 儲存或清除丟出錯誤
     @Test("儲存換成新的金鑰，清除後移除")
-    func save與delete_成功_更新保存的內容() async throws {
+    func saveAndDelete_成功_更新保存的內容() async throws {
         // Given
         let store = MockCredentialStore(credentials: ["anthropic": "test-previous-key"])
         let storage = makeStorage(store: store)
@@ -84,12 +84,12 @@ struct SharedSecureCredentialStorageTests {
             FailureScenario(status: errSecDecode, isUnavailable: false),
         ]
     )
-    func 每個動作_失敗_交回原因並只記錯誤碼(scenario: FailureScenario) async throws {
+    func failure_各個動作_交回原因並只記錯誤碼(scenario: FailureScenario) async throws {
         // Given
         let storage = makeStorage(
             store: MockCredentialStore(
                 credentials: ["anthropic": key],
-                error: CredentialStoreError(status: scenario.status)
+                error: .keychainFailed(status: scenario.status)
             )
         )
 

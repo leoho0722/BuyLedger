@@ -42,7 +42,7 @@ extension OrderEditConflictField {
     ) {
         self.init(
             id: conflict.field.description,
-            title: Self.title(of: conflict.field),
+            title: conflict.field.title,
             current: OrderEditConflictValue(
                 conflict.current,
                 field: conflict.field,
@@ -57,18 +57,13 @@ extension OrderEditConflictField {
     }
 }
 
-// MARK: - Private Method
+// MARK: - Computed Properties
 
-private extension OrderEditConflictField {
+private extension SharedPresentation.orderedit.OrderEditField {
 
-    /// 取得欄位的名稱
-    ///
-    /// - Parameter field: 共用模組的欄位
-    /// - Returns: 和表單標題相同的名稱
-    static func title(
-        of field: SharedPresentation.orderedit.OrderEditField
-    ) -> LocalizedStringResource {
-        switch field {
+    /// 欄位的名稱，和表單標題相同
+    var title: LocalizedStringResource {
+        switch self {
         case .CUSTOMER_NAME:
             "orders.list.label.customerName"
 

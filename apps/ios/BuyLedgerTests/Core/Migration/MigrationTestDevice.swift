@@ -7,7 +7,6 @@
 
 import BuyLedgerShared
 import Foundation
-import SQLite3
 import SwiftData
 import Testing
 
@@ -55,7 +54,7 @@ struct MigrationTestDevice {
         locations = directory.locations
         let url = directory.locations.rootDirectory.appending(path: "BuyLedger.store")
         legacyStoreURL = isStoredInMemoryOnly ? nil : url
-        container = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
+        container = try TestContainerCreationLock().withLock { () throws(PersistenceError) in
             isStoredInMemoryOnly
                 ? PersistenceContainer.InMemory(context: .testing).makeContainer()
                 : try PersistenceContainer(storeURL: url).makePersistentForTesting()
@@ -71,7 +70,7 @@ struct MigrationTestDevice {
         directory = try TemporaryLedgerDirectory()
         locations = directory.locations
         legacyStoreURL = directory.locations.rootDirectory.appending(path: "BuyLedger.store")
-        container = TestContainerCreationLock.withLock {
+        container = TestContainerCreationLock().withLock {
             PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
     }
@@ -163,35 +162,6 @@ extension MigrationTestDevice {
 
 extension MigrationTestDevice {
 
-    /// 建立不引用任何主檔的訂單，匯入時不會記錄問題
-    ///
-    /// - Parameters:
-    ///   - id: 訂單編號
-    ///   - customerName: 客戶姓名
-    ///   - currency: 幣別
-    ///   - notes: 備註
-    ///   - photos: 照片
-    /// - Returns: 還沒寫入資料庫的訂單
-    static func makeOrderRecord(
-        id: String = "A0001",
-        customerName: String = "Amy",
-        currency: CurrencyCode = .twd,
-        notes: String = "",
-        photos: [Data] = []
-    ) -> OrderRecord {
-        OrderRecord(
-            order: .fixture(
-                id: id,
-                customer: LedgerCustomer(name: customerName, initials: "AM", tier: .regular),
-                currency: currency,
-                orderSource: "",
-                paymentMethod: "",
-                notes: notes,
-                photos: photos
-            )
-        )
-    }
-
     /// 建立一次啟動使用的遷移組裝
     ///
     /// - Parameters:
@@ -215,7 +185,7 @@ extension MigrationTestDevice {
             return openings.count - 1
         }
         return MigrationAssembly(
-            environment: SharedLedgerTestSupport.makeEnvironment(
+            environment: SharedLedgerTestSupport().makeEnvironment(
                 in: directory,
                 clockEpochMillis: EpochMilliseconds(time).value
             ),
@@ -404,10 +374,7 @@ extension MigrationTestDevice {
     /// - Parameter statement: SQL 指令
     /// - Throws: 開啟資料庫或執行失敗時丟出錯誤
     func executeOnSharedDatabase(_ statement: String) throws {
-        _ = try SQLiteTestDatabase(url: sharedDatabaseURL).firstColumnValues(
-            of: statement,
-            flags: SQLITE_OPEN_READWRITE
-        )
+        try SQLiteTestDatabase(url: sharedDatabaseURL).execute(statement)
     }
 
     /// 讀過每張照片的內容後計算 SwiftData 的 checksum，訂單包含照片
@@ -417,8 +384,8 @@ extension MigrationTestDevice {
     func legacyChecksum() async throws -> String {
         try await makeDatabase().read { context throws(PersistenceError) -> String in
             var snapshot = try LegacyLedgerSnapshot(context: context)
-            let records = try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<OrderRecord>())
+            let records = try context.mapFetch {
+                try $0.fetch(FetchDescriptor<OrderRecord>())
             }
             snapshot.orders = records.map { record in
                 var order = LegacyOrder(record)
@@ -608,7 +575,7 @@ extension MigrationTestDevice {
         defer {
             TestFileItem(url: copyURL).remove()
         }
-        let backup = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
+        let backup = try TestContainerCreationLock().withLock { () throws(PersistenceError) in
             try PersistenceContainer(storeURL: copyURL.appending(path: "BuyLedger.store"))
                 .makePersistentForTesting()
         }

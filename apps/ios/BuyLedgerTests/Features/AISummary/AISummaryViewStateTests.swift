@@ -23,7 +23,7 @@ struct AISummaryViewStateTests {
         // Given
         let state = makeState(
             text: text,
-            phase: SharedPresentation.aisummary.AiSummaryPhase.Streaming.shared
+            phase: SharedPresentation.aisummary.AISummaryPhase.Streaming.shared
         )
 
         // When
@@ -41,7 +41,7 @@ struct AISummaryViewStateTests {
         // Given
         let state = makeState(
             text: "# 標題",
-            phase: SharedPresentation.aisummary.AiSummaryPhase.Finished(isTruncated: false)
+            phase: SharedPresentation.aisummary.AISummaryPhase.Finished(isTruncated: false)
         )
 
         // When
@@ -60,7 +60,7 @@ struct AISummaryViewStateTests {
         // Given
         let state = makeState(
             text: "第一段\n慢速段\n",
-            phase: SharedPresentation.aisummary.AiSummaryPhase.Finished(isTruncated: true)
+            phase: SharedPresentation.aisummary.AISummaryPhase.Finished(isTruncated: true)
         )
 
         // When
@@ -82,7 +82,7 @@ struct AISummaryViewStateTests {
         // Given
         let state = makeState(
             text: "部分內容",
-            phase: SharedPresentation.aisummary.AiSummaryPhase.Failed(
+            phase: SharedPresentation.aisummary.AISummaryPhase.Failed(
                 reason: makeFailure(for: scenario)
             )
         )
@@ -293,9 +293,9 @@ private extension AISummaryViewStateTests {
     /// - Returns: 共用模組的 AI 摘要狀態
     func makeState(
         text: String,
-        phase: any SharedPresentation.aisummary.AiSummaryPhase
-    ) -> SharedPresentation.aisummary.AiSummaryState {
-        SharedPresentation.aisummary.AiSummaryState(summaryText: text, phase: phase)
+        phase: any SharedPresentation.aisummary.AISummaryPhase
+    ) -> SharedPresentation.aisummary.AISummaryState {
+        SharedPresentation.aisummary.AISummaryState(summaryText: text, phase: phase)
     }
 
     /// 建立情境對應的共用模組失敗原因
@@ -304,13 +304,13 @@ private extension AISummaryViewStateTests {
     /// - Returns: 共用模組的失敗原因
     func makeFailure(
         for scenario: FailureScenario
-    ) -> any SharedPresentation.aisummary.AiSummaryFailure {
+    ) -> any SharedPresentation.aisummary.AISummaryFailure {
         switch scenario {
         case .notOffered:
-            return SharedPresentation.aisummary.AiSummaryFailure.NotOffered.shared
+            return SharedPresentation.aisummary.AISummaryFailure.NotOffered.shared
 
         case .ownKeyRejected:
-            return SharedPresentation.aisummary.AiSummaryFailure.OwnKeyRejected.shared
+            return SharedPresentation.aisummary.AISummaryFailure.OwnKeyRejected.shared
 
         case .invalidKey:
             return makeServiceFailure(SharedCapabilities.NetworkFailure.InvalidKey.shared)
@@ -347,7 +347,7 @@ private extension AISummaryViewStateTests {
             return makeServiceFailure(SharedCapabilities.NetworkFailure.Api(code: "refused"))
 
         case .emptySummary:
-            return SharedPresentation.aisummary.AiSummaryFailure.EmptySummary.shared
+            return SharedPresentation.aisummary.AISummaryFailure.EmptySummary.shared
 
         case .unclassified:
             return makeServiceFailure(SharedCapabilities.NetworkFailure.Unclassified.shared)
@@ -360,8 +360,8 @@ private extension AISummaryViewStateTests {
     /// - Returns: 共用模組的失敗原因
     func makeServiceFailure(
         _ failure: any SharedCapabilities.NetworkFailure
-    ) -> any SharedPresentation.aisummary.AiSummaryFailure {
-        SharedPresentation.aisummary.AiSummaryFailure.Service(failure: failure)
+    ) -> any SharedPresentation.aisummary.AISummaryFailure {
+        SharedPresentation.aisummary.AISummaryFailure.Service(failure: failure)
     }
 
     /// 取出失敗畫面顯示的內容

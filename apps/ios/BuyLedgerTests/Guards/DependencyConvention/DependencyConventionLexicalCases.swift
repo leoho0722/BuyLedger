@@ -6,14 +6,14 @@
 //
 
 /// 註解、字串與正規表示式中的規則文字不應命中的合規案例
-enum DependencyConventionLexicalCases {}
+struct DependencyConventionLexicalCases {}
 
 // MARK: - Computed Properties
 
 extension DependencyConventionLexicalCases {
 
     /// 去除註解、字串與正規表示式中的內容後應通過的案例，由 `DependencyConventionScanTests` 彙總
-    static var lexicalPassingCases: [DependencyScanPassingCase] {
+    var lexicalPassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(
                 name: "含引號的 regex literal 後接合規程式碼",

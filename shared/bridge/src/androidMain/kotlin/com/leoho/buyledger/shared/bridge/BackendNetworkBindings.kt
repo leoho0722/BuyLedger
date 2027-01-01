@@ -28,7 +28,7 @@ public fun makeBackendNetworkBindings(
                 logWarning("幣別清單的快取讀寫失敗：${failure.logText}")
             }
         },
-        backendAi = services.ai,
+        backendAI = services.ai,
     )
 }
 

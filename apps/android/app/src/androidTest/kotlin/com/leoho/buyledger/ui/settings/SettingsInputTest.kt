@@ -6,7 +6,7 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.openSettings
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -98,7 +98,7 @@ class SettingsInputTest {
      * @return 顯示著設定的畫面，測試結束時關閉
      */
     private fun launch(): ScreenDriver {
-        installation.start(overrides = { withFakePlatform() })
+        installation.start(overrides = { withMockPlatform() })
         val screen = composeRule.launchMainActivity().also { openedScreen = it }
         screen.openSettings()
         return screen

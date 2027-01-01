@@ -94,9 +94,9 @@ private extension CampaignListView {
     /// 完全沒有開團時的空狀態
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("orders.edit.label.noCampaigns", locale: locale),
+            AppLanguage(locale: locale).resolve("orders.edit.label.noCampaigns"),
             systemImage: "shippingbox",
-            message: AppLanguage.resolve("campaigns.list.message.tapTopright", locale: locale)
+            message: AppLanguage(locale: locale).resolve("campaigns.list.message.tapTopright")
         )
         .accessibilityIdentifier(BLAccessibilityID.Campaigns.listEmptyState)
     }
@@ -132,11 +132,10 @@ private extension CampaignListView {
     /// 有開團但目前狀態篩選下沒有符合者時的空狀態
     var filteredEmptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("campaigns.list.label.noMatchingCampaigns", locale: locale),
+            AppLanguage(locale: locale).resolve("campaigns.list.label.noMatchingCampaigns"),
             systemImage: "line.3.horizontal.decrease.circle",
-            message: AppLanguage.resolve(
-                "campaigns.list.message.noCampaignsForStatusFilter",
-                locale: locale
+            message: AppLanguage(locale: locale).resolve(
+                "campaigns.list.message.noCampaignsForStatusFilter"
             )
         )
     }
@@ -236,7 +235,8 @@ private extension CampaignListView {
 ///
 /// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 帶導覽列的開團清單
-@MainActor private func listPreview(_ viewState: CampaignListViewState) -> some View {
+@MainActor
+private func listPreview(_ viewState: CampaignListViewState) -> some View {
     NavigationStack {
         CampaignListView(
             host: CampaignListStoreFactory.Handle(fixed: viewState).host,

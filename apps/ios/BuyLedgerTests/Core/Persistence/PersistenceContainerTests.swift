@@ -36,7 +36,7 @@ struct PersistenceContainerTests {
             url: storeURL,
             cloudKitDatabase: .none
         )
-        let sourceContainer = try TestContainerCreationLock.withLock {
+        let sourceContainer = try TestContainerCreationLock().withLock {
             try ModelContainer(for: schema, configurations: configuration)
         }
         let context = ModelContext(sourceContainer)
@@ -52,7 +52,7 @@ struct PersistenceContainerTests {
         try #require(Set(originalFiles.keys) == expectedNames)
 
         // When
-        let bootstrap = TestContainerCreationLock.withLock {
+        let bootstrap = TestContainerCreationLock().withLock {
             PersistenceContainer(storeURL: storeURL).makeBootstrap()
         }
 
@@ -87,7 +87,7 @@ struct PersistenceContainerTests {
         }
 
         // When
-        let container = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
+        let container = try TestContainerCreationLock().withLock { () throws(PersistenceError) in
             try PersistenceContainer(storeURL: storeURL).makePersistentForTesting()
         }
 
@@ -115,7 +115,7 @@ struct PersistenceContainerTests {
 
         // When
         do {
-            _ = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
+            _ = try TestContainerCreationLock().withLock { () throws(PersistenceError) in
                 try PersistenceContainer(storeURL: storeURL).makePersistentForTesting()
             }
         } catch {

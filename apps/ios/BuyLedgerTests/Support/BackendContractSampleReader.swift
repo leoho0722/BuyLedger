@@ -13,7 +13,7 @@ struct BackendContractSampleReader {
     // MARK: - Properties
 
     /// 放樣本的目錄
-    private let directory = TestPaths.backendContract
+    private let directory = TestPaths().backendContract
 }
 
 // MARK: - Internal Method

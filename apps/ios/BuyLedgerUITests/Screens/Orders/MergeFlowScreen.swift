@@ -126,7 +126,7 @@ extension MergeFlowScreen {
     /// - Returns: 是否在逾時前變成預期的狀態
     func waitForPhoto(index: Int, isKept: Bool, timeout: TimeInterval = 5) -> Bool {
         let cell = photoCell(index: index)
-        return Polling.wait(timeout: timeout) {
+        return Polling().wait(timeout: timeout) {
             cell.exists && cell.isSelected == isKept
         }
     }

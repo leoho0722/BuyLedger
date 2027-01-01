@@ -215,12 +215,12 @@ private extension PrivacyManifestTests {
         )
     }
 
-    /// 以 `TestPaths.iosRoot` 組出 source tree 內的檔案 URL
+    /// 以 `TestPaths().iosRoot` 組出 source tree 內的檔案 URL
     ///
     /// - Parameter relativePath: 相對於 source tree 的檔案路徑
     /// - Returns: 對應的檔案 URL
     func sourceURL(for relativePath: String) -> URL {
-        TestPaths.iosRoot
+        TestPaths().iosRoot
             .appending(path: relativePath)
     }
 }

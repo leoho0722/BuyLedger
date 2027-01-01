@@ -71,7 +71,7 @@ private extension SharedExchangeRateProvider {
     ///
     /// - Parameter snapshot: 匯率服務交回的快照
     /// - Returns: 同一份內容的匯率表
-    func table(from snapshot: FxRateSnapshot) -> SharedCapabilities.ExchangeRateTable {
+    func table(from snapshot: FXRateSnapshot) -> SharedCapabilities.ExchangeRateTable {
         SharedCapabilities.ExchangeRateTable(
             timestampEpochMillis: EpochMilliseconds(snapshot.date).value,
             baseCurrencyCode: snapshot.base.rawValue,

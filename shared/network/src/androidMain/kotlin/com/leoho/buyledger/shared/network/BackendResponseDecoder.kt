@@ -35,7 +35,7 @@ internal object BackendResponseDecoder {
      * @param body 回應的內容
      * @return 模型選單，包含這個版本不支援的供應商；讀不懂時為 `null`
      */
-    fun aiModels(body: String): AiModelsResponse? = decode(AiModelsResponse.serializer(), body)
+    fun aiModels(body: String): AIModelsResponse? = decode(AIModelsResponse.serializer(), body)
 
     /**
      * 讀取 AI 憑證；內容還是密封的
@@ -43,7 +43,7 @@ internal object BackendResponseDecoder {
      * @param body 回應的內容
      * @return AI 憑證；讀不懂時為 `null`
      */
-    fun aiCredentials(body: String): AiCredentialsResponse? = decode(AiCredentialsResponse.serializer(), body)
+    fun aiCredentials(body: String): AICredentialsResponse? = decode(AICredentialsResponse.serializer(), body)
 
     /**
      * 讀取錯誤代碼；先看狀態碼，不是 2xx 時才讀

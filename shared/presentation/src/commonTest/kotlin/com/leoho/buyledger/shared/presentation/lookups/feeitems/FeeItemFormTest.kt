@@ -7,7 +7,7 @@ import com.leoho.buyledger.shared.coremodel.FeeRateBase
 import com.leoho.buyledger.shared.coremodel.FeeRounding
 import com.leoho.buyledger.shared.coremodel.LookupCatalog
 import com.leoho.buyledger.shared.domain.FeeItemCollisionPolicy
-import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
+import com.leoho.buyledger.shared.presentation.lookups.MockLookupEdits
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 class FeeItemFormTest {
 
     /** 由測試決定結果的主檔操作；每個測試各有一個 */
-    private val edits = FakeLookupEdits(feeCatalog)
+    private val edits = MockLookupEdits(feeCatalog)
 
     /** 三個百分比小數位的海外手續費 */
     private val overseasFee = makeFeeItemFixture("海外手續費", FeeCalculation.RATE, "0.03666")

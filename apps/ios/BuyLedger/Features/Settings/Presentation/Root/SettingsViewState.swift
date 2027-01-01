@@ -78,7 +78,8 @@ extension SettingsViewState {
     @MainActor
     init(_ state: SharedPresentation.settings.SettingsState, reader: SharedFieldReader) {
         let preferences = state.preferences
-        let provider = AISummaryProvider(rawValue: preferences.aiSummaryProviderId) ?? .default
+        let provider = AISummaryProvider(rawValue: preferences.aiSummaryProviderId)
+            ?? SettingsSnapshot().aiSummaryProvider
         let biometryKind: BiometricAuthService.BiometryKind
         switch state.biometryKind {
         case .FACE:
@@ -92,16 +93,16 @@ extension SettingsViewState {
         }
         self.init(
             language: AppLanguage(preferences.language),
-            isAISummaryEnabled: preferences.isAiSummaryEnabled,
+            isAISummaryEnabled: preferences.isAISummaryEnabled,
             aiSummaryProviderName: provider.displayName,
             aiModel: AIModel(state.aiModel),
             aiModelOptions: AIModelOptions(state.aiModelOptions),
-            allowsCustomAIModel: state.allowsCustomAiModel,
+            allowsCustomAIModel: state.allowsCustomAIModel,
             aiKeySource: state.aiKeySource.map { AIKeySource($0) },
             aiKeyEditor: state.aiKeyEditor.map {
                 AIKeyEditor(
                     $0,
-                    hasOwnKey: state.canClearAiKey,
+                    hasOwnKey: state.canClearAIKey,
                     providerName: provider.displayName
                 )
             },
@@ -157,7 +158,7 @@ extension SettingsViewState {
         /// 由共用模組的可選擇模型建立
         ///
         /// - Parameter options: 共用模組的可選擇模型
-        init(_ options: any SharedPresentation.settings.AiModelOptions) {
+        init(_ options: any SharedPresentation.settings.AIModelOptions) {
             switch options.sealedType() {
             case .loading:
                 self = .loading
@@ -266,7 +267,7 @@ extension SettingsViewState.AIKeySource {
     /// 由共用模組的來源建立
     ///
     /// - Parameter source: 共用模組的來源
-    init(_ source: SharedPresentation.settings.AiKeySource) {
+    init(_ source: SharedPresentation.settings.AIKeySource) {
         switch source {
         case .OWN:
             self = .own
@@ -297,7 +298,7 @@ extension SettingsViewState.AIKeyEditor {
     ///   - hasOwnKey: 是否已經存過自己的金鑰
     ///   - providerName: 供應商的顯示名稱
     init(
-        _ editor: SharedPresentation.settings.AiKeyEditor,
+        _ editor: SharedPresentation.settings.AIKeyEditor,
         hasOwnKey: Bool,
         providerName: String
     ) {
@@ -316,7 +317,7 @@ extension SettingsViewState.AIKeyProblem {
     /// 由共用模組的失敗建立
     ///
     /// - Parameter failure: 共用模組的失敗
-    init(_ failure: SharedPresentation.settings.AiKeyFailure) {
+    init(_ failure: SharedPresentation.settings.AIKeyFailure) {
         switch failure.operation {
         case .SAVE:
             operation = .save
@@ -377,7 +378,7 @@ extension SettingsViewState.AIModel {
     /// 由共用模組的模型建立
     ///
     /// - Parameter model: 共用模組的模型
-    init(_ model: SharedCapabilities.AiMenuModel) {
+    init(_ model: SharedCapabilities.AIMenuModel) {
         self.init(id: model.id, name: model.name)
     }
 }
@@ -433,7 +434,7 @@ extension SettingsViewState {
 
     /// Preview 與畫面快照使用的固定內容，偏好是還沒改過任何設定時的值，並已收到模型選單
     static var sample: SettingsViewState {
-        let snapshot = SettingsSnapshot.default
+        let snapshot = SettingsSnapshot()
         let defaultModel = AIModel(id: snapshot.aiSummaryModel, name: "Claude Sonnet 5.6")
         return SettingsViewState(
             language: snapshot.language,
@@ -449,7 +450,7 @@ extension SettingsViewState {
             aiKeySource: .provided,
             aiKeyEditor: nil,
             defaultCurrency: snapshot.defaultCurrency,
-            availableCurrencies: CurrencyCode.defaults,
+            availableCurrencies: SampleLedger().currencyCodes,
             monthlyProfitGoalTWD: snapshot.monthlyProfitGoalTWD,
             isAppLockEnabled: snapshot.isAppLockEnabled,
             isTelemetryAllowed: snapshot.telemetryConsent.isAllowed,

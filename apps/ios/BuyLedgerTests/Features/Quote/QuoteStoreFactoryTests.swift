@@ -23,7 +23,7 @@ struct QuoteStoreFactoryTests {
     func make_共用資料庫_一開始在讀取匯率() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let factory = QuoteStoreFactory.live(environment: environment)
+            let factory = QuoteStoreFactory(environment: environment)
 
             // When
             let handle = factory.make()
@@ -50,14 +50,14 @@ struct QuoteStoreFactoryTests {
     func send_輸入金額_立即更新且焦點不動(field: QuoteViewState.FocusedField) async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = QuoteStoreFactory.live(environment: environment).make()
+            let handle = QuoteStoreFactory(environment: environment).make()
             handle.host.focusedField = field
 
             // When
-            handle.host.send(field.changeIntent(value: .literal("12.5")))
+            handle.host.send(field.changeIntent(value: Decimal(literal: "12.5")))
 
             // Then
-            #expect(handle.host.viewState.value(of: field) == .literal("12.5"))
+            #expect(handle.host.viewState.value(of: field) == Decimal(literal: "12.5"))
             #expect(handle.host.focusedField == field)
             #expect(handle.close().isEmpty)
         }
@@ -70,7 +70,7 @@ struct QuoteStoreFactoryTests {
     func send_換欄後才寫入前一欄_焦點留在下一欄() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = QuoteStoreFactory.live(environment: environment).make()
+            let handle = QuoteStoreFactory(environment: environment).make()
             handle.host.focusedField = .itemPrice
 
             // When
@@ -91,7 +91,7 @@ struct QuoteStoreFactoryTests {
     func focusedField_按下完成鍵_金額保留且沒有焦點() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = QuoteStoreFactory.live(environment: environment).make()
+            let handle = QuoteStoreFactory(environment: environment).make()
             handle.host.focusedField = .itemPrice
             handle.host.send(QuoteViewState.FocusedField.itemPrice.changeIntent(value: 1_000))
 
@@ -113,7 +113,7 @@ struct QuoteStoreFactoryTests {
     func send_開啟幣別選擇器_收起鍵盤且金額保留() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = QuoteStoreFactory.live(environment: environment).make()
+            let handle = QuoteStoreFactory(environment: environment).make()
             handle.host.focusedField = .itemPrice
             handle.host.send(QuoteViewState.FocusedField.itemPrice.changeIntent(value: 1_000))
 

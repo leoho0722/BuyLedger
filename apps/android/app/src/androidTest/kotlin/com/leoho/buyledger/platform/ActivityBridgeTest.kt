@@ -16,7 +16,7 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
 import com.leoho.buyledger.testing.launchMainActivity
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -41,7 +41,7 @@ class ActivityBridgeTest {
     private val process: TestProcess = installation.start(
         overrides = { bridge ->
             authenticator = PromptingAuthenticator(bridge)
-            withFakePlatform(biometric = authenticator)
+            withMockPlatform(biometric = authenticator)
         },
     )
 

@@ -81,7 +81,7 @@ extension LaunchPreparation {
     ///   - onLengthyStep: 開始切換時呼叫，之後要顯示準備中的畫面
     /// - Returns: 準備的結果
     func run(
-        allowing allowances: LaunchAllowances = .none,
+        allowing allowances: LaunchAllowances = LaunchAllowances(),
         onLengthyStep: () -> Void = {}
     ) async -> Outcome {
         preparer.reloadStateIfUnreadable()
@@ -89,7 +89,7 @@ extension LaunchPreparation {
             forgetMismatch()
         }
         // 重試時也做完才歸零中斷的次數：途中又終止時，下次啟動仍不碰共用資料庫
-        var facts = LaunchFacts(
+        var conditions = LaunchConditions(
             stateAccess: stateStore.access,
             legacyStore: legacyStore.access,
             hasWriteBackRecord: stateStore.sequences?.hasWriteBackRecord ?? false,
@@ -100,34 +100,34 @@ extension LaunchPreparation {
         // 到得出結果為止只計一次，途中的任何一步終止都算沒有做完
         var isCounted = false
         while true {
-            switch LaunchDecision.next(for: facts) {
+            switch LaunchDecider(conditions: conditions).decide() {
             case .perform(let step):
                 if step.isLengthy {
                     // 切換自己計次，做完之後的步驟重新計入
                     preparer.clearUnfinishedLaunches()
                     isCounted = false
                     onLengthyStep()
-                } else if !isCounted, step.usesLedger, facts.canOpenLedger,
+                } else if !isCounted, step.usesLedger, conditions.canOpenLedger,
                           preparer.hasLedgerDirectory() {
                     preparer.recordUnfinishedLaunch()
                     isCounted = true
                 }
-                await perform(step, updating: &facts)
-                if step == .moveAsideWithoutOpening, !facts.isLedgerSuspended {
+                await perform(step, updating: &conditions)
+                if step == .moveAsideWithoutOpening, !conditions.isLedgerSuspended {
                     // 移開做完時次數已經歸零，開啟新的資料庫之前重新計入
                     isCounted = false
                 }
 
             case .enter:
-                finishCounting(isCounted, facts)
-                return .entered(facts.ledgerAccess)
+                finishCounting(isCounted, conditions)
+                return .entered(conditions.ledgerAccess)
 
             case .requireLegacyStoreRecovery:
-                finishCounting(isCounted, facts)
+                finishCounting(isCounted, conditions)
                 return .requireLegacyStoreRecovery
 
             case .block(let reason):
-                finishCounting(isCounted, facts)
+                finishCounting(isCounted, conditions)
                 if case .sharedUnavailable(let cause) = reason {
                     AppLogger.persistence.fault(
                         "不能使用共用資料庫：\(String(describing: cause), privacy: .public)"
@@ -187,39 +187,40 @@ extension LaunchPreparation {
 
 private extension LaunchPreparation {
 
-    /// 執行一個步驟，並把結果記進狀況
+    /// 執行一個步驟，並把結果記進條件
     ///
     /// - Parameters:
     ///   - step: 要執行的步驟
-    ///   - facts: 目前的狀況
-    func perform(_ step: LaunchStep, updating facts: inout LaunchFacts) async {
-        facts.attemptedSteps.insert(step)
+    ///   - conditions: 目前的條件
+    func perform(_ step: LaunchStep, updating conditions: inout LaunchConditions) async {
+        conditions.attemptedSteps.insert(step)
         switch step {
         case .openLedger:
-            facts.ledgerAccess = await ledger.open()
+            conditions.ledgerAccess = await ledger.open()
 
         case .establishState:
-            await preparer.establishState(from: facts.ledgerAccess)
+            await preparer.establishState(from: conditions.ledgerAccess)
 
         case .moveAsideWithoutOpening:
             // 移開的那一份不會再被開啟，之後開啟的是新的資料庫
             if await preparer.moveAsideWithoutOpening() {
-                facts.isLedgerSuspended = false
+                conditions.isLedgerSuspended = false
             }
 
         case .moveAside:
-            await moveLedgerAside(updating: &facts)
+            await moveLedgerAside(updating: &conditions)
 
         case .createLedger:
             _ = await preparer.createLedger()
-            facts.ledgerAccess = await ledger.open()
+            conditions.ledgerAccess = await ledger.open()
 
         case .recordNewInstallation:
             await switching.recorder.recordNewInstallation()
-            facts.ledgerAccess = await ledger.status().map { .readable($0) } ?? facts.ledgerAccess
+            conditions.ledgerAccess = await ledger.status().map { .readable($0) }
+                ?? conditions.ledgerAccess
 
         case .openLegacyStore:
-            facts.legacyStore = legacyStore.open()
+            conditions.legacyStore = legacyStore.open()
 
         case .repairLandingRecord:
             if case .established(let state) = stateStore.access, let landedAt = state.landedAt {
@@ -227,49 +228,51 @@ private extension LaunchPreparation {
             }
 
         case .checkLedger:
-            facts.isLedgerIntact = await ledger.isIntact()
+            conditions.ledgerIntegrity = await ledger.isIntact() ? .intact : .damaged
 
         case .countLegacyOrders:
-            facts.legacyOrders = await legacyOrderCount().map { .counted($0) } ?? .unreadable
+            conditions.legacyOrders = await legacyOrderCount().map { .counted($0) } ?? .unreadable
 
         case .protectLedger:
             // 讀不到筆數時也當成沒有訂單，多留一份比清掉唯一的一份好
-            if facts.legacyOrders.count ?? 0 == 0 {
+            if conditions.legacyOrders.count ?? 0 == 0 {
                 preparer.setKeepsLedgerOnRebuild(true)
             }
 
         case .switchPrimary:
-            facts.switchOutcome = await switching.run(from: facts.ledgerAccess)
+            conditions.switchOutcome = await switching.run(from: conditions.ledgerAccess)
             // 讀不到時沿用之前的，不可以因此移開剛用過的資料庫
-            facts.ledgerAccess = await ledger.status().map { .readable($0) } ?? facts.ledgerAccess
+            conditions.ledgerAccess = await ledger.status().map { .readable($0) }
+                ?? conditions.ledgerAccess
 
         case .retireLegacyStore:
-            if case .readable(let status) = facts.ledgerAccess {
+            if case .readable(let status) = conditions.ledgerAccess {
                 switching.recorder.recordRetirement(status: status)
             }
 
         case .repairSwitchRecord:
             await switching.recorder.recordSwitchInLedger(checksum: nil)
-            facts.ledgerAccess = await ledger.status().map { .readable($0) } ?? facts.ledgerAccess
+            conditions.ledgerAccess = await ledger.status().map { .readable($0) }
+                ?? conditions.ledgerAccess
         }
-        facts.stateAccess = stateStore.access
-        facts.hasWriteBackRecord = stateStore.sequences?.hasWriteBackRecord ?? false
+        conditions.stateAccess = stateStore.access
+        conditions.hasWriteBackRecord = stateStore.sequences?.hasWriteBackRecord ?? false
     }
 
     /// 移開共用資料庫並建立空的，之後看的是新的那一份
     ///
-    /// - Parameter facts: 目前的狀況
-    func moveLedgerAside(updating facts: inout LaunchFacts) async {
+    /// - Parameter conditions: 目前的條件
+    func moveLedgerAside(updating conditions: inout LaunchConditions) async {
         if let access = await preparer.moveAside() {
-            facts.ledgerAccess = access
+            conditions.ledgerAccess = access
             // 之前檢查的是移開的那一份
-            facts.isLedgerIntact = nil
-            facts.attemptedSteps.remove(.checkLedger)
+            conditions.ledgerIntegrity = .unchecked
+            conditions.attemptedSteps.remove(.checkLedger)
         }
-        if facts.switchOutcome == .aborted(.moveAsideUnfinished) {
+        if conditions.switchOutcome == .aborted(.moveAsideUnfinished) {
             // 切換是為了保留共用資料庫才停下，移開之後可以再切換一次
-            facts.switchOutcome = nil
-            facts.attemptedSteps.remove(.switchPrimary)
+            conditions.switchOutcome = nil
+            conditions.attemptedSteps.remove(.switchPrimary)
         }
     }
 
@@ -279,11 +282,11 @@ private extension LaunchPreparation {
     ///
     /// - Parameters:
     ///   - isCounted: 這次啟動是否計入過；略過時不可以歸零
-    ///   - facts: 判斷結束時的狀況
-    func finishCounting(_ isCounted: Bool, _ facts: LaunchFacts) {
+    ///   - conditions: 判斷結束時的條件
+    func finishCounting(_ isCounted: Bool, _ conditions: LaunchConditions) {
         // 看步驟的結果，不看狀態檔：目錄名寫不進去時，狀態檔看起來像沒有移開過
-        let isMoveUnfinished = facts.attemptedSteps.contains(.moveAsideWithoutOpening)
-            && facts.isLedgerSuspended
+        let isMoveUnfinished = conditions.attemptedSteps.contains(.moveAsideWithoutOpening)
+            && conditions.isLedgerSuspended
         if isCounted, !isMoveUnfinished {
             preparer.clearUnfinishedLaunches()
         }

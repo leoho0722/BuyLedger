@@ -193,15 +193,15 @@ struct OrderFeeEntryAmountTests {
     func amount_範例各列_金額與表格相同(testCase: ExampleCase) {
         // Given
         let bases = FeeBaseAmounts(
-            foreignCardPayment: Decimal.literal("1033"),
-            chargedAmount: Decimal.literal("1770")
+            foreignCardPayment: Decimal(literal: "1033"),
+            chargedAmount: Decimal(literal: "1770")
         )
         let entry = OrderFeeEntry(
             name: testCase.name,
             calculation: testCase.calculation,
             rateBase: testCase.rateBase,
             rounding: testCase.rounding,
-            value: Decimal.literal(testCase.value),
+            value: Decimal(literal: testCase.value),
             origin: .other
         )
 
@@ -209,7 +209,7 @@ struct OrderFeeEntryAmountTests {
         let amount = entry.amount(on: bases)
 
         // Then
-        #expect(amount == Decimal.literal(testCase.expected))
+        #expect(amount == Decimal(literal: testCase.expected))
     }
 
     /// 驗證兩種算法乘兩種基準乘四種尾數處理的每個組合，算出的金額符合預期，固定金額的兩種基準結果相同
@@ -219,8 +219,8 @@ struct OrderFeeEntryAmountTests {
     func amount_兩種算法乘兩種基準乘四種尾數處理_金額符合預期(testCase: CombinationCase) {
         // Given
         let bases = FeeBaseAmounts(
-            foreignCardPayment: Decimal.literal("1033"),
-            chargedAmount: Decimal.literal("1770")
+            foreignCardPayment: Decimal(literal: "1033"),
+            chargedAmount: Decimal(literal: "1770")
         )
         let entry = makeEntry(
             calculation: testCase.calculation,
@@ -233,7 +233,7 @@ struct OrderFeeEntryAmountTests {
         let amount = entry.amount(on: bases)
 
         // Then
-        #expect(amount == Decimal.literal(testCase.expected))
+        #expect(amount == Decimal(literal: testCase.expected))
     }
 
     /// 驗證收款金額乘上比例 0.05 得 88.5 時，四捨五入與無條件捨去的結果不同
@@ -241,8 +241,8 @@ struct OrderFeeEntryAmountTests {
     func amount_比例乘積恰為半數_四捨五入與捨去結果不同() {
         // Given
         let bases = FeeBaseAmounts(
-            foreignCardPayment: Decimal.literal("1033"),
-            chargedAmount: Decimal.literal("1770")
+            foreignCardPayment: Decimal(literal: "1033"),
+            chargedAmount: Decimal(literal: "1770")
         )
         let roundHalfUpEntry = makeEntry(
             calculation: .rate,
@@ -262,8 +262,8 @@ struct OrderFeeEntryAmountTests {
         let roundDownAmount = roundDownEntry.amount(on: bases)
 
         // Then
-        #expect(roundHalfUpAmount == Decimal.literal("89"))
-        #expect(roundDownAmount == Decimal.literal("88"))
+        #expect(roundHalfUpAmount == Decimal(literal: "89"))
+        #expect(roundDownAmount == Decimal(literal: "88"))
     }
 
     // spectra-scenario: order-fee-items / A base amount that does not terminate
@@ -312,8 +312,8 @@ struct OrderFeeEntryAmountTests {
     func amount_比例乘積已是整數_四種尾數處理結果相同() {
         // Given
         let bases = FeeBaseAmounts(
-            foreignCardPayment: Decimal.literal("1033"),
-            chargedAmount: Decimal.literal("1000")
+            foreignCardPayment: Decimal(literal: "1033"),
+            chargedAmount: Decimal(literal: "1000")
         )
         let entries = FeeRounding.allCases.map {
             makeEntry(
@@ -330,10 +330,10 @@ struct OrderFeeEntryAmountTests {
         // Then
         #expect(
             amounts == [
-                Decimal.literal("50"),
-                Decimal.literal("50"),
-                Decimal.literal("50"),
-                Decimal.literal("50"),
+                Decimal(literal: "50"),
+                Decimal(literal: "50"),
+                Decimal(literal: "50"),
+                Decimal(literal: "50"),
             ]
         )
     }
@@ -408,7 +408,7 @@ private extension OrderFeeEntryAmountTests {
             calculation: calculation,
             rateBase: rateBase,
             rounding: rounding,
-            value: Decimal.literal(value),
+            value: Decimal(literal: value),
             origin: .other
         )
     }

@@ -11,7 +11,7 @@ import Testing
 /// 共用 Store 關閉方式的守門；工廠沒有接上關閉時，離開畫面後讀取不會取消，Store 也不會釋放
 struct SharedStoreClosingScanTests {
 
-    /// 驗證每個建立共用 Store 的工廠都把宿主的關閉交給外觀類別
+    /// 驗證每個建立共用 Store 的工廠都把宿主的關閉交給共用 Store
     ///
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
     @Test
@@ -35,8 +35,8 @@ struct SharedStoreClosingScanTests {
     func unclosedPaths_合成原始碼_只列出沒有接上的工廠() {
         // Given
         let sources = [
-            "AStoreFactory.swift": "Source(currentState: read, close: { facade.close() })",
-            "BStoreFactory.swift": "Source(close: {\n    facade.close()\n})",
+            "AStoreFactory.swift": "Source(currentState: read, close: { store.close() })",
+            "BStoreFactory.swift": "Source(close: {\n    store.close()\n})",
             "CStoreFactory.swift": "Source(currentState: read, close: {})",
             "DStoreFactory.swift": "Source(currentState: read)",
             "EView.swift": "SharedStoreSource(close: {})",
@@ -62,13 +62,13 @@ private extension SharedStoreClosingScanTests {
         sources.filter { $0.key.hasSuffix("StoreFactory.swift") }
     }
 
-    /// 沒有把關閉交給外觀類別的工廠
+    /// 沒有把關閉交給共用 Store 的工廠
     ///
     /// - Parameter factories: 以相對路徑為鍵的工廠原始碼
     /// - Returns: 依路徑排序的檔案
     func unclosedPaths(in factories: [String: String]) -> [String] {
         factories
-            .filter { !$0.value.contains(/close:\s*\{\s*facade\.close\(\)\s*\}/) }
+            .filter { !$0.value.contains(/close:\s*\{\s*store\.close\(\)\s*\}/) }
             .keys
             .sorted()
     }

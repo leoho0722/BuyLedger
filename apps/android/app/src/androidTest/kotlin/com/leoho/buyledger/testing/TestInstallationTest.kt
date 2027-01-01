@@ -38,7 +38,7 @@ class TestInstallationTest {
     fun dependencies_沒有執行中的行程_丟出錯誤() {
         // When
         val failureBeforeStart = runCatching { application.dependencies }.exceptionOrNull()
-        val process = installation.start(overrides = { withFakePlatform() })
+        val process = installation.start(overrides = { withMockPlatform() })
         val running = application.dependencies
         installation.stop()
 
@@ -52,7 +52,7 @@ class TestInstallationTest {
     @Test
     fun timeZone_開始與更改之後_畫面與共用模組相同() {
         // Given
-        val process = installation.start(overrides = { withFakePlatform() })
+        val process = installation.start(overrides = { withMockPlatform() })
         val readTimeZones = {
             listOf(
                 process.dependencies.timeZone.value.id,
@@ -77,7 +77,7 @@ class TestInstallationTest {
     @Test
     fun timeZone_開始收聽後更改_共用模組收到通知(): Unit = runBlocking {
         // Given
-        val process = installation.start(overrides = { withFakePlatform() })
+        val process = installation.start(overrides = { withMockPlatform() })
         val notifications = Channel<Unit>(Channel.UNLIMITED)
         val emitter = object : AppEnvironmentEventEmitter {
             override fun emit() {
@@ -106,9 +106,9 @@ class TestInstallationTest {
     @Test
     fun restart_更改過時區_替身與時間相同而且時區是更改後的() {
         // Given
-        val preferences = FakePreferences()
+        val preferences = MockPreferences()
         val process = installation.start(
-            overrides = { withFakePlatform(preferences = preferences) },
+            overrides = { withMockPlatform(preferences = preferences) },
             now = SeedFixtures.NOW,
             timeZone = SeedFixtures.TIME_ZONE,
         )

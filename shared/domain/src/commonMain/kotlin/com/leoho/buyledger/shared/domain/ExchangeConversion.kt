@@ -2,7 +2,7 @@ package com.leoho.buyledger.shared.domain
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
-import com.leoho.buyledger.shared.coremodel.FxRateSnapshot
+import com.leoho.buyledger.shared.coremodel.FXRateSnapshot
 import com.leoho.buyledger.shared.coremodel.LedgerDecimal
 
 /**
@@ -19,7 +19,7 @@ import com.leoho.buyledger.shared.coremodel.LedgerDecimal
  * @param currency 金額的幣別
  * @return 新台幣金額；沒有可用的匯率，或換算結果的整數部分超過 38 位時為 `null`
  */
-public fun FxRateSnapshot.twdAmount(amount: BigDecimal, currency: CurrencyCode): BigDecimal? {
+public fun FXRateSnapshot.twdAmount(amount: BigDecimal, currency: CurrencyCode): BigDecimal? {
     val rate = rates[currency]
     val twdRate = rates[CurrencyCode.TWD]
     return when {
@@ -42,4 +42,4 @@ public fun FxRateSnapshot.twdAmount(amount: BigDecimal, currency: CurrencyCode):
  * @param currency 要查的幣別
  * @return 1 單位換得的新台幣；沒有可用的匯率時為 `null`
  */
-public fun FxRateSnapshot.twdRate(currency: CurrencyCode): BigDecimal? = twdAmount(BigDecimal.ONE, currency)
+public fun FXRateSnapshot.twdRate(currency: CurrencyCode): BigDecimal? = twdAmount(BigDecimal.ONE, currency)

@@ -20,25 +20,25 @@ struct SchemaMigrationTests {
     private let migratedValueOrders: [ShadowOrderFields] = [
         ShadowOrderFields(
             id: "A",
-            date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 5, day: 1),
+            date: FeeBackfillRecordsTestSupport().date(year: 2026, month: 5, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
-            cardFeeRate: Decimal.literal("0.015"),
-            platformFeeRate: Decimal.literal("0.05"),
-            paymentFeeRate: Decimal.literal("0.02")
+            cardFeeRate: Decimal(literal: "0.015"),
+            platformFeeRate: Decimal(literal: "0.05"),
+            paymentFeeRate: Decimal(literal: "0.02")
         ),
         ShadowOrderFields(
             id: "B",
-            date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
+            date: FeeBackfillRecordsTestSupport().date(year: 2026, month: 6, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
-            cardFeeRate: Decimal.literal("0.015"),
-            platformFeeRate: Decimal.literal("0.06"),
-            paymentFeeRate: Decimal.literal("0.025")
+            cardFeeRate: Decimal(literal: "0.015"),
+            platformFeeRate: Decimal(literal: "0.06"),
+            paymentFeeRate: Decimal(literal: "0.025")
         ),
         ShadowOrderFields(
             id: "C",
-            date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 2),
+            date: FeeBackfillRecordsTestSupport().date(year: 2026, month: 6, day: 2),
             orderSource: "IG",
             paymentMethod: "銀行轉帳"
         ),
@@ -55,18 +55,18 @@ struct SchemaMigrationTests {
 
     /// 訂單 A 遷移後的費用清單，依刷卡 0.015、平台 0.05、金流 0.02 建立三筆
     private let orderAFeeEntries: [PersistedFeeEntry] = [
-        FeeBackfillRecordsTestSupport.cardFeeEntry("0.015"),
-        FeeBackfillRecordsTestSupport.platformFeeEntry("0.05"),
-        FeeBackfillRecordsTestSupport.paymentFeeEntry("0.02"),
+        FeeBackfillRecordsTestSupport().cardFeeEntry("0.015"),
+        FeeBackfillRecordsTestSupport().platformFeeEntry("0.05"),
+        FeeBackfillRecordsTestSupport().paymentFeeEntry("0.02"),
     ]
 
     /// 訂單 D：用到的 IG 與街口支付都不在主檔，且只有刷卡費率
     private let unlistedNamesOrder = ShadowOrderFields(
         id: "D",
-        date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 7, day: 1),
+        date: FeeBackfillRecordsTestSupport().date(year: 2026, month: 7, day: 1),
         orderSource: "IG",
         paymentMethod: "街口支付",
-        cardFeeRate: Decimal.literal("0.015")
+        cardFeeRate: Decimal(literal: "0.015")
     )
 
     /// 訂單 D 遷移後補建的訂單來源設定：IG 沒有費用，只接受沒有費用的街口支付
@@ -136,7 +136,7 @@ struct SchemaMigrationTests {
 
         let photo = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x10])
         do {
-            let bootstrap = TestContainerCreationLock.withLock {
+            let bootstrap = TestContainerCreationLock().withLock {
                 PersistenceContainer(storeURL: storeURL).makeBootstrap()
             }
             try #require(bootstrap.status == .healthy)
@@ -154,7 +154,7 @@ struct SchemaMigrationTests {
         }
 
         // When
-        let reopened = TestContainerCreationLock.withLock {
+        let reopened = TestContainerCreationLock().withLock {
             PersistenceContainer(storeURL: storeURL).makeBootstrap()
         }
 
@@ -388,14 +388,16 @@ struct SchemaMigrationTests {
         #expect(store.feeItems == backfilledFeeItems(cardDefaultValue: 0))
         #expect(
             store.orderSources["蝦皮"] == MigratedOrderSource(
-                fees: [PersistedFeeItemValue(feeItemName: "平台手續費", value: Decimal.literal("0.06"))],
+                fees: [
+                    PersistedFeeItemValue(feeItemName: "平台手續費", value: Decimal(literal: "0.06")),
+                ],
                 acceptedPaymentMethods: [
                     PersistedAcceptedPaymentMethod(
                         paymentMethodName: "信用卡",
                         fees: [
                             PersistedFeeItemValue(
                                 feeItemName: "金流手續費",
-                                value: Decimal.literal("0.025")
+                                value: Decimal(literal: "0.025")
                             ),
                         ]
                     ),
@@ -437,9 +439,9 @@ struct SchemaMigrationTests {
         #expect(store.orders["A"]?.feeEntries == orderAFeeEntries)
         #expect(
             store.orders["B"]?.feeEntries == [
-                FeeBackfillRecordsTestSupport.cardFeeEntry("0.015"),
-                FeeBackfillRecordsTestSupport.platformFeeEntry("0.06"),
-                FeeBackfillRecordsTestSupport.paymentFeeEntry("0.025"),
+                FeeBackfillRecordsTestSupport().cardFeeEntry("0.015"),
+                FeeBackfillRecordsTestSupport().platformFeeEntry("0.06"),
+                FeeBackfillRecordsTestSupport().paymentFeeEntry("0.025"),
             ]
         )
         #expect(store.orders["C"]?.feeEntries == [])
@@ -467,16 +469,16 @@ struct SchemaMigrationTests {
 
         // Then
         #expect(store.orderSources == unlistedNamesOrderSources)
-        #expect(store.paymentMethods == ["街口支付": PaymentMethodFlags.none])
+        #expect(store.paymentMethods == ["街口支付": PaymentMethodFlags()])
         #expect(
             store.orders["D"] == MigratedV18Order(
                 orderSource: "IG",
                 paymentMethod: "街口支付",
                 isCashOnDelivery: true,
-                cardFeeRate: Decimal.literal("0.015"),
+                cardFeeRate: Decimal(literal: "0.015"),
                 platformFeeRate: 0,
                 paymentFeeRate: 0,
-                feeEntries: [FeeBackfillRecordsTestSupport.cardFeeEntry("0.015")]
+                feeEntries: [FeeBackfillRecordsTestSupport().cardFeeEntry("0.015")]
             )
         )
     }
@@ -503,9 +505,9 @@ struct SchemaMigrationTests {
 
         // Then
         let orderA = try #require(store.orders["A"])
-        #expect(orderA.cardFeeRate == Decimal.literal("0.015"))
-        #expect(orderA.platformFeeRate == Decimal.literal("0.05"))
-        #expect(orderA.paymentFeeRate == Decimal.literal("0.02"))
+        #expect(orderA.cardFeeRate == Decimal(literal: "0.015"))
+        #expect(orderA.platformFeeRate == Decimal(literal: "0.05"))
+        #expect(orderA.paymentFeeRate == Decimal(literal: "0.02"))
         #expect(orderA.isCashOnDelivery)
     }
 
@@ -580,8 +582,8 @@ struct SchemaMigrationTests {
         #expect(store.orderSources["IG"] != nil)
         #expect(store.paymentMethods["無卡"] == cardlessFlags)
         #expect(store.paymentMethods["匯款"] == bankTransferFlags)
-        #expect(store.paymentMethods["信用卡"] == PaymentMethodFlags.none)
-        #expect(store.paymentMethods["貨到付款"] == PaymentMethodFlags.none)
+        #expect(store.paymentMethods["信用卡"] == PaymentMethodFlags())
+        #expect(store.paymentMethods["貨到付款"] == PaymentMethodFlags())
         try #require(store.orderContents.count == 1)
         #expect(
             store.orderContents["BL-V16-000"] == MigratedOrderContent(
@@ -667,20 +669,20 @@ struct SchemaMigrationTests {
         )
         try #require(interrupted.feeItems.isEmpty)
         try #require(interrupted.orders["D"]?.feeEntries == [])
-        try #require(interrupted.orders["D"]?.cardFeeRate == Decimal.literal("0.015"))
+        try #require(interrupted.orders["D"]?.cardFeeRate == Decimal(literal: "0.015"))
 
         // When
         let store = try migrateStoreToV19(at: storeURL)
 
         // Then
-        #expect(store.feeItems == backfilledFeeItems(cardDefaultValue: Decimal.literal("0.015")))
+        #expect(store.feeItems == backfilledFeeItems(cardDefaultValue: Decimal(literal: "0.015")))
         #expect(store.orderSources == unlistedNamesOrderSources)
-        #expect(store.paymentMethods == ["街口支付": PaymentMethodFlags.none])
+        #expect(store.paymentMethods == ["街口支付": PaymentMethodFlags()])
         #expect(
             store.orders["D"] == MigratedOrder(
                 orderSource: "IG",
                 paymentMethod: "街口支付",
-                feeEntries: [FeeBackfillRecordsTestSupport.cardFeeEntry("0.015")]
+                feeEntries: [FeeBackfillRecordsTestSupport().cardFeeEntry("0.015")]
             )
         )
     }
@@ -702,13 +704,13 @@ struct SchemaMigrationTests {
             orders: [
                 ShadowOrderFields(
                     id: "E",
-                    date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 5, day: 1),
+                    date: FeeBackfillRecordsTestSupport().date(year: 2026, month: 5, day: 1),
                     orderSource: "蝦皮",
                     paymentMethod: "信用卡"
                 ),
                 ShadowOrderFields(
                     id: "F",
-                    date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 2),
+                    date: FeeBackfillRecordsTestSupport().date(year: 2026, month: 6, day: 2),
                     orderSource: "IG",
                     paymentMethod: "銀行轉帳"
                 ),
@@ -745,8 +747,8 @@ struct SchemaMigrationTests {
         )
         #expect(
             store.paymentMethods == [
-                "信用卡": PaymentMethodFlags.none,
-                "銀行轉帳": PaymentMethodFlags.none,
+                "信用卡": PaymentMethodFlags(),
+                "銀行轉帳": PaymentMethodFlags(),
             ]
         )
         #expect(store.orders["E"]?.feeEntries == [])
@@ -772,10 +774,10 @@ struct SchemaMigrationTests {
                 migratedValueOrders[0],
                 ShadowOrderFields(
                     id: "Z",
-                    date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 7, day: 1),
+                    date: FeeBackfillRecordsTestSupport().date(year: 2026, month: 7, day: 1),
                     orderSource: "IG",
                     paymentMethod: "街口支付",
-                    cardFeeRate: Decimal.literal("0.01")
+                    cardFeeRate: Decimal(literal: "0.01")
                 ),
             ],
             lookups: ShadowLookupRows(
@@ -814,7 +816,7 @@ struct SchemaMigrationTests {
                 "蝦皮": MigratedOrderSource(fees: [], acceptedPaymentMethods: []),
             ]
         )
-        #expect(store.paymentMethods == ["信用卡": PaymentMethodFlags.none])
+        #expect(store.paymentMethods == ["信用卡": PaymentMethodFlags()])
         #expect(
             store.orders == [
                 "A": MigratedOrder(orderSource: "蝦皮", paymentMethod: "信用卡", feeEntries: []),
@@ -1229,7 +1231,7 @@ private extension SchemaMigrationTests {
         let schema = Schema(versionedSchema: versionedSchema)
         let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
 
-        return try TestContainerCreationLock.withLock {
+        return try TestContainerCreationLock().withLock {
             try ModelContainer(
                 for: schema,
                 migrationPlan: migrationPlan,

@@ -115,19 +115,21 @@ final class OrderRecord {
         self.paymentReceiptStatus = order.paymentReceiptStatus.rawValue
         self.photos = order.photos
         self.mergedSourceIDs = order.mergedSourceIDs
-        self.feeEntries = order.feeEntries.map(Self.persistedFeeEntry)
+        self.feeEntries = order.feeEntries.map { PersistedFeeEntry($0) }
     }
 }
 
-// MARK: - Computed Properties
+// MARK: - Internal Method
 
-extension OrderRecord {
+extension FetchDescriptor<OrderRecord> {
 
-    /// 訂單清單與費用改名共用的預取欄位
+    /// 改成只預取照片以外的欄位，讀取多筆訂單時不帶出照片
     ///
-    /// - Note: 新增儲存欄位時要同步加入
-    static var propertiesToFetchExcludingPhotos: [PartialKeyPath<OrderRecord>] {
-        [
+    /// - Returns: 條件與排序不變的查詢
+    /// - Note: `OrderRecord` 新增儲存欄位時要同步加入
+    func excludingPhotos() -> Self {
+        var descriptor = self
+        descriptor.propertiesToFetch = [
             \.id,
             \.customer,
             \.status,
@@ -151,10 +153,9 @@ extension OrderRecord {
             \.mergedSourceIDs,
             \.feeEntries,
         ]
+        return descriptor
     }
 }
-
-// MARK: - Internal Method
 
 extension OrderRecord {
 
@@ -210,21 +211,6 @@ extension OrderRecord {
 // MARK: - Private Method
 
 private extension OrderRecord {
-
-    /// 把領域費用快照轉成持久層自有的形狀，列舉改存原始字串
-    ///
-    /// - Parameter entry: 領域層的費用快照
-    /// - Returns: 對應的持久層費用快照
-    static func persistedFeeEntry(_ entry: OrderFeeEntry) -> PersistedFeeEntry {
-        PersistedFeeEntry(
-            name: entry.name,
-            calculation: entry.calculation.rawValue,
-            rateBase: entry.rateBase.rawValue,
-            rounding: entry.rounding.rawValue,
-            value: entry.value,
-            origin: entry.origin.rawValue
-        )
-    }
 
     /// 把持久層費用快照轉回領域型別；原始字串對不到列舉時丟出錯誤，不靜默略過
     ///

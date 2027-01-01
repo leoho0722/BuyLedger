@@ -84,7 +84,7 @@ private extension OrderFilterPaymentMethodRow {
     List {
         OrderFilterPaymentMethodRow(
             paymentMethod: .constant("銀行轉帳"),
-            availablePaymentMethods: OrderFilterPreviewFixtures.paymentMethods
+            availablePaymentMethods: OrderFilterPreviewFixtures().paymentMethods
         )
     }
 }

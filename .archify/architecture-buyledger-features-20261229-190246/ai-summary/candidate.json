@@ -122,7 +122,7 @@
     {
       "id": "aiStore",
       "type": "backend",
-      "label": "AiSummaryStore",
+      "label": "AISummaryStore",
       "sublabel": "累加文字，決定完成、截斷或失敗",
       "sources": [
         {
@@ -145,7 +145,7 @@
     {
       "id": "resolver",
       "type": "security",
-      "label": "AiCredentialResolver",
+      "label": "AICredentialResolver",
       "sublabel": "先用自己的金鑰，沒有才用發放的",
       "detail": "有使用者自己的金鑰時不向後端取得憑證；讀不出自己的金鑰時視為沒有。",
       "sources": [
@@ -189,7 +189,7 @@
       "id": "issued",
       "type": "security",
       "label": "後端發放的憑證",
-      "sublabel": "IssuedAiCredentialSource，只放記憶體",
+      "sublabel": "IssuedAICredentialSource，只放記憶體",
       "icon": "clock",
       "detail": "整個 App 共用一份，App 結束就消失。剩餘時間少於 60 秒時重新取得，最多等待 20 秒。",
       "sources": [
@@ -213,7 +213,7 @@
     {
       "id": "menu",
       "type": "backend",
-      "label": "AiModelMenuRepository",
+      "label": "AIModelMenuRepository",
       "sublabel": "模型選單，快取 24 小時",
       "icon": "cache",
       "sources": [
@@ -233,7 +233,7 @@
       "id": "provider",
       "type": "frontend",
       "label": "BackendClient",
-      "sublabel": "SharedBackendAiProvider，附 App Check",
+      "sublabel": "SharedBackendAIProvider，附 App Check",
       "detail": "每次取得憑證都使用新的金鑰對，並以它解開後端回傳的憑證。後端回 401 時換新 token 再送一次，其他失敗不自動重試。",
       "sources": [
         {
@@ -270,7 +270,7 @@
       "id": "generator",
       "type": "frontend",
       "label": "AISummaryService",
-      "sublabel": "SharedAiSummaryGenerator 轉接 LKAIKit",
+      "sublabel": "SharedAISummaryGenerator 轉接 LKAIKit",
       "detail": "依憑證的種類建立 LKAnthropicClient；摘要內容與 cookie 都不寫入磁碟，也不跟隨轉址。",
       "sources": [
         {
@@ -547,7 +547,7 @@
       "dot": "violet",
       "title": "不留下的內容",
       "items": [
-        "提示與憑證不進入 AiSummaryStore 的狀態、意圖與紀錄。",
+        "提示與憑證不進入 AISummaryStore 的狀態、意圖與紀錄。",
         "短效憑證只放在記憶體；摘要的連線不使用快取。"
       ]
     }

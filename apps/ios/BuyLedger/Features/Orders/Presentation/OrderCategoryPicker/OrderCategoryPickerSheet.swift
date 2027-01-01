@@ -204,7 +204,7 @@ private extension OrderCategoryPickerSheet {
 #if DEBUG
 
 #Preview("類別選擇器 (兩組展開與長名稱)") {
-    let picker = OrderFilterPreviewFixtures.makePicker(categories: ["美妝", "書籍"])
+    let picker = OrderFilterPreviewFixtures().makePicker(categories: ["美妝", "書籍"])
     OrderCategoryPickerSheet(
         host: OrderListStoreFactory.Handle(fixed: .makeSample(categoryPicker: picker)).host,
         presentedPicker: picker,

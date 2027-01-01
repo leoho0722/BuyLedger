@@ -6,6 +6,7 @@
 //
 
 import ImageIO
+import LeoKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -57,10 +58,10 @@ private extension BLPhotoThumbnail {
         // 刪除圖示的視覺尺寸
         let deleteIconSize: CGFloat = 18
         // 按鈕推回角落的位移量，讓置中的圖示和縮圖邊緣保留小間距
-        let deleteButtonInset = (BLHitTarget.minimum - deleteIconSize) / 2 - BLSpacing.extraSmall
+        let deleteButtonInset = (LKSize.tapMinIos - deleteIconSize) / 2 - LKSpacing.spacing4
         let button = Button(action: onDelete) {
             Image(systemName: "xmark.circle.fill")
-                .frame(width: BLHitTarget.minimum, height: BLHitTarget.minimum)
+                .frame(width: LKSize.tapMinIos, height: LKSize.tapMinIos)
                 .symbolRenderingMode(.palette)
                 .blTextStyle(.headline)
                 .foregroundStyle(.white, Color.black.opacity(0.55))
@@ -101,8 +102,8 @@ private extension BLPhotoThumbnail {
     var shapedThumbnail: some View {
         thumbnailContent
             .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
+            .clipShape(LKShape.md)
+            .contentShape(LKShape.md)
     }
 
     /// 縮圖內容：可解碼時顯示影像並填滿裁切，否則顯示 placeholder 圖示
@@ -114,7 +115,7 @@ private extension BLPhotoThumbnail {
                 .scaledToFill()
                 .accessibilityLabel("orders.edit.label.orderPhotos")
         } else {
-            RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous)
+            LKShape.md
                 .fill(.quaternary)
                 .overlay {
                     Image(systemName: "photo")
@@ -181,7 +182,7 @@ private extension BLPhotoThumbnail {
         return output as Data
     }
 
-    return HStack(spacing: BLSpacing.medium) {
+    return HStack(spacing: LKSpacing.spacing12) {
         BLPhotoThumbnail(imageData: sampleJPEGData(red: 0.35, green: 0.6, blue: 0.9)) {
         }
         BLPhotoThumbnail(imageData: sampleJPEGData(red: 0.9, green: 0.5, blue: 0.4), size: 96) {

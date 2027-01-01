@@ -180,7 +180,10 @@ extension FeeItemEditScreen {
             try app.stopWithDiagnostics("新訂單自動帶入開關目前沒有可讀取的值", file: file, line: line)
         }
         try toggle.switches.firstMatch.tapAfterWaiting(in: app, file: file, line: line)
-        guard Polling.wait(timeout: 5, until: { (toggle.value as? String) != previousValue }) else {
+        guard Polling().wait(
+            timeout: 5,
+            until: { (toggle.value as? String) != previousValue }
+        ) else {
             try app.stopWithDiagnostics("點擊後新訂單自動帶入開關值未翻轉", file: file, line: line)
         }
     }

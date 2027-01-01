@@ -9,12 +9,7 @@
 
 /// 一種畫面的 Store 工廠替身，記下每次建立時的要求與建立出來的 Store 替身
 @MainActor
-final class MockScreenStores<
-    ViewState: SharedViewState,
-    Intent: SendableMetatype,
-    Output: SendableMetatype,
-    Request
-> {
+final class MockScreenStores<ViewState, Intent, Output, Request> where ViewState: SharedViewState, Intent: SendableMetatype, Output: SendableMetatype {
 
     // MARK: - Properties
 

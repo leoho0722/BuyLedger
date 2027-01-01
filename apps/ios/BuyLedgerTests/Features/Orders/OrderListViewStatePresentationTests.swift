@@ -68,7 +68,7 @@ struct OrderListViewStatePresentationTests {
     func containsOrder_列出與沒有列出的訂單_回傳對應結果() {
         // Given
         let viewState = OrderListViewState.makeSample(orders: [
-            LedgerOrder.fixture(id: "NEW", date: TestEnvironment.fixedNow),
+            LedgerOrder.fixture(id: "NEW", date: TestEnvironment().fixedNow),
             LedgerOrder.fixture(id: "OLD", date: Date(timeIntervalSince1970: 0)),
         ])
 
@@ -109,6 +109,41 @@ extension OrderListViewStatePresentationTests {
     }
 }
 
+// MARK: - Init
+
+private extension OrderFilterSheetContent {
+
+    /// 建立沒有任何條件的面板
+    ///
+    /// - Parameter isDiscardConfirmationPresented: 是否正在詢問要不要捨棄修改；詢問時代表有修改還沒套用
+    init(isDiscardConfirmationPresented: Bool) {
+        self.init(
+            datePeriod: .all,
+            selectedCategories: [],
+            selectedPaymentMethod: nil,
+            searchText: "",
+            categoryGroups: [],
+            hasActiveFilters: false,
+            hasUnappliedChanges: isDiscardConfirmationPresented,
+            isDiscardConfirmationPresented: isDiscardConfirmationPresented
+        )
+    }
+}
+
+private extension OrderCategoryPickerContent {
+
+    /// 建立剛開啟、沒有任何類別的選擇器
+    init() {
+        self.init(
+            selectedCategories: [],
+            searchText: "",
+            categoryGroups: [],
+            hasUnappliedChanges: false,
+            isDiscardConfirmationPresented: false
+        )
+    }
+}
+
 // MARK: - Computed Properties
 
 extension OrderListViewStatePresentationTests.ModalScenario {
@@ -118,8 +153,16 @@ extension OrderListViewStatePresentationTests.ModalScenario {
         [
             Self(viewState: .makeSample(), isPresenting: false),
             Self(viewState: .makeSample(datePeriod: .thisMonth), isPresenting: false),
-            Self(viewState: .makeSample(filterSheet: .empty), isPresenting: true),
-            Self(viewState: .makeSample(categoryPicker: .empty), isPresenting: true),
+            Self(
+                viewState: .makeSample(
+                    filterSheet: OrderFilterSheetContent(isDiscardConfirmationPresented: false)
+                ),
+                isPresenting: true
+            ),
+            Self(
+                viewState: .makeSample(categoryPicker: OrderCategoryPickerContent()),
+                isPresenting: true
+            ),
             Self(
                 viewState: .makeSample(
                     deleteConfirmation: OrderListDeleteConfirmation(
@@ -144,73 +187,37 @@ extension OrderListViewStatePresentationTests.FocusScenario {
     static var all: [Self] {
         [
             Self(
-                viewState: .makeSample(filterSheet: .empty),
+                viewState: .makeSample(
+                    filterSheet: OrderFilterSheetContent(isDiscardConfirmationPresented: false)
+                ),
                 current: .filterCategorySearch,
                 expected: .filterCategorySearch
             ),
             Self(
-                viewState: .makeSample(filterSheet: .confirmingDiscard),
+                viewState: .makeSample(
+                    filterSheet: OrderFilterSheetContent(isDiscardConfirmationPresented: true)
+                ),
                 current: .filterCategorySearch,
                 expected: .filterCategorySearch
             ),
             Self(
-                viewState: .makeSample(categoryPicker: .empty),
+                viewState: .makeSample(categoryPicker: OrderCategoryPickerContent()),
                 current: .filterCategorySearch,
                 expected: nil
             ),
             Self(
-                viewState: .makeSample(categoryPicker: .empty),
+                viewState: .makeSample(categoryPicker: OrderCategoryPickerContent()),
                 current: .categoryPickerSearch,
                 expected: .categoryPickerSearch
             ),
             Self(viewState: .makeSample(), current: .categoryPickerSearch, expected: nil),
-            Self(viewState: .makeSample(filterSheet: .empty), current: nil, expected: nil),
+            Self(
+                viewState: .makeSample(
+                    filterSheet: OrderFilterSheetContent(isDiscardConfirmationPresented: false)
+                ),
+                current: nil,
+                expected: nil
+            ),
         ]
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrderFilterSheetContent {
-
-    /// 剛開啟、沒有任何類別的面板
-    static var empty: Self {
-        make(isDiscardConfirmationPresented: false)
-    }
-
-    /// 正在詢問要不要捨棄修改的面板
-    static var confirmingDiscard: Self {
-        make(isDiscardConfirmationPresented: true)
-    }
-
-    /// 建立沒有任何條件的面板
-    ///
-    /// - Parameter isDiscardConfirmationPresented: 是否正在詢問要不要捨棄修改
-    /// - Returns: 沒有任何條件的面板
-    static func make(isDiscardConfirmationPresented: Bool) -> Self {
-        Self(
-            datePeriod: .all,
-            selectedCategories: [],
-            selectedPaymentMethod: nil,
-            searchText: "",
-            categoryGroups: [],
-            hasActiveFilters: false,
-            hasUnappliedChanges: isDiscardConfirmationPresented,
-            isDiscardConfirmationPresented: isDiscardConfirmationPresented
-        )
-    }
-}
-
-private extension OrderCategoryPickerContent {
-
-    /// 剛開啟、沒有任何類別的選擇器
-    static var empty: Self {
-        Self(
-            selectedCategories: [],
-            searchText: "",
-            categoryGroups: [],
-            hasUnappliedChanges: false,
-            isDiscardConfirmationPresented: false
-        )
     }
 }

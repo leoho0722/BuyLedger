@@ -259,7 +259,7 @@
       "id": "menu",
       "type": "backend",
       "label": "AI 模型選單",
-      "sublabel": "AiModelMenuRepository",
+      "sublabel": "AIModelMenuRepository",
       "sources": [
         {
           "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiModelMenuRepository.kt",
@@ -533,13 +533,13 @@
           "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/settings/SettingsReducer.kt",
           "line": 294,
           "end_line": 321,
-          "label": "writeAiKey"
+          "label": "writeAIKey"
         },
         {
           "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/settings/SettingsReducer.kt",
           "line": 330,
           "end_line": 347,
-          "label": "finishAiKeyWrite"
+          "label": "finishAIKeyWrite"
         }
       ]
     },

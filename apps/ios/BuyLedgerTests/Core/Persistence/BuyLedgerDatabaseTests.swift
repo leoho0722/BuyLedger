@@ -35,8 +35,8 @@ struct BuyLedgerDatabaseTests {
 
         // Then
         let secondRead = try await database.read { context throws(PersistenceError) in
-            let names = try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<ResidueProbeModels.ResidueProbeParent>())
+            let names = try context.mapFetch {
+                try $0.fetch(FetchDescriptor<ResidueProbeModels.ResidueProbeParent>())
                     .map(\.name)
             }
             return (hasChanges: context.hasChanges, parentNames: names)
@@ -51,7 +51,7 @@ struct BuyLedgerDatabaseTests {
     @Test
     func write_操作成功_僅儲存一次且可讀回訂單() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         let contextIdentifier = LockedValue<ObjectIdentifier?>(nil)
         let saveCount = LockedValue(0)
         // 使用同步 block observer 立即記錄 save 通知，改用 `AsyncSequence` 會引入排程時序
@@ -97,7 +97,7 @@ struct BuyLedgerDatabaseTests {
     @Test
     func write_相同識別值並行寫入_只建立一筆() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         let orderID = "order-001"
 
         // When

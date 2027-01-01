@@ -32,6 +32,9 @@ struct AppPlatform: Sendable {
     /// 顯示寫入失敗通知之前等待使用的時鐘
     var clock: any Clock<Duration>
 
+    /// 設定頁與遷移紀錄使用的 App 版本文字
+    var appVersion: String
+
     /// 資料遷移、共用資料庫與照片的檔案位置
     var migrationFileLocations: MigrationFileLocations
 
@@ -102,7 +105,10 @@ extension AppPlatform {
             locale: .autoupdatingCurrent,
             makeUUID: { UUID() },
             clock: ContinuousClock(),
-            migrationFileLocations: .production,
+            appVersion: Bundle.main.appVersion,
+            migrationFileLocations: MigrationFileLocations(
+                rootDirectory: .applicationSupportDirectory
+            ),
             userDefaultsStore: userDefaultsStore,
             // 服務名稱決定找不找得到已存的金鑰，發佈後不可以改
             credentialStore: KeychainCredentialStore(
@@ -110,8 +116,8 @@ extension AppPlatform {
             ),
             settingsService: SettingsService(userDefaultsStore: userDefaultsStore),
             firebaseSetupClient: FirebaseSetupClient(),
-            telemetryService: TelemetryService(sdk: TelemetrySDK()),
-            crashDiagnosticsClient: CrashDiagnosticsClient(sdk: TelemetrySDK()),
+            telemetryService: TelemetryService(client: FirebaseTelemetryClient()),
+            crashDiagnosticsClient: CrashDiagnosticsClient(client: FirebaseTelemetryClient()),
             biometricAuthService: BiometricAuthService(),
             calendarReminderService: CalendarReminderService(),
             openSettingsService: OpenSettingsService(),
@@ -166,7 +172,10 @@ extension AppPlatform {
             locale: .autoupdatingCurrent,
             makeUUID: { UUID() },
             clock: ContinuousClock(),
-            migrationFileLocations: .production,
+            appVersion: Bundle.main.appVersion,
+            migrationFileLocations: MigrationFileLocations(
+                rootDirectory: .applicationSupportDirectory
+            ),
             userDefaultsStore: PreviewUserDefaultsStore(),
             credentialStore: PreviewCredentialStore(),
             settingsService: .previewValue,

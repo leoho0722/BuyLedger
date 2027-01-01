@@ -106,7 +106,7 @@ extension MoreCoordinator {
         /// 匯率工具
         ///
         /// - Parameter handle: 匯率頁的共用 Store
-        case fx(FxStoreFactory.Handle)
+        case fx(FXStoreFactory.Handle)
 
         /// 客戶名單
         ///
@@ -320,7 +320,7 @@ extension MoreCoordinator {
         case .fx(let handle):
             NavigationStack {
                 container(for: handle) { host, send in
-                    FxView(host: host, send: send)
+                    FXView(host: host, send: send)
                 }
             }
 
@@ -461,11 +461,7 @@ private extension MoreCoordinator {
     ///   - handle: 要顯示的 Store
     ///   - content: 畫面內容
     /// - Returns: 訂閱狀態的容器
-    func container<
-        ViewState: SharedViewState,
-        Intent: SendableMetatype,
-        Content: View
-    >(
+    func container<ViewState: SharedViewState, Intent: SendableMetatype, Content: View>(
         for handle: SharedStoreHandle<ViewState, Intent, Never>,
         @ViewBuilder content: @escaping (
             _ host: SharedStoreHost<ViewState, Intent, Never>,

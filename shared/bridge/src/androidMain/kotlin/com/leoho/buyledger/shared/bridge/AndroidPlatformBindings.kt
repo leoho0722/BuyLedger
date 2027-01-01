@@ -1,8 +1,8 @@
 package com.leoho.buyledger.shared.bridge
 
-import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
+import com.leoho.buyledger.shared.capabilities.AISummaryGenerator
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
-import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
@@ -32,7 +32,7 @@ public data class AndroidPlatformBindings(
     public val nameCollator: NameCollator,
     public val storeFaultReporter: StoreFaultReporter,
     public val network: AndroidNetworkBindings,
-    public val aiSummary: AndroidAiSummaryBindings,
+    public val aiSummary: AndroidAISummaryBindings,
     public val device: AndroidDeviceBindings,
 )
 
@@ -41,12 +41,12 @@ public data class AndroidPlatformBindings(
  *
  * @property exchangeRates 取得匯率表
  * @property makeCurrencyCatalog 以容器的快取與時鐘建立幣別清單的能力，容器只呼叫一次
- * @property backendAi 向後端取得 AI 摘要的憑證與模型選單
+ * @property backendAI 向後端取得 AI 摘要的憑證與模型選單
  */
 public data class AndroidNetworkBindings(
     public val exchangeRates: ExchangeRateProvider,
     public val makeCurrencyCatalog: (CurrencyMetadataRepository, Clock) -> CurrencyCatalogProvider,
-    public val backendAi: BackendAiService,
+    public val backendAI: BackendAIService,
 )
 
 /**
@@ -55,8 +55,8 @@ public data class AndroidNetworkBindings(
  * @property generator 向供應商要求摘要
  * @property userCredentials 保存使用者自填金鑰的安全儲存
  */
-public data class AndroidAiSummaryBindings(
-    public val generator: AiSummaryGenerator,
+public data class AndroidAISummaryBindings(
+    public val generator: AISummaryGenerator,
     public val userCredentials: SecureCredentialStorage,
 )
 

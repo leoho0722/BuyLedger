@@ -45,9 +45,9 @@ class TestInstallation(name: String) {
     /**
      * 開始一個新的行程，之後開啟的 `MainActivity` 使用它的物件
      *
-     * @param overrides 決定平台功能使用替身或正式的實作，一般用 [withFakePlatform]；接收者是正式的平台功能，參數是取得目前 Activity 的途徑
+     * @param overrides 決定平台功能使用替身或正式的實作，一般用 [withMockPlatform]；接收者是正式的平台功能，參數是取得目前 Activity 的途徑
      * @param faults 帳本的讀取與寫入要發生的失敗
-     * @param holdsIo 是否一開始就暫停讀寫 App 自己的檔案，由 [TestProcess.ioGate] 繼續
+     * @param holdsIO 是否一開始就暫停讀寫 App 自己的檔案，由 [TestProcess.ioGate] 繼續
      * @param now App 看到的現在時間；使用種子資料時傳入 [SeedFixtures.NOW]
      * @param timeZone 一開始的時區，之後由 [TestProcess.timeZone] 更改；使用種子資料時傳入 [SeedFixtures.TIME_ZONE]
      * @return 還沒開始啟動準備的行程
@@ -56,14 +56,14 @@ class TestInstallation(name: String) {
     fun start(
         overrides: AndroidPlatformBindings.(ActivityBridge) -> AndroidPlatformBindings,
         faults: LedgerFaults = LedgerFaults(),
-        holdsIo: Boolean = false,
+        holdsIO: Boolean = false,
         now: Instant = TestProcess.DEFAULT_NOW,
         timeZone: ZoneId = TestProcess.TIME_ZONE,
     ): TestProcess {
         check(process == null) { "上一個行程還沒結束" }
         val settings = ProcessSettings(overrides, faults, now)
         lastSettings = settings
-        return launch(settings, holdsIo, timeZone)
+        return launch(settings, holdsIO, timeZone)
     }
 
     /**
@@ -81,7 +81,7 @@ class TestInstallation(name: String) {
         val settings = checkNotNull(lastSettings)
         val timeZone = previous.timeZone.value
         stop()
-        return launch(settings, holdsIo = false, timeZone)
+        return launch(settings, holdsIO = false, timeZone)
     }
 
     /** 結束行程，檔案留給下一個行程；要先關閉畫面 */
@@ -101,13 +101,13 @@ class TestInstallation(name: String) {
      * 開始一個行程
      *
      * @param settings 重新啟動之後也相同的設定
-     * @param holdsIo 是否一開始就暫停讀寫 App 自己的檔案
+     * @param holdsIO 是否一開始就暫停讀寫 App 自己的檔案
      * @param timeZone 一開始的時區
      * @return 還沒開始啟動準備的行程
      */
     private fun launch(
         settings: ProcessSettings,
-        holdsIo: Boolean,
+        holdsIO: Boolean,
         timeZone: ZoneId,
     ): TestProcess {
         val started = TestProcess(
@@ -115,7 +115,7 @@ class TestInstallation(name: String) {
             directories,
             settings.overrides,
             settings.faults,
-            holdsIo,
+            holdsIO,
             settings.now,
             timeZone,
         )

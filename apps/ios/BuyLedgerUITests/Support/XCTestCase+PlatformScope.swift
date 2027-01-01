@@ -248,7 +248,7 @@ private extension XCTestCase {
         var previousListFrame: CGRect?
         var previousDetailFrame: CGRect?
         var stableMode: ListDetailLayout?
-        let isStable = Polling.wait(timeout: timeout, interval: 0.1) {
+        let isStable = Polling().wait(timeout: timeout, interval: 0.1) {
             let listFrame = list(app)
             let detailFrame = detail(app)
             let currentMode: ListDetailLayout?
@@ -361,7 +361,7 @@ private extension XCTestCase {
     func moreDetailRoots(in app: XCUIApplication) -> [(identifier: String, element: XCUIElement)] {
         // 「更多」工具詳情欄的根 identifier，依工具順序排列
         let detailRoots: [String] = [
-            BLAccessibilityID.Fx.root,
+            BLAccessibilityID.FX.root,
             BLAccessibilityID.Quote.root,
             BLAccessibilityID.Settings.root,
             BLAccessibilityID.Customers.listRoot,

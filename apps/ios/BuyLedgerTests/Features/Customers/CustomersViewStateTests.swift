@@ -77,7 +77,7 @@ struct CustomersViewStateTests {
                     name: "Amy",
                     tier: .vip,
                     orderCount: 2,
-                    totalSpent: .literal("830.5"),
+                    totalSpent: Decimal(literal: "830.5"),
                     lastOrderDate: Date(timeIntervalSince1970: 1_775_793_600)
                 ),
             ]

@@ -20,27 +20,20 @@ struct BLReadableContentLayoutTests {
     // MARK: - Properties
 
     /// 文字內容候選最大閱讀寬度字面值 (單位：pt)
-    private static let literalCandidateTextWidth: CGFloat = 640
+    private let literalCandidateTextWidth: CGFloat = 640
 
     /// 表單內容候選最大閱讀寬度字面值 (單位：pt)
-    private static let literalCandidateFormWidth: CGFloat = 680
-
-    /// 圖表內容候選最大閱讀寬度字面值 (單位：pt)
-    private static let literalCandidateChartWidth: CGFloat = 840
+    private let literalCandidateFormWidth: CGFloat = 680
 
     /// 兩側標準設計邊距字面值 (單位：pt)
-    private static let literalDefaultMargin: CGFloat = 16
+    private let literalDefaultMargin: CGFloat = 16
 
     /// 浮點數佈局測量容許誤差 (單位：pt)
-    private static let tolerance: CGFloat = 1.0
+    private let tolerance: CGFloat = 1.0
 
     /// 測試用真實繁體中文長文字，涵蓋一般備註與公告情境
-    private static let sampleLongCJKText =
+    private let sampleLongCJKText =
         "本批日本代購訂單已全數完成採購與抵台清點，預計於週五前依序完成國內配送；如有指定收件時段或需合併寄送，請於出貨前主動聯繫客服人員。"
-
-    /// 測試用真實英文長文字，涵蓋長詞彙折行情境
-    private static let sampleLongEnglishText =
-        "All items for this procurement batch have been inspected and confirmed in warehouse. Domestic deliveries will proceed according to the scheduled timeframe."
 
     /// 驗證無修飾之標準容器中，`hostBounds`、真實根幾何尺寸 (吻合 UIKit 實測 `safeRect.size`) 與座標原點精確對齊
     ///
@@ -65,11 +58,11 @@ struct BLReadableContentLayoutTests {
             "Host bounds 應為 \(containerSize)，實測：\(verified.hostBounds)\n\(verified.diagnosticDescription)"
         )
         #expect(
-            abs(verified.rootSize.width - verified.uiKitSafeRect.width) <= Self.tolerance,
+            abs(verified.rootSize.width - verified.uiKitSafeRect.width) <= tolerance,
             "根層幾何寬度應吻合獨立 UIKit safeRect 寬度 \(verified.uiKitSafeRect.width) pt，實測：\(verified.rootSize.width)"
         )
         #expect(
-            abs(verified.rootSize.height - verified.uiKitSafeRect.height) <= Self.tolerance,
+            abs(verified.rootSize.height - verified.uiKitSafeRect.height) <= tolerance,
             "根層幾何高度應吻合獨立 UIKit safeRect 高度 \(verified.uiKitSafeRect.height) pt，實測：\(verified.rootSize.height)"
         )
         #expect(
@@ -78,12 +71,12 @@ struct BLReadableContentLayoutTests {
         )
         #expect(
             abs(verified.innerContentFrameInHost.origin.x - verified.uiKitSafeRect.origin.x)
-                <= Self.tolerance,
+                <= tolerance,
             "轉換至 host 座標系之 x 原點應吻合 UIKit safeRect 原點 \(verified.uiKitSafeRect.origin.x) pt，實測：\(verified.innerContentFrameInHost.origin.x)"
         )
         #expect(
             abs(verified.innerContentFrameInHost.origin.y - verified.uiKitSafeRect.origin.y)
-                <= Self.tolerance,
+                <= tolerance,
             "轉換至 host 座標系之 y 原點應吻合 UIKit safeRect 原點 \(verified.uiKitSafeRect.origin.y) pt，實測：\(verified.innerContentFrameInHost.origin.y)"
         )
     }
@@ -121,11 +114,11 @@ struct BLReadableContentLayoutTests {
             "UIKit 有效安全區 left 應至少包含 \(leadingInset) pt，實測：\(verified.uiKitSafeAreaInsets.left)\n\(verified.diagnosticDescription)"
         )
         #expect(
-            abs(verified.uiKitSafeRect.width - expectedSafeWidth) <= Self.tolerance,
+            abs(verified.uiKitSafeRect.width - expectedSafeWidth) <= tolerance,
             "UIKit 實測 safeRect 寬度應為 \(expectedSafeWidth) pt，實測：\(verified.uiKitSafeRect.width)"
         )
         #expect(
-            abs(verified.rootSize.width - expectedSafeWidth) <= Self.tolerance,
+            abs(verified.rootSize.width - expectedSafeWidth) <= tolerance,
             "SwiftUI 根層幾何寬度應為 \(expectedSafeWidth) pt，實測：\(verified.rootSize.width)"
         )
         #expect(
@@ -134,7 +127,7 @@ struct BLReadableContentLayoutTests {
         )
         #expect(
             abs(verified.innerContentFrameInHost.origin.x - verified.uiKitSafeRect.origin.x)
-                <= Self.tolerance,
+                <= tolerance,
             "基準區塊轉換至 host 座標系之 x 原點應吻合 UIKit safeRect 原點 \(verified.uiKitSafeRect.origin.x) pt (包含 left 20pt 避讓)，實測：\(verified.innerContentFrameInHost.origin.x)"
         )
     }
@@ -172,11 +165,11 @@ struct BLReadableContentLayoutTests {
             "UIKit 有效安全區 left 應至少包含 \(sidebarInset) pt，實測：\(verified.uiKitSafeAreaInsets.left)\n\(verified.diagnosticDescription)"
         )
         #expect(
-            abs(verified.uiKitSafeRect.width - expectedSafeWidth) <= Self.tolerance,
+            abs(verified.uiKitSafeRect.width - expectedSafeWidth) <= tolerance,
             "UIKit 實測 safeRect 寬度應為 \(expectedSafeWidth) pt，實測：\(verified.uiKitSafeRect.width)"
         )
         #expect(
-            abs(verified.rootSize.width - expectedSafeWidth) <= Self.tolerance,
+            abs(verified.rootSize.width - expectedSafeWidth) <= tolerance,
             "SwiftUI 根層幾何寬度應為 \(expectedSafeWidth) pt，實測：\(verified.rootSize.width)"
         )
         #expect(
@@ -185,7 +178,7 @@ struct BLReadableContentLayoutTests {
         )
         #expect(
             abs(verified.innerContentFrameInHost.origin.x - verified.uiKitSafeRect.origin.x)
-                <= Self.tolerance,
+                <= tolerance,
             "基準區塊轉換至 host 座標系之 x 原點應吻合 UIKit safeRect 原點 \(verified.uiKitSafeRect.origin.x) pt (包含 left 200pt 側邊欄)，實測：\(verified.innerContentFrameInHost.origin.x)"
         )
     }
@@ -198,7 +191,7 @@ struct BLReadableContentLayoutTests {
     func blReadableContent_工廠方法預設參數_未指定類型時等同文字偏好640限寬() async throws {
         // Given
         let containerSize = CGSize(width: 1024, height: 768)
-        let expectedWidth = Self.literalCandidateTextWidth
+        let expectedWidth = literalCandidateTextWidth
         let expectedMinX = (containerSize.width - expectedWidth) / 2
         let expectedMaxX = expectedMinX + expectedWidth
 
@@ -215,15 +208,15 @@ struct BLReadableContentLayoutTests {
         // Then
         // 驗證寬度與位置精確吻合 `.text` 預設值
         #expect(
-            abs(measuredFrame.width - expectedWidth) <= Self.tolerance,
+            abs(measuredFrame.width - expectedWidth) <= tolerance,
             "未指定類型時預設寬度應為 640 pt，實測寬度：\(measuredFrame.width)"
         )
         #expect(
-            abs(measuredFrame.minX - expectedMinX) <= Self.tolerance,
+            abs(measuredFrame.minX - expectedMinX) <= tolerance,
             "未指定類型時預設 minX 應為 192 pt，實測 minX：\(measuredFrame.minX)"
         )
         #expect(
-            abs(measuredFrame.maxX - expectedMaxX) <= Self.tolerance,
+            abs(measuredFrame.maxX - expectedMaxX) <= tolerance,
             "未指定類型時預設 maxX 應為 832 pt，實測 maxX：\(measuredFrame.maxX)"
         )
     }
@@ -237,7 +230,7 @@ struct BLReadableContentLayoutTests {
     func blReadableContent_寬容器文字內容_限制在候選寬度640並置中() async throws {
         // Given
         let containerSize = CGSize(width: 1024, height: 768)
-        let expectedWidth: CGFloat = Self.literalCandidateTextWidth
+        let expectedWidth: CGFloat = literalCandidateTextWidth
         let expectedMinX: CGFloat = (containerSize.width - expectedWidth) / 2
         let expectedMaxX: CGFloat = expectedMinX + expectedWidth
 
@@ -252,15 +245,15 @@ struct BLReadableContentLayoutTests {
 
         // Then
         #expect(
-            abs(measuredFrame.width - expectedWidth) <= Self.tolerance,
+            abs(measuredFrame.width - expectedWidth) <= tolerance,
             "寬容器中文字內容寬度應為 640 pt (±1 pt)，實測寬度：\(measuredFrame.width)"
         )
         #expect(
-            abs(measuredFrame.minX - expectedMinX) <= Self.tolerance,
+            abs(measuredFrame.minX - expectedMinX) <= tolerance,
             "寬容器中文字內容應水平置中，預期 minX 為 \(expectedMinX) pt，實測 minX：\(measuredFrame.minX)"
         )
         #expect(
-            abs(measuredFrame.maxX - expectedMaxX) <= Self.tolerance,
+            abs(measuredFrame.maxX - expectedMaxX) <= tolerance,
             "寬容器中文字內容右界應為 \(expectedMaxX) pt，實測 maxX：\(measuredFrame.maxX)"
         )
     }
@@ -273,7 +266,7 @@ struct BLReadableContentLayoutTests {
     func blReadableContent_寬容器表單_依類型限寬680並置中() async throws {
         // Given
         let containerSize = CGSize(width: 1024, height: 768)
-        let expectedFormWidth: CGFloat = Self.literalCandidateFormWidth
+        let expectedFormWidth: CGFloat = literalCandidateFormWidth
         let expectedFormMinX: CGFloat = (containerSize.width - expectedFormWidth) / 2
 
         // When
@@ -292,11 +285,11 @@ struct BLReadableContentLayoutTests {
 
         // Then
         #expect(
-            abs(measuredFormFrame.width - expectedFormWidth) <= Self.tolerance,
+            abs(measuredFormFrame.width - expectedFormWidth) <= tolerance,
             "表單內容寬度應為 680 pt，實測寬度：\(measuredFormFrame.width)"
         )
         #expect(
-            abs(measuredFormFrame.minX - expectedFormMinX) <= Self.tolerance,
+            abs(measuredFormFrame.minX - expectedFormMinX) <= tolerance,
             "表單內容應水平置中，預期 minX 為 \(expectedFormMinX) pt，實測 minX：\(measuredFormFrame.minX)"
         )
     }
@@ -311,7 +304,7 @@ struct BLReadableContentLayoutTests {
     func blReadableContent_寬容器圖表_依類型限寬840並寬於表單() async throws {
         // Given
         let containerSize = CGSize(width: 1024, height: 768)
-        let expectedChartWidth: CGFloat = Self.literalCandidateChartWidth
+        let expectedChartWidth: CGFloat = 840
         let expectedChartMinX: CGFloat = (containerSize.width - expectedChartWidth) / 2
 
         // When
@@ -327,14 +320,14 @@ struct BLReadableContentLayoutTests {
 
         // Then
         #expect(
-            abs(measuredChartFrame.width - expectedChartWidth) <= Self.tolerance,
+            abs(measuredChartFrame.width - expectedChartWidth) <= tolerance,
             "圖表內容寬度應為 840 pt，實測寬度：\(measuredChartFrame.width)"
         )
         #expect(
-            abs(measuredChartFrame.minX - expectedChartMinX) <= Self.tolerance,
+            abs(measuredChartFrame.minX - expectedChartMinX) <= tolerance,
             "圖表內容應水平置中，預期 minX 為 \(expectedChartMinX) pt，實測 minX：\(measuredChartFrame.minX)"
         )
-        #expect(measuredChartFrame.width > Self.literalCandidateFormWidth, "圖表寬度應大於表單寬度以容納多月份軸標籤")
+        #expect(measuredChartFrame.width > literalCandidateFormWidth, "圖表寬度應大於表單寬度以容納多月份軸標籤")
     }
 
     /// 驗證窄容器扣除兩側 16 pt 設計邊距後填滿 (寬度 343 pt)，起始於 16 pt、結束於 359 pt
@@ -346,7 +339,7 @@ struct BLReadableContentLayoutTests {
     func blReadableContent_窄容器_扣除設計邊距填滿可用寬度343() async throws {
         // Given
         let containerSize = CGSize(width: 375, height: 667)
-        let expectedMinX = Self.literalDefaultMargin
+        let expectedMinX = literalDefaultMargin
         let expectedWidth = containerSize.width - (expectedMinX * 2)
         let expectedMaxX = expectedMinX + expectedWidth
 
@@ -361,15 +354,15 @@ struct BLReadableContentLayoutTests {
 
         // Then
         #expect(
-            abs(measuredFrame.minX - expectedMinX) <= Self.tolerance,
+            abs(measuredFrame.minX - expectedMinX) <= tolerance,
             "窄容器內容起始位置應為 16 pt，實測 minX：\(measuredFrame.minX)"
         )
         #expect(
-            abs(measuredFrame.width - expectedWidth) <= Self.tolerance,
+            abs(measuredFrame.width - expectedWidth) <= tolerance,
             "窄容器內容應填滿扣除兩側邊距後之 343 pt，實測寬度：\(measuredFrame.width)"
         )
         #expect(
-            abs(measuredFrame.maxX - expectedMaxX) <= Self.tolerance,
+            abs(measuredFrame.maxX - expectedMaxX) <= tolerance,
             "窄容器內容結束位置應為 359 pt，實測 maxX：\(measuredFrame.maxX)"
         )
     }
@@ -384,10 +377,10 @@ struct BLReadableContentLayoutTests {
         let measurer = ViewLayoutMeasurer()
         // 獨立參照量測 (在 640 寬的向下自然延伸捲動區域中量測未修飾文字)
         let oracleSnapshot = try await measurer.measureLayout(
-            containerSize: CGSize(width: Self.literalCandidateTextWidth, height: 2000)
+            containerSize: CGSize(width: literalCandidateTextWidth, height: 2000)
         ) {
             ScrollView {
-                Text(Self.sampleLongCJKText)
+                Text(sampleLongCJKText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .anchorContentFrame()
             }
@@ -399,10 +392,10 @@ struct BLReadableContentLayoutTests {
 
         // 反向對照：單行截斷 (證明參照值具備多行，非單行截斷)
         let singleLineSnapshot = try await measurer.measureLayout(
-            containerSize: CGSize(width: Self.literalCandidateTextWidth, height: 2000)
+            containerSize: CGSize(width: literalCandidateTextWidth, height: 2000)
         ) {
             ScrollView {
-                Text(Self.sampleLongCJKText)
+                Text(sampleLongCJKText)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .anchorContentFrame()
@@ -423,7 +416,7 @@ struct BLReadableContentLayoutTests {
             containerSize: CGSize(width: 1024, height: 2000)
         ) {
             ScrollView {
-                Text(Self.sampleLongCJKText)
+                Text(sampleLongCJKText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .anchorContentFrame()
                     .blReadableContent(.text)
@@ -433,11 +426,11 @@ struct BLReadableContentLayoutTests {
 
         // Then
         #expect(
-            abs(subjectFrame.width - Self.literalCandidateTextWidth) <= Self.tolerance,
+            abs(subjectFrame.width - literalCandidateTextWidth) <= tolerance,
             "受測繁中文字寬度應為 640 pt，實測：\(subjectFrame.width)"
         )
         #expect(
-            abs(subjectFrame.height - naturalOracleHeight) <= Self.tolerance,
+            abs(subjectFrame.height - naturalOracleHeight) <= tolerance,
             "受測繁中文字高度應與自然排版參照值相符 (\(naturalOracleHeight) pt)，實測：\(subjectFrame.height)"
         )
     }
@@ -450,12 +443,15 @@ struct BLReadableContentLayoutTests {
     func blReadableContent_長英文文字_高度與未修飾640自然排版參照值相符且拒絕單行截斷() async throws {
         // Given
         let measurer = ViewLayoutMeasurer()
+        // 真實的英文長文字，涵蓋長詞彙折行
+        let sampleText =
+            "All items for this procurement batch have been inspected and confirmed in warehouse. Domestic deliveries will proceed according to the scheduled timeframe."
         // 獨立參照量測
         let oracleSnapshot = try await measurer.measureLayout(
-            containerSize: CGSize(width: Self.literalCandidateTextWidth, height: 2000)
+            containerSize: CGSize(width: literalCandidateTextWidth, height: 2000)
         ) {
             ScrollView {
-                Text(Self.sampleLongEnglishText)
+                Text(sampleText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .anchorContentFrame()
             }
@@ -467,10 +463,10 @@ struct BLReadableContentLayoutTests {
 
         // 反向對照：單行截斷
         let singleLineSnapshot = try await measurer.measureLayout(
-            containerSize: CGSize(width: Self.literalCandidateTextWidth, height: 2000)
+            containerSize: CGSize(width: literalCandidateTextWidth, height: 2000)
         ) {
             ScrollView {
-                Text(Self.sampleLongEnglishText)
+                Text(sampleText)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .anchorContentFrame()
@@ -491,7 +487,7 @@ struct BLReadableContentLayoutTests {
             containerSize: CGSize(width: 1024, height: 2000)
         ) {
             ScrollView {
-                Text(Self.sampleLongEnglishText)
+                Text(sampleText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .anchorContentFrame()
                     .blReadableContent(.text)
@@ -501,11 +497,11 @@ struct BLReadableContentLayoutTests {
 
         // Then
         #expect(
-            abs(subjectFrame.width - Self.literalCandidateTextWidth) <= Self.tolerance,
+            abs(subjectFrame.width - literalCandidateTextWidth) <= tolerance,
             "受測英文文字寬度應為 640 pt，實測：\(subjectFrame.width)"
         )
         #expect(
-            abs(subjectFrame.height - naturalOracleHeight) <= Self.tolerance,
+            abs(subjectFrame.height - naturalOracleHeight) <= tolerance,
             "受測英文文字高度應與自然排版參照值相符 (\(naturalOracleHeight) pt)，實測：\(subjectFrame.height)"
         )
     }
@@ -526,7 +522,7 @@ struct BLReadableContentLayoutTests {
             containerSize: containerSize,
             dynamicTypeSize: .large
         ) {
-            Text(Self.sampleLongCJKText)
+            Text(sampleLongCJKText)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .anchorContentFrame()
                 .blReadableContent(.text)
@@ -538,7 +534,7 @@ struct BLReadableContentLayoutTests {
 
         // Then
         #expect(
-            abs(largeFrame.width - Self.literalCandidateTextWidth) <= Self.tolerance,
+            abs(largeFrame.width - literalCandidateTextWidth) <= tolerance,
             "大字級基準下的文字寬度應為 640 pt，實測：\(largeFrame.width)"
         )
     }
@@ -553,7 +549,7 @@ struct BLReadableContentLayoutTests {
         // Given
         // 1024 寬容器
         let containerSize = CGSize(width: 1024, height: 768)
-        let maxSafeWidth = containerSize.width - (Self.literalDefaultMargin * 2)
+        let maxSafeWidth = containerSize.width - (literalDefaultMargin * 2)
 
         // When
         // 在同一測試畫面與容器下量測無障礙最大字級 (AX5) 之彈性區域
@@ -561,7 +557,7 @@ struct BLReadableContentLayoutTests {
             containerSize: containerSize,
             dynamicTypeSize: .accessibility5
         ) {
-            Text(Self.sampleLongCJKText)
+            Text(sampleLongCJKText)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .anchorContentFrame()
                 .blReadableContent(.text)
@@ -571,15 +567,15 @@ struct BLReadableContentLayoutTests {
         // Then
         // 證明無障礙最大字級 (AX5) 寬度確實大於 `.large` 基準 (無法被固定 700 假通過)，且不超過 1024 扣兩側邊距的可用寬度，`minX` >= 16
         #expect(
-            ax5Frame.width > Self.literalCandidateTextWidth,
-            "AX5 大字級閱讀寬度 (\(ax5Frame.width) pt) 應大於正常字級基準 (\(Self.literalCandidateTextWidth) pt)"
+            ax5Frame.width > literalCandidateTextWidth,
+            "AX5 大字級閱讀寬度 (\(ax5Frame.width) pt) 應大於正常字級基準 (\(literalCandidateTextWidth) pt)"
         )
         #expect(
             ax5Frame.width <= maxSafeWidth,
             "大字級退讓寬度不得超出可用安全區域邊距 (\(maxSafeWidth) pt)，實測寬度：\(ax5Frame.width)"
         )
         #expect(
-            ax5Frame.minX >= Self.literalDefaultMargin,
+            ax5Frame.minX >= literalDefaultMargin,
             "大字級退讓後起始位置仍須保留正常設計邊距 (>= 16 pt)，實測 minX：\(ax5Frame.minX)"
         )
     }
@@ -594,10 +590,10 @@ struct BLReadableContentLayoutTests {
         // Given
         let containerSize = CGSize(width: 375, height: 667)
         let systemLeadingInset: CGFloat = 20
-        let expectedMinX = systemLeadingInset + Self.literalDefaultMargin
+        let expectedMinX = systemLeadingInset + literalDefaultMargin
         let expectedWidth = containerSize.width - systemLeadingInset
-            - (Self.literalDefaultMargin * 2)
-        let expectedMaxX = containerSize.width - Self.literalDefaultMargin
+            - (literalDefaultMargin * 2)
+        let expectedMaxX = containerSize.width - literalDefaultMargin
 
         // When
         let snapshot = try await ViewLayoutMeasurer().measureLayout(
@@ -621,15 +617,15 @@ struct BLReadableContentLayoutTests {
 
         // Then
         #expect(
-            abs(measuredFrame.minX - expectedMinX) <= Self.tolerance,
+            abs(measuredFrame.minX - expectedMinX) <= tolerance,
             "內容起始應為 left 20 + 邊距 16 = 36 pt，實測 minX：\(measuredFrame.minX)"
         )
         #expect(
-            abs(measuredFrame.width - expectedWidth) <= Self.tolerance,
+            abs(measuredFrame.width - expectedWidth) <= tolerance,
             "內容寬度應為 355 安全寬度扣除兩側邊距 32 = 323 pt，實測寬度：\(measuredFrame.width)"
         )
         #expect(
-            abs(measuredFrame.maxX - expectedMaxX) <= Self.tolerance,
+            abs(measuredFrame.maxX - expectedMaxX) <= tolerance,
             "無右側安全區時結束位置應為 359 pt，實測 maxX：\(measuredFrame.maxX)"
         )
     }
@@ -645,7 +641,7 @@ struct BLReadableContentLayoutTests {
         let containerSize = CGSize(width: 1024, height: 768)
         let sidebarReservedWidth: CGFloat = 200
         let availableSafeWidth = containerSize.width - sidebarReservedWidth
-        let expectedWidth = Self.literalCandidateTextWidth
+        let expectedWidth = literalCandidateTextWidth
         // 在 824 pt 安全區內置中：200 + (824 - 640) / 2 = 292 pt
         let expectedMinX = sidebarReservedWidth + (availableSafeWidth - expectedWidth) / 2
         let expectedMaxX = expectedMinX + expectedWidth
@@ -672,31 +668,32 @@ struct BLReadableContentLayoutTests {
 
         // Then
         #expect(
-            abs(measuredFrame.width - expectedWidth) <= Self.tolerance,
+            abs(measuredFrame.width - expectedWidth) <= tolerance,
             "寬版非對稱區域內容寬度應為 640 pt，實測寬度：\(measuredFrame.width)"
         )
         #expect(
-            abs(measuredFrame.minX - expectedMinX) <= Self.tolerance,
+            abs(measuredFrame.minX - expectedMinX) <= tolerance,
             "內容應在安全區 (200..1024) 內水平置中，預期 minX 為 292 pt (非物理中央 192 pt)，實測 minX：\(measuredFrame.minX)"
         )
         #expect(
-            abs(measuredFrame.maxX - expectedMaxX) <= Self.tolerance,
+            abs(measuredFrame.maxX - expectedMaxX) <= tolerance,
             "預期 maxX 為 932 pt，實測 maxX：\(measuredFrame.maxX)"
         )
     }
 
     /// 驗證容器寬度小於內容上限時不套用額外水平邊距，沿用系統預設
     @Test
-    func scrollContentHorizontalMargin_容器寬度小於上限_回傳nil() {
+    func horizontal_容器寬度小於上限_回傳nil() {
         // Given
         let containerWidth: CGFloat = 600
         let maximumWidth: CGFloat = 640
 
         // When
-        let margin = BLReadableContentLayout.scrollContentHorizontalMargin(
+        let margin = BLReadableScrollMargins(
             containerWidth: containerWidth,
             maximumWidth: maximumWidth
         )
+        .horizontal
 
         // Then
         #expect(margin == nil)
@@ -704,16 +701,17 @@ struct BLReadableContentLayoutTests {
 
     /// 驗證容器寬度等於內容上限時不套用額外水平邊距，沿用系統預設
     @Test
-    func scrollContentHorizontalMargin_容器寬度等於上限_回傳nil() {
+    func horizontal_容器寬度等於上限_回傳nil() {
         // Given
         let containerWidth: CGFloat = 640
         let maximumWidth: CGFloat = 640
 
         // When
-        let margin = BLReadableContentLayout.scrollContentHorizontalMargin(
+        let margin = BLReadableScrollMargins(
             containerWidth: containerWidth,
             maximumWidth: maximumWidth
         )
+        .horizontal
 
         // Then
         #expect(margin == nil)
@@ -721,16 +719,17 @@ struct BLReadableContentLayoutTests {
 
     /// 驗證容器寬度大於內容上限時，兩側水平邊距各為超出部分的一半，使內容限制在上限寬度
     @Test
-    func scrollContentHorizontalMargin_容器寬度大於上限_回傳超出部分的一半() {
+    func horizontal_容器寬度大於上限_回傳超出部分的一半() {
         // Given
         let containerWidth: CGFloat = 1024
         let maximumWidth: CGFloat = 640
 
         // When
-        let margin = BLReadableContentLayout.scrollContentHorizontalMargin(
+        let margin = BLReadableScrollMargins(
             containerWidth: containerWidth,
             maximumWidth: maximumWidth
         )
+        .horizontal
 
         // Then
         #expect(margin == 192)
@@ -738,16 +737,17 @@ struct BLReadableContentLayoutTests {
 
     /// 驗證字級放大後的內容上限超過容器寬度時不套用額外水平邊距，窄區填滿可用寬度
     @Test
-    func scrollContentHorizontalMargin_字級放大後上限超過容器_回傳nil() {
+    func horizontal_字級放大後上限超過容器_回傳nil() {
         // Given
         let containerWidth: CGFloat = 700
         let maximumWidth: CGFloat = 960
 
         // When
-        let margin = BLReadableContentLayout.scrollContentHorizontalMargin(
+        let margin = BLReadableScrollMargins(
             containerWidth: containerWidth,
             maximumWidth: maximumWidth
         )
+        .horizontal
 
         // Then
         #expect(margin == nil)

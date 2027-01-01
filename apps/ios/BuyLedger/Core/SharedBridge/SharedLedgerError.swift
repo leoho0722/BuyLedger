@@ -28,38 +28,6 @@ enum SharedLedgerError: Error, Equatable, Sendable {
     }
 }
 
-// MARK: - Internal Method
-
-extension SharedLedgerError {
-
-    /// 呼叫共用模組一次；它把失敗都寫在結果裡，只有等待途中被取消時才丟出錯誤
-    ///
-    /// - Parameter operation: 呼叫共用模組的操作
-    /// - Returns: 共用模組的結果
-    /// - Throws: 被取消時丟出 `.interrupted`
-    static func mapCall<Value>(
-        _ operation: () async throws(any Error) -> Value
-    ) async throws(SharedLedgerError) -> Value {
-        do {
-            return try await operation()
-        } catch {
-            throw .interrupted
-        }
-    }
-
-    /// 執行一次沒有回傳內容的寫入
-    ///
-    /// - Parameter operation: 呼叫共用模組的操作
-    /// - Throws: 共用模組回報失敗時丟出 `.failed(diagnosticCode:)`，被取消時丟出 `.interrupted`
-    static func mapWrite(
-        _ operation: () async throws(any Error) -> any SharedData.LedgerWriteResult
-    ) async throws(SharedLedgerError) {
-        if case .failed(let result) = try await mapCall(operation).sealedType() {
-            throw SharedLedgerError(result.value.failure)
-        }
-    }
-}
-
 // MARK: - ResultCodeReporting
 
 extension SharedLedgerError: ResultCodeReporting {

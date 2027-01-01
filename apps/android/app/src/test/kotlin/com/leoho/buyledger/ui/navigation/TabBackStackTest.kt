@@ -104,7 +104,7 @@ class TabBackStackTest {
     fun remove_最上層移除兩次_下層仍在() {
         // Given
         backStack.push(DETAIL_A)
-        backStack.push(AppScreenKey.AiSummary(requestId = 1))
+        backStack.push(AppScreenKey.AISummary(requestId = 1))
         val sheetId = backStack.entries.last().id
 
         // When
@@ -149,10 +149,10 @@ class TabBackStackTest {
     @Test
     fun isShowingForm_上面還有sheet_依最近的畫面判斷() {
         // Given
-        val aboveScreen = makeBackStack().apply { push(AppScreenKey.AiSummary(requestId = 1)) }
+        val aboveScreen = makeBackStack().apply { push(AppScreenKey.AISummary(requestId = 1)) }
         val aboveForm = makeBackStack().apply {
             push(EDIT_A)
-            push(AppScreenKey.AiSummary(requestId = 1))
+            push(AppScreenKey.AISummary(requestId = 1))
         }
 
         // Then
@@ -167,7 +167,7 @@ class TabBackStackTest {
     fun snapshot_有不能還原的畫面_不保存它() {
         // Given
         backStack.push(DETAIL_A)
-        backStack.push(AppScreenKey.AiSummary(requestId = 1))
+        backStack.push(AppScreenKey.AISummary(requestId = 1))
         val summaryId = backStack.entries.last().id
 
         // When

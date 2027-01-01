@@ -21,7 +21,7 @@ class CurrencyCatalogProviderTest {
     @Test
     fun cachedCodesOrEmpty_有快取_原樣回傳() = runTest {
         // Given
-        val provider = FakeCurrencyCatalogProvider(codes = { listOf("JPY", "TWD", "USD") })
+        val provider = MockCurrencyCatalogProvider(codes = { listOf("JPY", "TWD", "USD") })
 
         // When
         val codes = provider.cachedCodesOrEmpty()
@@ -35,7 +35,7 @@ class CurrencyCatalogProviderTest {
     fun cachedCodesOrEmpty_平台丟出錯誤_回傳空清單() = runTest {
         for (error in listOf(IllegalStateException("error"), CancellationException("cancelled"))) {
             // Given
-            val provider = FakeCurrencyCatalogProvider(codes = { throw error })
+            val provider = MockCurrencyCatalogProvider(codes = { throw error })
 
             // When
             val codes = provider.cachedCodesOrEmpty()
@@ -58,7 +58,7 @@ class CurrencyCatalogProviderTest {
         for (expected in results) {
             // Given
             val requestedAges = mutableListOf<Long>()
-            val provider = FakeCurrencyCatalogProvider { maxAgeSeconds ->
+            val provider = MockCurrencyCatalogProvider { maxAgeSeconds ->
                 requestedAges += maxAgeSeconds
                 expected
             }
@@ -77,7 +77,7 @@ class CurrencyCatalogProviderTest {
     fun refreshIfStaleOrFailure_平台丟出錯誤_回傳無法分類() = runTest {
         for (error in listOf(IllegalStateException("error"), CancellationException("cancelled"))) {
             // Given
-            val provider = FakeCurrencyCatalogProvider { throw error }
+            val provider = MockCurrencyCatalogProvider { throw error }
 
             // When
             val result = provider.refreshIfStaleOrFailure(maxAgeSeconds = 1)
@@ -93,7 +93,7 @@ class CurrencyCatalogProviderTest {
         // Given
         var isCancelled = false
         var result: CurrencyRefreshResult? = null
-        val provider = FakeCurrencyCatalogProvider {
+        val provider = MockCurrencyCatalogProvider {
             try {
                 awaitCancellation()
             } finally {
@@ -117,7 +117,7 @@ class CurrencyCatalogProviderTest {
      * @property codes 讀取快取時執行的內容
      * @property script 要求刷新時執行的內容
      */
-    private class FakeCurrencyCatalogProvider(
+    private class MockCurrencyCatalogProvider(
         private val codes: suspend () -> List<String> = { emptyList() },
         private val script: suspend (Long) -> CurrencyRefreshResult = { CurrencyRefreshResult.StillFresh },
     ) : CurrencyCatalogProvider {

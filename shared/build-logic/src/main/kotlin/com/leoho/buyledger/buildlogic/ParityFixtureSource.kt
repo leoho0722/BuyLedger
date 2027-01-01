@@ -15,11 +15,11 @@ internal class ParityFixtureSource(
     private val isSubjectClass: Boolean = false,
 ) {
 
-    /** 主題的大駝峰名稱，例如 `OrderSummary` */
-    private val typeName = subject.split("-").joinToString("") { it.replaceFirstChar(Char::uppercase) }
+    /** 主題的大駝峰名稱，例如 `OrderSummary`、`AISummaryFailureCases` */
+    private val typeName = subject.split("-").joinToString("", transform = ::capitalized)
 
-    /** 內嵌對照檔的常數名稱，例如 `orderSummaryFixture` */
-    val fixtureName: String = typeName.replaceFirstChar(Char::lowercase) + "Fixture"
+    /** 內嵌對照檔的常數名稱，例如 `orderSummaryFixture`、`aiSummaryFailureCasesFixture` */
+    val fixtureName: String = subject.substringBefore("-").let { it + typeName.drop(it.length) + "Fixture" }
 
     /** 內嵌對照檔的檔名 */
     val fixtureFileName: String = "${typeName}Fixture.kt"
@@ -105,6 +105,9 @@ internal class ParityFixtureSource(
         private const val HEADER =
             "// 由 generateParityFixtures 產生，不要手改\npackage com.leoho.buyledger.shared.parity"
 
+        /** 主題可能用到的兩個字母縮寫，在名稱裡全部大寫 */
+        private val twoLetterAcronyms = setOf("ai", "fx", "io")
+
         /** 換行之後的位置；換行字元留在前一段 */
         private val lineEnd = Regex("(?<=\n)")
 
@@ -135,6 +138,15 @@ internal class ParityFixtureSource(
             .replace("\t", "\\t")
             .replace("\r", "\\r")
             .replace("\n", "\\n")
+
+        /**
+         * 把主題的一個單字轉成大駝峰名稱的一段
+         *
+         * @param word 全小寫的單字
+         * @return 首字大寫；兩個字母的縮寫全部大寫
+         */
+        private fun capitalized(word: String): String =
+            if (word in twoLetterAcronyms) word.uppercase() else word.replaceFirstChar(Char::uppercase)
 
         /**
          * 計算字串以 UTF-8 編碼的大小

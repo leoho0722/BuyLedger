@@ -10,11 +10,11 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
-import com.leoho.buyledger.testing.FakePreferences
+import com.leoho.buyledger.testing.MockPreferences
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestContentHost
 import com.leoho.buyledger.testing.TestInstallation
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.ui.navigation.AppCoordinatorViewModel
 import com.leoho.buyledger.ui.navigation.makeRootStoreFactories
 import io.github.leoho0722.leokit.LKTheme
@@ -83,8 +83,8 @@ class RecentsPrivacyTest {
      * @return 是否要求系統不顯示畫面
      */
     private fun isHiddenAfterLaunch(isLockEnabled: Boolean): Boolean {
-        val preferences = FakePreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to isLockEnabled))
-        val process = installation.start(overrides = { withFakePlatform(preferences = preferences) })
+        val preferences = MockPreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to isLockEnabled))
+        val process = installation.start(overrides = { withMockPlatform(preferences = preferences) })
         val isSettingWriteOnly = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         val recorder = composeRule.runOnUiThread { RecentsScreenshotRecorder() }
         val host = TestContentHost {

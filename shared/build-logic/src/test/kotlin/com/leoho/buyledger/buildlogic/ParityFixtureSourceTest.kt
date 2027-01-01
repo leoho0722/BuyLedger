@@ -78,6 +78,24 @@ class ParityFixtureSourceTest {
         assertContains(lines, "OrderSummaryParity.verify(orderSummaryFixture)")
     }
 
+    /** 驗證主題含兩個字母的縮寫時，類別名稱的縮寫全部大寫，常數名稱的開頭維持小寫 */
+    @Test
+    fun renderTest_主題含兩個字母的縮寫_縮寫全部大寫() {
+        // Given
+        val leading = ParityFixtureSource("ai-summary-failure-cases", "{}\n")
+        val middle = ParityFixtureSource("backend-ai-service-cases", "{}\n")
+
+        // When
+        val leadingLines = leading.renderTest().lines().map(String::trim)
+        val middleLines = middle.renderTest().lines().map(String::trim)
+
+        // Then
+        assertEquals("AISummaryFailureCasesParityTest.kt", leading.testFileName)
+        assertContains(leadingLines, "AISummaryFailureCasesParity.verify(aiSummaryFailureCasesFixture)")
+        assertEquals("BackendAIServiceCasesParityTest.kt", middle.testFileName)
+        assertContains(middleLines, "BackendAIServiceCasesParity.verify(backendAIServiceCasesFixture)")
+    }
+
     /** 驗證主題的實作是類別時，產生的測試先建立實例 */
     @Test
     fun renderTest_實作是類別_先建立實例再比對() {

@@ -16,7 +16,7 @@ import Testing
 struct AppCoordinatorInsightsRangeTests {
 
     /// 所有視窗共用的物件替身
-    private let support = AppCoordinatorTestSupport()
+    private let coordinatorEnvironment = AppCoordinatorTestEnvironment()
 
     // spectra-scenario: campaign-analytics-surfaces / Range persists across navigating away and back
     // spectra-scenario: campaign-analytics-surfaces / Range persists across iPad sidebar switches
@@ -34,7 +34,7 @@ struct AppCoordinatorInsightsRangeTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let coordinator = makeCoordinator(
-                insights: InsightsStoreFactory.live(environment: environment)
+                insights: InsightsStoreFactory(environment: environment)
             )
             coordinator.select(.insights)
             let handle = try #require(coordinator.insights.root)
@@ -67,7 +67,7 @@ private extension AppCoordinatorInsightsRangeTests {
     /// - Parameter insights: 分析頁的工廠
     /// - Returns: 資料可以使用、常駐分頁的 Store 已經建立的 Coordinator
     func makeCoordinator(insights: InsightsStoreFactory) -> AppCoordinator {
-        let shared = support.dependencies
+        let shared = coordinatorEnvironment.dependencies
         var factories = shared.factories
         factories.insights = insights
         return AppCoordinator(

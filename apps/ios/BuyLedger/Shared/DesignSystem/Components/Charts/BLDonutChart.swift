@@ -7,6 +7,7 @@
 
 import Accessibility
 import Charts
+import LeoKit
 import SwiftUI
 
 /// 可放置中心文字的圈狀圖
@@ -60,7 +61,7 @@ private extension BLDonutChart {
     var donutContent: some View {
         let layout: AnyLayout
         if dynamicTypeSize.isAccessibilitySize {
-            layout = AnyLayout(VStackLayout(spacing: BLSpacing.small))
+            layout = AnyLayout(VStackLayout(spacing: LKSpacing.spacing8))
         } else {
             layout = AnyLayout(ZStackLayout())
         }
@@ -73,7 +74,15 @@ private extension BLDonutChart {
 
     /// 依可用寬度與字級縮放上限呈現的圈狀圖
     var donutChart: some View {
-        Chart(segments) {
+        let titles = resolvedTitles
+        let descriptor = ChartAccessibilityDescriptor(
+            segments: segments,
+            axisXTitle: titles.axisX,
+            axisYTitle: titles.axisY,
+            seriesName: titles.series
+        )
+
+        return Chart(segments) {
             SectorMark(
                 angle: .value("orders.detail.label.share", $0.value),
                 innerRadius: .ratio(innerRadiusRatio),
@@ -90,20 +99,13 @@ private extension BLDonutChart {
         .frame(maxWidth: diameter, maxHeight: diameter)
         .chartForegroundStyleScale(domain: segments.map(\.id), range: segments.map(\.color))
         .chartLegend(.hidden)
-        .accessibilityLabel(ChartAccessibilityDescriptor.summary(for: segments, locale: locale))
-        .accessibilityChartDescriptor(
-            ChartAccessibilityDescriptor(
-                segments: segments,
-                axisXTitle: resolvedTitles.axisX,
-                axisYTitle: resolvedTitles.axisY,
-                seriesName: resolvedTitles.series
-            )
-        )
+        .accessibilityLabel(descriptor.summary(locale: locale))
+        .accessibilityChartDescriptor(descriptor)
     }
 
     /// 圈狀圖標題與數值的置中內容與輔助字級堆疊內容
     var centerContent: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: LKSpacing.spacing2) {
             Text(centerTitle)
                 .blTextStyle(.caption2)
                 .foregroundStyle(.blSecondaryLabel)
@@ -119,7 +121,7 @@ private extension BLDonutChart {
         }
         // 輔助字級時中心文字移到圖下方並置中，標題放不下時換行；標準字級維持預設對齊
         .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
-        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 0 : BLSpacing.small)
+        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 0 : LKSpacing.spacing8)
         // 標準字級的文字在圓環中央，限制在空白內，放不下時縮小而不壓到圓環
         .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : diameter * innerRadiusRatio)
     }
@@ -155,57 +157,37 @@ extension BLDonutChart {
 
             /// 資料序列名稱
             let series: String
-        }
 
-        /// 解析圖表無障礙描述的三個文字；有提供時原樣使用，未提供時依 `locale` 解析預設的 catalog key
-        ///
-        /// - Parameters:
-        ///   - axisX: X 軸標題，未提供時為 `orders.list.label.category2`
-        ///   - axisY: Y 軸標題，未提供時為 `orders.detail.label.share`
-        ///   - series: 資料序列名稱，未提供時為 `orders.detail.label.donutChart`
-        ///   - locale: 目前的 `Locale`
-        /// - Returns: X 軸標題、Y 軸標題與資料序列名稱
-        static func titles(
-            axisX: String?,
-            axisY: String?,
-            series: String?,
-            locale: Locale
-        ) -> Titles {
-            Titles(
-                axisX: axisX ?? AppLanguage.resolve(
-                    LocalizedStringResource("orders.list.label.category2"),
-                    locale: locale
-                ),
-                axisY: axisY ?? AppLanguage.resolve(
-                    LocalizedStringResource("orders.detail.label.share"),
-                    locale: locale
-                ),
-                series: series ?? AppLanguage.resolve(
-                    LocalizedStringResource("orders.detail.label.donutChart"),
-                    locale: locale
-                )
-            )
+            /// 有提供時原樣使用，未提供時依 `locale` 解析預設的 catalog key
+            ///
+            /// - Parameters:
+            ///   - axisX: X 軸標題，未提供時為 `orders.list.label.category2`
+            ///   - axisY: Y 軸標題，未提供時為 `orders.detail.label.share`
+            ///   - series: 資料序列名稱，未提供時為 `orders.detail.label.donutChart`
+            ///   - locale: 目前的 `Locale`
+            init(axisX: String?, axisY: String?, series: String?, locale: Locale) {
+                let language = AppLanguage(locale: locale)
+                self.axisX = axisX ?? language.resolve("orders.list.label.category2")
+                self.axisY = axisY ?? language.resolve("orders.detail.label.share")
+                self.series = series ?? language.resolve("orders.detail.label.donutChart")
+            }
         }
 
         /// 建立圖表層級的輔助技術摘要
         ///
-        /// - Parameters:
-        ///   - segments: 圈狀圖資料
-        ///   - locale: 目前的 `Locale`
+        /// - Parameter locale: 目前的 `Locale`
         /// - Returns: 供輔助技術朗讀的摘要
-        static func summary(for segments: [BLDonutSegment], locale: Locale) -> String {
+        func summary(locale: Locale) -> String {
             guard let largest = segments.max(by: { left, right in left.value < right.value }) else {
-                return AppLanguage.resolve(
-                    LocalizedStringResource("common.ui.label.donutChartEmpty"),
-                    locale: locale
+                return AppLanguage(locale: locale).resolve(
+                    LocalizedStringResource("common.ui.label.donutChartEmpty")
                 )
             }
-            return AppLanguage.resolve(
+            return AppLanguage(locale: locale).resolve(
                 LocalizedStringResource(
                     "common.ui.accessibility.donutChartSummary",
                     defaultValue: "\(segments.count)\(largest.label)\(largest.valueDescription)"
-                ),
-                locale: locale
+                )
             )
         }
 
@@ -255,7 +237,7 @@ private extension BLDonutChart {
 
     /// 依目前的參數與環境 `locale` 解析的三個無障礙文字
     var resolvedTitles: ChartAccessibilityDescriptor.Titles {
-        ChartAccessibilityDescriptor.titles(
+        ChartAccessibilityDescriptor.Titles(
             axisX: axisXTitle,
             axisY: axisYTitle,
             series: seriesName,

@@ -10,12 +10,7 @@ import SwiftUI
 /// 顯示一個共用 Store 的容器：畫面在時訂閱狀態與輸出，並把每個輸出交給 `onOutput`
 ///
 /// 離開畫面時停止訂閱但不關閉 Store；換成另一個 handle 時內容跟著重建
-struct SharedStoreContainerView<
-    ViewState: SharedViewState,
-    Intent: SendableMetatype,
-    Output: SendableMetatype,
-    Content: View
->: View {
+struct SharedStoreContainerView<ViewState, Intent, Output, Content>: View where ViewState: SharedViewState, Intent: SendableMetatype, Output: SendableMetatype, Content: View {
 
     // MARK: - Properties
 

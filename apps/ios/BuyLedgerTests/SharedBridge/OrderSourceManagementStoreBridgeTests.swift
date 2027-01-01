@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用訂單來源管理頁共用 Store 的單元測試
+/// 從 Swift 使用訂單來源管理頁共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -44,18 +44,18 @@ struct OrderSourceManagementStoreBridgeTests {
     func makeOrderSourceManagementStore_新增訂單來源_寫入後關閉表單() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeOrderSourceManagementStore()
-            facade.send(intent: OrderSourceManagementIntent.AddTapped.shared)
-            let opened = OrderSourceManagementViewState(facade.currentState(), reader: reader)
-            facade.send(intent: OrderSourceManagementIntent.NameChanged(name: "賣貨便"))
-            let edited = OrderSourceManagementViewState(facade.currentState(), reader: reader)
+            let store = environment.object.makeOrderSourceManagementStore()
+            store.send(intent: OrderSourceManagementIntent.AddTapped.shared)
+            let opened = OrderSourceManagementViewState(store.currentState(), reader: reader)
+            store.send(intent: OrderSourceManagementIntent.NameChanged(name: "賣貨便"))
+            let edited = OrderSourceManagementViewState(store.currentState(), reader: reader)
 
             // When
-            facade.send(intent: OrderSourceManagementIntent.SaveTapped.shared)
-            let saved = try await firstViewState(of: facade) {
+            store.send(intent: OrderSourceManagementIntent.SaveTapped.shared)
+            let saved = try await firstViewState(of: store) {
                 $0.form == nil && !$0.names.isEmpty
             }
-            facade.close()
+            store.close()
 
             // Then
             let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
@@ -80,48 +80,48 @@ struct OrderSourceManagementStoreBridgeTests {
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             try await seedCatalog(access)
-            let facade = environment.object.makeOrderSourceManagementStore()
-            facade.send(intent: OrderSourceManagementIntent.EditTapped(name: "蝦皮"))
-            _ = try await firstViewState(of: facade) { $0.form != nil }
-            facade.send(intent: OrderSourceManagementIntent.FeeAddTapped.shared)
-            let added = OrderSourceManagementViewState(facade.currentState(), reader: reader)
+            let store = environment.object.makeOrderSourceManagementStore()
+            store.send(intent: OrderSourceManagementIntent.EditTapped(name: "蝦皮"))
+            _ = try await firstViewState(of: store) { $0.form != nil }
+            store.send(intent: OrderSourceManagementIntent.FeeAddTapped.shared)
+            let added = OrderSourceManagementViewState(store.currentState(), reader: reader)
             let sourceFee = try #require(added.form?.editing?.fees.first)
-            facade.send(
+            store.send(
                 intent: OrderSourceManagementIntent.FeeItemSelected(
                     previous: sourceFee.feeItemName,
                     selected: "平台手續費"
                 )
             )
-            facade.send(
+            store.send(
                 intent: OrderSourceManagementIntent.FeeValueChanged(
                     feeItemName: "平台手續費",
                     value: "5"
                 )
             )
-            facade.send(intent: OrderSourceManagementIntent.PaymentMethodAddTapped.shared)
-            facade.send(
+            store.send(intent: OrderSourceManagementIntent.PaymentMethodAddTapped.shared)
+            store.send(
                 intent: OrderSourceManagementIntent.PaymentFeeAddTapped(paymentMethodName: "信用卡")
             )
-            facade.send(
+            store.send(
                 intent: OrderSourceManagementIntent.PaymentFeeValueChanged(
                     paymentMethodName: "信用卡",
                     feeItemName: "金流手續費",
                     value: "2.5"
                 )
             )
-            let edited = OrderSourceManagementViewState(facade.currentState(), reader: reader)
+            let edited = OrderSourceManagementViewState(store.currentState(), reader: reader)
 
             // When
-            facade.send(intent: OrderSourceManagementIntent.SaveTapped.shared)
-            _ = try await firstViewState(of: facade) { $0.form == nil }
-            facade.close()
+            store.send(intent: OrderSourceManagementIntent.SaveTapped.shared)
+            _ = try await firstViewState(of: store) { $0.form == nil }
+            store.close()
 
             // Then
             let catalog = await access.fetchCatalog()
             #expect(edited.form?.editing?.feeValue(of: "平台手續費") == 5)
             #expect(
                 edited.form?.editing?.paymentFeeValue(of: "金流手續費", under: "信用卡")
-                    == .literal("2.5")
+                    == Decimal(literal: "2.5")
             )
             #expect(edited.form?.editing?.canAddFee == false)
             #expect(edited.form?.editing?.canAddAcceptedPaymentMethod == false)
@@ -130,14 +130,14 @@ struct OrderSourceManagementStoreBridgeTests {
                 catalog.catalog.orderSourceInfos == [
                     .fixture(
                         name: "蝦皮",
-                        fees: [FeeItemValue(feeItemName: "平台手續費", value: .literal("0.05"))],
+                        fees: [FeeItemValue(feeItemName: "平台手續費", value: Decimal(literal: "0.05"))],
                         acceptedPaymentMethods: [
                             AcceptedPaymentMethod(
                                 paymentMethodName: "信用卡",
                                 fees: [
                                     FeeItemValue(
                                         feeItemName: "金流手續費",
-                                        value: .literal("0.025")
+                                        value: Decimal(literal: "0.025")
                                     ),
                                 ]
                             ),
@@ -159,33 +159,33 @@ struct OrderSourceManagementStoreBridgeTests {
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             try await seedCatalog(access)
-            try await access.putPaymentMethod(PaymentMethodInfo(name: "銀行轉帳", flags: .none))
+            try await access.putPaymentMethod(PaymentMethodInfo(name: "銀行轉帳"))
             try await access.putOrderSource(
                 .fixture(
                     name: "蝦皮",
-                    fees: [FeeItemValue(feeItemName: "平台手續費", value: .literal("0.05"))],
+                    fees: [FeeItemValue(feeItemName: "平台手續費", value: Decimal(literal: "0.05"))],
                     acceptedPaymentMethods: [
                         AcceptedPaymentMethod(
                             paymentMethodName: "信用卡",
                             fees: [
-                                FeeItemValue(feeItemName: "金流手續費", value: .literal("0.02")),
+                                FeeItemValue(feeItemName: "金流手續費", value: Decimal(literal: "0.02")),
                             ]
                         ),
                         AcceptedPaymentMethod(
                             paymentMethodName: "銀行轉帳",
                             fees: [
-                                FeeItemValue(feeItemName: "金流手續費", value: .literal("0.01")),
+                                FeeItemValue(feeItemName: "金流手續費", value: Decimal(literal: "0.01")),
                             ]
                         ),
                     ]
                 )
             )
-            let facade = environment.object.makeOrderSourceManagementStore()
+            let store = environment.object.makeOrderSourceManagementStore()
 
             // When
-            facade.send(intent: OrderSourceManagementIntent.EditTapped(name: "蝦皮"))
-            let opened = try await firstViewState(of: facade) { $0.form != nil }
-            facade.close()
+            store.send(intent: OrderSourceManagementIntent.EditTapped(name: "蝦皮"))
+            let opened = try await firstViewState(of: store) { $0.form != nil }
+            store.close()
 
             // Then
             let form = try #require(opened.form?.editing)
@@ -247,19 +247,19 @@ struct OrderSourceManagementStoreBridgeTests {
             for name in ["蝦皮", "賣貨便"] {
                 try await access.putOrderSource(.fixture(name: name))
             }
-            let facade = environment.object.makeOrderSourceManagementStore()
-            facade.send(intent: OrderSourceManagementIntent.EditTapped(name: "賣貨便"))
-            _ = try await firstViewState(of: facade) { $0.form != nil }
-            facade.send(intent: OrderSourceManagementIntent.NameChanged(name: "蝦皮"))
+            let store = environment.object.makeOrderSourceManagementStore()
+            store.send(intent: OrderSourceManagementIntent.EditTapped(name: "賣貨便"))
+            _ = try await firstViewState(of: store) { $0.form != nil }
+            store.send(intent: OrderSourceManagementIntent.NameChanged(name: "蝦皮"))
 
             // When
-            facade.send(intent: OrderSourceManagementIntent.SaveTapped.shared)
-            let asking = OrderSourceManagementViewState(facade.currentState(), reader: reader)
-            facade.send(intent: OrderSourceManagementIntent.MergeConfirmed.shared)
-            let merged = try await firstViewState(of: facade) {
+            store.send(intent: OrderSourceManagementIntent.SaveTapped.shared)
+            let asking = OrderSourceManagementViewState(store.currentState(), reader: reader)
+            store.send(intent: OrderSourceManagementIntent.MergeConfirmed.shared)
+            let merged = try await firstViewState(of: store) {
                 $0.form == nil && $0.names.count == 1
             }
-            facade.close()
+            store.close()
 
             // Then
             #expect(asking.form?.editing?.isMergeConfirmationPresented == true)
@@ -278,18 +278,18 @@ struct OrderSourceManagementStoreBridgeTests {
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             try await seedCatalog(access)
-            let facade = environment.object.makeOrderSourceManagementStore()
-            facade.send(intent: OrderSourceManagementIntent.EditTapped(name: "蝦皮"))
-            _ = try await firstViewState(of: facade) { $0.form != nil }
+            let store = environment.object.makeOrderSourceManagementStore()
+            store.send(intent: OrderSourceManagementIntent.EditTapped(name: "蝦皮"))
+            _ = try await firstViewState(of: store) { $0.form != nil }
             try await access.removeOrderSource("蝦皮")
-            facade.send(intent: OrderSourceManagementIntent.NameChanged(name: "賣貨便"))
+            store.send(intent: OrderSourceManagementIntent.NameChanged(name: "賣貨便"))
 
             // When
-            facade.send(intent: OrderSourceManagementIntent.SaveTapped.shared)
-            let conflicted = try await firstViewState(of: facade) {
+            store.send(intent: OrderSourceManagementIntent.SaveTapped.shared)
+            let conflicted = try await firstViewState(of: store) {
                 $0.form?.editing?.problem != nil
             }
-            facade.close()
+            store.close()
 
             // Then
             #expect(conflicted.form?.editing?.problem == .removedElsewhere)
@@ -305,24 +305,24 @@ struct OrderSourceManagementStoreBridgeTests {
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeOrderSourceManagementStore()
+            let store = environment.object.makeOrderSourceManagementStore()
             var outputCount: Int64?
-            facade.send(intent: OrderSourceManagementIntent.AddTapped.shared)
-            facade.send(intent: OrderSourceManagementIntent.NameChanged(name: "關閉前"))
-            for try await count in facade.outputSequence.asAsyncSequence() {
+            store.send(intent: OrderSourceManagementIntent.AddTapped.shared)
+            store.send(intent: OrderSourceManagementIntent.NameChanged(name: "關閉前"))
+            for try await count in store.outputSequence.asAsyncSequence() {
                 outputCount = count
                 break
             }
 
             // When
-            facade.close()
-            facade.send(intent: OrderSourceManagementIntent.NameChanged(name: "關閉後"))
-            facade.close()
+            store.close()
+            store.send(intent: OrderSourceManagementIntent.NameChanged(name: "關閉後"))
+            store.close()
 
             // Then
-            let viewState = OrderSourceManagementViewState(facade.currentState(), reader: reader)
+            let viewState = OrderSourceManagementViewState(store.currentState(), reader: reader)
             #expect(outputCount == 0)
-            #expect(facade.takeOutputs().isEmpty)
+            #expect(store.takeOutputs().isEmpty)
             #expect(viewState.form?.addition?.name == "關閉前")
         }
     }
@@ -347,7 +347,7 @@ private extension OrderSourceManagementStoreBridgeTests {
     /// - Throws: 寫入失敗時丟出錯誤
     func seedCatalog(_ access: SharedLookupTestAccess) async throws {
         try await access.putOrderSource(.fixture(name: "蝦皮"))
-        try await access.putPaymentMethod(PaymentMethodInfo(name: "信用卡", flags: .none))
+        try await access.putPaymentMethod(PaymentMethodInfo(name: "信用卡"))
         for name in ["平台手續費", "金流手續費"] {
             try await access.putFeeItem(.fixture(name: name, calculation: .rate))
         }
@@ -356,20 +356,20 @@ private extension OrderSourceManagementStoreBridgeTests {
     /// 等到狀態符合條件
     ///
     /// - Parameters:
-    ///   - facade: 訂單來源管理頁的共用 Store
+    ///   - store: 訂單來源管理頁的共用 Store
     ///   - condition: 要等的條件
     /// - Returns: 第一個符合條件的畫面值；串流提前結束時是目前的畫面值
     /// - Throws: 讀取串流失敗時丟出錯誤
     func firstViewState(
-        of facade: SharedPresentation.lookups.ordersources.OrderSourceManagementStoreFacade,
+        of store: SharedPresentation.lookups.ordersources.OrderSourceManagementStore,
         where condition: (_ viewState: OrderSourceManagementViewState) -> Bool
     ) async throws -> OrderSourceManagementViewState {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             let viewState = OrderSourceManagementViewState(state, reader: reader)
             if condition(viewState) {
                 return viewState
             }
         }
-        return OrderSourceManagementViewState(facade.currentState(), reader: reader)
+        return OrderSourceManagementViewState(store.currentState(), reader: reader)
     }
 }

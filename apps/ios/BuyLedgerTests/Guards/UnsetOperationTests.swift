@@ -20,7 +20,7 @@ struct UnsetOperationTests {
     ///
     /// - Parameter call: 操作的名稱與呼叫方式
     /// - Throws: 操作在回報問題之外另外丟出錯誤時原樣丟出
-    @Test("沒有指定的操作被呼叫時指名操作", arguments: UnsetOperationTests.platformCalls)
+    @Test("沒有指定的操作被呼叫時指名操作", arguments: PlatformCalls().all)
     func unset_呼叫沒有指定的操作_測試失敗並指名操作(call: UnsetCall<AppPlatform>) async throws {
         // Given
         let platform = AppPlatform.unset
@@ -86,6 +86,13 @@ struct UnsetOperationTests {
 
 extension UnsetOperationTests {
 
+    /// 列出 `AppPlatform.unset` 要驗證的呼叫
+    struct PlatformCalls {
+
+        /// 系統功能替身的一個操作
+        typealias Call = UnsetCall<AppPlatform>
+    }
+
     /// 替身的一個操作；`Target` 是替身的型別
     struct UnsetCall<Target: Sendable>: CustomTestStringConvertible, Sendable {
 
@@ -102,144 +109,154 @@ extension UnsetOperationTests {
     }
 }
 
-// MARK: - Private Method
+// MARK: - Computed Properties
 
-private extension UnsetOperationTests {
+extension UnsetOperationTests.PlatformCalls {
 
     /// 系統功能替身的每一個操作
-    static var platformCalls: [UnsetCall<AppPlatform>] {
+    var all: [Call] {
         systemValueCalls + storeCalls + deviceServiceCalls + networkServiceCalls
     }
+}
+
+// MARK: - Private Method
+
+private extension UnsetOperationTests.PlatformCalls {
 
     /// 系統值、時間變更、設定、Firebase、遙測與診斷的操作
-    static var systemValueCalls: [UnsetCall<AppPlatform>] {
+    var systemValueCalls: [Call] {
         [
-            UnsetCall(operation: "AppPlatform.now") { _ = $0.now() },
-            UnsetCall(operation: "AppPlatform.makeUUID") { _ = $0.makeUUID() },
-            UnsetCall(operation: "SignificantTimeChangeService.changes") {
+            Call(operation: "AppPlatform.now") { _ = $0.now() },
+            Call(operation: "AppPlatform.makeUUID") { _ = $0.makeUUID() },
+            Call(operation: "SignificantTimeChangeService.changes") {
                 _ = $0.significantTimeChangeService.changes()
             },
-            UnsetCall(operation: "SettingsService.load") { _ = $0.settingsService.load() },
-            UnsetCall(operation: "SettingsService.save") { $0.settingsService.save(.default) },
-            UnsetCall(operation: "FirebaseSetupClient.installAppCheckProvider") {
+            Call(operation: "SettingsService.load") { _ = $0.settingsService.load() },
+            Call(operation: "SettingsService.save") {
+                $0.settingsService.save(SettingsSnapshot())
+            },
+            Call(operation: "FirebaseSetupClient.installAppCheckProvider") {
                 $0.firebaseSetupClient.installAppCheckProvider()
             },
-            UnsetCall(operation: "FirebaseSetupClient.configureApp") {
+            Call(operation: "FirebaseSetupClient.configureApp") {
                 $0.firebaseSetupClient.configureApp()
             },
-            UnsetCall(operation: "TelemetryService.discardStoredRecords") {
+            Call(operation: "TelemetryService.discardStoredRecords") {
                 $0.telemetryService.discardStoredRecords()
             },
-            UnsetCall(operation: "TelemetryService.prepareCollection") {
+            Call(operation: "TelemetryService.prepareCollection") {
                 $0.telemetryService.prepareCollection(true)
             },
-            UnsetCall(operation: "TelemetryService.setCollectionAllowed") {
+            Call(operation: "TelemetryService.setCollectionAllowed") {
                 $0.telemetryService.setCollectionAllowed(true)
             },
-            UnsetCall(operation: "TelemetryService.recordMigrationSummary") {
+            Call(operation: "TelemetryService.recordMigrationSummary") {
                 $0.telemetryService.recordMigrationSummary(
                     .switched(MigrationSwitchSummary(failure: nil, recordCounts: [:], duration: 1))
                 )
             },
-            UnsetCall(operation: "CrashDiagnosticsClient.record") {
+            Call(operation: "CrashDiagnosticsClient.record") {
                 $0.crashDiagnosticsClient.record("訊息")
             },
         ]
     }
 
     /// 偏好儲存、App 設定來源與安全儲存的操作
-    static var storeCalls: [UnsetCall<AppPlatform>] {
+    var storeCalls: [Call] {
         [
-            UnsetCall(operation: "UserDefaultsStoreProtocol.string") {
+            Call(operation: "UserDefaultsStoreProtocol.string") {
                 _ = $0.userDefaultsStore.string(forKey: "key")
             },
-            UnsetCall(operation: "UserDefaultsStoreProtocol.double") {
+            Call(operation: "UserDefaultsStoreProtocol.double") {
                 _ = $0.userDefaultsStore.double(forKey: "key")
             },
-            UnsetCall(operation: "UserDefaultsStoreProtocol.bool") {
+            Call(operation: "UserDefaultsStoreProtocol.bool") {
                 _ = $0.userDefaultsStore.bool(forKey: "key")
             },
-            UnsetCall(operation: "UserDefaultsStoreProtocol.hasValue") {
+            Call(operation: "UserDefaultsStoreProtocol.hasValue") {
                 _ = $0.userDefaultsStore.hasValue(forKey: "key")
             },
-            UnsetCall(operation: "UserDefaultsStoreProtocol.set") {
+            Call(operation: "UserDefaultsStoreProtocol.set") {
                 $0.userDefaultsStore.set("USD", forKey: "key")
             },
-            UnsetCall(operation: "UserDefaultsStoreProtocol.set") {
+            Call(operation: "UserDefaultsStoreProtocol.set") {
                 $0.userDefaultsStore.set(Double(5), forKey: "key")
             },
-            UnsetCall(operation: "UserDefaultsStoreProtocol.set") {
+            Call(operation: "UserDefaultsStoreProtocol.set") {
                 $0.userDefaultsStore.set(true, forKey: "key")
             },
-            UnsetCall(operation: "CredentialStoreProtocol.credential") {
+            Call(operation: "CredentialStoreProtocol.credential") {
                 _ = try await $0.credentialStore.credential(for: "anthropic")
             },
-            UnsetCall(operation: "CredentialStoreProtocol.save") {
+            Call(operation: "CredentialStoreProtocol.save") {
                 try await $0.credentialStore.save("key", for: "anthropic")
             },
-            UnsetCall(operation: "CredentialStoreProtocol.deleteCredential") {
+            Call(operation: "CredentialStoreProtocol.deleteCredential") {
                 try await $0.credentialStore.deleteCredential(for: "anthropic")
             },
         ]
     }
 
     /// 本機驗證、行事曆提醒與系統設定頁的操作
-    static var deviceServiceCalls: [UnsetCall<AppPlatform>] {
+    var deviceServiceCalls: [Call] {
         [
-            UnsetCall(operation: "BiometricAuthService.isAvailable") {
+            Call(operation: "BiometricAuthService.isAvailable") {
                 _ = $0.biometricAuthService.isAvailable()
             },
-            UnsetCall(operation: "BiometricAuthService.authenticate") {
+            Call(operation: "BiometricAuthService.authenticate") {
                 _ = await $0.biometricAuthService.authenticate("理由")
             },
-            UnsetCall(operation: "BiometricAuthService.biometryType") {
+            Call(operation: "BiometricAuthService.biometryType") {
                 _ = $0.biometricAuthService.biometryType()
             },
-            UnsetCall(operation: "CalendarReminderService.currentAccess") {
+            Call(operation: "CalendarReminderService.currentAccess") {
                 _ = $0.calendarReminderService.currentAccess()
             },
-            UnsetCall(operation: "CalendarReminderService.requestAccess") {
+            Call(operation: "CalendarReminderService.requestAccess") {
                 _ = await $0.calendarReminderService.requestAccess()
             },
-            UnsetCall(operation: "CalendarReminderService.addReminder") {
+            Call(operation: "CalendarReminderService.addReminder") {
                 _ = try await $0.calendarReminderService.addReminder(
                     "標題",
-                    TestEnvironment.fixedNow,
+                    TestEnvironment().fixedNow,
                     0
                 )
             },
-            UnsetCall(operation: "CalendarReminderService.removeReminder") {
+            Call(operation: "CalendarReminderService.removeReminder") {
                 try await $0.calendarReminderService.removeReminder("event")
             },
-            UnsetCall(operation: "OpenSettingsService.open") {
+            Call(operation: "OpenSettingsService.open") {
                 await $0.openSettingsService.open()
             },
         ]
     }
 
     /// 匯率、幣別主檔與 AI 摘要的操作
-    static var networkServiceCalls: [UnsetCall<AppPlatform>] {
+    var networkServiceCalls: [Call] {
         [
-            UnsetCall(operation: "BackendClient.fetchResponse") {
+            Call(operation: "BackendClient.fetchResponse") {
                 _ = try await $0.backendClient.fetchResponse(.aiModels)
             },
-            UnsetCall(operation: "ExchangeRateService.fetchLatest") {
+            Call(operation: "ExchangeRateService.fetchLatest") {
                 _ = try await $0.exchangeRateService.fetchLatest(.jpy)
             },
-            UnsetCall(operation: "AISummaryService.streamSummary") {
+            Call(operation: "AISummaryService.streamSummary") {
                 _ = $0.aiSummaryService.streamSummary("提示", .anthropic, "model", .apiKey("key"))
             },
-            UnsetCall(operation: "AppPlatform.makeCurrencyMetadataService") {
+            Call(operation: "AppPlatform.makeCurrencyMetadataService") {
                 _ = $0.makeCurrencyMetadataService(RecordingCurrencyCache())
             },
-            UnsetCall(operation: "CurrencyMetadataService.fetchCodes") { _ in
+            Call(operation: "CurrencyMetadataService.fetchCodes") { _ in
                 _ = try await CurrencyMetadataService.unset.fetchCodes()
             },
-            UnsetCall(operation: "CurrencyMetadataService.refreshIfStale") { _ in
+            Call(operation: "CurrencyMetadataService.refreshIfStale") { _ in
                 _ = try await CurrencyMetadataService.unset.refreshIfStale(0)
             },
         ]
     }
+}
+
+private extension UnsetOperationTests {
 
     /// 判斷問題說明是否指名這個操作，名稱只有開頭相同的操作不算
     ///

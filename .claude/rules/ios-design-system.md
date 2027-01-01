@@ -24,15 +24,16 @@ paths:
 
 ## LeoKit
 
-- **畫面只用 LeoKit 的 tokens 與元件** (`Features/` 與 `App/`)：間距、字級、顏色、圓角用 `LKSpacing`、`LKFont`、`LKColor`、`LKShape`，不用 `BLSpacing`、`.blTextStyle(_:)`、`.blX` 與 `BLRadius`；例外是下面列出的 `BL*`、類別顏色與滑動操作的 `.tint`。
-    - 保留的 `BL*`：輸入欄 (`BLTextField`、`BLNumberField`，LeoKit 的輸入欄沒有焦點、選取與鍵盤類型的參數)、`BLLoadFailureView`、閱讀寬度修飾、彩色主卡的背景與陰影 (`blCardShadow()`)、清單列的尺寸 (`BLListMetrics`)、可指定顏色與軌道的進度條 (`BLProgressViewStyle`)，以及圖表與熱度圖。
+- **畫面只用 LeoKit 的 tokens 與元件** (`Features/` 與 `App/`)：間距、字級、顏色、圓角用 `LKSpacing`、`LKFont`、`LKColor`、`LKShape`，不用 `.blTextStyle(_:)` 與 `.blX`；例外是下面列出的 `BL*`、類別顏色與滑動操作的 `.tint`。
+    - 保留的 `BL*`：輸入欄 (`BLTextField`、`BLNumberField`，LeoKit 的輸入欄沒有焦點、選取與鍵盤類型的參數)、`BLLoadFailureView`、閱讀寬度修飾、彩色主卡的背景與陰影 (`blCardShadow()`)、可指定顏色與軌道的進度條 (`BLProgressViewStyle`)，以及圖表與熱度圖。
     - 長條有兩種：表示完成多少的進度用 `LKProgress`；排行與成本拆解的長條是圖表，同一頁用同一種樣式，和疊在彩底上要指定軌道色的進度一樣用 `ProgressView` 加 `BLProgressViewStyle`。
     - 只用來分辨類別的顏色 (成本拆解、圓環圖、指標的色點) 保留 `.blX` 色盤：LeoKit 沒有分類色，成功、警告、危險不可以拿來分類。
     - 元件不足或有缺陷時在 LeoKit 的 repo 修正後升版，不在 App 內複製元件。
+- **`Shared/DesignSystem/` 的元件間距用 `LKSpacing`，圓角用 `LKShape`**，不另外定義：LeoKit 沒有需要的值時先在 LeoKit 新增。
 - **畫面不寫視覺數值的字面值** (`Features/` 的內距、間距、圓角、字級與由分量建立的顏色，`0` 與條件式的任一個值也算；條件裡用來比較的數字和依元件尺寸乘除的比例不算)，`VisualTokenScanTests` 守門。
 - **`LKAvatar` 的邊長固定，使用處不讓首字隨字級放大** (參考 `CustomerAvatar`)，否則首字會被截成「…」；姓名要另外以文字顯示並隨字級放大。
 - **左右並排的文字與金額在輔助使用的字級改為上下排列** (參考 `CustomerListRow.detailLayout`)：金額被擠到換行時數字會從中間斷開。套 LeoKit 的提交要有最大字級的參考圖：用支援的上限 AX3 (`.accessibility3`)，並放一個原本大小放不進一行的金額，才看得出縮小與斷行。
-- **LeoKit 的元件收已解析的 `String`，不收 `LocalizedStringResource`**：經 `AppLanguage.resolve(_:locale:)` 以注入的 `locale` 解析，直接用 `String(localized:)` 會忽略 App 內的語言設定。
+- **LeoKit 的元件收已解析的 `String`，不收 `LocalizedStringResource`**：以注入的 `locale` 經 `AppLanguage(locale:).resolve(_:)` 解析，直接用 `String(localized:)` 會忽略 App 內的語言設定。
 - **`LKBadge` 的色調有意義**：成功、警告、危險不拿來區分名次或順序；只強調其中一項 (如第一名) 時用 `.brand`，其餘用 `.neutral`。
 - **LeoKit 的顏色沒有「增加對比」的色值**：套用的文字與底色組合要加進 `ContrastComplianceTests`，確認一般色值本身就達 4.5:1。
 
@@ -73,11 +74,11 @@ paths:
     - LeoKit 與系統都沒有的顏色 (主卡漸層、熱力圖) 才定義成 asset catalog 的具名資源，熱力圖另含 High Contrast 變體，不在程式碼計算。
     - 具名色彩資源缺失時 SwiftUI 會靜默回退系統預設色：新增 Color Set 與引用它的程式碼同批合入，並加進 `components_所有具名色彩資源_皆解析到資源而非系統預設色`。
     - 旁有文字標籤的圖形 (如標記的圓點) 屬裝飾，豁免 3:1 且不朗讀；3:1 只約束單獨承載意義的圖形。
-- **訂單狀態色由 `OrderStatusStyle.tone(for:)` 統一映射到 `LKBadgeTone`**：依狀態的語意選色，畫面不自己選色。
+- **訂單狀態色由 `LKBadgeTone(_:)` (`LKBadgeTone+OrderStatus.swift`) 統一決定**：依狀態的語意選色，畫面不自己選色。
     - 呼叫端不內嵌狀態到顏色的映射。
 - **資料型別帶語意色調與方向，不持有 `Color`，由畫面換算色彩**：如 `InsightsCostSegment.tone`、走勢方向 `BLTrend` (`init(delta:)` 依差值正負判定)；成功、危險、次要文字色等換算留在畫面的 Private Method。
 - **`Shared/DesignSystem/` 不得引用 `Core/Domain/` 的領域型別** (`LayerBoundaryTests` 守門)：領域值由呼叫端轉成 primitive 或 Design System 自有型別。
-- **幣別顯示名稱一律用 `CurrencyNameFormatStyle`，Foundation 查表只在 `CurrencyDisplayName`**：避免其他模組重新建立查表；選擇器的標題與搜尋補充文字由 `CurrencyDisplayName.optionLabeling(locale:)` 提供。
+- **幣別顯示名稱一律用 `CurrencyNameFormatStyle`，Foundation 查表只在 `CurrencyDisplayName`**：避免其他模組重新建立查表；選擇器的標題與搜尋補充文字由 `CurrencyDisplayName(locale:).optionLabeling()` 提供。
 - **語言判斷只能由 `AppLanguage(locale:)` 提供**：畫面不得自行以 `languageCode?.identifier` 比對 locale，否則兩個畫面的語言判斷不一致時沒有任何測試會偵測到。
 - **彩底 hero 卡一律用 `.blHeroCardBackground()`，不以系統色自組漸層，也不在其他地方讀取 `BLHeroGradientStart`／`End` 資源**：漸層端點 (`BLHeroCardBackground.gradientColors`) 由 `ContrastComplianceTests` 以白字對比把關，自組或另讀都會繞過這組受測色。
     - hero 卡文字固定 `.foregroundStyle(.white)` 是刻意例外 (疊在受測漸層上取得最高對比)。
@@ -105,7 +106,7 @@ paths:
 - **可點擊元素用 `Button`，不用 `onTapGesture`**：手勢沒有按壓態，也不支援 switch control 與外接鍵盤。
 - **`ScrollView` 內容不常駐掛 `simultaneousGesture(DragGesture())`**：會搶走捲動的 pan，onChanged 內判斷不做事也擋不住；條件性手勢用 `.simultaneousGesture(_:isEnabled:)`。
 - **命中區的 frame 與 `contentShape` 加在 `Button` 標籤內部**，加在外層只增加版面間距。
-    - 尺寸取 `BLHitTarget.minimum`；形狀用元件自身形狀 (膠囊用 `.contentShape(.capsule)`)，避免相鄰命中區在圓角處重疊。
+    - 尺寸取 `LKSize.tapMinIos`；形狀用元件自身形狀 (膠囊用 `.contentShape(.capsule)`)，避免相鄰命中區在圓角處重疊。
     - 需要維持貼齊角落的外觀時用 `.offset(...)` 推回原位；命中區撐高造成的版面位移是必然代價，元件視覺尺寸不變。
 - **`Label` 在 `Form`／`List` row 內且後接 `Spacer` 時加 `.labelStyle(.titleAndIcon)`**，否則 icon 與文字被撐到兩端。
 - **iPad 有硬體鍵盤焦點時，split list 的選取列會套用系統強調樣式，未指定前景色的文字會轉成單色**：

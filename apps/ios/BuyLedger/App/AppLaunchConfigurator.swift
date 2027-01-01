@@ -20,26 +20,36 @@ struct AppLaunchConfigurator {
     let mode: LaunchMode
 }
 
-// MARK: - Internal Method
+// MARK: - Init
 
 extension AppLaunchConfigurator {
 
-    /// 建立這次啟動使用的系統功能與系統值；帶 UI 測試啟動參數時是測試的替身，每個行程只能呼叫一次
+    /// 依執行環境建立，每個行程只能呼叫一次；寫在 extension 才能保留合成的 memberwise init
     ///
-    /// - Returns: 交給之後每個步驟的系統功能與系統值
-    static func makePlatform() -> AppPlatform {
+    /// 帶 UI 測試啟動參數時使用測試的替身，在 Preview 使用固定內容，其他情況使用正式的系統功能
+    ///
+    /// - Parameter environment: 目前的執行環境
+    init(environment: RuntimeEnvironment) {
+        let mode = LaunchMode(environment: environment)
 #if DEBUG
-        let configuration = BLUITestConfiguration.current
+        let configuration = BLUITestConfiguration()
         if configuration.isEnabled {
-            return AppPlatform(configuration: configuration)
+            self.init(platform: AppPlatform(configuration: configuration), mode: mode)
+            return
         }
-        if RuntimeEnvironment.isPreview {
-            return .previewValue
+        if environment.isPreview {
+            self.init(platform: .previewValue, mode: mode)
+            return
         }
 #endif
 
-        return AppPlatform()
+        self.init(platform: AppPlatform(), mode: mode)
     }
+}
+
+// MARK: - Internal Method
+
+extension AppLaunchConfigurator {
 
     /// 帶 UI 測試啟動參數時清除上一次啟動的資料並寫入測試的設定；要在建立共用容器之前呼叫
     @MainActor
@@ -77,7 +87,7 @@ extension AppLaunchConfigurator {
             databaseDirectory: locations.sharedDatabaseDirectory.path,
             photosDirectory: locations.photosDirectory.path,
             clockEpochMillis: platform.fixedTime.map { EpochMilliseconds($0).value },
-            allowsCustomAiModels: allowsCustomAIModels
+            allowsCustomAIModels: allowsCustomAIModels
         )
     }
 
@@ -102,13 +112,13 @@ extension AppLaunchConfigurator {
             return legacyStore
         }
         // Preview 匯入已載入範例資料的資料庫
-        if RuntimeEnvironment.isPreview {
+        if RuntimeEnvironment().isPreview {
             return LegacyStore(debugFileURL: nil) {
                 LegacyStore.Opening(database: BuyLedgerDatabase.previewValue, isAvailable: true)
             }
         }
 #endif
-        return makeLegacyStore(at: PersistenceContainer.defaultStoreURL)
+        return makeLegacyStore(at: platform.migrationFileLocations.legacyStoreURL)
     }
 
     /// 建立指定位置的 SwiftData，開啟時才建立容器；復原時從 Application Support 目錄搬移檔案
@@ -160,7 +170,7 @@ extension AppLaunchConfigurator {
             environment: environment,
             locations: platform.migrationFileLocations,
             legacyStore: legacyStore,
-            appVersion: Bundle.appVersion,
+            appVersion: platform.appVersion,
             now: platform.now,
             makeUUID: platform.makeUUID,
             recordSummary: platform.telemetryService.recordMigrationSummary
@@ -180,7 +190,7 @@ extension AppLaunchConfigurator {
 #if DEBUG
         service = harness.applyMigrationPolicy(to: service, environment: reference)
 #endif
-        service = Self.deferPreparation(of: service) { await configurationSignal.wait() }
+        service = deferPreparation(of: service) { await configurationSignal.wait() }
         currencyMetadata.provide(
             platform.makeCurrencyMetadataService(
                 makeCurrencyCache(environment: reference, legacyStore: legacyStore)
@@ -202,7 +212,7 @@ extension AppLaunchConfigurator {
     ///   - service: 資料遷移的服務
     ///   - waitForConfiguration: 等到啟動設定執行完
     /// - Returns: 可以提早要求準備的服務；等待期間取消時不會開始準備
-    static func deferPreparation(
+    func deferPreparation(
         of service: MigrationService,
         until waitForConfiguration: @escaping @Sendable () async -> Void
     ) -> MigrationService {
@@ -250,13 +260,13 @@ extension AppLaunchConfigurator {
                 ledger: ledger,
                 notifyForeground: notifyForeground
             ),
-            factories: .live(environment: ledger.environment),
+            factories: AppStoreFactories(environment: ledger.environment),
             activeWindowTracker: ActiveWindowTracker(),
             photoService: makePhotoService(environment: environment),
             photoLoader: OrderPhotoLoader(
                 photosDirectory: platform.migrationFileLocations.photosDirectory
             ),
-            appVersion: Bundle.appVersion,
+            appVersion: platform.appVersion,
             clock: platform.clock
         )
     }
@@ -293,7 +303,7 @@ private extension AppLaunchConfigurator {
     /// 依啟動參數做 UI 測試的準備；沒有帶參數時每一步都不做事
     @MainActor
     var harness: BLUITestHarness {
-        BLUITestHarness(configuration: .current)
+        BLUITestHarness(configuration: BLUITestConfiguration())
     }
 #endif
 
@@ -312,7 +322,7 @@ private extension AppLaunchConfigurator {
         notifyForeground: @escaping () -> Void
     ) -> AppSession {
         AppSession(
-            storeFactory: .live(
+            storeFactory: AppSessionStoreFactory(
                 environment: ledger.environment,
                 preparer: MigrationLaunchPreparer(
                     migrationService: ledger.migrationService,
@@ -338,7 +348,7 @@ private extension AppLaunchConfigurator {
         legacyStore: LegacyStore
     ) -> any CurrencyCacheProtocol {
 #if DEBUG
-        if RuntimeEnvironment.isPreview {
+        if RuntimeEnvironment().isPreview {
             // 之前的 Preview 已經切換過時，啟動準備不會開啟它
             legacyStore.open()
             return SwiftDataCurrencyCache(database: legacyStore)

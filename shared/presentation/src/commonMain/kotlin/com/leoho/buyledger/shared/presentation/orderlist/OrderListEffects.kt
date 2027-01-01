@@ -148,7 +148,7 @@ internal fun deriveOrderListData(
  * @param nameCollator 名稱的排序規則
  * @return 組提示的副作用
  */
-internal fun prepareAiSummary(
+internal fun prepareAISummary(
     preferences: PreferencesRepository,
     orders: List<LedgerOrder>,
     selectedCategories: Set<String>,
@@ -159,10 +159,10 @@ internal fun prepareAiSummary(
     failureIntent = null,
 ) {
     val current = preferences.current()
-    if (current.isAiSummaryEnabled) {
+    if (current.isAISummaryEnabled) {
         val prompt = compute { summaryPrompt(orders, selectedCategories, nameCollator) }
-        emit(AiSummaryPrepared(prompt, current.aiSummaryProviderId, current.aiSummaryModel))
+        emit(AISummaryPrepared(prompt, current.aiSummaryProviderId, current.aiSummaryModel))
     } else {
-        emit(AiSummaryUnavailable)
+        emit(AISummaryUnavailable)
     }
 }

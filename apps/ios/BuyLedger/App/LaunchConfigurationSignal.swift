@@ -15,7 +15,7 @@ final class LaunchConfigurationSignal: Sendable {
     // MARK: - Properties
 
     /// 由鎖保護的狀態
-    private let lockedState = Mutex(State())
+    private let lockedState = Mutex(State.pending(waiters: []))
 }
 
 // MARK: - Nested Types
@@ -23,13 +23,15 @@ final class LaunchConfigurationSignal: Sendable {
 private extension LaunchConfigurationSignal {
 
     /// 由鎖保護的狀態
-    struct State {
+    enum State {
 
-        /// 啟動設定是否已經執行完
-        var isCompleted = false
+        /// 啟動設定還沒執行完
+        ///
+        /// - Parameter waiters: 還在等待的呼叫端，各自的串流在執行完時結束
+        case pending(waiters: [AsyncStream<Never>.Continuation])
 
-        /// 還在等待的呼叫端，各自的串流在執行完時結束
-        var waiters: [AsyncStream<Never>.Continuation] = []
+        /// 啟動設定已經執行完
+        case completed
     }
 }
 
@@ -39,9 +41,11 @@ extension LaunchConfigurationSignal {
 
     /// 記為執行完並放行所有等待的呼叫端；之後的等待立刻返回
     func complete() {
-        let waiters = lockedState.withLock { state in
-            let waiters = state.waiters
-            state = State(isCompleted: true)
+        let waiters = lockedState.withLock { state -> [AsyncStream<Never>.Continuation] in
+            guard case .pending(let waiters) = state else {
+                return []
+            }
+            state = .completed
             return waiters
         }
         for waiter in waiters {
@@ -53,11 +57,13 @@ extension LaunchConfigurationSignal {
     func wait() async {
         let (stream, continuation) = AsyncStream.makeStream(of: Never.self)
         lockedState.withLock { state in
-            guard !state.isCompleted else {
+            switch state {
+            case .pending(let waiters):
+                state = .pending(waiters: waiters + [continuation])
+
+            case .completed:
                 continuation.finish()
-                return
             }
-            state.waiters.append(continuation)
         }
         for await _ in stream {}
     }

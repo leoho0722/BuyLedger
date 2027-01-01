@@ -24,52 +24,41 @@ struct ColorContrast {
 extension ColorContrast {
 
     /// 解析動態色彩時所處的外觀與對比情境
-    struct Appearance: CaseIterable, CustomStringConvertible, Sendable {
+    enum Appearance: CaseIterable, Sendable {
 
         /// 淺色外觀
-        static let light = Appearance(
-            userInterfaceStyle: .light,
-            accessibilityContrast: .normal,
-            description: "light"
-        )
+        case light
 
         /// 深色外觀
-        static let dark = Appearance(
-            userInterfaceStyle: .dark,
-            accessibilityContrast: .normal,
-            description: "dark"
-        )
+        case dark
 
         /// 淺色外觀且開啟提高對比
-        static let lightIncreasedContrast = Appearance(
-            userInterfaceStyle: .light,
-            accessibilityContrast: .high,
-            description: "lightIncreasedContrast"
-        )
+        case lightIncreasedContrast
 
         /// 深色外觀且開啟提高對比
-        static let darkIncreasedContrast = Appearance(
-            userInterfaceStyle: .dark,
-            accessibilityContrast: .high,
-            description: "darkIncreasedContrast"
-        )
-
-        /// 外觀與對比的四種組合
-        static let allCases: [Appearance] = [
-            light,
-            dark,
-            lightIncreasedContrast,
-            darkIncreasedContrast,
-        ]
+        case darkIncreasedContrast
 
         /// 淺色或深色外觀
-        let userInterfaceStyle: UIUserInterfaceStyle
+        var userInterfaceStyle: UIUserInterfaceStyle {
+            switch self {
+            case .light, .lightIncreasedContrast:
+                return .light
+
+            case .dark, .darkIncreasedContrast:
+                return .dark
+            }
+        }
 
         /// 一般或提高對比
-        let accessibilityContrast: UIAccessibilityContrast
+        var accessibilityContrast: UIAccessibilityContrast {
+            switch self {
+            case .light, .dark:
+                return .normal
 
-        /// 顯示在測試結果與失敗訊息裡的情境名稱
-        let description: String
+            case .lightIncreasedContrast, .darkIncreasedContrast:
+                return .high
+            }
+        }
 
         /// 對應此情境的 trait collection，供動態色彩解析使用
         var traitCollection: UITraitCollection {

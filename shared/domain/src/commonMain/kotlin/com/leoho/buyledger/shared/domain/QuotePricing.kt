@@ -2,9 +2,9 @@ package com.leoho.buyledger.shared.domain
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
+import com.leoho.buyledger.shared.coremodel.FXRateSnapshot
 import com.leoho.buyledger.shared.coremodel.FeeCalculation
 import com.leoho.buyledger.shared.coremodel.FeeRateBase
-import com.leoho.buyledger.shared.coremodel.FxRateSnapshot
 import com.leoho.buyledger.shared.coremodel.LedgerDecimal
 import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
 
@@ -22,7 +22,7 @@ import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
  */
 public data class QuoteInput(
     val fromCurrency: CurrencyCode,
-    val rateSnapshot: FxRateSnapshot?,
+    val rateSnapshot: FXRateSnapshot?,
     val itemPrice: BigDecimal,
     val foreignDomesticShipping: BigDecimal,
     val domesticShippingTwd: BigDecimal,

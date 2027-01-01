@@ -32,7 +32,7 @@ class DeviceAppCheckTokenSourceTest {
     fun token_每一種要求_取得對應的token() = runTest {
         // Given
         val source = makeSource(
-            FakeAppCheckTokenFetcher(
+            MockAppCheckTokenFetcher(
                 reusable = { isRenewed -> if (isRenewed) "renewed" else "cached" },
                 limitedUse = { "limited-use" },
             ),
@@ -123,7 +123,7 @@ class DeviceAppCheckTokenSourceTest {
     fun token_等待中取消_立刻結束而且不記錄失敗() = runTest {
         // Given
         var hasReturned = false
-        val source = makeSource(FakeAppCheckTokenFetcher(reusable = { awaitCancellation() }))
+        val source = makeSource(MockAppCheckTokenFetcher(reusable = { awaitCancellation() }))
         val request = launch {
             source.token(AppCheckTokenKind.CACHED)
             hasReturned = true
@@ -175,7 +175,7 @@ class DeviceAppCheckTokenSourceTest {
      * @return 替身
      */
     private fun failingFetcher(error: Exception) =
-        FakeAppCheckTokenFetcher(reusable = { throw error }, limitedUse = { throw error })
+        MockAppCheckTokenFetcher(reusable = { throw error }, limitedUse = { throw error })
 
     /**
      * Play Integrity 回報的錯誤
@@ -199,7 +199,7 @@ class DeviceAppCheckTokenSourceTest {
  * @property reusable 要求可以重複使用的 token 時執行，參數是要不要換新
  * @property limitedUse 要求有效時間較短的 token 時執行
  */
-private class FakeAppCheckTokenFetcher(
+private class MockAppCheckTokenFetcher(
     private val reusable: suspend (Boolean) -> String,
     private val limitedUse: suspend () -> String = { error("沒有準備有效時間較短的 token") },
 ) : AppCheckTokenFetcher {

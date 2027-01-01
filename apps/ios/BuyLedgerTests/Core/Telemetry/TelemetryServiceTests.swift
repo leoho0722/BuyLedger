@@ -28,7 +28,7 @@ extension TelemetryServiceTests {
     @Test("刪除先前留下的開關與佇列")
     func discardStoredRecords_先前收集過_刪除開關與佇列() {
         // Given
-        let service = TelemetryService(sdk: makeRecordingSDK())
+        let service = TelemetryService(client: makeRecordingClient())
 
         // When
         service.discardStoredRecords()
@@ -43,7 +43,7 @@ extension TelemetryServiceTests {
     @Test("初始化之前只設定自動量測", arguments: [true, false])
     func prepareCollection_同意與不同意_只設定自動量測(isAllowed: Bool) {
         // Given
-        let service = TelemetryService(sdk: makeRecordingSDK())
+        let service = TelemetryService(client: makeRecordingClient())
 
         // When
         service.prepareCollection(isAllowed)
@@ -63,7 +63,7 @@ extension TelemetryServiceTests {
     @Test("關閉再開啟，三個 SDK 都立即套用")
     func setCollectionAllowed_關閉再開啟_三個SDK都套用() {
         // Given
-        let service = TelemetryService(sdk: makeRecordingSDK())
+        let service = TelemetryService(client: makeRecordingClient())
 
         // When
         service.setCollectionAllowed(false)
@@ -91,14 +91,14 @@ extension TelemetryServiceTests {
     @Test("沒有在收集時不記錄摘要與診斷訊息", arguments: [true, false])
     func record_依收集的開關_決定是否記錄(isEnabled: Bool) {
         // Given
-        let sdk = makeRecordingSDK(isCrashCollectionEnabled: isEnabled)
+        let client = makeRecordingClient(isCrashCollectionEnabled: isEnabled)
         let summary = MigrationSummary.switched(
             MigrationSwitchSummary(failure: nil, recordCounts: [:], duration: 1)
         )
 
         // When
-        TelemetryService(sdk: sdk).recordMigrationSummary(summary)
-        CrashDiagnosticsClient(sdk: sdk).record("打不開")
+        TelemetryService(client: client).recordMigrationSummary(summary)
+        CrashDiagnosticsClient(client: client).record("打不開")
 
         // Then
         let expected = isEnabled ? ["錯誤 BuyLedger.\(summary.groupName)", "訊息 打不開"] : []
@@ -114,8 +114,8 @@ private extension TelemetryServiceTests {
     ///
     /// - Parameter isCrashCollectionEnabled: Crashlytics 目前是否收集
     /// - Returns: 不碰 Firebase 的替身
-    func makeRecordingSDK(isCrashCollectionEnabled: Bool = false) -> TelemetrySDK {
-        TelemetrySDK(
+    func makeRecordingClient(isCrashCollectionEnabled: Bool = false) -> FirebaseTelemetryClient {
+        FirebaseTelemetryClient(
             setAnalyticsCollection: { log.append("Analytics \($0)") },
             setPerformanceCollection: { log.append("Performance \($0)") },
             setCrashCollection: { log.append("Crashlytics \($0)") },

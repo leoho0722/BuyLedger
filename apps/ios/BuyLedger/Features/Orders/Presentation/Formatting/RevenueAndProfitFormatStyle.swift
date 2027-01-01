@@ -57,16 +57,3 @@ extension RevenueAndProfitFormatStyle: FormatStyle {
         return "\(revenue) \(profit)"
     }
 }
-
-// MARK: - Convenience
-
-extension FormatStyle where Self == RevenueAndProfitFormatStyle {
-
-    /// 建立收款與獲利的朗讀格式
-    ///
-    /// - Parameter locale: App 顯示語言對應的 `locale`
-    /// - Returns: 使用指定 `locale` 的收款與獲利格式
-    static func revenueAndProfit(locale: Locale) -> Self {
-        Self(locale: locale)
-    }
-}

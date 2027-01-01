@@ -14,7 +14,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用訂單清單共用 Store 的單元測試
+/// 從 Swift 使用訂單清單共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -27,16 +27,16 @@ struct OrderListStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("輸入搜尋文字時每一列沿用同一個物件")
     func send_搜尋文字_沿用同一個列物件() async throws {
-        try await withLoadedList(orderIDs: ["KEEP-1", "KEEP-2", "HIDE"]) { facade, _ in
+        try await withLoadedList(orderIDs: ["KEEP-1", "KEEP-2", "HIDE"]) { store, _ in
             // Given
-            let rows = facade.currentState().sections.flatMap(\.rows)
+            let rows = store.currentState().sections.flatMap(\.rows)
             let rowsByID = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
 
             // When
-            facade.send(intent: OrderListIntent.SearchTextChanged(text: "keep"))
-            let matches = facade.currentState().sections.flatMap(\.rows)
-            facade.send(intent: OrderListIntent.SearchTextChanged(text: ""))
-            let restored = facade.currentState().sections.flatMap(\.rows)
+            store.send(intent: OrderListIntent.SearchTextChanged(text: "keep"))
+            let matches = store.currentState().sections.flatMap(\.rows)
+            store.send(intent: OrderListIntent.SearchTextChanged(text: ""))
+            let restored = store.currentState().sections.flatMap(\.rows)
 
             // Then
             #expect(Set(matches.map(\.id)) == ["KEEP-1", "KEEP-2"])
@@ -52,23 +52,23 @@ struct OrderListStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("訂單改變後，新的列完成之前保留原本的列")
     func send_改變訂單狀態_新的列完成前保留原本的列() async throws {
-        try await withLoadedList(orderIDs: ["A0001", "A0002"]) { facade, _ in
+        try await withLoadedList(orderIDs: ["A0001", "A0002"]) { store, _ in
             // Given
-            let initial = facade.currentState()
+            let initial = store.currentState()
 
             // When
-            facade.send(
+            store.send(
                 intent: OrderListIntent.StatusChangeRequested(orderId: "A0001", status: .ARRIVED)
             )
             // 送出後還沒有讓出主執行緒，這時一定還沒有新的列
-            var pendingRows = [facade.currentState().rows]
-            for try await state in facade.state.asAsyncSequence() {
+            var pendingRows = [store.currentState().rows]
+            for try await state in store.state.asAsyncSequence() {
                 guard state.rowsGeneration == initial.rowsGeneration else {
                     break
                 }
                 pendingRows.append(state.rows)
             }
-            let rebuilt = facade.currentState()
+            let rebuilt = store.currentState()
 
             // Then
             #expect(
@@ -88,32 +88,32 @@ struct OrderListStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("離開分頁期間訂單有變更時，整理好才交出篩選改變的輸出")
     func send_離開期間訂單變更後指定客戶_整理好才交出輸出() async throws {
-        try await withLoadedList(orderIDs: ["O1"]) { facade, access in
+        try await withLoadedList(orderIDs: ["O1"]) { store, access in
             // Given
             let request = OrderListIntent.CustomerOrdersRequested(
                 customerName: LedgerOrder.fixture().customer.name
             )
-            facade.send(intent: OrderListIntent.TabVisibilityChanged(isVisible: false))
+            store.send(intent: OrderListIntent.TabVisibilityChanged(isVisible: false))
             try await access.putOrder(.fixture(id: "O2", status: .confirmed))
 
             // When
             // 讀到新的訂單時狀態會改變；相同的條件不改變狀態，所以只會再收到讀到訂單的那一次
-            for try await _ in facade.state.asAsyncSequence() {
-                _ = facade.takeOutputs()
-                facade.send(intent: request)
-                if facade.currentState().isFilterResultPending {
+            for try await _ in store.state.asAsyncSequence() {
+                _ = store.takeOutputs()
+                store.send(intent: request)
+                if store.currentState().isFilterResultPending {
                     break
                 }
             }
-            let pendingOutputs = facade.takeOutputs().map { OrderListViewOutput($0) }
-            facade.send(intent: OrderListIntent.TabVisibilityChanged(isVisible: true))
+            let pendingOutputs = store.takeOutputs().map { OrderListViewOutput($0) }
+            store.send(intent: OrderListIntent.TabVisibilityChanged(isVisible: true))
             // 輸出總數是累計的，等待期間取走的也算在內，所以改看狀態
-            for try await state in facade.state.asAsyncSequence()
+            for try await state in store.state.asAsyncSequence()
             where !state.isFilterResultPending {
                 break
             }
-            let outputs = facade.takeOutputs().map { OrderListViewOutput($0) }
-            let state = facade.currentState()
+            let outputs = store.takeOutputs().map { OrderListViewOutput($0) }
+            let state = store.currentState()
 
             // Then
             #expect(pendingOutputs.isEmpty)
@@ -128,20 +128,20 @@ struct OrderListStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("輸出只取走一次，關閉後沒有輸出而且送出意圖沒有作用")
     func close_有還沒取走的輸出_關閉後沒有輸出() async throws {
-        try await withLoadedList(orderIDs: ["A0001"]) { facade, _ in
+        try await withLoadedList(orderIDs: ["A0001"]) { store, _ in
             // Given
-            facade.send(intent: OrderListIntent.EditOrderTapped(orderId: "A0001"))
-            for try await count in facade.outputSequence.asAsyncSequence() where count > 0 {
+            store.send(intent: OrderListIntent.EditOrderTapped(orderId: "A0001"))
+            for try await count in store.outputSequence.asAsyncSequence() where count > 0 {
                 break
             }
-            let outputs = facade.takeOutputs().map { OrderListViewOutput($0) }
-            let remaining = facade.takeOutputs().map { OrderListViewOutput($0) }
-            facade.send(intent: OrderListIntent.EditOrderTapped(orderId: "A0001"))
+            let outputs = store.takeOutputs().map { OrderListViewOutput($0) }
+            let remaining = store.takeOutputs().map { OrderListViewOutput($0) }
+            store.send(intent: OrderListIntent.EditOrderTapped(orderId: "A0001"))
 
             // When
-            facade.close()
-            facade.send(intent: OrderListIntent.SearchTextChanged(text: "關閉後的文字"))
-            let outputsAfterClose = facade.takeOutputs().map { OrderListViewOutput($0) }
+            store.close()
+            store.send(intent: OrderListIntent.SearchTextChanged(text: "關閉後的文字"))
+            let outputsAfterClose = store.takeOutputs().map { OrderListViewOutput($0) }
 
             // Then
             #expect(
@@ -151,7 +151,7 @@ struct OrderListStoreBridgeTests {
             )
             #expect(remaining == [])
             #expect(outputsAfterClose == [])
-            #expect(facade.currentState().searchText == "")
+            #expect(store.currentState().searchText == "")
         }
     }
 }
@@ -180,7 +180,7 @@ private extension OrderListStoreBridgeTests {
     func withLoadedList(
         orderIDs: [LedgerOrder.ID],
         _ body: @MainActor (
-            SharedPresentation.orderlist.OrderListStoreFacade,
+            SharedPresentation.orderlist.OrderListStore,
             SharedOrderTestAccess
         ) async throws -> Void
     ) async throws {
@@ -192,12 +192,12 @@ private extension OrderListStoreBridgeTests {
             for orderID in orderIDs {
                 try await access.putOrder(.fixture(id: orderID, status: .confirmed))
             }
-            let facade = environment.object.makeOrderListStore()
-            for try await state in facade.state.asAsyncSequence() where state.loadState == .LOADED {
+            let store = environment.object.makeOrderListStore()
+            for try await state in store.state.asAsyncSequence() where state.loadState == .LOADED {
                 break
             }
-            try await body(facade, access)
-            facade.close()
+            try await body(store, access)
+            store.close()
         }
     }
 }

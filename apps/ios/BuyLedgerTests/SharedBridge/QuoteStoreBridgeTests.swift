@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用報價頁共用 Store 的單元測試
+/// 從 Swift 使用報價頁共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -51,24 +51,24 @@ struct QuoteStoreBridgeTests {
                     appliesToNewOrders: true
                 )
             )
-            let facade = environment.object.makeQuoteStore()
-            let initial = QuoteViewState(facade.currentState(), reader: reader)
-            for try await state in facade.state.asAsyncSequence() {
+            let store = environment.object.makeQuoteStore()
+            let initial = QuoteViewState(store.currentState(), reader: reader)
+            for try await state in store.state.asAsyncSequence() {
                 let viewState = QuoteViewState(state, reader: reader)
                 if !viewState.isLoadingRates, !viewState.fees.isEmpty {
                     break
                 }
             }
-            let loaded = QuoteViewState(facade.currentState(), reader: reader)
+            let loaded = QuoteViewState(store.currentState(), reader: reader)
 
             // When
-            facade.send(intent: SharedPresentation.quote.QuoteIntent.CurrencySelected(code: "TWD"))
-            facade.send(intent: QuoteViewState.FocusedField.itemPrice.changeIntent(value: 970))
-            facade.send(
+            store.send(intent: SharedPresentation.quote.QuoteIntent.CurrencySelected(code: "TWD"))
+            store.send(intent: QuoteViewState.FocusedField.itemPrice.changeIntent(value: 970))
+            store.send(
                 intent: QuoteViewState.FocusedField.targetMarginPercent.changeIntent(value: 50)
             )
-            let priced = QuoteViewState(facade.currentState(), reader: reader)
-            facade.close()
+            let priced = QuoteViewState(store.currentState(), reader: reader)
+            store.close()
 
             // Then
             #expect(initial.isLoadingRates)
@@ -100,23 +100,23 @@ struct QuoteStoreBridgeTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let field = QuoteViewState.FocusedField.itemPrice
-            let facade = environment.object.makeQuoteStore()
+            let store = environment.object.makeQuoteStore()
             var outputCount: Int64?
-            facade.send(intent: field.changeIntent(value: 100))
-            for try await count in facade.outputSequence.asAsyncSequence() {
+            store.send(intent: field.changeIntent(value: 100))
+            for try await count in store.outputSequence.asAsyncSequence() {
                 outputCount = count
                 break
             }
 
             // When
-            facade.close()
-            facade.send(intent: field.changeIntent(value: 200))
-            facade.close()
+            store.close()
+            store.send(intent: field.changeIntent(value: 200))
+            store.close()
 
             // Then
-            let viewState = QuoteViewState(facade.currentState(), reader: .failingOnUnreadable)
+            let viewState = QuoteViewState(store.currentState(), reader: .failingOnUnreadable)
             #expect(outputCount == 0)
-            #expect(facade.takeOutputs().isEmpty)
+            #expect(store.takeOutputs().isEmpty)
             #expect(viewState.itemPrice == 100)
         }
     }

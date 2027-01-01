@@ -66,7 +66,7 @@ struct PrimarySwitchTests {
         // Given
         let device = try MigrationTestDevice(
             inserting: (0..<orderCount).map {
-                MigrationTestDevice.makeOrderRecord(id: "A\($0)", photos: [photo])
+                OrderRecord.fixture(id: "A\($0)", photos: [photo])
             }
         )
         let firstLaunch = await device.launch()
@@ -282,7 +282,7 @@ private extension PrimarySwitchTests {
     func makeDevice() throws -> MigrationTestDevice {
         try MigrationTestDevice(
             inserting: [
-                MigrationTestDevice.makeOrderRecord(photos: [photo]),
+                OrderRecord.fixture(photos: [photo]),
                 CurrencyMetadataRecord(code: "USD", lastUpdated: MigrationTestDevice.launchTime),
                 CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestDevice.launchTime),
             ]

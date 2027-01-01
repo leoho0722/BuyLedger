@@ -208,7 +208,7 @@ private extension AIKeyEditorSheet {
         editor.problem.map {
             BLFormProblemNotice(
                 reason: .saveFailed,
-                message: AppLanguage.resolve($0.message, locale: locale)
+                message: AppLanguage(locale: locale).resolve($0.message)
             )
         }
     }

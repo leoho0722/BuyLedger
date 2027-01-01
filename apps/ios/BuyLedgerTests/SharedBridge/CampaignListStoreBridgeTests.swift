@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用開團清單共用 Store 的單元測試
+/// 從 Swift 使用開團清單共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -44,12 +44,12 @@ struct CampaignListStoreBridgeTests {
             try await access.putCampaign(.fixture(id: "OPEN", name: "持續收單"))
 
             // When
-            let facade = environment.object.makeCampaignListStore(windowId: "window")
-            let initialContent = makeViewState(facade.currentState()).content
-            let closed = try await firstViewState(of: facade) {
+            let store = environment.object.makeCampaignListStore(windowId: "window")
+            let initialContent = makeViewState(store.currentState()).content
+            let closed = try await firstViewState(of: store) {
                 items(in: $0).filter { $0.status == .closed }.count == 3
             }
-            facade.close()
+            store.close()
 
             // Then
             let campaigns = try await access.fetchCampaigns()
@@ -115,22 +115,22 @@ struct CampaignListStoreBridgeTests {
     func send_點新增後關閉_只取得一次輸出() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeCampaignListStore(windowId: "window")
+            let store = environment.object.makeCampaignListStore(windowId: "window")
             var outputCount: Int64 = 0
 
             // When
-            facade.send(intent: CampaignListIntent.CreateTapped.shared)
-            for try await count in facade.outputSequence.asAsyncSequence() {
+            store.send(intent: CampaignListIntent.CreateTapped.shared)
+            for try await count in store.outputSequence.asAsyncSequence() {
                 if count > 0 {
                     outputCount = count
                     break
                 }
             }
-            let outputs = facade.takeOutputs().map { CampaignListViewOutput($0) }
-            let remaining = facade.takeOutputs().map { CampaignListViewOutput($0) }
-            facade.close()
-            facade.send(intent: CampaignListIntent.CreateTapped.shared)
-            let outputsAfterClose = facade.takeOutputs().map { CampaignListViewOutput($0) }
+            let outputs = store.takeOutputs().map { CampaignListViewOutput($0) }
+            let remaining = store.takeOutputs().map { CampaignListViewOutput($0) }
+            store.close()
+            store.send(intent: CampaignListIntent.CreateTapped.shared)
+            let outputsAfterClose = store.takeOutputs().map { CampaignListViewOutput($0) }
 
             // Then
             #expect(outputCount == 1)
@@ -166,21 +166,21 @@ private extension CampaignListStoreBridgeTests {
     /// 等到狀態符合條件
     ///
     /// - Parameters:
-    ///   - facade: 開團清單的共用 Store
+    ///   - store: 開團清單的共用 Store
     ///   - condition: 要等的條件
     /// - Returns: 第一個符合條件的畫面值；串流提前結束時是目前的畫面值
     /// - Throws: 讀取串流失敗時丟出錯誤
     func firstViewState(
-        of facade: SharedPresentation.campaigns.CampaignListStoreFacade,
+        of store: SharedPresentation.campaigns.CampaignListStore,
         where condition: (_ viewState: CampaignListViewState) -> Bool
     ) async throws -> CampaignListViewState {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             let viewState = makeViewState(state)
             if condition(viewState) {
                 return viewState
             }
         }
-        return makeViewState(facade.currentState())
+        return makeViewState(store.currentState())
     }
 
     /// 取得清單目前列出的開團

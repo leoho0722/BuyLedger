@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftData
 import Testing
 
 @testable import BuyLedger
@@ -25,13 +26,16 @@ struct PersistenceErrorTests {
             code: 401,
             userInfo: [NSLocalizedDescriptionKey: "fetch unavailable"]
         )
+        let context = ModelContext(
+            TestContainerCreationLock().withLock {
+                PersistenceContainer.InMemory(context: .testing).makeContainer()
+            }
+        )
         var actualError: PersistenceError?
 
         // When
         do {
-            _ = try PersistenceError.mapFetch {
-                throw sourceError
-            }
+            _ = try context.mapFetch { _ in throw sourceError }
         } catch {
             actualError = error
         }

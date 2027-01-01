@@ -104,7 +104,7 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
             // When
             for round in 0...customersRoundCount {
                 let start = clock.now
-                let handle = CustomersStoreFactory.live(environment: environment).make()
+                let handle = CustomersStoreFactory(environment: environment).make()
                 let window = try await showCustomers(handle)
                 let customers = await waitForCustomers(in: handle.host) { !$0.isEmpty }
                 let wait = start.duration(to: clock.now)
@@ -137,7 +137,7 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
         // Given
         try await withCustomersLedger { [self] environment, access in
             let ledger = KotlinReference(environment.object.orderLedger())
-            let handle = CustomersStoreFactory.live(environment: environment).make()
+            let handle = CustomersStoreFactory(environment: environment).make()
             let window = try await showCustomers(handle)
             _ = await waitForCustomers(in: handle.host) { !$0.isEmpty }
             // 計入統計的次數，另外多做一次暖機
@@ -416,7 +416,7 @@ private extension SharedStoreHostPerformanceTests {
                 makeOrder(at: index, customerName: "customer \(index % listCustomerCount)")
             }
             try await SharedLookupTestAccess(environment: environment).putPaymentMethod(
-                PaymentMethodInfo(name: unusedPaymentMethod, flags: .none)
+                PaymentMethodInfo(name: unusedPaymentMethod)
             )
             let mapping = CountingMapping()
             let handle = SharedStoreHandle(
@@ -435,24 +435,24 @@ private extension SharedStoreHostPerformanceTests {
         }
     }
 
-    /// 把訂單清單的外觀類別接成宿主的入口，對映改由計算次數的包裝執行
+    /// 把訂單清單的共用 Store 接成宿主的入口，對映改由計算次數的包裝執行
     ///
     /// - Parameters:
-    ///   - facade: 訂單清單的共用 Store
+    ///   - store: 訂單清單的共用 Store
     ///   - mapping: 計算次數的包裝
     /// - Returns: 宿主的入口
     func makeSource(
-        of facade: SharedPresentation.orderlist.OrderListStoreFacade,
+        of store: SharedPresentation.orderlist.OrderListStore,
         mapping: CountingMapping
     ) -> OrderListStoreFactory.Source {
         OrderListStoreFactory.Source(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
-            currentState: { facade.currentState() },
+            state: store.state,
+            outputSequence: store.outputSequence,
+            currentState: { store.currentState() },
             makeViewState: { mapping.makeViewState(from: $0) },
-            send: { facade.send(intent: $0) },
-            takeOutputs: { facade.takeOutputs().map { OrderListViewOutput($0) } },
-            close: { facade.close() }
+            send: { store.send(intent: $0) },
+            takeOutputs: { store.takeOutputs().map { OrderListViewOutput($0) } },
+            close: { store.close() }
         )
     }
 
@@ -513,7 +513,8 @@ private extension SharedStoreHostPerformanceTests {
         // 訂單一開始是 `.delivered`，兩個狀態輪流換，每次都真的有改變
         var statuses: [OrderStatus] = [.shipping, .delivered]
         makeLifetimeProbe().collectGarbage()
-        let baseline = MemoryFootprintSampler.currentFootprint
+        let footprintReader = MemoryFootprintReader()
+        let baseline = footprintReader.currentBytes
         let rebuildCount = 10
         var result = RebuildResult()
         for index in 0..<rebuildCount {
@@ -531,7 +532,7 @@ private extension SharedStoreHostPerformanceTests {
             try await clock.sleep(for: keystrokeInterval)
             result.peakBytes.append(await footprint.stop())
             makeLifetimeProbe().collectGarbage()
-            result.settledBytes.append(MemoryFootprintSampler.currentFootprint - baseline)
+            result.settledBytes.append(footprintReader.currentBytes - baseline)
         }
         return result
     }

@@ -19,7 +19,7 @@ struct LedgerDifferenceTests {
     ///
     /// - Throws: 找差異失敗時丟出 `SharedLedgerError`
     @Test
-    func find_三種差異_依種類與鍵列出位置與欄位() throws {
+    func findDifferences_三種差異_依種類與鍵列出位置與欄位() throws {
         // Given
         let legacy = makeSide([
             Row(entity: .order, key: "O1", fields: ["notes": "舊", "photos": "1", "status": "a"]),
@@ -33,7 +33,8 @@ struct LedgerDifferenceTests {
         ])
 
         // When
-        let differences = try LedgerDifference.find(legacy: legacy, shared: shared)
+        let differences = try LedgerRecordComparison(legacy: legacy, shared: shared)
+            .findDifferences()
 
         // Then
         #expect(
@@ -49,7 +50,7 @@ struct LedgerDifferenceTests {
     ///
     /// - Throws: 找差異失敗時丟出 `SharedLedgerError`
     @Test
-    func find_同一個鍵有多筆_消掉相同的再依序配對() throws {
+    func findDifferences_同一個鍵有多筆_消掉相同的再依序配對() throws {
         // Given
         let legacy = makeSide([
             Row(entity: .campaignReminderLink, key: "C1/E1", fields: ["id": "E1", "time": "1"]),
@@ -62,7 +63,8 @@ struct LedgerDifferenceTests {
         ])
 
         // When
-        let differences = try LedgerDifference.find(legacy: legacy, shared: shared)
+        let differences = try LedgerRecordComparison(legacy: legacy, shared: shared)
+            .findDifferences()
 
         // Then
         #expect(
@@ -82,15 +84,15 @@ struct LedgerDifferenceTests {
     ///
     /// - Throws: 找差異失敗時丟出 `SharedLedgerError`
     @Test
-    func find_內容相同的重複紀錄_多出來的算只有一邊有() throws {
+    func findDifferences_內容相同的重複紀錄_多出來的算只有一邊有() throws {
         // Given
         let row = Row(entity: .campaign, key: "C1", fields: ["name": "團"])
 
         // When
-        let differences = try LedgerDifference.find(
+        let differences = try LedgerRecordComparison(
             legacy: makeSide([row, row]),
             shared: makeSide([row])
-        )
+        ).findDifferences()
 
         // Then
         #expect(differences == [makeDifference(.campaign, "C1", .onlyInLegacy, at: 2)])
@@ -100,20 +102,20 @@ struct LedgerDifferenceTests {
     ///
     /// - Throws: 找差異失敗時丟出 `SharedLedgerError`
     @Test
-    func find_名稱只差Unicode寫法_列成兩筆差異() throws {
+    func findDifferences_名稱只差Unicode寫法_列成兩筆差異() throws {
         // Given
         let composedName = "Caf\u{E9}"
         let decomposedName = "Cafe\u{301}"
 
         // When
-        let differences = try LedgerDifference.find(
+        let differences = try LedgerRecordComparison(
             legacy: makeSide([
                 Row(entity: .category, key: composedName, fields: ["name": composedName]),
             ]),
             shared: makeSide([
                 Row(entity: .category, key: decomposedName, fields: ["name": decomposedName]),
             ])
-        )
+        ).findDifferences()
 
         // Then
         #expect(composedName == decomposedName)
@@ -129,7 +131,7 @@ struct LedgerDifferenceTests {
     ///
     /// - Parameter testCase: 共用資料庫的欄位雜湊與預期的代碼
     @Test(arguments: InconsistentCase.all)
-    func find_欄位雜湊不一致_丟出錯誤(testCase: InconsistentCase) {
+    func findDifferences_欄位雜湊不一致_丟出錯誤(testCase: InconsistentCase) {
         // Given
         let legacy = LedgerDifference.Side(
             records: [LedgerDatasetReport.Record(entity: .order, key: "O1", sha256: "a")],
@@ -142,7 +144,7 @@ struct LedgerDifferenceTests {
 
         // When
         let error = #expect(throws: SharedLedgerError.self) {
-            try LedgerDifference.find(legacy: legacy, shared: shared)
+            try LedgerRecordComparison(legacy: legacy, shared: shared).findDifferences()
         }
 
         // Then
@@ -317,7 +319,8 @@ struct LedgerDifferenceTests {
                 statusHash?.sha256
                     == "7ee4302d8b3c056a448a604bf96b2a9a0aa2a6b304456d466afa2451642fd1d5"
             )
-            #expect(try LedgerDifference.find(legacy: legacy, shared: shared) == [])
+            let comparison = LedgerRecordComparison(legacy: legacy, shared: shared)
+            #expect(try comparison.findDifferences() == [])
         }
     }
 

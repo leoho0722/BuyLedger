@@ -143,7 +143,7 @@ struct SnapshotOrderCategoryGridTests {
     @Test("類別選擇器的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
     func orderCategoryPickerSheet_不同外觀與字級_類別看得到(variant: SnapshotAppearance) {
         // Given
-        let picker = OrderFilterPreviewFixtures.makePicker(categories: ["美妝", "書籍"])
+        let picker = OrderFilterPreviewFixtures().makePicker(categories: ["美妝", "書籍"])
         let viewState = OrderListViewState.makeSample(categoryPicker: picker)
 
         // When

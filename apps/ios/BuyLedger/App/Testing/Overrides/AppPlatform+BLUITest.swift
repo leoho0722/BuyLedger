@@ -38,11 +38,12 @@ extension AppPlatform {
             locale: production.locale,
             makeUUID: { identifiers.next() },
             clock: production.clock,
+            appVersion: production.appVersion,
             migrationFileLocations: configuration.migrationFileLocations,
             userDefaultsStore: production.userDefaultsStore,
             credentialStore: BLUITestCredentialStore(
                 credentials: configuration.hasOwnAIKey
-                    ? [AISummaryProvider.default.rawValue: BLUITestStubs.stubOwnAPIKey]
+                    ? [SettingsSnapshot().aiSummaryProvider.rawValue: BLUITestStubs().ownAPIKey]
                     : [:]
             ),
             settingsService: production.settingsService,
@@ -50,10 +51,10 @@ extension AppPlatform {
             firebaseSetupClient: .previewValue,
             telemetryService: .previewValue,
             crashDiagnosticsClient: .previewValue,
-            biometricAuthService: Self.makeBiometricAuthService(
+            biometricAuthService: BiometricAuthService(
                 scenario: configuration.biometricScenario
             ),
-            calendarReminderService: Self.makeCalendarReminderService(
+            calendarReminderService: CalendarReminderService(
                 access: configuration.calendarAccess
             ),
             openSettingsService: OpenSettingsService(open: { }),
@@ -62,11 +63,11 @@ extension AppPlatform {
                 : nil,
             significantTimeChangeService: production.significantTimeChangeService,
             backendClient: backendClient,
-            exchangeRateService: Self.makeExchangeRateService(configuration),
-            aiSummaryService: Self.makeAISummaryService(credentialRequests: credentialRequests),
+            exchangeRateService: ExchangeRateService(configuration: configuration),
+            aiSummaryService: AISummaryService(credentialRequests: credentialRequests),
             makeCurrencyMetadataService: { cache in
-                Self.makeCurrencyMetadataService(
-                    configuration,
+                CurrencyMetadataService(
+                    configuration: configuration,
                     cache: cache,
                     backend: backendClient
                 )
@@ -75,18 +76,13 @@ extension AppPlatform {
     }
 }
 
-// MARK: - Private Method
-
-private extension AppPlatform {
+private extension BiometricAuthService {
 
     /// 建立不彈出系統生物辨識提示的本機驗證 Service
     ///
     /// - Parameter scenario: 要模擬的驗證情境
-    /// - Returns: 固定回傳測試用的生物辨識 Service
-    static func makeBiometricAuthService(
-        scenario: BLUITestBiometricScenario
-    ) -> BiometricAuthService {
-        BiometricAuthService(
+    init(scenario: BLUITestBiometricScenario) {
+        self.init(
             isAvailable: { true },
             authenticate: { _ in
                 if let delay = scenario.delay {
@@ -97,31 +93,31 @@ private extension AppPlatform {
             biometryType: { .faceID }
         )
     }
+}
+
+private extension CalendarReminderService {
 
     /// 建立不觸碰系統行事曆的提醒 Service
     ///
     /// - Parameter access: 要模擬的行事曆權限
-    /// - Returns: 只模擬授權與拒絕的行事曆提醒 Service
-    static func makeCalendarReminderService(
-        access: CalendarAccessResult
-    ) -> CalendarReminderService {
-        CalendarReminderService(
+    init(access: CalendarAccessResult) {
+        self.init(
             currentAccess: { access },
             requestAccess: { access },
             addReminder: { _, _, _ in "ui-test-event-identifier" },
             removeReminder: { _ in }
         )
     }
+}
+
+private extension ExchangeRateService {
 
     /// 建立使用固定匯率表的匯率 Service，依設定改成延遲後失敗
     ///
     /// - Parameter configuration: UI 測試設定
-    /// - Returns: 不連線的匯率 Service
-    static func makeExchangeRateService(
-        _ configuration: BLUITestConfiguration
-    ) -> ExchangeRateService {
+    init(configuration: BLUITestConfiguration) {
         guard configuration.loadFailure?.target != .exchangeRates else {
-            return ExchangeRateService(
+            self.init(
                 fetchLatest: { _ throws(APIError) in
                     if let readDelay = configuration.readDelay {
                         try? await Task.sleep(for: readDelay) // 失敗可忽略，因為取消延遲後仍回傳匯率失敗
@@ -135,11 +131,13 @@ private extension AppPlatform {
                     )
                 }
             )
+            return
         }
-        return ExchangeRateService(
+        let rates = BLUITestStubs().twdBasedRates
+        self.init(
             fetchLatest: { base throws(APIError) in
                 // 固定表以 TWD 為基準，改用其他基準時整表除以該幣別的 TWD 匯率
-                guard let baseRate = BLUITestStubs.twdBasedRates[base], baseRate > 0 else {
+                guard let baseRate = rates[base], baseRate > 0 else {
                     throw .decoding(
                         underlying: NSError(
                             domain: "com.leoho.BuyLedger.ui-test",
@@ -148,32 +146,31 @@ private extension AppPlatform {
                         )
                     )
                 }
-                return FxRateSnapshot(
+                return FXRateSnapshot(
                     date: configuration.referenceDate,
                     base: base,
-                    rates: BLUITestStubs.twdBasedRates.mapValues {
-                        $0 / baseRate
-                    },
+                    rates: rates.mapValues { $0 / baseRate },
                     source: "Example Rates"
                 )
             }
         )
     }
+}
+
+private extension AISummaryService {
 
     /// 建立回傳固定文字的 AI 摘要 Service，最後兩段說明用了誰的憑證、向後端取得的次數與使用的模型
     ///
     /// - Parameter credentialRequests: 後端替身收到幾次憑證請求
-    /// - Returns: 固定段落一次送完即結束的 AI 摘要 Service
-    static func makeAISummaryService(
-        credentialRequests: BLUITestCredentialRequestCounter
-    ) -> AISummaryService {
-        AISummaryService(
+    init(credentialRequests: BLUITestCredentialRequestCounter) {
+        let stubs = BLUITestStubs()
+        self.init(
             streamSummary: { _, _, model, credential in
                 let source = switch credential {
-                case .apiKey(BLUITestStubs.stubOwnAPIKey):
+                case .apiKey(stubs.ownAPIKey):
                     "自己的金鑰"
 
-                case .accessToken(BLUITestStubs.aiCredential):
+                case .accessToken(stubs.aiCredential):
                     "BuyLedger 提供"
 
                 default:
@@ -196,6 +193,9 @@ private extension AppPlatform {
             }
         )
     }
+}
+
+private extension CurrencyMetadataService {
 
     /// 建立不連線的幣別主檔 Service，並依設定包裝讀取失敗
     ///
@@ -203,12 +203,11 @@ private extension AppPlatform {
     ///   - configuration: UI 測試設定
     ///   - cache: 存放幣別快取的位置
     ///   - backend: 提供幣別清單的後端替身
-    /// - Returns: 已套用測試失敗設定的幣別主檔 Service
-    static func makeCurrencyMetadataService(
-        _ configuration: BLUITestConfiguration,
+    init(
+        configuration: BLUITestConfiguration,
         cache: any CurrencyCacheProtocol,
         backend: BackendClient
-    ) -> CurrencyMetadataService {
+    ) {
         guard configuration.loadFailure?.target != .lookups else {
             let loadError: CurrencyMetadataServiceError = .persistence(
                 .storage(
@@ -223,7 +222,7 @@ private extension AppPlatform {
                     )
                 )
             )
-            return CurrencyMetadataService(
+            self.init(
                 fetchCodes: { () throws(CurrencyMetadataServiceError) in
                     throw loadError
                 },
@@ -232,8 +231,9 @@ private extension AppPlatform {
                     throw loadError
                 }
             )
+            return
         }
-        return CurrencyMetadataService(
+        self.init(
             cache: cache,
             backend: backend,
             now: { configuration.referenceDate }

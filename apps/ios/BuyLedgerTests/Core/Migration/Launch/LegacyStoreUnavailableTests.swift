@@ -21,7 +21,7 @@ struct LegacyStoreUnavailableTests {
     func perform_切換後SwiftData讀不出來_照常使用而且不開啟它() async throws {
         // Given
         let device = try await makeSwitchedDevice()
-        let database = LegacyDatabaseSpy(BuyLedgerDatabaseTestSupport.makeInMemoryDatabase())
+        let database = LegacyDatabaseSpy(BuyLedgerDatabaseTestSupport().makeInMemoryDatabase())
         let launch = await device.launchNextDay(
             isLegacyStoreAvailable: false,
             database: database
@@ -54,11 +54,11 @@ struct LegacyStoreUnavailableTests {
     @Test(arguments: [true, false])
     func perform_還沒切換而SwiftData打不開_要求先復原(hasLaunchedBefore: Bool) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         if hasLaunchedBefore {
             try await device.importLegacyStore()
         }
-        let database = LegacyDatabaseSpy(BuyLedgerDatabaseTestSupport.makeInMemoryDatabase())
+        let database = LegacyDatabaseSpy(BuyLedgerDatabaseTestSupport().makeInMemoryDatabase())
         let assembly = device.makeAssembly(
             isLegacyStoreAvailable: false,
             database: database
@@ -88,7 +88,7 @@ struct LegacyStoreUnavailableTests {
     @Test
     func perform_復原SwiftData並重新啟動_從空白開始並保留原本的檔案() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let blockedLaunch = await device.launch(isLegacyStoreAvailable: false)
         let blockedGate = blockedLaunch.status.gate
         try await blockedLaunch.terminate()
@@ -151,7 +151,7 @@ private extension LegacyStoreUnavailableTests {
     /// - Returns: 沒有啟動中的裝置
     /// - Throws: 建立裝置或關閉共用資料庫失敗時丟出錯誤
     func makeSwitchedDevice() async throws -> MigrationTestDevice {
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
         return device
     }

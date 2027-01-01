@@ -36,8 +36,8 @@ extension SharedCampaignReader {
     /// - Throws: 讀取失敗或有讀不懂的值時丟出 `.fetchFailed(underlying: SharedLedgerError)`
     func fetchCampaigns() async throws(PersistenceError) -> [Campaign] {
         do throws(SharedLedgerError) {
-            let result = try await SharedLedgerError.mapCall {
-                try await ledger.object.fetchCampaigns()
+            let result = try await ledger.mapCall {
+                try await $0.fetchCampaigns()
             }
             switch result.sealedType() {
             case .loaded(let result):
@@ -59,8 +59,8 @@ extension SharedCampaignReader {
     /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying: SharedLedgerError)`
     func fetchReminderLinks() async throws(PersistenceError) -> [String: CampaignReminderLink] {
         do throws(SharedLedgerError) {
-            let result = try await SharedLedgerError.mapCall {
-                try await ledger.object.fetchReminderLinks()
+            let result = try await ledger.mapCall {
+                try await $0.fetchReminderLinks()
             }
             switch result.sealedType() {
             case .loaded(let result):

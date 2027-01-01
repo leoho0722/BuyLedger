@@ -27,14 +27,14 @@ class LedgerPaths(filesDirectory: File) {
     /**
      * 轉成共用模組的設定
      *
-     * @param allowsCustomAiModels 是否可以自行輸入 AI 摘要的模型
+     * @param allowsCustomAIModels 是否可以自行輸入 AI 摘要的模型
      * @return 使用這些目錄與系統時間的設定
      */
-    fun toSharedConfiguration(allowsCustomAiModels: Boolean): SharedConfiguration = SharedConfiguration(
+    fun toSharedConfiguration(allowsCustomAIModels: Boolean): SharedConfiguration = SharedConfiguration(
         databaseDirectory = databaseDirectory.path,
         photosDirectory = photosDirectory.path,
         clockEpochMillis = null,
-        allowsCustomAiModels = allowsCustomAiModels,
+        allowsCustomAIModels = allowsCustomAIModels,
     )
 
     /**

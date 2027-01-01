@@ -210,7 +210,8 @@ private extension CampaignDetailView {
 ///
 /// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 帶導覽列的開團詳情
-@MainActor private func detailPreview(_ viewState: CampaignDetailViewState) -> some View {
+@MainActor
+private func detailPreview(_ viewState: CampaignDetailViewState) -> some View {
     NavigationStack {
         CampaignDetailView(
             host: CampaignDetailStoreFactory.Handle(fixed: viewState).host,

@@ -30,7 +30,7 @@ struct DependencyConventionScanTests {
     @Test(arguments: DependencyScanRule.allCases)
     func scan_每條規則掃描現行程式碼_沒有違規(rule: DependencyScanRule) throws {
         // Given
-        let scanner = DependencyConventionScanner(roots: DependencyConventionScanner.sourceRoots)
+        let scanner = DependencyConventionScanner()
 
         // When
         let violations = try scanner.scan(rule: rule)
@@ -51,7 +51,7 @@ struct DependencyConventionScanTests {
     @Test(arguments: Self.removedPackages)
     func projectFile_已移除的套件_沒有引用(package: String) throws {
         // Given
-        let projectURL = TestPaths.iosRoot.appending(path: "BuyLedger.xcodeproj/project.xcproj")
+        let projectURL = TestPaths().iosRoot.appending(path: "BuyLedger.xcodeproj/project.xcproj")
 
         // When
         let project = try String(contentsOf: projectURL, encoding: .utf8)
@@ -70,7 +70,7 @@ struct DependencyConventionScanTests {
     @Test(arguments: Self.removedPackages)
     func packageResolved_已移除的套件_沒有鎖定版本(package: String) throws {
         // Given
-        let resolvedURL = TestPaths.iosRoot.appending(
+        let resolvedURL = TestPaths().iosRoot.appending(
             path: "BuyLedger.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
         )
 
@@ -121,7 +121,7 @@ struct DependencyConventionScanTests {
         // Given
         var actualError: (any Error)?
         let root = try #require(
-            DependencyConventionScanner.sourceRoots.first { $0.sourceTree == .production }
+            DependencyConventionScanner().roots.first { $0.sourceTree == .production }
         )
         let resourcesRoot = root.url.appending(path: "Resources")
         let scanner = DependencyConventionScanner(
@@ -199,20 +199,20 @@ private extension DependencyConventionScanTests {
 
     /// 每個依賴規則的違規案例
     static var violationCases: [DependencyScanViolationCase] {
-        DependencyConventionFrameworkCases.frameworkViolationCases
-            + DependencyConventionBoundaryCases.boundaryViolationCases
-            + DependencyConventionContainerCases.sharedContainerViolationCases
-            + DependencyConventionContainerCases.appModelContainerViolationCases
-            + DependencyConventionSystemValueCases.systemValueViolationCases
+        DependencyConventionFrameworkCases().frameworkViolationCases
+            + DependencyConventionBoundaryCases().boundaryViolationCases
+            + DependencyConventionContainerCases().sharedContainerViolationCases
+            + DependencyConventionContainerCases().appModelContainerViolationCases
+            + DependencyConventionSystemValueCases().systemValueViolationCases
     }
 
     /// 每個依賴規則的合規案例
     static var passingCases: [DependencyScanPassingCase] {
-        DependencyConventionFrameworkCases.frameworkPassingCases
-            + DependencyConventionBoundaryCases.boundaryPassingCases
-            + DependencyConventionContainerCases.sharedContainerPassingCases
-            + DependencyConventionContainerCases.appModelContainerPassingCases
-            + DependencyConventionSystemValueCases.systemValuePassingCases
-            + DependencyConventionLexicalCases.lexicalPassingCases
+        DependencyConventionFrameworkCases().frameworkPassingCases
+            + DependencyConventionBoundaryCases().boundaryPassingCases
+            + DependencyConventionContainerCases().sharedContainerPassingCases
+            + DependencyConventionContainerCases().appModelContainerPassingCases
+            + DependencyConventionSystemValueCases().systemValuePassingCases
+            + DependencyConventionLexicalCases().lexicalPassingCases
     }
 }

@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/7/30.
 //
 
+import LeoKit
 import SwiftUI
 
 /// Hero 卡的底色，使用設計系統的漸層
@@ -17,7 +18,7 @@ struct BLHeroCardBackground {
 extension BLHeroCardBackground {
 
     /// 漸層端點色彩，需符合白字對比度
-    static var gradientColors: [Color] {
+    var gradientColors: [Color] {
         [
             Color("BLHeroGradientStart", bundle: .assets),
             Color("BLHeroGradientEnd", bundle: .assets),
@@ -37,12 +38,12 @@ extension BLHeroCardBackground: ViewModifier {
         content
             .background(
                 LinearGradient(
-                    colors: Self.gradientColors,
+                    colors: gradientColors,
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
             )
-            .clipShape(RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous))
+            .clipShape(LKShape.hero)
     }
 }
 
@@ -61,7 +62,7 @@ extension View {
 // MARK: - Preview
 
 #Preview("Hero 卡底色") {
-    VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
+    VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
         Text("quote.calculator.label.suggestedPrice")
             .font(BLTypographyStyle.caption.font.weight(.semibold))
             .textCase(.uppercase)
@@ -70,7 +71,7 @@ extension View {
             .font(.system(size: 40, weight: .bold))
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(BLSpacing.large)
+    .padding(LKSpacing.spacing16)
     .padding()
     .foregroundStyle(.white)
     .blHeroCardBackground()

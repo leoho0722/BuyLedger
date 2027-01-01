@@ -41,10 +41,11 @@ struct UnitTestHostTests {
         let signal = LaunchConfigurationSignal()
 
         // When
-        AppLaunchConfigurator(platform: .unset, mode: .current).configure(
-            telemetryConsent: .granted,
-            signal: signal
+        AppLaunchConfigurator(
+            platform: .unset,
+            mode: LaunchMode(environment: RuntimeEnvironment())
         )
+        .configure(telemetryConsent: .granted, signal: signal)
 
         // Then
         // 任何一個服務操作被呼叫時，替身已經讓測試失敗
@@ -57,10 +58,11 @@ struct UnitTestHostTests {
         let signal = LaunchConfigurationSignal()
 
         // When
-        AppLaunchConfigurator(platform: .unset, mode: .current).configure(
-            telemetryConsent: .granted,
-            signal: signal
+        AppLaunchConfigurator(
+            platform: .unset,
+            mode: LaunchMode(environment: RuntimeEnvironment())
         )
+        .configure(telemetryConsent: .granted, signal: signal)
 
         // Then
         await signal.wait()

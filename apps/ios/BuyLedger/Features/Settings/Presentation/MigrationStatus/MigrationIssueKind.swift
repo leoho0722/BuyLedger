@@ -222,13 +222,13 @@ extension MigrationIssueKind {
             detail
 
         case .shadowRecordMismatch:
-            LedgerDifference.names(in: detail)
+            LedgerDifference.RecordedDetail(text: detail).names
 
         case .formulaMismatch:
             formulaItemNames(in: detail)
 
         case .shadowResultMismatch, .shadowReadMismatch:
-            ReturnedContentDifference.names(in: detail)
+            ReturnedContentDifference.RecordedDetail(text: detail).names
 
         case .duplicateOrderID, .duplicateCampaignID, .duplicateCampaignName,
              .duplicateReferenceName, .caseOnlyNameDifference, .multipleReminderLinks,

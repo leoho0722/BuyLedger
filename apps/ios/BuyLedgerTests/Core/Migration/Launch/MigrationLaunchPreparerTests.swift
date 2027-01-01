@@ -22,7 +22,7 @@ struct MigrationLaunchPreparerTests {
     @Test("第一個畫面依建立時的關卡決定", arguments: GateExample.all)
     func currentReadiness_各種關卡_對應第一個畫面(example: GateExample) {
         // Given
-        let engine = FakeMigrationService()
+        let engine = MockMigrationService()
         let preparer = makePreparer(engine, gate: example.gate)
 
         // When
@@ -38,7 +38,7 @@ struct MigrationLaunchPreparerTests {
     @Test("準備完成才回報資料可用，SwiftData 的狀況改變時更新")
     func prepare_準備到資料可用_依序送出結果() async {
         // Given
-        let engine = FakeMigrationService()
+        let engine = MockMigrationService()
         let preparer = makePreparer(engine, gate: .checking)
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
@@ -79,7 +79,7 @@ struct MigrationLaunchPreparerTests {
     )
     func prepare_主內容可以出現_回報舊資料的狀況(legacyData: LegacyDataState) async {
         // Given
-        let engine = FakeMigrationService(
+        let engine = MockMigrationService(
             status: MigrationStatus(gate: .ready, mode: .sharedPrimary, legacyData: legacyData)
         )
         let preparer = makePreparer(engine, gate: .checking)
@@ -106,7 +106,7 @@ struct MigrationLaunchPreparerTests {
     @Test("阻擋時交出選項、確認與解鎖條件", arguments: BlockExample.all)
     func prepare_阻擋_交出選項與條件(example: BlockExample) async throws {
         // Given
-        let engine = FakeMigrationService()
+        let engine = MockMigrationService()
         let preparer = makePreparer(engine, gate: .checking)
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
@@ -138,7 +138,7 @@ struct MigrationLaunchPreparerTests {
         // Given
         let missing = LaunchBlock(reason: .sharedUnavailable(.fileMissing))
         let damaged = LaunchBlock(reason: .sharedUnavailable(.damaged), sharedOrderCount: 3)
-        let engine = FakeMigrationService(status: MigrationStatus(gate: .blocked(missing)))
+        let engine = MockMigrationService(status: MigrationStatus(gate: .blocked(missing)))
         let preparer = makePreparer(engine, gate: .checking)
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
@@ -175,7 +175,7 @@ struct MigrationLaunchPreparerTests {
     )
     func prepare_第一個畫面就阻擋_不開始準備(gate: MigrationStatus.LaunchGate) async {
         // Given
-        let engine = FakeMigrationService(status: MigrationStatus(gate: gate))
+        let engine = MockMigrationService(status: MigrationStatus(gate: gate))
         let preparer = makePreparer(engine, gate: gate)
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
@@ -197,7 +197,7 @@ struct MigrationLaunchPreparerTests {
     @Test("取消後丟出取消錯誤，不再送出結果")
     func prepare_取消_丟出取消錯誤且不再送出() async throws {
         // Given
-        let engine = FakeMigrationService(status: MigrationStatus(gate: .legacyStoreUnavailable))
+        let engine = MockMigrationService(status: MigrationStatus(gate: .legacyStoreUnavailable))
         let preparer = makePreparer(engine, gate: .legacyStoreUnavailable)
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
@@ -231,7 +231,7 @@ struct MigrationLaunchPreparerTests {
     func resolve_交給引擎的動作_帶著原因並等到做完(resolution: LaunchResolution) async throws {
         // Given
         let log = EventLog()
-        let engine = FakeMigrationService(waitUntilIdle: { log.append("引擎做完") })
+        let engine = MockMigrationService(waitUntilIdle: { log.append("引擎做完") })
         let block = LaunchBlock(reason: .sharedUnavailable(.fileMissing), sharedOrderCount: 3)
         let preparer = makePreparer(engine, gate: .blocked(block)) { log.append("搬移檔案") }
 
@@ -258,7 +258,7 @@ struct MigrationLaunchPreparerTests {
     func resolve_復原SwiftData_搬移一次後要求重新啟動() async throws {
         // Given
         let log = EventLog()
-        let engine = FakeMigrationService(status: MigrationStatus(gate: .legacyStoreUnavailable))
+        let engine = MockMigrationService(status: MigrationStatus(gate: .legacyStoreUnavailable))
         let preparer = makePreparer(engine, gate: .legacyStoreUnavailable) {
             log.append("搬移檔案")
         }
@@ -297,7 +297,7 @@ struct MigrationLaunchPreparerTests {
     func resolve_搬移失敗_說明原因並可以再試(example: QuarantineFailure) async throws {
         // Given
         let attempts = LockedValue(0)
-        let engine = FakeMigrationService(status: MigrationStatus(gate: .legacyStoreUnavailable))
+        let engine = MockMigrationService(status: MigrationStatus(gate: .legacyStoreUnavailable))
         let quarantineStore: MigrationLaunchPreparer.QuarantineStore = {
             () throws(PersistenceRecoveryError) in
             let attempt = attempts.withValue { count in
@@ -354,7 +354,7 @@ struct MigrationLaunchPreparerTests {
             reason: .switchNotCompleted(.legacyStoreUnavailable),
             legacyStore: .pending(orderCount: nil)
         )
-        let engine = FakeMigrationService(status: MigrationStatus(gate: .blocked(block)))
+        let engine = MockMigrationService(status: MigrationStatus(gate: .blocked(block)))
         let failingStore: MigrationLaunchPreparer.QuarantineStore = {
             () throws(PersistenceRecoveryError) in
             throw QuarantineFailure.directoryCreation.error
@@ -415,7 +415,7 @@ struct MigrationLaunchPreparerTests {
             reason: .switchNotCompleted(.backupFailed),
             legacyStore: .pending(orderCount: nil)
         )
-        let engine = FakeMigrationService(status: MigrationStatus(gate: .blocked(block)))
+        let engine = MockMigrationService(status: MigrationStatus(gate: .blocked(block)))
         let failingStore: MigrationLaunchPreparer.QuarantineStore = {
             () throws(PersistenceRecoveryError) in
             throw QuarantineFailure.directoryCreation.error
@@ -460,7 +460,7 @@ struct MigrationLaunchPreparerTests {
         let log = EventLog()
         let started = Signal()
         let release = Signal()
-        let engine = FakeMigrationService(status: MigrationStatus(gate: .legacyStoreUnavailable))
+        let engine = MockMigrationService(status: MigrationStatus(gate: .legacyStoreUnavailable))
         let preparer = makePreparer(engine, gate: .legacyStoreUnavailable) {
             log.append("搬移檔案")
             started.send()
@@ -514,7 +514,7 @@ struct MigrationLaunchPreparerTests {
     func resolve_復原時原因已經改變_不搬移檔案(gate: MigrationStatus.LaunchGate) async throws {
         // Given
         let log = EventLog()
-        let engine = FakeMigrationService(status: MigrationStatus(gate: gate))
+        let engine = MockMigrationService(status: MigrationStatus(gate: gate))
         let preparer = makePreparer(engine, gate: gate) { log.append("搬移檔案") }
         let confirmed = LaunchExplanation(
             block: LaunchBlock(reason: .switchNotCompleted(.legacyStoreUnavailable))
@@ -538,7 +538,7 @@ struct MigrationLaunchPreparerTests {
     func resolve_讀不懂的內容_丟出錯誤且不執行(example: UnreadableExample) async {
         // Given
         let log = EventLog()
-        let engine = FakeMigrationService(status: MigrationStatus(gate: .legacyStoreUnavailable))
+        let engine = MockMigrationService(status: MigrationStatus(gate: .legacyStoreUnavailable))
         let preparer = makePreparer(engine, gate: .legacyStoreUnavailable) {
             log.append("搬移檔案")
         }
@@ -623,7 +623,7 @@ extension MigrationLaunchPreparerTests {
                     reason: .sharedUnavailable(.fileMissing),
                     legacyStore: retiredStore
                 ),
-                options: [Option(code: "retry"), makeLockedOption("moveSharedLedgerAside")]
+                options: [Option(code: "retry"), Option(lockedCode: "moveSharedLedgerAside")]
             ),
             Self(
                 testDescription: "SwiftData 讀不出來，切換沒有完成",
@@ -631,7 +631,7 @@ extension MigrationLaunchPreparerTests {
                     reason: .switchNotCompleted(.legacyStoreUnavailable),
                     legacyStore: .pending(orderCount: nil)
                 ),
-                options: [Option(code: "retry"), makeLockedOption("recoverLegacyStore")],
+                options: [Option(code: "retry"), Option(lockedCode: "recoverLegacyStore")],
                 offersMigrationStatus: true
             ),
             Self(
@@ -644,14 +644,17 @@ extension MigrationLaunchPreparerTests {
                 ),
                 options: [
                     Option(code: "restoreFromSharedStore", needsUnlock: true),
-                    makeLockedOption("moveSharedLedgerAside"),
+                    Option(lockedCode: "moveSharedLedgerAside"),
                 ]
             ),
             // 只有復原畫面會顯示資料截止的日期，鎖定時要先隱藏內容
             Self(
                 testDescription: "SwiftData 已經退役，由使用者決定怎麼開始",
                 block: LaunchBlock(reason: .legacyStoreRetired, legacyStore: retiredStore),
-                options: [makeLockedOption("startEmpty"), makeLockedOption("importRetiredStore")],
+                options: [
+                    Option(lockedCode: "startEmpty"),
+                    Option(lockedCode: "importRetiredStore"),
+                ],
                 hidesContentWhileLocked: true
             ),
             Self(
@@ -671,7 +674,7 @@ extension MigrationLaunchPreparerTests {
             Self(
                 testDescription: "狀態檔讀不到，不知道哪一份是最新的",
                 block: LaunchBlock(reason: .stateFileUnreadable(canRebuildFromLedger: false)),
-                options: [Option(code: "retry"), makeLockedOption("continueWithLocalData")]
+                options: [Option(code: "retry"), Option(lockedCode: "continueWithLocalData")]
             ),
             Self(
                 testDescription: "已經切換，退役的紀錄寫不進去",
@@ -700,14 +703,6 @@ extension MigrationLaunchPreparerTests {
 
         /// 預期鎖定時是否先隱藏內容
         var hidesContentWhileLocked = false
-
-        /// 建立要再確認而且要先解鎖的選項
-        ///
-        /// - Parameter code: 處置代碼
-        /// - Returns: 處置畫面的選項
-        private static func makeLockedOption(_ code: String) -> Option {
-            Option(code: code, needsConfirmation: true, needsUnlock: true)
-        }
     }
 
     /// 搬移 SwiftData 檔案失敗的原因
@@ -785,6 +780,18 @@ extension MigrationLaunchPreparerTests {
     }
 }
 
+// MARK: - Init
+
+private extension RecordingLaunchReadinessEmitter.Option {
+
+    /// 建立要再確認而且要先解鎖的選項
+    ///
+    /// - Parameter code: 處置代碼
+    init(lockedCode code: String) {
+        self.init(code: code, needsConfirmation: true, needsUnlock: true)
+    }
+}
+
 // MARK: - Private Method
 
 private extension MigrationLaunchPreparerTests {
@@ -797,7 +804,7 @@ private extension MigrationLaunchPreparerTests {
     ///   - quarantineStore: 搬移 SwiftData 檔案的方式，預設不做事
     /// - Returns: 還沒開始的啟動準備
     func makePreparer(
-        _ engine: FakeMigrationService,
+        _ engine: MockMigrationService,
         gate: MigrationStatus.LaunchGate,
         quarantineStore: @escaping MigrationLaunchPreparer.QuarantineStore = {}
     ) -> KotlinReference<MigrationLaunchPreparer> {

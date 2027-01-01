@@ -11,7 +11,7 @@ import Foundation
 @testable import BuyLedger
 
 /// 分析頁測試共用的共用模組狀態與畫面統計
-enum InsightsTestSupport {}
+struct InsightsTestSupport {}
 
 // MARK: - Internal Method
 
@@ -30,7 +30,7 @@ extension InsightsTestSupport {
     ///   - campaignRanks: 開團排行
     ///   - heatmap: 熱力圖
     /// - Returns: 共用模組的分析統計
-    static func makeSharedAnalytics(
+    func makeSharedAnalytics(
         range: SharedPresentation.insights.InsightsRange = .TWELVE_MONTHS,
         trend: [SharedPresentation.insights.InsightsTrendItem] = [],
         totalProfit: String = "0",
@@ -62,7 +62,7 @@ extension InsightsTestSupport {
     ///   - profitChange: 和上期的比較
     ///   - costSegments: 成本區塊
     /// - Returns: 過去 12 個月的分析統計
-    static func makeAnalytics(
+    func makeAnalytics(
         trend: [InsightsTrendBucket] = [],
         profitChange: InsightsAnalytics.ProfitChange = .noComparison,
         costSegments: [InsightsCostSegment] = []

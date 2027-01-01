@@ -8,7 +8,6 @@
 import BuyLedgerShared
 import BuyLedgerSharedMigration
 import Foundation
-import SQLite3
 import Testing
 
 @testable import BuyLedger
@@ -27,7 +26,7 @@ struct CurrencyMetadataServiceSaveFailureTests {
     func refreshIfStale_快取寫入失敗_丟出持久化儲存錯誤並保留舊快取() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = KotlinReference(SharedLedgerTestSupport.makeEnvironment(in: directory))
+        let environment = KotlinReference(SharedLedgerTestSupport().makeEnvironment(in: directory))
         _ = try await environment.object.makeLegacyImportSession().begin()
         let cache = SharedCurrencyCache(environment: environment)
         try await cache.replaceAll(
@@ -39,9 +38,9 @@ struct CurrencyMetadataServiceSaveFailureTests {
         let responseBody = Data(responseJSON.utf8)
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
-            try BackendClientTestSupport.makeHTTPResponse(body: responseBody)
+            try BackendClientTestSupport().makeHTTPResponse(body: responseBody)
         )
-        let service = CurrencyMetadataServiceTestSupport.makeService(
+        let service = CurrencyMetadataServiceTestSupport().makeService(
             environment: environment,
             httpClient: httpClient,
             now: Date(timeIntervalSince1970: 1_700_000_100)
@@ -85,14 +84,13 @@ private extension CurrencyMetadataServiceSaveFailureTests {
     /// - Parameter directory: 共用資料庫所在的暫存目錄
     /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
     func rejectCurrencies(in directory: TemporaryLedgerDirectory) throws {
-        _ = try SQLiteTestDatabase(
+        try SQLiteTestDatabase(
             url: directory.locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
-        ).firstColumnValues(
-            of: """
+        ).execute(
+            """
             CREATE TRIGGER rejectCurrencies BEFORE INSERT ON CurrencyMetadata
             BEGIN SELECT RAISE(ABORT, 'rejected'); END
-            """,
-            flags: SQLITE_OPEN_READWRITE
+            """
         )
     }
 }

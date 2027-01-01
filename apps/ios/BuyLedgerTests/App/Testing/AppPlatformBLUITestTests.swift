@@ -87,7 +87,7 @@ struct AppPlatformBLUITestTests {
             .makeSharedConfiguration()
 
         // Then
-        #expect(sharedConfiguration.allowsCustomAiModels)
+        #expect(sharedConfiguration.allowsCustomAIModels)
     }
 
     // spectra-scenario: app-layer-boundaries / A UI test launches with a fixed time
@@ -109,14 +109,14 @@ struct AppPlatformBLUITestTests {
         )
 
         // When
-        let prepared = TestContainerCreationLock.withLock {
+        let prepared = TestContainerCreationLock().withLock {
             BLUITestHarness(configuration: configuration).prepareLegacyStoreIfNeeded()
         }
         let legacyStore = try #require(prepared)
         let access = legacyStore.open()
         let dates = try await legacyStore.read { context throws(PersistenceError) in
-            try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<OrderRecord>()).map(\.date).sorted(by: >)
+            try context.mapFetch {
+                try $0.fetch(FetchDescriptor<OrderRecord>()).map(\.date).sorted(by: >)
             }
         }
 
@@ -153,7 +153,10 @@ struct AppPlatformBLUITestTests {
         // Then
         #expect(legacyStore.access == .missing)
         #expect(legacyStore.fileURL == configuration.unusedLegacyStoreURL)
-        #expect(legacyStore.fileURL != PersistenceContainer.defaultStoreURL)
+        #expect(
+            legacyStore.fileURL
+                != URL.applicationSupportDirectory.appending(path: "BuyLedger.store")
+        )
     }
 
     /// 驗證識別碼每次啟動都從零開始依序加一
@@ -184,7 +187,7 @@ struct AppPlatformBLUITestTests {
         // Given
         let empty = AppPlatform(configuration: BLUITestConfiguration(arguments: ["-BLUITest"]))
         let saved = AppPlatform(
-            configuration: BLUITestConfiguration(arguments: ["-BLUITest", "-BLUITestOwnAiKey"])
+            configuration: BLUITestConfiguration(arguments: ["-BLUITest", "-BLUITestOwnAIKey"])
         )
 
         // When
@@ -297,7 +300,7 @@ struct AppPlatformBLUITestTests {
         // Given
         let platform = AppPlatform(configuration: BLUITestConfiguration(arguments: ["-BLUITest"]))
         let client = platform.backendClient
-        let provider = SharedBackendAiProvider(makeClient: { client })
+        let provider = SharedBackendAIProvider(makeClient: { client })
 
         // When
         let credentialResult = try await provider.issueCredential(providerId: "anthropic")
@@ -334,7 +337,7 @@ struct AppPlatformBLUITestTests {
             )
         )
         let client = platform.backendClient
-        let provider = SharedBackendAiProvider(makeClient: { client })
+        let provider = SharedBackendAIProvider(makeClient: { client })
 
         // When
         let credentialResult = try await provider.issueCredential(providerId: "anthropic")
@@ -346,7 +349,7 @@ struct AppPlatformBLUITestTests {
             Issue.record("憑證沒有取得，或選單沒有失敗")
             return
         }
-        #expect(NetworkFailureTestSupport.label(of: failed.value.failure) == "transport")
+        #expect(NetworkFailureTestSupport().label(of: failed.value.failure) == "transport")
     }
 
     /// 驗證要求只有第一次取得選單失敗時，第二次就取得選單
@@ -361,7 +364,7 @@ struct AppPlatformBLUITestTests {
             )
         )
         let client = platform.backendClient
-        let provider = SharedBackendAiProvider(makeClient: { client })
+        let provider = SharedBackendAIProvider(makeClient: { client })
 
         // When
         let firstResult = try await provider.fetchModelMenu()

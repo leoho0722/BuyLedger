@@ -17,8 +17,8 @@ import com.leoho.buyledger.launch.LedgerMoveRecord
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
-import com.leoho.buyledger.testing.FakeBiometricAuthenticator
-import com.leoho.buyledger.testing.FakePreferences
+import com.leoho.buyledger.testing.MockBiometricAuthenticator
+import com.leoho.buyledger.testing.MockPreferences
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
@@ -27,7 +27,7 @@ import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.overwriteDatabaseHeader
 import com.leoho.buyledger.testing.sha256
 import com.leoho.buyledger.testing.truncateDatabase
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.ui.app.showCustomers
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -246,7 +246,7 @@ class LedgerFailureFlowTest {
         createLedger()
         databaseFile.overwriteDatabaseHeader()
         val originalHash = databaseFile.sha256()
-        val authenticator = FakeBiometricAuthenticator(canAuthenticate = false)
+        val authenticator = MockBiometricAuthenticator(canAuthenticate = false)
         val screen = launchLockedFailure(authenticator)
 
         // When
@@ -267,7 +267,7 @@ class LedgerFailureFlowTest {
         createLedger()
         databaseFile.overwriteDatabaseHeader()
         val originalHash = databaseFile.sha256()
-        val authenticator = FakeBiometricAuthenticator(result = AuthenticationResult.CANCELLED)
+        val authenticator = MockBiometricAuthenticator(result = AuthenticationResult.CANCELLED)
         val screen = launchLockedFailure(authenticator)
 
         // When
@@ -287,7 +287,7 @@ class LedgerFailureFlowTest {
         createLedger()
         databaseFile.overwriteDatabaseHeader()
         val originalHash = databaseFile.sha256()
-        val authenticator = FakeBiometricAuthenticator(result = AuthenticationResult.CANCELLED)
+        val authenticator = MockBiometricAuthenticator(result = AuthenticationResult.CANCELLED)
         val screen = launchLockedFailure(authenticator)
         authenticator.result = AuthenticationResult.SUCCESS
 
@@ -494,7 +494,7 @@ class LedgerFailureFlowTest {
      *
      * @return 還沒開始啟動準備的行程
      */
-    private fun startProcess(): TestProcess = installation.start(overrides = { withFakePlatform() })
+    private fun startProcess(): TestProcess = installation.start(overrides = { withMockPlatform() })
 
     /** 讓系統打不開資料庫檔案，內容不變 */
     private fun denyReading() {
@@ -523,10 +523,10 @@ class LedgerFailureFlowTest {
      * @param authenticator 本機驗證，開啟時的結果要是沒有通過，帳本才仍鎖著
      * @return 操作畫面的物件，測試結束時關閉
      */
-    private fun launchLockedFailure(authenticator: FakeBiometricAuthenticator): ScreenDriver {
-        val preferences = FakePreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to true))
+    private fun launchLockedFailure(authenticator: MockBiometricAuthenticator): ScreenDriver {
+        val preferences = MockPreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to true))
         val process = installation.start(
-            overrides = { withFakePlatform(biometric = authenticator, preferences = preferences) },
+            overrides = { withMockPlatform(biometric = authenticator, preferences = preferences) },
         )
         val screen = launch()
         screen.waitForText(R.string.common_general_label_unable_open_data)

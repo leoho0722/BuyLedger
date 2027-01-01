@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用分析頁共用 Store 的單元測試
+/// 從 Swift 使用分析頁共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -47,14 +47,14 @@ struct InsightsStoreBridgeTests {
             )
 
             // When
-            let facade = environment.object.makeInsightsStore()
-            defer { facade.close() }
+            let store = environment.object.makeInsightsStore()
+            defer { store.close() }
             let initialState = InsightsViewState(
-                facade.currentState(),
+                store.currentState(),
                 reader: .failingOnUnreadable
             )
             let analytics = try #require(
-                try await InsightsStoreReader(facade: facade).settledAnalytics()
+                try await InsightsStoreReader(store: store).settledAnalytics()
             )
 
             // Then
@@ -98,11 +98,11 @@ struct InsightsStoreBridgeTests {
     func makeInsightsStore_沒有訂單_顯示空狀態() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeInsightsStore()
-            defer { facade.close() }
+            let store = environment.object.makeInsightsStore()
+            defer { store.close() }
 
             // When
-            let content = try await InsightsStoreReader(facade: facade).settledContent()
+            let content = try await InsightsStoreReader(store: store).settledContent()
 
             // Then
             #expect(content == InsightsViewState.Content.empty)
@@ -119,19 +119,19 @@ struct InsightsStoreBridgeTests {
             try await InsightsTestLedger(environment: environment).save(
                 orders: [LedgerOrder.fixture(id: "1", date: now, chargedAmount: 1_000)]
             )
-            let facade = environment.object.makeInsightsStore()
-            defer { facade.close() }
-            let reader = InsightsStoreReader(facade: facade)
+            let store = environment.object.makeInsightsStore()
+            defer { store.close() }
+            let reader = InsightsStoreReader(store: store)
             _ = try await reader.settledContent()
 
             // When
-            facade.send(
+            store.send(
                 intent: SharedPresentation.insights.InsightsIntent.RangeSelected(
                     range: .THIRTY_DAYS
                 )
             )
             let selectedRange = InsightsViewState(
-                facade.currentState(),
+                store.currentState(),
                 reader: .failingOnUnreadable
             ).selectedRange
             let analytics = try #require(try await reader.settledAnalytics(range: .thirtyDays))
@@ -154,16 +154,16 @@ struct InsightsStoreBridgeTests {
             try await ledger.save(
                 orders: [LedgerOrder.fixture(id: "1", date: now, chargedAmount: 1_000)]
             )
-            let facade = environment.object.makeInsightsStore()
-            defer { facade.close() }
-            _ = try await InsightsStoreReader(facade: facade).settledContent()
+            let store = environment.object.makeInsightsStore()
+            defer { store.close() }
+            _ = try await InsightsStoreReader(store: store).settledContent()
             var contents: [InsightsViewState.Content] = []
 
             // When
             try await ledger.save(
                 orders: [LedgerOrder.fixture(id: "2", date: now, chargedAmount: 500)]
             )
-            for try await state in facade.state.asAsyncSequence() {
+            for try await state in store.state.asAsyncSequence() {
                 let content = InsightsViewState(state, reader: .failingOnUnreadable).content
                 contents.append(content)
                 if case .analytics(let analytics) = content, analytics.totalProfit == 1_500 {
@@ -183,23 +183,23 @@ struct InsightsStoreBridgeTests {
     func send_畫面出現後點類別_只取得一次導覽輸出() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeInsightsStore()
-            defer { facade.close() }
+            let store = environment.object.makeInsightsStore()
+            defer { store.close() }
             var outputCount: Int64 = 0
 
             // When
-            facade.send(intent: SharedPresentation.insights.InsightsIntent.ScreenAppeared.shared)
-            facade.send(
+            store.send(intent: SharedPresentation.insights.InsightsIntent.ScreenAppeared.shared)
+            store.send(
                 intent: SharedPresentation.insights.InsightsIntent.CategoryTapped(name: "美妝")
             )
-            for try await count in facade.outputSequence.asAsyncSequence() {
+            for try await count in store.outputSequence.asAsyncSequence() {
                 if count > 0 {
                     outputCount = count
                     break
                 }
             }
-            let outputs = facade.takeOutputs().map { InsightsViewOutput($0) }
-            let remaining = facade.takeOutputs().map { InsightsViewOutput($0) }
+            let outputs = store.takeOutputs().map { InsightsViewOutput($0) }
+            let remaining = store.takeOutputs().map { InsightsViewOutput($0) }
 
             // Then
             #expect(outputCount == 1)
@@ -215,18 +215,18 @@ struct InsightsStoreBridgeTests {
     func send_重試與點選_依序交出輸出() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeInsightsStore()
-            defer { facade.close() }
+            let store = environment.object.makeInsightsStore()
+            defer { store.close() }
 
             // When
-            facade.send(intent: SharedPresentation.insights.InsightsIntent.RetryRequested.shared)
-            facade.send(
+            store.send(intent: SharedPresentation.insights.InsightsIntent.RetryRequested.shared)
+            store.send(
                 intent: SharedPresentation.insights.InsightsIntent.CampaignTapped(name: "春季團")
             )
-            facade.send(
+            store.send(
                 intent: SharedPresentation.insights.InsightsIntent.CategoryTapped(name: "美妝")
             )
-            let outputs = facade.takeOutputs().map { InsightsViewOutput($0) }
+            let outputs = store.takeOutputs().map { InsightsViewOutput($0) }
 
             // Then
             #expect(
@@ -245,27 +245,27 @@ struct InsightsStoreBridgeTests {
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeInsightsStore()
-            _ = try await InsightsStoreReader(facade: facade).settledContent()
-            facade.send(
+            let store = environment.object.makeInsightsStore()
+            _ = try await InsightsStoreReader(store: store).settledContent()
+            store.send(
                 intent: SharedPresentation.insights.InsightsIntent.CampaignTapped(name: "春季團")
             )
 
             // When
-            facade.close()
-            facade.send(
+            store.close()
+            store.send(
                 intent: SharedPresentation.insights.InsightsIntent.RangeSelected(
                     range: .THIRTY_DAYS
                 )
             )
-            facade.send(
+            store.send(
                 intent: SharedPresentation.insights.InsightsIntent.CategoryTapped(name: "美妝")
             )
-            let outputs = facade.takeOutputs().map { InsightsViewOutput($0) }
-            facade.close()
+            let outputs = store.takeOutputs().map { InsightsViewOutput($0) }
+            store.close()
 
             // Then
-            let viewState = InsightsViewState(facade.currentState(), reader: .failingOnUnreadable)
+            let viewState = InsightsViewState(store.currentState(), reader: .failingOnUnreadable)
             #expect(outputs == [])
             #expect(viewState == InsightsViewState(selectedRange: .twelveMonths, content: .empty))
         }

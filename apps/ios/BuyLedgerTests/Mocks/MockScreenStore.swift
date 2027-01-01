@@ -13,11 +13,7 @@ import Foundation
 ///
 /// 持有 handle 讓 `isolated deinit` 不會發生，關閉次數只反映明確的關閉
 @MainActor
-final class MockScreenStore<
-    ViewState: SharedViewState,
-    Intent: SendableMetatype,
-    Output: SendableMetatype
-> {
+final class MockScreenStore<ViewState, Intent, Output> where ViewState: SharedViewState, Intent: SendableMetatype, Output: SendableMetatype {
 
     // MARK: - Properties
 

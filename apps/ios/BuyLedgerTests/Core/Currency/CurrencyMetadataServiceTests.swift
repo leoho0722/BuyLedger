@@ -22,10 +22,10 @@ struct CurrencyMetadataServiceTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let httpClient = try makeHTTPClient(sample: "currencies.json")
-            let service = CurrencyMetadataServiceTestSupport.makeService(
+            let service = CurrencyMetadataServiceTestSupport().makeService(
                 environment: environment,
                 httpClient: httpClient,
-                now: TestEnvironment.fixedNow
+                now: TestEnvironment().fixedNow
             )
 
             // When
@@ -49,10 +49,10 @@ struct CurrencyMetadataServiceTests {
     func refreshIfStale_契約樣本與未來版_存下相同的清單(sample: String) async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let service = CurrencyMetadataServiceTestSupport.makeService(
+            let service = CurrencyMetadataServiceTestSupport().makeService(
                 environment: environment,
                 httpClient: try makeHTTPClient(sample: sample),
-                now: TestEnvironment.fixedNow
+                now: TestEnvironment().fixedNow
             )
 
             // When
@@ -64,7 +64,7 @@ struct CurrencyMetadataServiceTests {
             #expect(try await service.fetchCodes() == [
                 CurrencyCode(rawValue: "AED"), .jpy, .twd, .usd,
             ])
-            #expect(content.updatedAt == TestEnvironment.fixedNow)
+            #expect(content.updatedAt == TestEnvironment().fixedNow)
         }
     }
 }
@@ -81,7 +81,7 @@ private extension CurrencyMetadataServiceTests {
     func makeHTTPClient(sample: String) throws -> MockHTTPClient {
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
-            try BackendClientTestSupport.makeHTTPResponse(
+            try BackendClientTestSupport().makeHTTPResponse(
                 body: BackendContractSampleReader().read(sample)
             )
         )

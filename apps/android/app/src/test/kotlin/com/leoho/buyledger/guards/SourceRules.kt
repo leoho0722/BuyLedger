@@ -201,7 +201,7 @@ internal val progressDrawingRules = listOf(
         directory = "ui/",
         excludedDirectory = "ui/designsystem/",
         // sheet 的高度佔畫面的比例，不是進度
-        allowedFiles = setOf("ui/aisummary/AiSummarySheet.kt"),
+        allowedFiles = setOf("ui/aisummary/AISummarySheet.kt"),
     ),
 )
 
@@ -236,7 +236,7 @@ internal val appComponentRules = listOf(
         sample = "LKBanner(message, tone = LKBannerTone.Danger)",
         directory = "ui/",
         // 摘要的說明一開啟就在畫面上，不是操作的結果
-        allowedFiles = setOf("ui/aisummary/AiSummarySheet.kt", "ui/designsystem/AnnouncedBanner.kt"),
+        allowedFiles = setOf("ui/aisummary/AISummarySheet.kt", "ui/designsystem/AnnouncedBanner.kt"),
     ),
     SourceRule(
         reason = "輸入欄用 BLTextField、BLNumberField 或 BLSearchField，直接綁定 Store 的文字時，注音的組字會中斷",
@@ -317,7 +317,7 @@ internal val sourceRules = importRules + featureRules + listOf(
         pattern = Regex("""\b(?:io\.ktor|okhttp3)\b"""),
         sample = "import io.ktor.client.HttpClient",
         allowedFiles = setOf(
-            "platform/LkaiSummaryGenerator.kt",
+            "platform/LKAISummaryGenerator.kt",
             "platform/PlatformBindingsAssembly.kt",
             "platform/backend/BackendHttpEngine.kt",
         ),
@@ -394,7 +394,7 @@ internal val sourceRules = importRules + featureRules + listOf(
         reason = "輸入中的自填金鑰只留在記憶體：寫進保存的畫面狀態時，行程結束後仍留在系統裡",
         pattern = Regex("""\b(?:rememberSaveable\w*|SavedState\w*|savedState\w*)\b"""),
         sample = "var text by rememberSaveable { mutableStateOf(emptyText) }",
-        directory = "ui/settings/AiKey",
+        directory = "ui/settings/AIKey",
     ),
     SourceRule(
         reason = "裝置的時區由 DeviceTimeZone 提供，畫面與共用模組才會同時改用新的時區",

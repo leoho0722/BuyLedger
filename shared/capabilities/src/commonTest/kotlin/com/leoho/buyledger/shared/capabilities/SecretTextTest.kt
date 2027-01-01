@@ -43,11 +43,11 @@ class SecretTextTest {
     fun toString_帶金鑰的摘要請求_不含金鑰與指令() {
         // Given
         val prompt = "王小明的訂單"
-        val request = AiSummaryRequest(
+        val request = AISummaryRequest(
             prompt = prompt,
-            providerId = AiSummaryProviderOption.ANTHROPIC.id,
-            model = AiSummaryProviderOption.ANTHROPIC.defaultModel,
-            credential = AiCredential(AiCredentialType.ACCESS_TOKEN, SecretText(plainText)),
+            providerId = AISummaryProviderOption.ANTHROPIC.id,
+            model = AISummaryProviderOption.ANTHROPIC.defaultModel,
+            credential = AICredential(AICredentialType.ACCESS_TOKEN, SecretText(plainText)),
         )
 
         // When

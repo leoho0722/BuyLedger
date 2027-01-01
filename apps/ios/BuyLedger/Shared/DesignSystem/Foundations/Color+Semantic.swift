@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/16.
 //
 
+import LeoKit
 import SwiftUI
 
 // MARK: - Computed Properties
@@ -14,11 +15,6 @@ extension ShapeStyle where Self == Color {
     /// App 主要背景色
     static var blBackground: Color {
         Color(uiColor: .systemGroupedBackground)
-    }
-
-    /// 第二層背景色，適合列表或群組內容表面
-    static var blSecondaryBackground: Color {
-        Color(uiColor: .secondarySystemGroupedBackground)
     }
 
     /// 主要內容表面色
@@ -36,16 +32,6 @@ extension ShapeStyle where Self == Color {
     /// - Note: 系統的次要標籤色在淺色外觀下未達文字對比下限，因此以主要文字色加 0.6 不透明度取代
     static var blSecondaryLabel: Color {
         Color(uiColor: .label).opacity(0.6)
-    }
-
-    /// 半透明分隔線色
-    static var blSeparator: Color {
-        Color(uiColor: .separator)
-    }
-
-    /// 第三層填色，適合搜尋框或分段控制背景
-    static var blFillTertiary: Color {
-        Color(uiColor: .tertiarySystemFill)
     }
 
     /// 第四層填色，適合低對比輔助背景
@@ -115,12 +101,12 @@ extension ShapeStyle where Self == Color {
     ]
 
     LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: 96), spacing: BLSpacing.medium)],
-        spacing: BLSpacing.medium
+        columns: [GridItem(.adaptive(minimum: 96), spacing: LKSpacing.spacing12)],
+        spacing: LKSpacing.spacing12
     ) {
         ForEach(colors.indices, id: \.self) { index in
-            VStack(alignment: .leading, spacing: BLSpacing.small) {
-                RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous)
+            VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
+                LKShape.md
                     .frame(height: 48)
                     .foregroundStyle(colors[index].1)
 

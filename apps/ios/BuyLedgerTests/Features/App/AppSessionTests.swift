@@ -41,12 +41,12 @@ struct AppSessionTests {
     func viewState_主內容可以出現_要求匯入的收尾() async {
         // Given
         let storeFactory = MockAppSessionStoreFactory(viewState: makeViewState(phase: .checking))
-        let engine = FakeMigrationService()
+        let engine = MockMigrationService()
         let session = makeSession(storeFactory, engine: engine)
 
         // When
         storeFactory.update { $0.phase = .preparing }
-        await ObservationTestSupport.wait { session.viewState.phase == .preparing }
+        await ObservationTestSupport().wait { session.viewState.phase == .preparing }
         let requestsBeforeReady = engine.requests
         storeFactory.update {
             $0.phase = .ready
@@ -65,15 +65,15 @@ struct AppSessionTests {
     func viewState_主內容出現後狀態再改變_不重複要求() async {
         // Given
         let storeFactory = MockAppSessionStoreFactory()
-        let engine = FakeMigrationService()
+        let engine = MockMigrationService()
         let session = makeSession(storeFactory, engine: engine)
         await waitForStartupRequests(engine)
 
         // When
         storeFactory.update { $0.showsLockScreen = true }
-        await ObservationTestSupport.wait { session.viewState.showsLockScreen }
+        await ObservationTestSupport().wait { session.viewState.showsLockScreen }
         storeFactory.update { $0.showsLockScreen = false }
-        await ObservationTestSupport.wait { !session.viewState.showsLockScreen }
+        await ObservationTestSupport().wait { !session.viewState.showsLockScreen }
 
         // Then
         #expect(engine.requests == [.cleanUpAfterLaunch])
@@ -86,7 +86,7 @@ struct AppSessionTests {
     func changeScenePhase_每一種階段_回到前景才通知共用模組(scenePhase: AppScenePhase) async {
         // Given
         let storeFactory = MockAppSessionStoreFactory()
-        let engine = FakeMigrationService()
+        let engine = MockMigrationService()
         let events = EventLog()
         let session = makeSession(
             storeFactory,
@@ -121,7 +121,7 @@ struct AppSessionTests {
     func changeScenePhase_主內容不能出現_仍通知共用模組(phase: AppSessionViewState.Phase) {
         // Given
         let storeFactory = MockAppSessionStoreFactory(viewState: makeViewState(phase: phase))
-        let engine = FakeMigrationService()
+        let engine = MockMigrationService()
         let events = EventLog()
         let session = makeSession(
             storeFactory,
@@ -165,7 +165,7 @@ struct AppSessionTests {
         // Given
         let reason = LaunchBlockReason.switchNotCompleted(.backupFailed)
         let block = LaunchBlock(reason: reason)
-        let engine = FakeMigrationService(status: MigrationStatus(gate: .blocked(block)))
+        let engine = MockMigrationService(status: MigrationStatus(gate: .blocked(block)))
         let blocked = LaunchBlockViewState(block: block, isMigrationStatusPresented: true)
         let storeFactory = MockAppSessionStoreFactory(
             viewState: makeViewState(phase: .blocked(blocked))
@@ -206,7 +206,7 @@ private extension AppSessionTests {
     /// - Returns: 已經建立 Store 的 `AppSession`
     func makeSession(
         _ storeFactory: MockAppSessionStoreFactory,
-        engine: FakeMigrationService = FakeMigrationService(),
+        engine: MockMigrationService = MockMigrationService(),
         scenePhase: AppScenePhase = .inactive,
         notifyForeground: @escaping () -> Void = {}
     ) -> AppSession {
@@ -221,7 +221,7 @@ private extension AppSessionTests {
     /// 等到啟動時的收尾已經要求
     ///
     /// - Parameter engine: 記下工作的替身引擎
-    func waitForStartupRequests(_ engine: FakeMigrationService) async {
+    func waitForStartupRequests(_ engine: MockMigrationService) async {
         var arrivals = engine.arrivals.makeAsyncIterator()
         while engine.requests.isEmpty, await arrivals.next() != nil {}
     }

@@ -17,7 +17,7 @@ class AppEnvironmentEventBusTest {
     @Test
     fun events_兩個收集者_只訂閱一次且都收到() = runTest {
         // Given
-        val platform = FakeAppEnvironmentEvents()
+        val platform = MockAppEnvironmentEvents()
         val bus = AppEnvironmentEventBus(platform, backgroundScope)
         val first = mutableListOf<Unit>()
         val second = mutableListOf<Unit>()
@@ -42,7 +42,7 @@ class AppEnvironmentEventBusTest {
     fun events_平台結束觀察_不重新訂閱且收集者不結束() = runTest {
         for (cause in listOf(null, IllegalStateException("error"))) {
             // Given
-            val platform = FakeAppEnvironmentEvents()
+            val platform = MockAppEnvironmentEvents()
             val bus = AppEnvironmentEventBus(platform, backgroundScope)
             val collector = backgroundScope.launch { bus.events.collect {} }
             runCurrent()

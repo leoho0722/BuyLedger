@@ -208,12 +208,12 @@ private extension SnapshotCampaignDetailTests {
             name: "四月韓國團",
             status: .ongoing,
             isSettled: false,
-            openDate: SnapshotTestData.campaignDate(daysAgo: 20),
-            closeDate: SnapshotTestData.campaignDate(daysAgo: -5),
+            openDate: SnapshotTestData().campaignDate(daysAgo: 20),
+            closeDate: SnapshotTestData().campaignDate(daysAgo: -5),
             settledDate: nil,
             notes: notes,
             // 提醒時間早於結單日，位於固定現在時間後 2 天又 9 小時
-            reminderTimestamp: TestEnvironment.fixedNow.addingTimeInterval((2 * 24 + 9) * 3_600),
+            reminderTimestamp: TestEnvironment().fixedNow.addingTimeInterval((2 * 24 + 9) * 3_600),
             isOrderReadFailed: false,
             figures: CampaignDetailFigures(
                 settlement: CampaignSettlement(
@@ -223,7 +223,7 @@ private extension SnapshotCampaignDetailTests {
                     receivedRatio: 0.5625,
                     totalCost: 5_760 * amountScale,
                     profit: 3_840 * amountScale,
-                    margin: Decimal.literal("0.4"),
+                    margin: Decimal(literal: "0.4"),
                     arrivedCount: 3,
                     expectedArrivalCount: 5,
                     arrivalRatio: 0.6

@@ -8,7 +8,7 @@
 import Foundation
 
 /// 以正規表示式比對原始碼並保留命中範圍與擷取文字，供依賴規範、服務擁有權與分層邊界守門共用
-enum SwiftSourceMatching {}
+struct SwiftSourceMatching {}
 
 // MARK: - Nested Types
 
@@ -36,7 +36,7 @@ extension SwiftSourceMatching {
     ///   - source: 要比對的原始碼
     /// - Returns: 命中位置與各括號圈出的文字片段
     /// - Note: 內建規則無效屬於程式碼錯誤，因此直接中止
-    static func matches(_ pattern: String, in source: String) -> [ScanMatch] {
+    func matches(_ pattern: String, in source: String) -> [ScanMatch] {
         let expression: NSRegularExpression
         do {
             expression = try NSRegularExpression(pattern: pattern)

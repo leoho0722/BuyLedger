@@ -178,7 +178,7 @@ struct PreviewUserDefaultsStore {
     /// 建立只供 Preview 與測試環境使用的偏好 stub
     init() {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "PreviewUserDefaultsStore 只能在 Preview、UI Test 或單元測試中使用"
         )
     }

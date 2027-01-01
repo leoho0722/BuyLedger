@@ -28,8 +28,8 @@ struct OrderEditStoreFactoryConflictTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
-            let original = OrderEditStoreTestSupport.makeOrder()
-            let current = OrderEditStoreTestSupport.makeOrder(categories: ["食品"])
+            let original = OrderEditStoreTestSupport().makeOrder()
+            let current = OrderEditStoreTestSupport().makeOrder(categories: ["食品"])
             try await access.putOrder(original)
             let handle = await openExistingForm(in: environment)
             handle.host.send(Intent.NotesChanged(notes: "新的備註"))
@@ -71,7 +71,7 @@ struct OrderEditStoreFactoryConflictTests {
             #expect(outputs == [.orderUpdated(orderID: "A0001")])
             #expect(
                 orders == [
-                    OrderEditStoreTestSupport.makeOrder(categories: ["食品"], notes: "新的備註"),
+                    OrderEditStoreTestSupport().makeOrder(categories: ["食品"], notes: "新的備註"),
                 ]
             )
             #expect(handle.close().isEmpty)
@@ -87,8 +87,8 @@ struct OrderEditStoreFactoryConflictTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
-            let original = OrderEditStoreTestSupport.makeOrder()
-            let current = OrderEditStoreTestSupport.makeOrder(chargedAmount: 1_100)
+            let original = OrderEditStoreTestSupport().makeOrder()
+            let current = OrderEditStoreTestSupport().makeOrder(chargedAmount: 1_100)
             try await access.putOrder(original)
             let handle = await openExistingForm(in: environment)
             handle.host.send(Intent.AmountChanged(field: .CHARGED_AMOUNT, text: "1200"))
@@ -129,8 +129,8 @@ struct OrderEditStoreFactoryConflictTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
-            let original = OrderEditStoreTestSupport.makeOrder()
-            let current = OrderEditStoreTestSupport.makeOrder(notes: "別處的備註")
+            let original = OrderEditStoreTestSupport().makeOrder()
+            let current = OrderEditStoreTestSupport().makeOrder(notes: "別處的備註")
             try await access.putOrder(original)
             let staged = try ledger.makeStagedPhoto(id: "P1", content: Data("新照片".utf8))
             let handle = await openExistingForm(in: environment)
@@ -167,7 +167,7 @@ struct OrderEditStoreFactoryConflictTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
-            try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
+            try await access.putOrder(OrderEditStoreTestSupport().makeOrder())
             let firstContent = Data("第一個視窗".utf8)
             let secondContent = Data("第二個視窗".utf8)
             let firstPhoto = try ledger.makeStagedPhoto(id: "P1", content: firstContent)
@@ -222,7 +222,7 @@ struct OrderEditStoreFactoryConflictTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
-            try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
+            try await access.putOrder(OrderEditStoreTestSupport().makeOrder())
             let handle = await openExistingForm(in: environment)
             handle.host.send(Intent.NotesChanged(notes: "新的備註"))
             try await access.removeOrder("A0001")
@@ -253,7 +253,7 @@ struct OrderEditStoreFactoryConflictTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
-            let primary = OrderEditStoreTestSupport.makeOrder()
+            let primary = OrderEditStoreTestSupport().makeOrder()
             let secondary = LedgerOrder.fixture(id: "A0002", customer: primary.customer)
             let changedSecondary = LedgerOrder.fixture(
                 id: "A0002",

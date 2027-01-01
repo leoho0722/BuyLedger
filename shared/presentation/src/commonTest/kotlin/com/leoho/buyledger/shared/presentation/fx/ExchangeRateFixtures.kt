@@ -4,7 +4,7 @@ import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.capabilities.ExchangeRate
 import com.leoho.buyledger.shared.capabilities.ExchangeRateTable
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
-import com.leoho.buyledger.shared.coremodel.FxRateSnapshot
+import com.leoho.buyledger.shared.coremodel.FXRateSnapshot
 import kotlin.time.Instant
 
 // 匯率頁與報價頁的測試共用的匯率
@@ -36,9 +36,9 @@ internal fun makeRateTable(
  *
  * @param rates 幣別代碼與 1 單位基準幣別可換的數量
  * @param base 基準幣別代碼
- * @return 新的 [FxRateSnapshot]
+ * @return 新的 [FXRateSnapshot]
  */
-internal fun makeSnapshot(vararg rates: Pair<String, String>, base: String = "TWD") = FxRateSnapshot(
+internal fun makeSnapshot(vararg rates: Pair<String, String>, base: String = "TWD") = FXRateSnapshot(
     date = Instant.fromEpochMilliseconds(FIXTURE_RATE_EPOCH_MILLIS),
     base = CurrencyCode(base),
     rates = rates.associate { (code, rate) -> CurrencyCode(code) to BigDecimal.parseString(rate) },

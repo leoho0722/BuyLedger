@@ -14,46 +14,46 @@ import com.leoho.buyledger.shared.migration.LegacyImportSession
 import com.leoho.buyledger.shared.migration.MigrationLedger
 import com.leoho.buyledger.shared.migration.PrimarySwitchJournal
 import com.leoho.buyledger.shared.presentation.StoreRuntime
-import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryStoreFacade
-import com.leoho.buyledger.shared.presentation.aisummary.makeAiSummaryStoreFacade
-import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailStoreFacade
-import com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormStoreFacade
-import com.leoho.buyledger.shared.presentation.campaigns.CampaignListStoreFacade
-import com.leoho.buyledger.shared.presentation.campaigns.makeCampaignDetailStoreFacade
-import com.leoho.buyledger.shared.presentation.campaigns.makeCampaignEditFormStoreFacade
-import com.leoho.buyledger.shared.presentation.campaigns.makeCampaignListStoreFacade
-import com.leoho.buyledger.shared.presentation.customers.CustomersStoreFacade
-import com.leoho.buyledger.shared.presentation.customers.makeCustomersStoreFacade
-import com.leoho.buyledger.shared.presentation.dashboard.DashboardStoreFacade
-import com.leoho.buyledger.shared.presentation.dashboard.makeDashboardStoreFacade
-import com.leoho.buyledger.shared.presentation.fx.FxStoreFacade
-import com.leoho.buyledger.shared.presentation.fx.makeFxStoreFacade
-import com.leoho.buyledger.shared.presentation.insights.InsightsStoreFacade
-import com.leoho.buyledger.shared.presentation.insights.makeInsightsStoreFacade
-import com.leoho.buyledger.shared.presentation.lookups.feeitems.FeeItemManagementStoreFacade
-import com.leoho.buyledger.shared.presentation.lookups.feeitems.makeFeeItemManagementStoreFacade
+import com.leoho.buyledger.shared.presentation.aisummary.AISummaryStore
+import com.leoho.buyledger.shared.presentation.aisummary.wrapAISummaryStore
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailStore
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormStore
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignListStore
+import com.leoho.buyledger.shared.presentation.campaigns.wrapCampaignDetailStore
+import com.leoho.buyledger.shared.presentation.campaigns.wrapCampaignEditFormStore
+import com.leoho.buyledger.shared.presentation.campaigns.wrapCampaignListStore
+import com.leoho.buyledger.shared.presentation.customers.CustomersStore
+import com.leoho.buyledger.shared.presentation.customers.wrapCustomersStore
+import com.leoho.buyledger.shared.presentation.dashboard.DashboardStore
+import com.leoho.buyledger.shared.presentation.dashboard.wrapDashboardStore
+import com.leoho.buyledger.shared.presentation.fx.FXStore
+import com.leoho.buyledger.shared.presentation.fx.wrapFXStore
+import com.leoho.buyledger.shared.presentation.insights.InsightsStore
+import com.leoho.buyledger.shared.presentation.insights.wrapInsightsStore
+import com.leoho.buyledger.shared.presentation.lookups.feeitems.FeeItemManagementStore
+import com.leoho.buyledger.shared.presentation.lookups.feeitems.wrapFeeItemManagementStore
 import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementKind
-import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementStoreFacade
-import com.leoho.buyledger.shared.presentation.lookups.management.makeLookupManagementStoreFacade
-import com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementStoreFacade
-import com.leoho.buyledger.shared.presentation.lookups.ordersources.makeOrderSourceManagementStoreFacade
-import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementStoreFacade
-import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.makePaymentMethodManagementStoreFacade
-import com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailStoreFacade
-import com.leoho.buyledger.shared.presentation.orderdetail.makeOrderDetailStoreFacade
+import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementStore
+import com.leoho.buyledger.shared.presentation.lookups.management.wrapLookupManagementStore
+import com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementStore
+import com.leoho.buyledger.shared.presentation.lookups.ordersources.wrapOrderSourceManagementStore
+import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementStore
+import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.wrapPaymentMethodManagementStore
+import com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailStore
+import com.leoho.buyledger.shared.presentation.orderdetail.wrapOrderDetailStore
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
-import com.leoho.buyledger.shared.presentation.orderedit.OrderEditStoreFacade
-import com.leoho.buyledger.shared.presentation.orderedit.makeOrderEditStoreFacade
-import com.leoho.buyledger.shared.presentation.orderlist.OrderListStoreFacade
-import com.leoho.buyledger.shared.presentation.orderlist.makeOrderListStoreFacade
-import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeStoreFacade
-import com.leoho.buyledger.shared.presentation.ordermerge.makeOrderMergeStoreFacade
-import com.leoho.buyledger.shared.presentation.quote.QuoteStoreFacade
-import com.leoho.buyledger.shared.presentation.quote.makeQuoteStoreFacade
-import com.leoho.buyledger.shared.presentation.session.AppSessionStoreFacade
-import com.leoho.buyledger.shared.presentation.session.makeAppSessionStoreFacade
-import com.leoho.buyledger.shared.presentation.settings.SettingsStoreFacade
-import com.leoho.buyledger.shared.presentation.settings.makeSettingsStoreFacade
+import com.leoho.buyledger.shared.presentation.orderedit.OrderEditStore
+import com.leoho.buyledger.shared.presentation.orderedit.wrapOrderEditStore
+import com.leoho.buyledger.shared.presentation.orderlist.OrderListStore
+import com.leoho.buyledger.shared.presentation.orderlist.wrapOrderListStore
+import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeStore
+import com.leoho.buyledger.shared.presentation.ordermerge.wrapOrderMergeStore
+import com.leoho.buyledger.shared.presentation.quote.QuoteStore
+import com.leoho.buyledger.shared.presentation.quote.wrapQuoteStore
+import com.leoho.buyledger.shared.presentation.session.AppSessionStore
+import com.leoho.buyledger.shared.presentation.session.wrapAppSessionStore
+import com.leoho.buyledger.shared.presentation.settings.SettingsStore
+import com.leoho.buyledger.shared.presentation.settings.wrapSettingsStore
 import org.koin.core.Koin
 import kotlin.time.Clock
 
@@ -95,9 +95,9 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
     /**
      * 建立客戶頁的 Store 並立刻開始讀取訂單；在主執行緒呼叫
      *
-     * @return 每次呼叫都是新的 [CustomersStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [CustomersStore]，用完要呼叫它的 `close()`
      */
-    public fun makeCustomersStore(): CustomersStoreFacade = makeCustomersStoreFacade(koin.buildCustomersStore())
+    public fun makeCustomersStore(): CustomersStore = wrapCustomersStore(koin.buildCustomersStore())
 
     /**
      * 建立 AI 摘要的 Store 並立刻開始產生摘要；在主執行緒呼叫
@@ -105,93 +105,93 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * @param prompt 已組好的摘要指令
      * @param providerId 供應商代碼
      * @param chosenModel 使用者選擇的模型；`null` 代表跟隨預設
-     * @return 每次呼叫都是新的 [AiSummaryStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [AISummaryStore]，用完要呼叫它的 `close()`
      */
-    public fun makeAiSummaryStore(
+    public fun makeAISummaryStore(
         prompt: String,
         providerId: String,
         chosenModel: String?,
-    ): AiSummaryStoreFacade = makeAiSummaryStoreFacade(koin.buildAiSummaryStore(prompt, providerId, chosenModel))
+    ): AISummaryStore = wrapAISummaryStore(koin.buildAISummaryStore(prompt, providerId, chosenModel))
 
     /**
      * 以保存的設定建立設定頁的 Store；在主執行緒呼叫
      *
      * @param appVersion App 的版本與建置號
      * @param legacyData 舊版資料的狀態，沒有舊版資料時不顯示資料遷移狀態頁的入口
-     * @return 每次呼叫都是新的 [SettingsStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [SettingsStore]，用完要呼叫它的 `close()`
      */
-    public fun makeSettingsStore(appVersion: String, legacyData: LegacyDataState): SettingsStoreFacade =
-        makeSettingsStoreFacade(koin.buildSettingsStore(appVersion, legacyData))
+    public fun makeSettingsStore(appVersion: String, legacyData: LegacyDataState): SettingsStore =
+        wrapSettingsStore(koin.buildSettingsStore(appVersion, legacyData))
 
     /**
      * 建立總覽的 Store 並立刻開始讀取訂單與開團；在主執行緒呼叫
      *
-     * @return 每次呼叫都是新的 [DashboardStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [DashboardStore]，用完要呼叫它的 `close()`
      */
-    public fun makeDashboardStore(): DashboardStoreFacade = makeDashboardStoreFacade(koin.buildDashboardStore())
+    public fun makeDashboardStore(): DashboardStore = wrapDashboardStore(koin.buildDashboardStore())
 
     /**
      * 建立分析的 Store 並立刻開始讀取訂單與開團；在主執行緒呼叫
      *
-     * @return 每次呼叫都是新的 [InsightsStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [InsightsStore]，用完要呼叫它的 `close()`
      */
-    public fun makeInsightsStore(): InsightsStoreFacade = makeInsightsStoreFacade(koin.buildInsightsStore())
+    public fun makeInsightsStore(): InsightsStore = wrapInsightsStore(koin.buildInsightsStore())
 
     /**
      * 建立匯率頁的 Store 並立刻開始讀取匯率與幣別清單；在主執行緒呼叫
      *
-     * @return 每次呼叫都是新的 [FxStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [FXStore]，用完要呼叫它的 `close()`
      */
-    public fun makeFxStore(): FxStoreFacade = makeFxStoreFacade(koin.buildFxStore())
+    public fun makeFXStore(): FXStore = wrapFXStore(koin.buildFXStore())
 
     /**
      * 建立報價的 Store 並立刻開始讀取主檔、匯率與幣別清單；在主執行緒呼叫
      *
-     * @return 每次呼叫都是新的 [QuoteStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [QuoteStore]，用完要呼叫它的 `close()`
      */
-    public fun makeQuoteStore(): QuoteStoreFacade = makeQuoteStoreFacade(koin.buildQuoteStore())
+    public fun makeQuoteStore(): QuoteStore = wrapQuoteStore(koin.buildQuoteStore())
 
     /**
      * 建立商品類別或對帳狀態管理畫面的 Store 並立刻開始讀取主檔；在主執行緒呼叫
      *
      * @param kind 要管理的主檔種類
-     * @return 每次呼叫都是新的 [LookupManagementStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [LookupManagementStore]，用完要呼叫它的 `close()`
      */
-    public fun makeLookupManagementStore(kind: LookupManagementKind): LookupManagementStoreFacade =
-        makeLookupManagementStoreFacade(koin.buildLookupManagementStore(kind))
+    public fun makeLookupManagementStore(kind: LookupManagementKind): LookupManagementStore =
+        wrapLookupManagementStore(koin.buildLookupManagementStore(kind))
 
     /**
      * 建立付款方式管理畫面的 Store 並立刻開始讀取主檔；在主執行緒呼叫
      *
-     * @return 每次呼叫都是新的 [PaymentMethodManagementStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [PaymentMethodManagementStore]，用完要呼叫它的 `close()`
      */
-    public fun makePaymentMethodManagementStore(): PaymentMethodManagementStoreFacade =
-        makePaymentMethodManagementStoreFacade(koin.buildPaymentMethodManagementStore())
+    public fun makePaymentMethodManagementStore(): PaymentMethodManagementStore =
+        wrapPaymentMethodManagementStore(koin.buildPaymentMethodManagementStore())
 
     /**
      * 建立費用項目管理畫面的 Store 並立刻開始讀取主檔；在主執行緒呼叫
      *
-     * @return 每次呼叫都是新的 [FeeItemManagementStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [FeeItemManagementStore]，用完要呼叫它的 `close()`
      */
-    public fun makeFeeItemManagementStore(): FeeItemManagementStoreFacade =
-        makeFeeItemManagementStoreFacade(koin.buildFeeItemManagementStore())
+    public fun makeFeeItemManagementStore(): FeeItemManagementStore =
+        wrapFeeItemManagementStore(koin.buildFeeItemManagementStore())
 
     /**
      * 建立訂單來源管理畫面的 Store 並立刻開始讀取主檔；在主執行緒呼叫
      *
-     * @return 每次呼叫都是新的 [OrderSourceManagementStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [OrderSourceManagementStore]，用完要呼叫它的 `close()`
      */
-    public fun makeOrderSourceManagementStore(): OrderSourceManagementStoreFacade =
-        makeOrderSourceManagementStoreFacade(koin.buildOrderSourceManagementStore())
+    public fun makeOrderSourceManagementStore(): OrderSourceManagementStore =
+        wrapOrderSourceManagementStore(koin.buildOrderSourceManagementStore())
 
     /**
      * 建立開團清單的 Store 並立刻開始讀取開團與訂單；在主執行緒呼叫
      *
      * @param windowId 清單所屬的視窗，同一個視窗的詳情與表單要傳入相同的值，行事曆提醒的結果才會由這個清單告知
-     * @return 每次呼叫都是新的 [CampaignListStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [CampaignListStore]，用完要呼叫它的 `close()`
      */
-    public fun makeCampaignListStore(windowId: String): CampaignListStoreFacade =
-        makeCampaignListStoreFacade(koin.buildCampaignListStore(windowId))
+    public fun makeCampaignListStore(windowId: String): CampaignListStore =
+        wrapCampaignListStore(koin.buildCampaignListStore(windowId))
 
     /**
      * 建立開團詳情的 Store 並立刻開始讀取開團與訂單；在主執行緒呼叫
@@ -199,24 +199,24 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * @param windowId 詳情所屬的視窗，和同一個視窗的清單相同
      * @param campaignId 開團的識別碼
      * @param isShowingUnpaidOnly 分貨清單一開始是否只顯示還沒全部收款的客戶
-     * @return 每次呼叫都是新的 [CampaignDetailStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [CampaignDetailStore]，用完要呼叫它的 `close()`
      */
     public fun makeCampaignDetailStore(
         windowId: String,
         campaignId: String,
         isShowingUnpaidOnly: Boolean,
-    ): CampaignDetailStoreFacade =
-        makeCampaignDetailStoreFacade(koin.buildCampaignDetailStore(windowId, campaignId, isShowingUnpaidOnly))
+    ): CampaignDetailStore =
+        wrapCampaignDetailStore(koin.buildCampaignDetailStore(windowId, campaignId, isShowingUnpaidOnly))
 
     /**
      * 建立開團表單的 Store；編輯時立刻開始讀取開團；在主執行緒呼叫
      *
      * @param windowId 表單所屬的視窗，和同一個視窗的清單相同
      * @param campaignId 要編輯的開團識別碼；新增時為 `null`
-     * @return 每次呼叫都是新的 [CampaignEditFormStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [CampaignEditFormStore]，用完要呼叫它的 `close()`
      */
-    public fun makeCampaignEditFormStore(windowId: String, campaignId: String?): CampaignEditFormStoreFacade =
-        makeCampaignEditFormStoreFacade(koin.buildCampaignEditFormStore(windowId, campaignId))
+    public fun makeCampaignEditFormStore(windowId: String, campaignId: String?): CampaignEditFormStore =
+        wrapCampaignEditFormStore(koin.buildCampaignEditFormStore(windowId, campaignId))
 
     /**
      * 建立 App 層級的 Store 並立刻開始啟動準備；在主執行緒呼叫
@@ -224,44 +224,44 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * 一個行程只建立一次，所有視窗共用。建立後要送一次目前的場景階段
      *
      * @param preparer 平台的啟動準備
-     * @return 每次呼叫都是新的 [AppSessionStoreFacade]
+     * @return 每次呼叫都是新的 [AppSessionStore]
      */
-    public fun makeAppSessionStore(preparer: AppLaunchPreparer): AppSessionStoreFacade =
-        makeAppSessionStoreFacade(koin.buildAppSessionStore(preparer))
+    public fun makeAppSessionStore(preparer: AppLaunchPreparer): AppSessionStore =
+        wrapAppSessionStore(koin.buildAppSessionStore(preparer))
 
     /**
      * 建立訂單清單的 Store 並立刻開始讀取帳本；在主執行緒呼叫
      *
-     * @return 每次呼叫都是新的 [OrderListStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [OrderListStore]，用完要呼叫它的 `close()`
      */
-    public fun makeOrderListStore(): OrderListStoreFacade = makeOrderListStoreFacade(koin.buildOrderListStore())
+    public fun makeOrderListStore(): OrderListStore = wrapOrderListStore(koin.buildOrderListStore())
 
     /**
      * 建立訂單詳情的 Store 並立刻開始讀取訂單；在主執行緒呼叫
      *
      * @param orderId 要顯示的訂單編號
-     * @return 每次呼叫都是新的 [OrderDetailStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [OrderDetailStore]，用完要呼叫它的 `close()`
      */
-    public fun makeOrderDetailStore(orderId: String): OrderDetailStoreFacade =
-        makeOrderDetailStoreFacade(koin.buildOrderDetailStore(orderId))
+    public fun makeOrderDetailStore(orderId: String): OrderDetailStore =
+        wrapOrderDetailStore(koin.buildOrderDetailStore(orderId))
 
     /**
      * 建立合併訂單畫面的 Store 並立刻開始讀取訂單；在主執行緒呼叫
      *
      * @param primaryId 主訂單編號
-     * @return 每次呼叫都是新的 [OrderMergeStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [OrderMergeStore]，用完要呼叫它的 `close()`
      */
-    public fun makeOrderMergeStore(primaryId: String): OrderMergeStoreFacade =
-        makeOrderMergeStoreFacade(koin.buildOrderMergeStore(primaryId))
+    public fun makeOrderMergeStore(primaryId: String): OrderMergeStore =
+        wrapOrderMergeStore(koin.buildOrderMergeStore(primaryId))
 
     /**
      * 建立訂單表單的 Store 並立刻開始讀取帳本；在主執行緒呼叫
      *
      * @param seed 開啟表單的方式
-     * @return 每次呼叫都是新的 [OrderEditStoreFacade]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [OrderEditStore]，用完要呼叫它的 `close()`
      */
-    public fun makeOrderEditStore(seed: OrderEditSeed): OrderEditStoreFacade =
-        makeOrderEditStoreFacade(koin.buildOrderEditStore(seed))
+    public fun makeOrderEditStore(seed: OrderEditSeed): OrderEditStore =
+        wrapOrderEditStore(koin.buildOrderEditStore(seed))
 
     /**
      * 照片存進帳本之前的正規化規格

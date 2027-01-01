@@ -69,7 +69,7 @@ private extension OrdersFilterControlsView {
     /// - Returns: 狀態篩選按鈕
     func statusChip(_ filter: OrderStatusFilter) -> some View {
         LKChip(
-            AppLanguage.resolve(filter.title, locale: locale),
+            AppLanguage(locale: locale).resolve(filter.title),
             isSelected: viewState.statusFilter == filter
         ) {
             send(

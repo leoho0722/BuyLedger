@@ -143,7 +143,7 @@ extension SettingsScreen {
     /// - Returns: 模型列是否在逾時前顯示這個名稱
     func hasAIModel(named name: String, timeout: TimeInterval = 10) -> Bool {
         let row = element(BLAccessibilityID.Settings.aiSummaryModelRow)
-        return Polling.wait(timeout: timeout) {
+        return Polling().wait(timeout: timeout) {
             row.exists && row.value as? String == name
         }
     }
@@ -317,7 +317,7 @@ extension SettingsScreen {
     /// - Returns: 符合或逾時的當下顯示的來源；元素不存在或值不是字串時為 `nil`
     func aiKeySource(waitingFor expected: String) -> String? {
         let row = app.buttons[BLAccessibilityID.Settings.aiKeyRow]
-        _ = Polling.wait(timeout: 10) {
+        _ = Polling().wait(timeout: 10) {
             row.exists && row.value as? String == expected
         }
         return row.exists ? row.value as? String : nil
@@ -372,7 +372,7 @@ extension SettingsScreen {
             try goBack(file: file, line: line)
 
         case .regular:
-            try FxScreen(app: app).open(file: file, line: line)
+            try FXScreen(app: app).open(file: file, line: line)
         }
     }
 
@@ -466,7 +466,7 @@ private extension SettingsScreen {
             try app.scrollToHittable(toggle, within: rootElement, file: file, line: line)
         }
         try toggle.switches.firstMatch.tapAfterWaiting(in: app, file: file, line: line)
-        let hasChanged = Polling.wait(timeout: 5) {
+        let hasChanged = Polling().wait(timeout: 5) {
             value(ofToggle: identifier) != previousValue
         }
         guard hasChanged else {

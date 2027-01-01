@@ -138,7 +138,7 @@ extension XCUIElement {
                 line: line
             )
         }
-        let isFocusReleased = Polling.wait(timeout: 2) {
+        let isFocusReleased = Polling().wait(timeout: 2) {
             !hasKeyboardFocus
         }
         guard isFocusReleased else {
@@ -165,7 +165,7 @@ extension XCUIElement {
         if hasKeyboardFocus {
             typeText(XCUIKeyboardKey.return.rawValue)
         }
-        let hasDismissed = Polling.wait(timeout: 10) {
+        let hasDismissed = Polling().wait(timeout: 10) {
             !hasKeyboardFocus
                 || (!app.keyboards.firstMatch.exists && !app.isNumericPopoverPresented)
         }
@@ -200,7 +200,7 @@ extension XCUIElement {
         target.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.1)).tap()
         var previousFrame: CGRect?
         var matchingFrames = 0
-        let isKeyboardReady = Polling.wait(timeout: timeout) {
+        let isKeyboardReady = Polling().wait(timeout: timeout) {
             guard target.hasKeyboardFocus,
                   let frame = app.presentedKeyboardFrame,
                   frame.isUsableFrame else {
@@ -317,7 +317,7 @@ private extension XCUIElement {
     ///   - timeout: 等待的秒數
     /// - Returns: 欄位是否在逾時前取得鍵盤焦點且鍵盤或 Popover 已呈現
     func waitUntilKeyboardFocused(in app: XCUIApplication, timeout: TimeInterval) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             hasKeyboardFocus && (app.keyboards.firstMatch.exists || app.isNumericPopoverPresented)
         }
     }
@@ -370,7 +370,7 @@ private extension XCUIElement {
         }
         clearButton.tap()
 
-        let isSearchFieldCleared = Polling.wait(timeout: timeout) {
+        let isSearchFieldCleared = Polling().wait(timeout: timeout) {
             let current = value as? String ?? ""
             return current.isEmpty || current == placeholder
         }
@@ -412,7 +412,7 @@ private extension XCUIElement {
     ) -> Bool {
         var previous: CGRect?
         var streak = 0
-        return Polling.wait(timeout: timeout, interval: sampleInterval) {
+        return Polling().wait(timeout: timeout, interval: sampleInterval) {
             if let current = frame() {
                 streak = current == previous ? streak + 1 : 1
                 previous = current

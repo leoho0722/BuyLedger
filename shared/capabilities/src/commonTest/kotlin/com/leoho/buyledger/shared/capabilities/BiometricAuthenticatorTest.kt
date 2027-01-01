@@ -24,7 +24,7 @@ class BiometricAuthenticatorTest {
             for (purpose in BiometricAuthenticationPurpose.entries) {
                 // Given
                 val purposes = mutableListOf<BiometricAuthenticationPurpose>()
-                val authenticator = FakeBiometricAuthenticator { received ->
+                val authenticator = MockBiometricAuthenticator { received ->
                     purposes += received
                     expected
                 }
@@ -45,7 +45,7 @@ class BiometricAuthenticatorTest {
         for (purpose in BiometricAuthenticationPurpose.entries) {
             // Given
             var requestCount = 0
-            val authenticator = FakeBiometricAuthenticator(canAuthenticate = false) {
+            val authenticator = MockBiometricAuthenticator(canAuthenticate = false) {
                 requestCount += 1
                 AuthenticationResult.SUCCESS
             }
@@ -64,7 +64,7 @@ class BiometricAuthenticatorTest {
     fun authenticateOrFailure_平台丟出錯誤_回傳失敗() = runTest {
         for (error in listOf(IllegalStateException("error"), CancellationException("cancelled"))) {
             // Given
-            val authenticator = FakeBiometricAuthenticator { throw error }
+            val authenticator = MockBiometricAuthenticator { throw error }
 
             // When
             val result = authenticator.authenticateOrFailure(BiometricAuthenticationPurpose.UNLOCK_APP)
@@ -80,7 +80,7 @@ class BiometricAuthenticatorTest {
         // Given
         var isCancelled = false
         var result: AuthenticationResult? = null
-        val authenticator = FakeBiometricAuthenticator {
+        val authenticator = MockBiometricAuthenticator {
             try {
                 awaitCancellation()
             } finally {
@@ -106,7 +106,7 @@ class BiometricAuthenticatorTest {
      * @property canAuthenticate 裝置能不能進行本機驗證
      * @property script 要求驗證時執行的內容
      */
-    private class FakeBiometricAuthenticator(
+    private class MockBiometricAuthenticator(
         private val canAuthenticate: Boolean = true,
         private val script: suspend (BiometricAuthenticationPurpose) -> AuthenticationResult,
     ) : BiometricAuthenticator {

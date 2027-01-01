@@ -134,6 +134,10 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 - **Markdown 粗體例外**：`**` 前後不補空格以免破壞語法，`**計算** (彙總)` 可、`**計算 **(彙總)` 不可。
 - **不使用破折號 (——)**：改用 ：、，、； 或拆句；既有內容不為此主動回頭改。
 
+### 測試替身
+
+- **通用的測試替身以 `Mock` 開頭，不用 `Fake` 或 `Stub`** (Go 不匯出的型別為 `mock`)；只做一件特定的事時照它做的事命名，例如 `Recording…`、`Scripted…`、`InMemory…`、`Failing…`；iOS 的 UI 測試模式用 `BLUITest…`。
+
 ### 註解
 
 - 一律以正體中文撰寫，語氣接近官方文件。

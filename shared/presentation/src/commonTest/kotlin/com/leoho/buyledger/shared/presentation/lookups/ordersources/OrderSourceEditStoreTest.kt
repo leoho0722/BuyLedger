@@ -12,12 +12,12 @@ import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.domain.OrderSourceCollisionPolicy
 import com.leoho.buyledger.shared.domain.OrderSourceRejection
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreRuntime
-import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.MockLookupEdits
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
 class OrderSourceEditStoreTest {
 
     /** 由測試決定結果的主檔操作；每個測試各有一個 */
-    private val edits = FakeLookupEdits(sourceCatalog)
+    private val edits = MockLookupEdits(sourceCatalog)
 
     /** 改名為 Store 中的狀態 */
     private val renaming = editingSources { copy(name = "Store") }
@@ -194,7 +194,7 @@ class OrderSourceEditStoreTest {
     /** 驗證表單開著時別處新增同名項目，存檔被拒絕後以最新名稱重新判斷，再送出時詢問合併 */
     @Test
     fun send_改名被拒絕後讀到同名項目_再送出時詢問合併() {
-        val lookups = FakeLedgerQuerySource<LookupCatalogReadResult>()
+        val lookups = MockLedgerQuerySource<LookupCatalogReadResult>()
         val store = OrderSourceInfo("Store", emptyList(), emptyList())
         val latest = sourceCatalog.copy(orderSourceInfos = listOf(shop, insta, store))
         testOrderSources(edits, renaming, lookups, setOf(OrderSourceEffectKey.OBSERVE_CATALOG)) {

@@ -24,6 +24,6 @@ private fun SettingsScreenModelsUnavailableScreenshot() {
 @PreviewTest
 @TallScreenshots
 @Composable
-private fun AiKeyFormScreenshot() {
-    AiKeyFormPreview()
+private fun AIKeyFormScreenshot() {
+    AIKeyFormPreview()
 }

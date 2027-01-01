@@ -70,7 +70,7 @@ final class OrderEditKeyboardDismissUITests: BLUITestCase {
 
         // Then
         XCTAssertTrue(
-            Polling.wait(timeout: 3) { edit.isCustomerFieldEmpty },
+            Polling().wait(timeout: 3) { edit.isCustomerFieldEmpty },
             "從系統文字選單剪下後客戶名稱欄應清空"
         )
         XCTAssertFalse(keyboard.waitForNonExistence(timeout: 2), "點系統文字選單項目後鍵盤不應收起")

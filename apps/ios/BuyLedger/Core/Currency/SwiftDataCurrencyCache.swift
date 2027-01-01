@@ -27,8 +27,8 @@ extension SwiftDataCurrencyCache: CurrencyCacheProtocol {
     /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying:)`
     func fetch() async throws(PersistenceError) -> CurrencyCacheContent {
         try await database.read { context throws(PersistenceError) in
-            let records = try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<CurrencyMetadataRecord>())
+            let records = try context.mapFetch {
+                try $0.fetch(FetchDescriptor<CurrencyMetadataRecord>())
             }
             return CurrencyCacheContent(
                 codes: records.map(\.code),
@@ -46,8 +46,8 @@ extension SwiftDataCurrencyCache: CurrencyCacheProtocol {
     ///   `.saveFailed(underlying:)`
     func replaceAll(_ codes: [String], updatedAt: Date) async throws(PersistenceError) {
         try await database.write { context throws(PersistenceError) in
-            let records = try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<CurrencyMetadataRecord>())
+            let records = try context.mapFetch {
+                try $0.fetch(FetchDescriptor<CurrencyMetadataRecord>())
             }
             for record in records {
                 context.delete(record)

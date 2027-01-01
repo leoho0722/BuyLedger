@@ -21,21 +21,7 @@ private extension BackendClient {
     }
 }
 
-// MARK: - Computed Properties
-
-extension BackendClient {
-
-    /// 沒有指定任何操作，被呼叫就讓測試失敗
-    static var unset: Self {
-        Self(
-            fetchResponse: UnsetOperation(name: "BackendClient.fetchResponse").returning(
-                BackendResponse(statusCode: 500, body: Data())
-            )
-        )
-    }
-}
-
-// MARK: - Internal Method
+// MARK: - Init
 
 extension BackendClient {
 
@@ -46,14 +32,13 @@ extension BackendClient {
     ///   - type: 憑證種類
     ///   - modelMenu: 模型選單的回應內容；`nil` 時選單的請求也是解析失敗
     ///   - publicKeys: 依序記錄收到的公鑰
-    /// - Returns: 不連線的用戶端
-    static func issuing(
-        _ credential: String,
+    init(
+        issuing credential: String,
         type: String = "api_key",
         modelMenu: Data? = nil,
         recording publicKeys: LockedValue<[Data]> = LockedValue([])
-    ) -> Self {
-        Self(
+    ) {
+        self.init(
             fetchResponse: { route throws(APIError) in
                 if case .aiModels = route, let modelMenu {
                     return BackendResponse(statusCode: 200, body: modelMenu)
@@ -65,8 +50,23 @@ extension BackendClient {
                 } catch {
                     throw .decoding(underlying: error as NSError)
                 }
-                return try Self.makeCredentialResponse(to: body, credential: credential, type: type)
+                return try BLUITestCredentialIssuer(credential: credential, type: type)
+                    .makeResponse(to: body)
             }
+        )
+    }
+}
+
+// MARK: - Computed Properties
+
+extension BackendClient {
+
+    /// 沒有指定任何操作，被呼叫就讓測試失敗
+    static var unset: Self {
+        Self(
+            fetchResponse: UnsetOperation(name: "BackendClient.fetchResponse").returning(
+                BackendResponse(statusCode: 500, body: Data())
+            )
         )
     }
 }

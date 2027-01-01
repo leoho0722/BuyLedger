@@ -19,7 +19,7 @@ class AppEnvironmentEventsTest {
     @Test
     fun environmentEvents_平台送完返回_每次都交付後結束() = runTest {
         // Given
-        val platform = FakeAppEnvironmentEvents()
+        val platform = MockAppEnvironmentEvents()
         val expected = listOf(Unit, Unit)
         expected.forEach { platform.source.trySend(it) }
         platform.source.close()
@@ -35,7 +35,7 @@ class AppEnvironmentEventsTest {
     @Test
     fun environmentEvents_平台丟出錯誤_串流正常結束() = runTest {
         // Given
-        val platform = FakeAppEnvironmentEvents()
+        val platform = MockAppEnvironmentEvents()
         platform.source.trySend(Unit)
         platform.source.close(IllegalStateException("error"))
 
@@ -50,7 +50,7 @@ class AppEnvironmentEventsTest {
     @Test
     fun environmentEvents_收集端取消_平台收到取消且不再交付() = runTest {
         // Given
-        val platform = FakeAppEnvironmentEvents()
+        val platform = MockAppEnvironmentEvents()
         val events = mutableListOf<Unit>()
         val job = launch { platform.environmentEvents().toList(events) }
         platform.source.trySend(Unit)

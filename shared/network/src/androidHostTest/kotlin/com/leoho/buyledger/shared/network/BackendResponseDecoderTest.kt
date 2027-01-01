@@ -30,7 +30,7 @@ class BackendResponseDecoderTest {
     )
 
     /** `ai-credentials.json` 的內容 */
-    private val accessToken = AiCredentialsResponse(
+    private val accessToken = AICredentialsResponse(
         credentialType = "access_token",
         sealedKey = "AIJBbgVMaZvTB05H0p0MH7UoRadbMgNfoX1u1B/2LEjaudqG7w+T1Wj7h/LbWzU5ylEy0lESl9TsOsY5fiEt061nYFlpvbed" +
             "CSvz3fc=",
@@ -38,21 +38,21 @@ class BackendResponseDecoderTest {
     )
 
     /** `ai-models.json` 的供應商 */
-    private val modelProvider = AiModelProvider(
+    private val modelProvider = AIModelProvider(
         id = "anthropic",
         defaultModel = "example-model-small",
         models = listOf(
-            AiModel(id = "example-model-small", name = "Example Model Small"),
-            AiModel(id = "example-model-large", name = "Example Model Large"),
+            AIModel(id = "example-model-small", name = "Example Model Small"),
+            AIModel(id = "example-model-large", name = "Example Model Large"),
         ),
     )
 
     /** `future/ai-models.json` 多出的供應商 */
-    private val futureModelProvider = AiModelProvider(
+    private val futureModelProvider = AIModelProvider(
         id = "future-provider",
         defaultModel = "future-model",
         models = listOf(
-            AiModel(id = "future-model", name = "Future Model"),
+            AIModel(id = "future-model", name = "Future Model"),
         ),
     )
 
@@ -71,9 +71,9 @@ class BackendResponseDecoderTest {
         ),
         ResponseSample(
             "ai-models.json",
-            AiModelsResponse(listOf(modelProvider)),
+            AIModelsResponse(listOf(modelProvider)),
             BackendResponseDecoder::aiModels,
-            futureExpected = AiModelsResponse(listOf(modelProvider, futureModelProvider)),
+            futureExpected = AIModelsResponse(listOf(modelProvider, futureModelProvider)),
         ),
         ResponseSample("ai-credentials.json", accessToken, BackendResponseDecoder::aiCredentials),
         ResponseSample(

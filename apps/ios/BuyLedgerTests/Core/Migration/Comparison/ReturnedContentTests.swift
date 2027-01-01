@@ -40,8 +40,8 @@ struct ReturnedContentTests {
         ),
         Comparison(
             testDescription: "清單順序不同",
-            legacy: ReturnedContent(fields: ["names": .strings(["甲", "乙"])]),
-            shared: ReturnedContent(fields: ["names": .strings(["乙", "甲"])]),
+            legacy: ReturnedContent(fields: ["names": DatasetValue(["甲", "乙"])]),
+            shared: ReturnedContent(fields: ["names": DatasetValue(["乙", "甲"])]),
             expected: ReturnedContentDifference(
                 legacyCode: "succeeded",
                 sharedCode: "succeeded",
@@ -117,10 +117,10 @@ struct ReturnedContentTests {
         Comparison(
             testDescription: "同一筆訂單的付款方式不同",
             legacy: ReturnedContent(orders: [
-                OrderTestSupport.makeOrder(id: "A1", paymentMethod: "轉帳"),
+                OrderTestSupport().makeOrder(id: "A1", paymentMethod: "轉帳"),
             ]),
             shared: ReturnedContent(orders: [
-                OrderTestSupport.makeOrder(id: "A1", paymentMethod: "現金"),
+                OrderTestSupport().makeOrder(id: "A1", paymentMethod: "現金"),
             ]),
             expected: ReturnedContentDifference(
                 legacyCode: "succeeded",

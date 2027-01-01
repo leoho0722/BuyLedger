@@ -45,7 +45,7 @@ struct AISummaryStoreFactoryTests {
             }
         ) { environment in
             // When
-            let handle = AISummaryStoreFactory.live(environment: environment).make(request)
+            let handle = AISummaryStoreFactory(environment: environment).make(request)
             let observation = Task { await handle.host.observe {} }
             defer { observation.cancel() }
 
@@ -83,7 +83,7 @@ struct AISummaryStoreFactoryTests {
         ) { environment in
             // When
             for _ in 0..<2 {
-                let handle = AISummaryStoreFactory.live(environment: environment)
+                let handle = AISummaryStoreFactory(environment: environment)
                     .make(makeRequest())
                 let observation = Task { await handle.host.observe {} }
                 await waitForText("第一段", on: handle.host)
@@ -116,7 +116,7 @@ struct AISummaryStoreFactoryTests {
                 }
             }
         ) { environment in
-            let handle = AISummaryStoreFactory.live(environment: environment).make(makeRequest())
+            let handle = AISummaryStoreFactory(environment: environment).make(makeRequest())
             let observation = Task { await handle.host.observe {} }
             defer { observation.cancel() }
             await waitForText("第一段", on: handle.host)
@@ -138,11 +138,11 @@ struct AISummaryStoreFactoryTests {
     func send_點關閉_交出關閉要求() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = AISummaryStoreFactory.live(environment: environment).make(makeRequest())
+            let handle = AISummaryStoreFactory(environment: environment).make(makeRequest())
             var outputs: [AISummaryViewOutput] = []
 
             // When
-            handle.host.send(SharedPresentation.aisummary.AiSummaryIntent.CloseTapped.shared)
+            handle.host.send(SharedPresentation.aisummary.AISummaryIntent.CloseTapped.shared)
             handle.deliverOutputs {
                 outputs.append($0)
             }
@@ -160,7 +160,7 @@ struct AISummaryStoreFactoryTests {
         let handle = AISummaryStoreFactory.previewValue.make(makeRequest())
 
         // When
-        handle.host.send(SharedPresentation.aisummary.AiSummaryIntent.CloseTapped.shared)
+        handle.host.send(SharedPresentation.aisummary.AISummaryIntent.CloseTapped.shared)
 
         // Then
         #expect(handle.host.viewState == AISummaryViewState.sample)
@@ -200,9 +200,9 @@ private extension AISummaryStoreFactoryTests {
         let environment = KotlinReference(
             makeSharedEnvironment(
                 configuration: directory.configuration(),
-                bindings: SharedLedgerTestSupport.makeBindings(
-                    aiSummary: IosAiSummaryBindings(
-                        generator: SharedAiSummaryGenerator { service },
+                bindings: SharedLedgerTestSupport().makeBindings(
+                    aiSummary: IosAISummaryBindings(
+                        generator: SharedAISummaryGenerator { service },
                         userCredentials: SharedSecureCredentialStorage(makeStore: { ownKeys })
                     )
                 )
@@ -222,7 +222,7 @@ private extension AISummaryStoreFactoryTests {
         _ text: String,
         on host: SharedStoreHost<
             AISummaryViewState,
-            any SharedPresentation.aisummary.AiSummaryIntent,
+            any SharedPresentation.aisummary.AISummaryIntent,
             AISummaryViewOutput
         >
     ) async {

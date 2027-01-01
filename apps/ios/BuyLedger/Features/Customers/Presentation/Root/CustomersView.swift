@@ -95,9 +95,9 @@ private extension CustomersView {
     @ViewBuilder
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("customers.list.label.noCustomers", locale: locale),
+            AppLanguage(locale: locale).resolve("customers.list.label.noCustomers"),
             systemImage: "person.2",
-            message: AppLanguage.resolve("customers.list.message.createOrderSee", locale: locale)
+            message: AppLanguage(locale: locale).resolve("customers.list.message.createOrderSee")
         )
         .frame(maxWidth: .infinity)
         .containerRelativeFrame(.vertical)

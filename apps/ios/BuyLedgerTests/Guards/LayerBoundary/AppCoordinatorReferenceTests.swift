@@ -18,7 +18,7 @@ struct AppCoordinatorReferenceTests {
     ])
     func referenceLines_引用型別名_回報行號(source: String) {
         // Given
-        let scanner = AppCoordinatorReferenceScanner(sources: .empty)
+        let scanner = AppCoordinatorReferenceScanner(sources: SwiftSourceSnapshot())
 
         // When
         let lines = scanner.referenceLines(in: source)
@@ -37,7 +37,7 @@ struct AppCoordinatorReferenceTests {
     ])
     func referenceLines_不是型別引用_沒有命中(source: String) {
         // Given
-        let scanner = AppCoordinatorReferenceScanner(sources: .empty)
+        let scanner = AppCoordinatorReferenceScanner(sources: SwiftSourceSnapshot())
 
         // When
         let lines = scanner.referenceLines(in: source)

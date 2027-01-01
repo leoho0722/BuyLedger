@@ -29,7 +29,7 @@ extension XCUIApplication {
     ) throws(UITestError) {
         var candidate: XCUIElement?
         var didUseLabelFallback = false
-        let didFindCandidate = Polling.wait(timeout: timeout, interval: 0.1) {
+        let didFindCandidate = Polling().wait(timeout: timeout, interval: 0.1) {
             let identifierQueries = queriesForIdentifier(identifier)
             if let item = firstHittableCandidate(in: identifierQueries) {
                 candidate = item
@@ -78,10 +78,12 @@ extension XCUIApplication {
 private extension XCUIApplication {
 
     /// 排除的選單觸發鈕 identifier，標籤回退時不可點擊觸發鈕本身或其子元素
-    static let excludedTriggerIdentifiers: Set<String> = [
-        BLAccessibilityID.Orders.filterDateMenuButton,
-        BLAccessibilityID.Orders.filterPaymentMethodMenuButton,
-    ]
+    var excludedTriggerIdentifiers: Set<String> {
+        [
+            BLAccessibilityID.Orders.filterDateMenuButton,
+            BLAccessibilityID.Orders.filterPaymentMethodMenuButton,
+        ]
+    }
 
     /// 目前已呈現的原生選單或 Popover 容器
     var activeMenuContainers: [XCUIElement] {
@@ -97,7 +99,7 @@ private extension XCUIApplication {
 
     /// 畫面上現存選單觸發鈕的有效框線，供排除子元素判斷
     var activeTriggerFrames: [CGRect] {
-        Self.excludedTriggerIdentifiers.compactMap { identifier in
+        excludedTriggerIdentifiers.compactMap { identifier in
             let trigger = descendants(matching: .any)[identifier].firstMatch
             guard trigger.exists else {
                 return nil
@@ -158,7 +160,7 @@ private extension XCUIApplication {
     ///   - triggerFrames: 目前有效的觸發鈕框線清單
     /// - Returns: 是否應排除此元素
     func isExcludedTrigger(_ element: XCUIElement, triggerFrames: [CGRect]) -> Bool {
-        if Self.excludedTriggerIdentifiers.contains(element.identifier) {
+        if excludedTriggerIdentifiers.contains(element.identifier) {
             return true
         }
         let frame = element.frame

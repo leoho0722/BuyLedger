@@ -63,7 +63,7 @@ extension SharedCurrencyCache: CurrencyCacheProtocol {
     /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying: SharedLedgerError)`
     func fetch() async throws(PersistenceError) -> CurrencyCacheContent {
         do throws(SharedLedgerError) {
-            let read = try await SharedLedgerError.mapCall { try await cache.object.fetch() }
+            let read = try await cache.mapCall { try await $0.fetch() }
             switch read.sealedType() {
             case .loaded(let result):
                 return CurrencyCacheContent(
@@ -87,11 +87,14 @@ extension SharedCurrencyCache: CurrencyCacheProtocol {
     /// - Throws: 寫入失敗時丟出 `.saveFailed(underlying: SharedLedgerError)`
     func replaceAll(_ codes: [String], updatedAt: Date) async throws(PersistenceError) {
         do throws(SharedLedgerError) {
-            try await SharedLedgerError.mapWrite {
-                try await cache.object.replaceAll(
+            let write = try await cache.mapCall { cache in
+                try await cache.replaceAll(
                     codes: codes,
                     updatedAtEpochMillis: EpochMilliseconds(updatedAt).value
                 )
+            }
+            if case .failed(let result) = write.sealedType() {
+                throw SharedLedgerError(result.value.failure)
             }
         } catch {
             throw .saveFailed(underlying: error)

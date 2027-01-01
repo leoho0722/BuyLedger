@@ -81,7 +81,7 @@ struct SwiftExportPlatformTests {
         let message = try await makePlatformProbe().loadFailureMessage(platform: platform, key: key)
 
         // Then
-        #expect(message?.contains("PlatformFailure") == true)
+        #expect(message?.contains("loadFailed") == true)
     }
 
     // spectra-scenario: swift-export-interop / A Swift implementation throws a cancellation error by itself
@@ -215,7 +215,11 @@ struct SwiftExportPlatformTests {
 private extension SwiftExportPlatformTests {
 
     /// Swift 實作拋出的錯誤
-    struct PlatformFailure: Error {}
+    enum PlatformError: Error {
+
+        /// 載入失敗
+        case loadFailed
+    }
 
     /// 同步介面的 Swift 實作
     final class SyncPlatform: KotlinBase, SharedInteropProbe.ProbeSyncPlatform {
@@ -269,12 +273,12 @@ private extension SwiftExportPlatformTests {
         ///
         /// - Parameter key: 要載入的鍵
         /// - Returns: 內容
-        /// - Throws: `failingKey` 拋出 ``PlatformFailure``；`selfCancellingKey` 直接拋出
+        /// - Throws: `failingKey` 拋出 ``PlatformError/loadFailed``；`selfCancellingKey` 直接拋出
         ///   `CancellationError`，`slowKey` 與 `endlessKey` 在取消時拋出
         func load(key: String) async throws -> String {
             switch key {
             case failingKey:
-                throw PlatformFailure()
+                throw PlatformError.loadFailed
 
             case selfCancellingKey:
                 throw CancellationError()

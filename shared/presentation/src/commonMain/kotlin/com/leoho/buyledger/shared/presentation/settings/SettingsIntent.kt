@@ -1,6 +1,6 @@
 package com.leoho.buyledger.shared.presentation.settings
 
-import com.leoho.buyledger.shared.capabilities.AiModelMenu
+import com.leoho.buyledger.shared.capabilities.AIModelMenu
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.CredentialWriteResult
 import com.leoho.buyledger.shared.capabilities.Preferences
@@ -25,39 +25,39 @@ public sealed interface SettingsIntent {
      *
      * @property isEnabled 是否啟用
      */
-    public data class AiSummaryToggled(val isEnabled: Boolean) : SettingsIntent
+    public data class AISummaryToggled(val isEnabled: Boolean) : SettingsIntent
 
     /**
      * 使用者選擇或自行輸入 AI 摘要的模型
      *
      * @property model 模型名稱
      */
-    public data class AiSummaryModelSelected(val model: String) : SettingsIntent
+    public data class AISummaryModelSelected(val model: String) : SettingsIntent
 
     /** 使用者要求重新取得 AI 模型選單 */
-    public data object AiModelMenuRetryTapped : SettingsIntent
+    public data object AIModelMenuRetryTapped : SettingsIntent
 
     /** 使用者開啟自填 AI 摘要金鑰的輸入畫面 */
-    public data object AiKeyEditorOpened : SettingsIntent
+    public data object AIKeyEditorOpened : SettingsIntent
 
     /** 使用者關閉輸入畫面；寫入進行中時不處理 */
-    public data object AiKeyEditorDismissed : SettingsIntent
+    public data object AIKeyEditorDismissed : SettingsIntent
 
     /**
      * 使用者儲存自己的金鑰；唯一帶著金鑰的意圖，處理後不保留
      *
      * @property key 輸入的內容，印出時遮蔽；儲存前去除前後的空白，只有空白時不處理
      */
-    public data class AiKeySaveTapped(val key: SecretText) : SettingsIntent
+    public data class AIKeySaveTapped(val key: SecretText) : SettingsIntent
 
     /** 使用者要清除自己的金鑰，先顯示確認 */
-    public data object AiKeyClearTapped : SettingsIntent
+    public data object AIKeyClearTapped : SettingsIntent
 
     /** 使用者取消清除，或平台關閉確認對話框 */
-    public data object AiKeyClearCancelled : SettingsIntent
+    public data object AIKeyClearCancelled : SettingsIntent
 
     /** 使用者確認清除自己的金鑰 */
-    public data object AiKeyClearConfirmed : SettingsIntent
+    public data object AIKeyClearConfirmed : SettingsIntent
 
     /**
      * 使用者選擇新訂單的預設幣別
@@ -109,14 +109,14 @@ internal data class CurrencyCodesLoaded(val codes: List<String>) : SettingsInten
  *
  * @property menu 可以使用的選單，更新失敗時是上次收到的；從未收到時為 `null`
  */
-internal data class AiModelMenuLoaded(val menu: AiModelMenu?) : SettingsIntent
+internal data class AIModelMenuLoaded(val menu: AIModelMenu?) : SettingsIntent
 
 /**
  * 讀完 AI 摘要目前使用誰的金鑰
  *
  * @property source 金鑰的來源；讀取失敗時視為沒有自填
  */
-internal data class AiKeySourceLoaded(val source: AiKeySource) : SettingsIntent
+internal data class AIKeySourceLoaded(val source: AIKeySource) : SettingsIntent
 
 /**
  * 自填金鑰的寫入結束
@@ -124,7 +124,7 @@ internal data class AiKeySourceLoaded(val source: AiKeySource) : SettingsIntent
  * @property operation 結束的動作
  * @property result 寫入的結果
  */
-internal data class AiKeyWriteFinished(val operation: AiKeyOperation, val result: CredentialWriteResult) :
+internal data class AIKeyWriteFinished(val operation: AIKeyOperation, val result: CredentialWriteResult) :
     SettingsIntent
 
 /**

@@ -607,7 +607,7 @@ private extension AccessibilityIdentifierDeclarationParser {
         if declaration.model.tokens[declaration.range.lowerBound].kind == .directive {
             return declaration.texts[0]
         }
-        let keywords = AccessibilityIdentifierSourceModel.startKeywords
+        let keywords = declaration.model.startKeywords
         let name = declaration.texts.indices.first {
             declaration.isIdentifier(at: $0) && !keywords.contains(declaration.texts[$0])
         }

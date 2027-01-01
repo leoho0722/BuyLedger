@@ -5,9 +5,9 @@ import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreRuntime
-import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryIntent
-import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryOutput
-import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryState
+import com.leoho.buyledger.shared.presentation.aisummary.AISummaryIntent
+import com.leoho.buyledger.shared.presentation.aisummary.AISummaryOutput
+import com.leoho.buyledger.shared.presentation.aisummary.AISummaryState
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailIntent
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailOutput
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailState
@@ -23,9 +23,9 @@ import com.leoho.buyledger.shared.presentation.customers.CustomersState
 import com.leoho.buyledger.shared.presentation.dashboard.DashboardIntent
 import com.leoho.buyledger.shared.presentation.dashboard.DashboardOutput
 import com.leoho.buyledger.shared.presentation.dashboard.DashboardState
-import com.leoho.buyledger.shared.presentation.fx.FxIntent
-import com.leoho.buyledger.shared.presentation.fx.FxOutput
-import com.leoho.buyledger.shared.presentation.fx.FxState
+import com.leoho.buyledger.shared.presentation.fx.FXIntent
+import com.leoho.buyledger.shared.presentation.fx.FXOutput
+import com.leoho.buyledger.shared.presentation.fx.FXState
 import com.leoho.buyledger.shared.presentation.insights.InsightsIntent
 import com.leoho.buyledger.shared.presentation.insights.InsightsOutput
 import com.leoho.buyledger.shared.presentation.insights.InsightsState
@@ -187,7 +187,7 @@ public class AndroidSharedEnvironment internal constructor(internal val koin: Ko
      *
      * @return 每次呼叫都是新的 [Store]，用完要呼叫 [Store.close]
      */
-    public fun makeFxStore(): Store<FxState, FxIntent, FxOutput> = koin.buildFxStore()
+    public fun makeFXStore(): Store<FXState, FXIntent, FXOutput> = koin.buildFXStore()
 
     /**
      * 建立報價的 Store 並立刻開始讀取主檔、匯率與幣別清單；在主執行緒呼叫
@@ -204,12 +204,12 @@ public class AndroidSharedEnvironment internal constructor(internal val koin: Ko
      * @param chosenModel 使用者選擇的模型；`null` 代表跟隨預設
      * @return 每次呼叫都是新的 [Store]，用完要呼叫 [Store.close]
      */
-    public fun makeAiSummaryStore(
+    public fun makeAISummaryStore(
         prompt: String,
         providerId: String,
         chosenModel: String?,
-    ): Store<AiSummaryState, AiSummaryIntent, AiSummaryOutput> =
-        koin.buildAiSummaryStore(prompt, providerId, chosenModel)
+    ): Store<AISummaryState, AISummaryIntent, AISummaryOutput> =
+        koin.buildAISummaryStore(prompt, providerId, chosenModel)
 
     /**
      * 以保存的設定建立設定頁的 Store；在主執行緒呼叫

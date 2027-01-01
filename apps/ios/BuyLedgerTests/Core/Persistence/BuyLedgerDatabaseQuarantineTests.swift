@@ -30,7 +30,7 @@ struct BuyLedgerDatabaseQuarantineTests {
     @Test
     func quarantineStore_記憶體資料庫_回傳空值() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
 
         // When
         let quarantinedDirectory = try await database.quarantineStore()
@@ -235,7 +235,7 @@ struct BuyLedgerDatabaseQuarantineTests {
     @Test
     func quarantineStore_ApplicationSupport解析失敗_保留底層錯誤() async throws {
         // Given
-        let modelContainer = TestContainerCreationLock.withLock {
+        let modelContainer = TestContainerCreationLock().withLock {
             PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let database = BuyLedgerDatabase(
@@ -299,7 +299,7 @@ private extension BuyLedgerDatabaseQuarantineTests {
     /// - Parameter directory: `quarantineStore()` 要檢查的目錄
     /// - Returns: 使用指定 store 目錄的資料庫
     func makeDatabase(in directory: URL) -> BuyLedgerDatabase {
-        let modelContainer = TestContainerCreationLock.withLock {
+        let modelContainer = TestContainerCreationLock().withLock {
             PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         return BuyLedgerDatabase(

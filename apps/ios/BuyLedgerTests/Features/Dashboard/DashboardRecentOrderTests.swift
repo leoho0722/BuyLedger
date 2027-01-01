@@ -26,7 +26,7 @@ struct DashboardRecentOrderTests {
         #expect(
             content == OrderRowContent(
                 customerName: "林小明",
-                date: TestEnvironment.fixedNow,
+                date: TestEnvironment().fixedNow,
                 itemSummary: "香水 x1\n針織外套 x2",
                 categories: ["美妝"],
                 trailing: .statusAndProfit(status: .shipping, revenue: 1_000, profit: nil)
@@ -62,7 +62,7 @@ private extension DashboardRecentOrderTests {
             id: "A1",
             customerName: "林小明",
             status: .shipping,
-            date: TestEnvironment.fixedNow,
+            date: TestEnvironment().fixedNow,
             itemSummary: itemSummary,
             categories: ["美妝"],
             revenue: 1_000,

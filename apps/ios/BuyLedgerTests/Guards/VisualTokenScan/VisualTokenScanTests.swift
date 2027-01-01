@@ -122,7 +122,7 @@ struct VisualTokenScanTests {
         let source = "Text(title)\n" + scenario.source
 
         // When
-        let violations = try VisualTokenScanner(sources: .empty)
+        let violations = try VisualTokenScanner(sources: SwiftSourceSnapshot())
             .findViolations(in: source, file: "Sample.swift")
 
         // Then
@@ -146,8 +146,8 @@ struct VisualTokenScanTests {
             ".padding()",
             ".padding(.top)",
             "HStack(spacing: LKSpacing.spacing8) {",
-            "VStack(spacing: BLSpacing.small) {",
-            "RoundedRectangle(cornerRadius: BLRadius.large)",
+            "VStack(spacing: LKSpacing.spacing8) {",
+            "RoundedRectangle(cornerRadius: LKRadius.radius14)",
             ".font(.system(size: scaledSize))",
             ".font(.system(size: diameter * 0.4))",
             ".padding(.top, isFirst ? LKSpacing.spacing0 : LKSpacing.spacing8)",
@@ -164,7 +164,7 @@ struct VisualTokenScanTests {
     )
     func findViolations_使用Token_沒有違規(source: String) throws {
         // Given
-        let scanner = VisualTokenScanner(sources: .empty)
+        let scanner = VisualTokenScanner(sources: SwiftSourceSnapshot())
 
         // When
         let violations = try scanner.findViolations(in: source, file: "Sample.swift")

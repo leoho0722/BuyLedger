@@ -16,10 +16,10 @@ import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.data.LookupEdits
 import com.leoho.buyledger.shared.presentation.EffectKey
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.StoreTester
-import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
+import com.leoho.buyledger.shared.presentation.lookups.MockLookupEdits
 import com.leoho.buyledger.shared.presentation.testStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
@@ -129,7 +129,7 @@ internal fun row(feeItem: FeeItemInfo): FeeItemRow =
 internal fun startingReducer(
     edits: LookupEdits,
     initial: FeeItemManagementState = loadedState(),
-    lookups: LedgerQuerySource<LookupCatalogReadResult> = FakeLedgerQuerySource(),
+    lookups: LedgerQuerySource<LookupCatalogReadResult> = MockLedgerQuerySource(),
 ): Reducer<FeeItemManagementState, FeeItemManagementIntent, FeeItemManagementOutput> =
     StartingReducer(FeeItemManagementReducer(lookups, edits, feeItemCollator), initial)
 
@@ -146,7 +146,7 @@ internal fun startingReducer(
 internal fun testFeeItems(
     edits: LookupEdits,
     initial: FeeItemManagementState = loadedState(),
-    lookups: LedgerQuerySource<LookupCatalogReadResult> = FakeLedgerQuerySource(),
+    lookups: LedgerQuerySource<LookupCatalogReadResult> = MockLedgerQuerySource(),
     runningEffects: Set<EffectKey> = emptySet(),
     body: suspend FeeItemTester.() -> Unit,
 ): TestResult = testStore(
@@ -172,7 +172,7 @@ internal fun FeeItemTester.openAddingForm(catalog: LookupCatalog = feeCatalog) {
  * @param catalog 開啟表單時讀到的主檔
  */
 internal fun FeeItemTester.openEditingForm(
-    edits: FakeLookupEdits,
+    edits: MockLookupEdits,
     base: FeeItemInfo,
     catalog: LookupCatalog = feeCatalog,
 ) {

@@ -30,7 +30,7 @@ struct OrderEditStoreFactoryTests {
             let ledger = OrderEditTestLedger(environment: environment)
             let handle = await ledger.openForm(seed)
             let opened = handle.host.viewState
-            OrderEditStoreTestSupport.fillRequiredFields(of: handle.host)
+            OrderEditStoreTestSupport().fillRequiredFields(of: handle.host)
             let filled = handle.host.viewState
 
             // When
@@ -66,7 +66,7 @@ struct OrderEditStoreFactoryTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
-            try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
+            try await access.putOrder(OrderEditStoreTestSupport().makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await ledger.openForm(seed)
             let opened = handle.host.viewState
@@ -83,7 +83,7 @@ struct OrderEditStoreFactoryTests {
             #expect(opened.editor?.flags.isDirty == false)
             #expect(isDirty == true)
             #expect(outputs == [.orderUpdated(orderID: "A0001")])
-            #expect(orders == [OrderEditStoreTestSupport.makeOrder(notes: "新的備註")])
+            #expect(orders == [OrderEditStoreTestSupport().makeOrder(notes: "新的備註")])
             #expect(handle.close().isEmpty)
         }
     }
@@ -97,7 +97,7 @@ struct OrderEditStoreFactoryTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
-            let primary = OrderEditStoreTestSupport.makeOrder(chargedAmount: 1_000)
+            let primary = OrderEditStoreTestSupport().makeOrder(chargedAmount: 1_000)
             let secondary = LedgerOrder.fixture(
                 id: "A0002",
                 customer: primary.customer,
@@ -178,7 +178,7 @@ struct OrderEditStoreFactoryTests {
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
             let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
-            OrderEditStoreTestSupport.fillRequiredFields(of: handle.host)
+            OrderEditStoreTestSupport().fillRequiredFields(of: handle.host)
 
             // When
             handle.host.send(Intent.SaveTapped.shared)
@@ -204,7 +204,7 @@ struct OrderEditStoreFactoryTests {
     func make_訂單不存在_只能關閉() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = OrderEditStoreFactory.live(environment: environment).make(
+            let handle = OrderEditStoreFactory(environment: environment).make(
                 OrderEditSeed.Existing(orderId: "不存在")
             )
 

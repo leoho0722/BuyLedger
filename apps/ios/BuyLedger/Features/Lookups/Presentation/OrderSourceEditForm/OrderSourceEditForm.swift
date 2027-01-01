@@ -186,7 +186,7 @@ extension OrderSourceEditForm {
         return rejection.map {
             BLFormProblemNotice(
                 reason: .inputRejected,
-                message: AppLanguage.resolve($0.message, locale: locale)
+                message: AppLanguage(locale: locale).resolve($0.message)
             )
         }
     }

@@ -27,7 +27,7 @@ final class OrderEditZhuyinInputUITests: BLUITestCase {
         // When
         try app.composeZhuyinCandidate()
         edit.notesField.typeText("X")
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.notesValue == "已付訂金小X"
         }
         let typedNotes = edit.notesValue
@@ -66,7 +66,7 @@ final class OrderEditZhuyinInputUITests: BLUITestCase {
         edit.customerField.typeText("X")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.customerValue?.contains("小X") == true
         }
         let customer = edit.customerValue ?? ""
@@ -93,7 +93,7 @@ final class OrderEditZhuyinInputUITests: BLUITestCase {
         try app.composeZhuyinCandidate()
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.customerValue == "林書宇小"
         }
         XCTAssertEqual(edit.customerValue, "林書宇小", "注音組字完成後應保留姓名並追加候選字")

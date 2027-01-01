@@ -303,7 +303,7 @@ extension AppNavigator {
     /// - Parameter timeout: 等待標記出現並進入視窗的秒數
     /// - Returns: 標記是否在逾時前可見
     func waitForRootSidebarMarkerVisible(timeout: TimeInterval = 10) -> Bool {
-        Polling.wait(timeout: timeout, interval: 0.1) {
+        Polling().wait(timeout: timeout, interval: 0.1) {
             isSidebarMarkerVisible
         }
     }
@@ -315,7 +315,7 @@ extension AppNavigator {
     func visibleRootTabCount(timeout: TimeInterval = 10) -> Int {
         var visibleCount = 0
         // 超時時仍回傳最後一次觀察到的數量，供診斷訊息描述目前狀態
-        _ = Polling.wait(timeout: timeout, interval: 0.1) { // 超時時保留最後觀察值供診斷
+        _ = Polling().wait(timeout: timeout, interval: 0.1) { // 超時時保留最後觀察值供診斷
             visibleCount = Tab.allCases.reduce(into: 0) { count, tab in
                 if rootTabElement(for: tab).isHittableOnScreen {
                     count += 1
@@ -407,7 +407,7 @@ private extension AppNavigator {
     func waitForRootPresentationMode(timeout: TimeInterval) -> RootPresentationMode? {
         var previousMode: RootPresentationMode?
         var stableMode: RootPresentationMode?
-        let isStable = Polling.wait(timeout: timeout, interval: 0.1) {
+        let isStable = Polling().wait(timeout: timeout, interval: 0.1) {
             let tabCount = visibleRootTabCount(timeout: 0)
             if tabCount == Tab.allCases.count {
                 let currentMode: RootPresentationMode = isSidebarMarkerVisible
@@ -498,7 +498,7 @@ private extension AppNavigator {
     /// - Parameter timeout: 等待側邊欄收起的秒數
     /// - Returns: 側邊欄是否在逾時前收起
     func waitForRootSidebarMarkerHidden(timeout: TimeInterval) -> Bool {
-        Polling.wait(timeout: timeout, interval: 0.1) {
+        Polling().wait(timeout: timeout, interval: 0.1) {
             !isSidebarMarkerVisible
         }
     }
@@ -509,7 +509,7 @@ private extension AppNavigator {
     /// - Returns: 側邊欄模式是否在逾時前穩定出現
     func waitForRootSidebarPresentation(timeout: TimeInterval) -> Bool {
         var isPreviouslyVisible = false
-        return Polling.wait(timeout: timeout, interval: 0.1) {
+        return Polling().wait(timeout: timeout, interval: 0.1) {
             let isVisible = isSidebarMarkerVisible
                 && visibleRootTabCount(timeout: 0) == Tab.allCases.count
             if isVisible && isPreviouslyVisible {

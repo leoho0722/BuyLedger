@@ -19,7 +19,7 @@ struct DesignSystemSourceScanScaledMetricTests {
     ) {
         // Given
         let scaledParameters: [String: Set<String>] = ["BLSparkline": ["height"]]
-        let scanner = DesignSystemSourceScaledMetricScanner(sources: .empty)
+        let scanner = DesignSystemSourceScaledMetricScanner(sources: SwiftSourceSnapshot())
 
         // When
         let lineNumbers = scanner.doubleScaledArgumentLineNumbers(

@@ -78,7 +78,7 @@ struct ColdBackupRetentionTests {
     @Test
     func perform_沒有切換過而滿40天_保留全部冷備份() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try device.changeSharedOrdersAfterEachImport()
         try writePreviousBackups(on: device)
@@ -177,7 +177,7 @@ private extension ColdBackupRetentionTests {
     /// - Returns: 有一筆訂單的裝置
     /// - Throws: 建立裝置、匯入、切換或寫檔失敗時丟出錯誤
     func makeSwitchedDevice() async throws -> MigrationTestDevice {
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try await device.switchToSharedLedger()
         try writePreviousBackups(on: device)

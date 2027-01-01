@@ -41,7 +41,7 @@ internal data class CurrenciesResponse(val codes: List<String>)
  * @property providers 可以選擇的供應商，依顯示的順序
  */
 @Serializable
-internal data class AiModelsResponse(val providers: List<AiModelProvider>)
+internal data class AIModelsResponse(val providers: List<AIModelProvider>)
 
 /**
  * 模型選單的一個供應商
@@ -51,10 +51,10 @@ internal data class AiModelsResponse(val providers: List<AiModelProvider>)
  * @property models 可以選擇的模型，依顯示的順序
  */
 @Serializable
-internal data class AiModelProvider(
+internal data class AIModelProvider(
     val id: String,
     val defaultModel: String,
-    val models: List<AiModel>,
+    val models: List<AIModel>,
 )
 
 /**
@@ -64,17 +64,17 @@ internal data class AiModelProvider(
  * @property name 顯示名稱
  */
 @Serializable
-internal data class AiModel(val id: String, val name: String)
+internal data class AIModel(val id: String, val name: String)
 
 /**
  * AI 憑證的回應；`provider` 不讀取，密封的內容已經綁定請求的供應商
  *
  * @property credentialType 憑證種類的原文
- * @property sealedKey 密封的憑證，以 [AiCredentialKeyPair.open] 解開
+ * @property sealedKey 密封的憑證，以 [AICredentialKeyPair.open] 解開
  * @property expiresAfter 幾秒後不可以再使用
  */
 @Serializable
-internal data class AiCredentialsResponse(
+internal data class AICredentialsResponse(
     val credentialType: String,
     val sealedKey: String,
     val expiresAfter: Long,

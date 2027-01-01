@@ -92,10 +92,10 @@ extension ExchangeRateCasesParity: ParitySubjectProtocol {
     /// - Throws: 回應無法建立時拋出 `ParityFixtureError.invalidInput`
     func evaluate(_ input: Input) async throws(ParityFixtureError) -> Expected {
         do {
-            let httpClient = try BackendClientTestSupport.makeHTTPClient(
+            let httpClient = try BackendClientTestSupport().makeHTTPClient(
                 respondingWith: input.response
             )
-            let backend = BackendClientTestSupport.makeClient(httpClient: httpClient)
+            let backend = BackendClientTestSupport().makeClient(httpClient: httpClient)
             let provider = SharedExchangeRateProvider { ExchangeRateService(backend: backend) }
             let result = try await provider.fetchLatest(baseCurrencyCode: input.baseCurrencyCode)
 
@@ -153,14 +153,14 @@ private extension ExchangeRateCasesParity {
             fetch("no source", response: rates(#"{"JPY":"4.7123"}"#, source: nil)),
             fetch(
                 "no time of the next update",
-                response: .success(
-                    #"{"base":"TWD","updatedAt":1700000000,"rates":{"JPY":"4.7123"}}"#
+                response: ParityHTTPResponse(
+                    body: #"{"base":"TWD","updatedAt":1700000000,"rates":{"JPY":"4.7123"}}"#
                 )
             ),
             fetch(
                 "unknown fields",
-                response: .success(
-                    #"""
+                response: ParityHTTPResponse(
+                    body: #"""
                     {"base":"TWD","updatedAt":1700000000,"nextUpdateAt":1700086400,\#
                     "source":"Example Rates","rates":{"JPY":"4.7123"},"added":{"later":[1]}}
                     """#
@@ -190,24 +190,28 @@ private extension ExchangeRateCasesParity {
             ),
             fetch(
                 "missing base",
-                response: .success(#"{"updatedAt":1700000000,"rates":{"JPY":"4.7123"}}"#)
+                response: ParityHTTPResponse(
+                    body: #"{"updatedAt":1700000000,"rates":{"JPY":"4.7123"}}"#
+                )
             ),
             fetch(
                 "missing time of the rates",
-                response: .success(#"{"base":"TWD","rates":{"JPY":"4.7123"}}"#)
+                response: ParityHTTPResponse(body: #"{"base":"TWD","rates":{"JPY":"4.7123"}}"#)
             ),
             // 換算成毫秒會超出 64 位元整數
             fetch(
                 "time of the rates out of range",
-                response: .success(
-                    #"{"base":"TWD","updatedAt":9223372036854775807,"rates":{"JPY":"4.7123"}}"#
+                response: ParityHTTPResponse(
+                    body: #"""
+                    {"base":"TWD","updatedAt":9223372036854775807,"rates":{"JPY":"4.7123"}}
+                    """#
                 )
             ),
             fetch(
                 "missing rates",
-                response: .success(#"{"base":"TWD","updatedAt":1700000000}"#)
+                response: ParityHTTPResponse(body: #"{"base":"TWD","updatedAt":1700000000}"#)
             ),
-            fetch("body that is not json", response: .success("<html></html>")),
+            fetch("body that is not json", response: ParityHTTPResponse(body: "<html></html>")),
         ]
     }
 
@@ -265,8 +269,8 @@ private extension ExchangeRateCasesParity {
     /// - Returns: HTTP 200 的回應
     func rates(_ rates: String, source: String? = "Example Rates") -> ParityHTTPResponse {
         let sourceField = source.map { #""source":"\#($0)","# } ?? ""
-        return .success(
-            #"""
+        return ParityHTTPResponse(
+            body: #"""
             {"base":"TWD","updatedAt":1700000000,"nextUpdateAt":1700086400,\#
             \#(sourceField)"rates":\#(rates)}
             """#

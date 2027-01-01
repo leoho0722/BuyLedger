@@ -51,7 +51,7 @@ final class ResidentTabsPerformanceTests: XCTestCase {
             let hiddenTabsThreshold = Duration.milliseconds(100)
             try await seedCampaignsAndOrders(in: environment)
             let orders = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
-            let live = AppStoreFactories.live(environment: environment)
+            let live = AppStoreFactories(environment: environment)
 
             // When
             let ordersOnly = try await measure(
@@ -348,7 +348,7 @@ private extension ResidentTabsPerformanceTests {
             factories: factories,
             activeWindowTracker: ActiveWindowTracker(),
             photoService: .previewValue,
-            photoLoader: .fixed(),
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
             appVersion: "1.0",
             clock: clock
         )

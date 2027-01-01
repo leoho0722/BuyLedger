@@ -126,7 +126,7 @@ private extension SettingsView {
     var aiKeyRow: some View {
         let source = viewState.aiKeySource.map { Text($0.title) } ?? Text(verbatim: "—")
         return Button {
-            send(SettingsIntent.AiKeyEditorOpened.shared)
+            send(SettingsIntent.AIKeyEditorOpened.shared)
         } label: {
             LabeledContent {
                 source
@@ -150,13 +150,13 @@ private extension SettingsView {
             editor: editor,
             isClearConfirmationPresented: isAIKeyClearConfirmationPresented,
             onCancel: {
-                send(SettingsIntent.AiKeyEditorDismissed.shared)
+                send(SettingsIntent.AIKeyEditorDismissed.shared)
             },
             onSave: {
-                send(SettingsIntent.AiKeySaveTapped(key: SharedCapabilities.SecretText(value: $0)))
+                send(SettingsIntent.AIKeySaveTapped(key: SharedCapabilities.SecretText(value: $0)))
             },
             onClear: {
-                send(SettingsIntent.AiKeyClearConfirmed.shared)
+                send(SettingsIntent.AIKeyClearConfirmed.shared)
             }
         )
     }
@@ -167,7 +167,7 @@ private extension SettingsView {
         if viewState.canChooseAIModel {
             NavigationLink {
                 SettingsAIModelPicker(viewState: viewState) {
-                    send(SettingsIntent.AiSummaryModelSelected(model: $0))
+                    send(SettingsIntent.AISummaryModelSelected(model: $0))
                 }
             } label: {
                 modelLabel
@@ -204,7 +204,7 @@ private extension SettingsView {
             .accessibilityIdentifier(BLAccessibilityID.Settings.aiSummaryModelsUnavailable)
 
         Button("common.action.button.retry") {
-            send(SettingsIntent.AiModelMenuRetryTapped.shared)
+            send(SettingsIntent.AIModelMenuRetryTapped.shared)
         }
         .accessibilityIdentifier(BLAccessibilityID.Settings.aiSummaryModelsRetryButton)
     }
@@ -239,7 +239,7 @@ private extension SettingsView {
                 title: "orders.edit.label.noCurrencies",
                 description: "orders.edit.message.internetConnectionRequired"
             ),
-            labeling: CurrencyDisplayName.optionLabeling(locale: locale),
+            labeling: CurrencyDisplayName(locale: locale).optionLabeling(),
             isSearchEnabled: true,
             isEmbedded: true
         )
@@ -391,7 +391,7 @@ private extension SettingsView {
     var isAISummaryEnabled: Binding<Bool> {
         host.binding(
             { $0.isAISummaryEnabled },
-            send: { SettingsIntent.AiSummaryToggled(isEnabled: $0) }
+            send: { SettingsIntent.AISummaryToggled(isEnabled: $0) }
         )
     }
 
@@ -437,7 +437,7 @@ private extension SettingsView {
     var aiKeyEditor: Binding<SettingsViewState.AIKeyEditor?> {
         host.binding(
             { $0.aiKeyEditor },
-            send: { _ in SettingsIntent.AiKeyEditorDismissed.shared }
+            send: { _ in SettingsIntent.AIKeyEditorDismissed.shared }
         )
     }
 
@@ -447,8 +447,8 @@ private extension SettingsView {
             { $0.aiKeyEditor?.isConfirmingClear == true },
             send: { isPresented -> any SharedPresentation.settings.SettingsIntent in
                 isPresented
-                    ? SettingsIntent.AiKeyClearTapped.shared
-                    : SettingsIntent.AiKeyClearCancelled.shared
+                    ? SettingsIntent.AIKeyClearTapped.shared
+                    : SettingsIntent.AIKeyClearCancelled.shared
             }
         )
     }

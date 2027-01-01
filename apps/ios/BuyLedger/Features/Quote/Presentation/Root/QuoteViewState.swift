@@ -207,21 +207,20 @@ private extension QuoteViewState.RateStatus {
             self = .usable
 
         case .unavailable(let unavailable):
-            self = .unavailable(reason: Self.reason(for: unavailable.value.failure))
+            // 沒有失敗類別代表讀到的匯率裡沒有這個幣別
+            self = .unavailable(
+                reason: unavailable.value.failure?.quoteUnavailableReason
+                    ?? "quote.calculator.message.exchangeRateUnavailable"
+            )
         }
     }
+}
 
-    /// 把讀取匯率失敗的類別轉成顯示給使用者的原因
-    ///
-    /// - Parameter failure: 讀取匯率失敗的類別；讀到的匯率裡沒有這個幣別時為 `nil`
-    /// - Returns: 依 App 語言顯示給使用者的原因
-    static func reason(
-        for failure: (any SharedCapabilities.NetworkFailure)?
-    ) -> LocalizedStringResource {
-        guard let failure else {
-            return "quote.calculator.message.exchangeRateUnavailable"
-        }
-        switch failure.sealedType() {
+private extension SharedCapabilities.NetworkFailure {
+
+    /// 讀取匯率失敗時顯示給使用者的原因，依 App 語言呈現
+    var quoteUnavailableReason: LocalizedStringResource {
+        switch sealedType() {
         case .transport:
             return "quote.calculator.message.networkErrorOccurred"
 

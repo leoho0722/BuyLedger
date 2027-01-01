@@ -24,7 +24,7 @@ struct SnapshotOrdersTests {
     @Test
     func ordersCompactView_一般訂單清單_符合基準圖() {
         // Given
-        let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
+        let viewState = OrderListViewState.makeSample(orders: SampleLedger().orders)
 
         // When
         let view = makeCompactView(viewState)
@@ -45,7 +45,7 @@ struct SnapshotOrdersTests {
                 tier: .vip
             ),
             status: .shipping,
-            date: TestEnvironment.fixedNow,
+            date: TestEnvironment().fixedNow,
             items: [LedgerOrderItem(id: UUID(1), name: "示範商品", quantity: 1, unitPrice: 1_000)],
             itemCost: 600,
             chargedAmount: 1_000,
@@ -70,7 +70,7 @@ struct SnapshotOrdersTests {
         let order = LedgerOrder.fixture(
             id: "BL-KEY-0001",
             status: .merged,
-            date: TestEnvironment.fixedNow,
+            date: TestEnvironment().fixedNow,
             categories: ["orders.list.label.merged"]
         )
 
@@ -90,7 +90,7 @@ struct SnapshotOrdersTests {
     @Test
     func ordersCompactView_同日三筆與他日一筆_符合基準圖() {
         // Given
-        let now = TestEnvironment.fixedNow
+        let now = TestEnvironment().fixedNow
         let yesterday = now.addingTimeInterval(-24 * 60 * 60)
         let viewState = OrderListViewState.makeSample(
             orders: [
@@ -116,7 +116,7 @@ struct SnapshotOrdersTests {
     func ordersCompactView_多選模式_顯示勾選與工具列() {
         // Given
         let viewState = OrderListViewState.makeSample(
-            orders: LedgerOrder.sampleOrders,
+            orders: SampleLedger().orders,
             isSelecting: true,
             selectedOrderIDs: ["BL-2604-018"]
         )
@@ -138,7 +138,7 @@ struct SnapshotOrdersTests {
     func ordersRegularListContent_寬版清單欄多選模式_顯示選取列() {
         // Given
         let viewState = OrderListViewState.makeSample(
-            orders: LedgerOrder.sampleOrders,
+            orders: SampleLedger().orders,
             isSelecting: true,
             selectedOrderIDs: ["BL-2604-018"]
         )
@@ -162,7 +162,7 @@ struct SnapshotOrdersTests {
         let contents = categories.map { names in
             OrderRowContent(
                 LedgerOrder.fixture(
-                    date: TestEnvironment.fixedNow,
+                    date: TestEnvironment().fixedNow,
                     items: [
                         LedgerOrderItem(id: UUID(1), name: "示範商品", quantity: 1, unitPrice: 1_000),
                     ],
@@ -199,7 +199,7 @@ struct SnapshotOrdersTests {
             orders: makeStatusOrders(
                 firstAmount: variant.isLargestText ? 12_345_678_901 : 12_800
             ),
-            now: TestEnvironment.fixedNow
+            now: TestEnvironment().fixedNow
         )
 
         // When
@@ -226,7 +226,7 @@ struct SnapshotOrdersTests {
         // Given
         let viewState = OrderListViewState.makeSample(
             orders: makeStatusOrders(),
-            now: TestEnvironment.fixedNow,
+            now: TestEnvironment().fixedNow,
             isSelecting: true,
             selectedOrderIDs: ["BL-STATUS-0001"]
         )
@@ -252,7 +252,7 @@ struct SnapshotOrdersTests {
     @Test
     func ordersRegularListContent_寬版清單欄最大輔助字級_符合基準圖() {
         // Given
-        let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
+        let viewState = OrderListViewState.makeSample(orders: SampleLedger().orders)
 
         // When
         let view = makeRegularListContent(viewState)
@@ -271,7 +271,7 @@ struct SnapshotOrdersTests {
     @Test
     func ordersRegularListContent_寬版清單欄選取一筆訂單_選取的列沒有底色() {
         // Given
-        let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
+        let viewState = OrderListViewState.makeSample(orders: SampleLedger().orders)
 
         // When
         let view = makeRegularListContent(viewState, selectedOrderID: "BL-2604-018")
@@ -288,7 +288,7 @@ struct SnapshotOrdersTests {
     @Test
     func ordersView_大尺寸iPhone橫向_分欄顯示清單與整合篩選鈕() {
         // Given
-        let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
+        let viewState = OrderListViewState.makeSample(orders: SampleLedger().orders)
         let coordinator = makeCoordinator(viewState)
         coordinator.open()
 
@@ -320,8 +320,8 @@ struct SnapshotOrdersTests {
         let view = OrdersView(language: .traditionalChinese)
             .environment(coordinator)
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.calendar, TestEnvironment.fixedCalendar())
-            .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
+            .environment(\.calendar, TestEnvironment().fixedCalendar())
+            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.verticalSizeClass, .regular)
             .frame(width: 393, height: 852)
@@ -388,13 +388,15 @@ private extension SnapshotOrdersTests {
     /// - Returns: 還沒開始讀取清單的 Coordinator
     func makeCoordinator(_ viewState: OrderListViewState) -> OrdersCoordinator {
         var factories = OrdersStoreFactories.previewValue
-        factories.orderList = OrderListStoreFactory(make: {
-            OrderListStoreFactory.Handle(fixed: viewState)
-        })
+        factories.orderList = OrderListStoreFactory(
+            make: {
+                OrderListStoreFactory.Handle(fixed: viewState)
+            }
+        )
         return OrdersCoordinator(
             factories: factories,
             photoService: .previewValue,
-            photoLoader: .fixed(photosByHash: [:]),
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
             navigate: { _ in }
         )
     }
@@ -404,7 +406,7 @@ private extension SnapshotOrdersTests {
     /// - Parameter firstAmount: 第一筆訂單的收款金額
     /// - Returns: 部分到貨、已交付、已取消與出貨中各一筆，已取消的一筆虧損
     func makeStatusOrders(firstAmount: Decimal = 12_800) -> [LedgerOrder] {
-        let now = TestEnvironment.fixedNow
+        let now = TestEnvironment().fixedNow
         let yesterday = now.addingTimeInterval(-24 * 60 * 60)
         let examples: [(id: String, status: OrderStatus, date: Date, chargedAmount: Decimal)] = [
             ("BL-STATUS-0001", .partiallyArrived, now, firstAmount),
@@ -460,20 +462,24 @@ private extension SnapshotOrdersTests {
         orderID: LedgerOrder.ID,
         detail: OrderDetailContent
     ) -> OrdersCoordinator {
-        let order = LedgerOrder.fixture(id: orderID, date: TestEnvironment.fixedNow)
+        let order = LedgerOrder.fixture(id: orderID, date: TestEnvironment().fixedNow)
         let listViewState = OrderListViewState.makeSample(orders: [order])
         let detailViewState = OrderDetailViewState.makeSample(content: .loaded(detail))
         var factories = OrdersStoreFactories.previewValue
-        factories.orderList = OrderListStoreFactory(make: {
-            OrderListStoreFactory.Handle(fixed: listViewState)
-        })
-        factories.orderDetail = OrderDetailStoreFactory(make: { _ in
-            OrderDetailStoreFactory.Handle(fixed: detailViewState)
-        })
+        factories.orderList = OrderListStoreFactory(
+            make: {
+                OrderListStoreFactory.Handle(fixed: listViewState)
+            }
+        )
+        factories.orderDetail = OrderDetailStoreFactory(
+            make: { _ in
+                OrderDetailStoreFactory.Handle(fixed: detailViewState)
+            }
+        )
         return OrdersCoordinator(
             factories: factories,
             photoService: .previewValue,
-            photoLoader: .fixed(photosByHash: [:]),
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
             navigate: { _ in }
         )
     }
@@ -488,22 +494,22 @@ private extension SnapshotOrdersTests {
             displayID: "BL-ORDERS-BASEL",
             customerName: "林書宇",
             status: .shipping,
-            date: TestEnvironment.fixedNow,
+            date: TestEnvironment().fixedNow,
             currencyCode: "JPY",
             orderSource: "蝦皮",
             categories: ["美妝"],
             campaignNames: [],
             financials: OrderDetailFinancials(
                 revenue: 10_000,
-                totalCost: .literal("6961.8"),
-                fees: .literal("441.8"),
-                profit: .literal("3038.2"),
+                totalCost: Decimal(literal: "6961.8"),
+                fees: Decimal(literal: "441.8"),
+                profit: Decimal(literal: "3038.2"),
                 isProfitNegative: false,
-                margin: .literal("0.30382")
+                margin: Decimal(literal: "0.30382")
             ),
             cardless: nil,
             costBreakdown: OrderDetailCostBreakdown(
-                totalCost: .literal("6961.8"),
+                totalCost: Decimal(literal: "6961.8"),
                 components: [
                     OrderDetailCostComponent(id: "itemCost", kind: .itemCost, amount: 6_000),
                     OrderDetailCostComponent(
@@ -522,7 +528,7 @@ private extension SnapshotOrdersTests {
                         amount: 120
                     ),
                     makeFeeComponent(name: "平台手續費", index: 0, amount: 300),
-                    makeFeeComponent(name: "刷卡手續費", index: 1, amount: .literal("91.8")),
+                    makeFeeComponent(name: "刷卡手續費", index: 1, amount: Decimal(literal: "91.8")),
                     makeFeeComponent(name: "金流手續費", index: 2, amount: 50),
                 ]
             ),

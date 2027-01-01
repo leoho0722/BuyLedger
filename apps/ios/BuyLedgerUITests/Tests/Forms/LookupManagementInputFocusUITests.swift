@@ -38,7 +38,7 @@ final class LookupManagementInputFocusUITests: BLUITestCase {
         management.nameField.typeText("類")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             management.nameField.value as? String == "服飾類"
         }
         XCTAssertEqual(management.nameField.value as? String, "服飾類", "新增文字應接在主檔名稱尾端")
@@ -72,7 +72,7 @@ final class LookupManagementInputFocusUITests: BLUITestCase {
         field.typeText("新")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             field.value as? String == "信用卡新"
         }
         XCTAssertEqual(field.value as? String, "信用卡新", "新增文字應接在付款方式名稱尾端")

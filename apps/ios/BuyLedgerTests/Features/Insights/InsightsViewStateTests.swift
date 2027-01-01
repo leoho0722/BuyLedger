@@ -89,7 +89,7 @@ struct InsightsViewStateTests {
         // Given
         let state = SharedPresentation.insights.InsightsState(
             selectedRange: .THIRTY_DAYS,
-            content: InsightsTestSupport.makeSharedAnalytics(range: .TWELVE_MONTHS)
+            content: InsightsTestSupport().makeSharedAnalytics(range: .TWELVE_MONTHS)
         )
 
         // When
@@ -120,16 +120,16 @@ struct InsightsViewStateTests {
         #expect(analytics.range == .sixMonths)
         #expect(
             analytics.trend == [
-                InsightsTrendBucket(label: "2026/03", profit: .literal("-120.5")),
-                InsightsTrendBucket(label: "2026/04", profit: .literal("830.25")),
+                InsightsTrendBucket(label: "2026/03", profit: Decimal(literal: "-120.5")),
+                InsightsTrendBucket(label: "2026/04", profit: Decimal(literal: "830.25")),
             ]
         )
-        #expect(analytics.totalProfit == Decimal.literal("709.75"))
-        #expect(analytics.profitChange == .ratio(Decimal.literal("-0.6666666667")))
+        #expect(analytics.totalProfit == Decimal(literal: "709.75"))
+        #expect(analytics.profitChange == .ratio(Decimal(literal: "-0.6666666667")))
         #expect(
             analytics.categories == [
-                InsightsCategory(name: "美妝", profit: .literal("500.5"), ratio: 1),
-                InsightsCategory(name: "服飾", profit: .literal("125.125"), ratio: 0.25),
+                InsightsCategory(name: "美妝", profit: Decimal(literal: "500.5"), ratio: 1),
+                InsightsCategory(name: "服飾", profit: Decimal(literal: "125.125"), ratio: 0.25),
             ]
         )
         #expect(
@@ -137,19 +137,19 @@ struct InsightsViewStateTests {
                 InsightsCostSegment(
                     kind: .itemCost,
                     title: .catalog("orders.detail.label.itemCost"),
-                    value: .literal("812.5"),
+                    value: Decimal(literal: "812.5"),
                     tone: .accent
                 ),
             ]
         )
-        #expect(analytics.totalCost == Decimal.literal("812.5"))
+        #expect(analytics.totalCost == Decimal(literal: "812.5"))
         #expect(
             analytics.campaignRanks == [
                 CampaignProfitRank(
                     id: "campaign-1",
                     rank: 1,
                     campaignName: "春季團",
-                    profit: .literal("300.75"),
+                    profit: Decimal(literal: "300.75"),
                     ratio: 1
                 ),
             ]
@@ -209,7 +209,7 @@ struct InsightsViewStateTests {
         // Given
         let state = SharedPresentation.insights.InsightsState(
             selectedRange: .TWELVE_MONTHS,
-            content: InsightsTestSupport.makeSharedAnalytics(profitChange: nil)
+            content: InsightsTestSupport().makeSharedAnalytics(profitChange: nil)
         )
 
         // When
@@ -258,7 +258,7 @@ private extension InsightsViewStateTests.ContentScenario {
             .empty
 
         case .analytics:
-            .analytics(InsightsTestSupport.makeAnalytics())
+            .analytics(InsightsTestSupport().makeAnalytics())
         }
     }
 }
@@ -285,7 +285,7 @@ private extension InsightsViewStateTests {
             SharedPresentation.insights.InsightsContent.Empty.shared
 
         case .analytics:
-            InsightsTestSupport.makeSharedAnalytics()
+            InsightsTestSupport().makeSharedAnalytics()
         }
     }
 
@@ -304,7 +304,7 @@ private extension InsightsViewStateTests {
     ///
     /// - Returns: 過去 6 個月的統計
     func makeSharedAnalytics() -> SharedPresentation.insights.InsightsContent.Analytics {
-        InsightsTestSupport.makeSharedAnalytics(
+        InsightsTestSupport().makeSharedAnalytics(
             range: .SIX_MONTHS,
             trend: [
                 SharedPresentation.insights.InsightsTrendItem(label: "2026/03", profit: "-120.5"),
@@ -365,7 +365,7 @@ private extension InsightsViewStateTests {
     func makeUnreadableAnalytics(
         amount: String
     ) -> SharedPresentation.insights.InsightsContent.Analytics {
-        InsightsTestSupport.makeSharedAnalytics(
+        InsightsTestSupport().makeSharedAnalytics(
             trend: [
                 SharedPresentation.insights.InsightsTrendItem(label: "26/04", profit: amount),
             ],

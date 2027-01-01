@@ -405,7 +405,7 @@ private extension OrderFilterSheetScreen {
                 start.press(forDuration: 0.1, thenDragTo: destination)
             }
 
-            let hasExpanded = Polling.wait(timeout: 2, interval: 0.1) {
+            let hasExpanded = Polling().wait(timeout: 2, interval: 0.1) {
                 guard let current = filterSheet.snapshotFrame else {
                     return false
                 }

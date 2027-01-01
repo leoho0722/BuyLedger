@@ -86,7 +86,7 @@ extension DatasetLine {
                 "calculation": .string(item.calculation),
                 "rateBase": .string(item.rateBase),
                 "rounding": .string(item.rounding),
-                "defaultValue": .decimal(item.defaultValue),
+                "defaultValue": DatasetValue(item.defaultValue),
                 "appliesToNewOrders": .bool(item.appliesToNewOrders),
             ]
         )
@@ -102,10 +102,10 @@ extension DatasetLine {
             fields: [
                 "id": .string(campaign.id),
                 "name": .string(campaign.name),
-                "openDate": .instant(campaign.openDate),
-                "closeDate": .instant(campaign.closeDate),
+                "openDate": DatasetValue(campaign.openDate),
+                "closeDate": DatasetValue(campaign.closeDate),
                 "status": .string(campaign.statusRaw),
-                "settledDate": .instant(campaign.settledDate),
+                "settledDate": DatasetValue(campaign.settledDate),
                 "notes": .string(campaign.notes),
             ]
         )
@@ -121,7 +121,7 @@ extension DatasetLine {
             fields: [
                 "campaignId": .string(link.campaignID),
                 "eventIdentifier": .string(link.eventIdentifier),
-                "reminderTimestamp": .instant(link.reminderTimestamp),
+                "reminderTimestamp": DatasetValue(link.reminderTimestamp),
             ]
         )
     }
@@ -140,24 +140,24 @@ extension DatasetLine {
                 "customerTier": .string(order.customer.tier.rawValue),
                 "status": .string(order.status.rawValue),
                 "currency": .string(order.currency),
-                "date": .instant(order.date),
+                "date": DatasetValue(order.date),
                 "items": .list(order.items.map { DatasetValue($0) }),
-                "itemCost": .decimal(order.itemCost),
-                "domesticShipping": .decimal(order.domesticShipping),
-                "internationalShipping": .decimal(order.internationalShipping),
-                "foreignDomesticShipping": .decimal(order.foreignDomesticShipping),
-                "chargedAmount": .decimal(order.chargedAmount),
-                "cardlessDeductionAmount": .decimal(order.cardlessDeductionAmount),
-                "cardlessSupplementAmount": .decimal(order.cardlessSupplementAmount),
+                "itemCost": DatasetValue(order.itemCost),
+                "domesticShipping": DatasetValue(order.domesticShipping),
+                "internationalShipping": DatasetValue(order.internationalShipping),
+                "foreignDomesticShipping": DatasetValue(order.foreignDomesticShipping),
+                "chargedAmount": DatasetValue(order.chargedAmount),
+                "cardlessDeductionAmount": DatasetValue(order.cardlessDeductionAmount),
+                "cardlessSupplementAmount": DatasetValue(order.cardlessSupplementAmount),
                 "orderSource": .string(order.orderSource),
-                "categories": .strings(order.categories),
+                "categories": DatasetValue(order.categories),
                 "paymentMethod": .string(order.paymentMethod),
                 "notes": .string(order.notes),
                 "reconciliationStatus": .string(order.reconciliationStatus),
-                "campaignNames": .strings(order.campaignNames),
+                "campaignNames": DatasetValue(order.campaignNames),
                 "paymentReceiptStatus": .string(order.paymentReceiptStatus),
-                "photos": .strings(order.photoHashes),
-                "mergedSourceIds": .strings(order.mergedSourceIDs),
+                "photos": DatasetValue(order.photoHashes),
+                "mergedSourceIds": DatasetValue(order.mergedSourceIDs),
                 "feeEntries": .list(order.feeEntries.map { DatasetValue($0) }),
             ]
         )

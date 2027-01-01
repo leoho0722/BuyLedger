@@ -579,7 +579,8 @@ private extension OrderSourceEditFormSheet {
 ///
 /// - Parameter form: 預覽顯示的固定內容
 /// - Returns: 編輯訂單來源的表單
-@MainActor private func formPreview(_ form: OrderSourceEditForm) -> some View {
+@MainActor
+private func formPreview(_ form: OrderSourceEditForm) -> some View {
     OrderSourceEditFormSheet(
         host: OrderSourceManagementStoreFactory.Handle(
             fixed: .makeSample(form: .editing(form))

@@ -52,7 +52,7 @@ struct SwiftSourceSnapshot<Processed: Sendable>: Sendable {
     ///   - process: 對單一檔案內容做的詞法處理
     /// - Throws: 目錄讀不到任何 Swift 檔案時丟出 `SwiftSourceError.noSwiftFiles`，讀取失敗時丟出其他 `SwiftSourceError`
     init(iosPath: String, process: (String) -> Processed) throws {
-        let root = TestPaths.iosRoot.appending(path: iosPath)
+        let root = TestPaths().iosRoot.appending(path: iosPath)
         try self.init(root: root, process: process)
         guard !files.isEmpty else {
             throw SwiftSourceError.noSwiftFiles(path: root.path)
@@ -67,6 +67,11 @@ struct SwiftSourceSnapshot<Processed: Sendable>: Sendable {
     init(root: URL, files: [File]) {
         self.root = root
         self.files = files
+    }
+
+    /// 建立沒有任何檔案的結果，供只處理合成原始碼的案例建立掃描器
+    init() {
+        self.init(root: URL(filePath: "/"), files: [])
     }
 }
 
@@ -88,16 +93,6 @@ extension SwiftSourceSnapshot {
 
         /// 詞法處理結果
         let processed: Processed
-    }
-}
-
-// MARK: - Computed Properties
-
-extension SwiftSourceSnapshot {
-
-    /// 沒有任何檔案的結果，供只處理合成原始碼的案例建立掃描器
-    static var empty: Self {
-        Self(root: URL(filePath: "/"), files: [])
     }
 }
 

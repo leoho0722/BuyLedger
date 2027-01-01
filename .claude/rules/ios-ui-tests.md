@@ -52,7 +52,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - `LaunchPerformanceTests` 不經 `BLUITestCase.launch(_:)` 啟動：它量測正式冷啟動路徑，帶 `-BLUITest` 會改量 harness 路徑，這是唯一的啟動例外；它以 `-settings.telemetryConsent denied` 指定偏好，才不會停在同意頁。
 - **預期失敗的區塊**：區塊前設 `continueAfterFailure = true`，在 `XCTExpectFailure(strict: true)` 內以 `do`／`catch` 接住停止訊號，`issueMatcher` 比對診斷訊息，區塊後設回 `false`。`catch` 只接住這個區塊的停止訊號，接住後接著執行 Then。
 - **測試的 Given 與 When 以 `try requireCondition`／`try requireValue` 建立前置，不用 `XCTAssert*`**：Then 只放斷言，`XCTAssert*` 與需要截圖及可及性樹時的 `failWithDiagnostics(in:_:)` 都放在 Then。Then 內不夾帶動作，動作移到 When 或 Given 的收尾。
-- **`Polling.wait` 的條件 closure 不丟錯**：要丟錯的量測在 closure 外側記下錯誤，輪詢結束後再丟出。
+- **`Polling().wait` 的條件 closure 不丟錯**：要丟錯的量測在 closure 外側記下錯誤，輪詢結束後再丟出。
 
 ## 進入畫面與 helper 放置
 
@@ -66,13 +66,14 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 - **導覽只放 Page Object**；`XCTestCase` extension 放需要 `XCTestCase` 的 `require*`、共用斷言、版面判定與轉向，`<TypeUnderTest>TestSupport.swift` 只放該資料夾專用、不查詢畫面的斷言與固定值；會查詢畫面或截圖的共用斷言，各畫面通用的寫在 `XCTestCase` extension，針對特定版面或對象的整組斷言寫成持有 `app` 的 struct (如 `OrdersRegularColumnVerifier`)；只比對傳入的值、失敗時才附診斷截圖的斷言不算查詢畫面。
 - **共用 helper 依使用範圍放置**：只有一個測試資料夾使用的 `<TypeUnderTest>TestSupport.swift` 放該資料夾，跨資料夾共用的放 `Support/` 或 Page Object；持有 `app` 的 struct 一律放 `Support/`，命名守門只允許 `Tests/` 下有 `*UITests.swift` 與 `*TestSupport.swift`。`<TypeUnderTest>TestSupport.swift` 的斷言與 Support 相同，失敗時經 `stopWithDiagnostics` 丟錯 (如 `Tests/Orders/Filters/OrdersUITestSupport.swift`)。
     - 放置規則以本條為準，不寫進 spec。
+- **helper 與固定值寫成 `struct` 與 instance 成員，只有固定幾個值的寫成 `enum`**，例如 `LaunchOptions.LoadFailure`；`static` 的條件和正式程式碼相同，見 `apps/ios/CLAUDE.md`「ios-dev-kit 的適用範圍」，多個型別共用的種子編號與系統識別碼 (`LookupSeedFixture`、`SystemAccessibilityID`) 才是沒有 case 的 `enum` 加 `static let`。
 
 ## 命名與測試結構
 
 - **類別與檔名依 kit 命名**：`<Screen>UITests`；同一畫面有多個測試型別時用 `<Screen><行為>UITests`；流程跨越根目的地的歸 `RootNavigation<行為>UITests`；不用 `SmokeTests` 後綴，冒煙類別同樣以受測對象命名 (如 `RootNavigationLaunchUITests`)。一個型別涵蓋多個畫面時依畫面拆型別，拆出的檔留在原資料夾。
     - 沒有 Page Object 的受測對象 (「更多」入口清單、App 啟動、UI 測試 harness) 以受測對象命名：「更多」入口清單屬根導覽，歸 `RootNavigation<行為>UITests`。
     - 保留原名：`LaunchPerformanceTests` (kit 的 `<TypeUnderTest>PerformanceTests`)、`AdaptiveLayoutCheckCounterexampleTests` (不啟動 App 的純值檢查)。
-- **方法依 kit 命名為 `test<Member>_<情境>_<預期>`**，後兩段用正體中文；`<Member>` 首字大寫，縮寫照原拼法只改首字 (如 `testAiSummaryTapped_`)。`<Member>` 依序取：
+- **方法依 kit 命名為 `test<Member>_<情境>_<預期>`**，後兩段用正體中文；`<Member>` 首字大寫，縮寫照來源名稱的寫法 (如 `testAISummaryTapped_`)，來源以小寫的兩個字母縮寫開頭時兩個字母都大寫 (如 `aiKeySource` 寫成 `testAIKeySource_`)。`<Member>` 依序取：
     - 共用 Store 的意圖名稱 (如 `testSearchTextChanged_`)，含 alert 上執行動作的按鈕送出的意圖；輸入、焦點、`Picker` 選取這類綁定不算；畫面出現 (`ScreenAppeared`) 也不算，進入畫面取 `open`。
     - 沒有對應意圖的 (綁定、版面量測、轉向、系統手勢) 取 Page Object 方法名，再沒有才取 Support 方法名；alert 上只關閉提示、維持原狀的按鈕 (取消、知道了、繼續編輯) 不論有沒有意圖都取 `tapAlertButton`。
     - 旅程測試取旅程中重複的操作 (如 `testTabSelected_`)，沒有時取連續性主體 (如 `testDraft_`)。
@@ -99,7 +100,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 - **測試前以 `LaunchOptions` 指定 seed profile 與語言**：模擬器首次啟動是空狀態。
     - UI 測試預設記為不同意收集紀錄，直接進入主內容；要驗證同意頁時指定 `LaunchOptions.showsTelemetryConsent`，重新啟動時沿用上一次的選擇 (參考 `TelemetryConsentUITests`)。
 - **外部相依一律走 test double**：`PhotoService`／`CalendarReminderService`／`ExchangeRateService` 在 UI 測試模式換成不開系統彈窗、不打網路的替身。
-    - AI 憑證與模型選單由 `BackendClient(configuration:credentialRequests:)` 以後端的格式回傳，憑證同樣加密：測試走正式的取得與解封流程，不另外替換 `SharedBackendAiProvider`。憑證被拒絕後換新由 `shared/` 的測試涵蓋，UI 測試沒有這個情境。
+    - AI 憑證與模型選單由 `BackendClient(configuration:credentialRequests:)` 以後端的格式回傳，憑證同樣加密：測試走正式的取得與解封流程，不另外替換 `SharedBackendAIProvider`。憑證被拒絕後換新由 `shared/` 的測試涵蓋，UI 測試沒有這個情境。
 - **延遲讀取秒數由 `LaunchOptions.readDelaySeconds` 傳給 App**：預設 8 秒，只在 `ordersDelayed`、`ordersFirstReadOnly`、`exchangeRatesDelayed` 載入失敗時以 `-BLUITestReadDelaySeconds` 帶入；失敗等待的逾時由 `LaunchOptions.delayedReadFailureTimeout` 推導，不在各測試自行加餘裕。
     - `ordersFirstReadOnly` 只延遲會失敗的那一次，重試不等待。總覽的共用 Store 在啟動時就開始讀取，要在其他畫面看到這次失敗時，把秒數調到足以先開啟那個畫面。
 - **UI 測試模式關閉 UIView 動畫，App 與 harness 都不重新開啟；驗證呈現競態的測試以 `LaunchOptions.shouldKeepViewAnimations` 保留動畫**：iPad 模擬器上轉向、鍵盤輸入或搜尋欄切換之後，同一個 App 程序可能每次等閒置都等滿 60 秒 (log 出現 `App animations complete notification not received`)，直到 App 被終止；關閉動畫後不再出現。

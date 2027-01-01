@@ -475,7 +475,7 @@ private extension OptionPickerCurrencyUITests {
             return try quote.openCurrencyPicker(file: file, line: line)
 
         case .fx:
-            let fx = try FxScreen(app: app).open(file: file, line: line)
+            let fx = try FXScreen(app: app).open(file: file, line: line)
             try requireCondition(
                 fx.waitUntilReady(),
                 in: app,

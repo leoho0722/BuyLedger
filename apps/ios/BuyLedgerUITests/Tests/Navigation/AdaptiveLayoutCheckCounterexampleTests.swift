@@ -20,8 +20,8 @@ final class AdaptiveLayoutCheckCounterexampleTests: XCTestCase {
         let cost = BLAccessibilityID.Dashboard.kpiTile(.cost)
 
         // When
-        let mismatched = IdentifierCheck.verify(expected: revenue, observed: cost)
-        let matched = IdentifierCheck.verify(expected: revenue, observed: revenue)
+        let mismatched = IdentifierCheck().verify(expected: revenue, observed: cost)
+        let matched = IdentifierCheck().verify(expected: revenue, observed: revenue)
 
         // Then
         XCTAssertTrue(mismatched.isFailed, "期望 revenue 卻觀測 cost，識別碼檢查應失敗")
@@ -50,8 +50,11 @@ final class AdaptiveLayoutCheckCounterexampleTests: XCTestCase {
         ]
 
         // When
-        let missingCost = KPIPresenceCheck.verify(required: required, observed: observedWithoutCost)
-        let complete = KPIPresenceCheck.verify(required: required, observed: observedComplete)
+        let missingCost = KPIPresenceCheck().verify(
+            required: required,
+            observed: observedWithoutCost
+        )
+        let complete = KPIPresenceCheck().verify(required: required, observed: observedComplete)
 
         // Then
         XCTAssertTrue(missingCost.isFailed, "缺少成本 KPI 時存在性檢查應失敗")
@@ -95,17 +98,17 @@ final class AdaptiveLayoutCheckCounterexampleTests: XCTestCase {
         )
 
         // When
-        let overflow = BoundsCheck.verify(
+        let overflow = BoundsCheck().verify(
             frame: overflowFrame,
             container: container,
             reservedRegions: reservedRegions
         )
-        let intrusion = BoundsCheck.verify(
+        let intrusion = BoundsCheck().verify(
             frame: reservedFrame,
             container: container,
             reservedRegions: reservedRegions
         )
-        let inside = BoundsCheck.verify(
+        let inside = BoundsCheck().verify(
             frame: insideFrame,
             container: container,
             reservedRegions: reservedRegions
@@ -124,12 +127,12 @@ final class AdaptiveLayoutCheckCounterexampleTests: XCTestCase {
         let customers = BLAccessibilityID.More.Row.customers.rawValue
 
         // When
-        let emptyPath = PathCheck.verify(expectedDestination: settings, observedPath: [])
-        let wrongDestination = PathCheck.verify(
+        let emptyPath = PathCheck().verify(expectedDestination: settings, observedPath: [])
+        let wrongDestination = PathCheck().verify(
             expectedDestination: settings,
             observedPath: [customers]
         )
-        let containsSettings = PathCheck.verify(
+        let containsSettings = PathCheck().verify(
             expectedDestination: settings,
             observedPath: [settings]
         )
@@ -167,14 +170,14 @@ final class AdaptiveLayoutCheckCounterexampleTests: XCTestCase {
         )
 
         // When
-        let identifier = IdentifierCheck.verify(expected: revenue, observed: revenue)
-        let presence = KPIPresenceCheck.verify(required: requiredCost, observed: observedCost)
-        let bounds = BoundsCheck.verify(
+        let identifier = IdentifierCheck().verify(expected: revenue, observed: revenue)
+        let presence = KPIPresenceCheck().verify(required: requiredCost, observed: observedCost)
+        let bounds = BoundsCheck().verify(
             frame: insideFrame,
             container: container,
             reservedRegions: [sidebarRegion]
         )
-        let path = PathCheck.verify(expectedDestination: settings, observedPath: [settings])
+        let path = PathCheck().verify(expectedDestination: settings, observedPath: [settings])
 
         // Then
         XCTAssertEqual(identifier, .passed, "識別碼檢查應通過")

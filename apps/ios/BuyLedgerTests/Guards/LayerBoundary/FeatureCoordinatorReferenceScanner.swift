@@ -111,7 +111,7 @@ private extension FeatureCoordinatorReferenceScanner {
     func declaredCoordinatorNames(in code: String) -> [String] {
         // Coordinator 型別的宣告；只叫 `Coordinator` 的巢狀型別是系統介面的慣例名稱，不算
         let declarationPattern = #"\b(?:class|struct|enum|actor|protocol)\s+(\w+Coordinator)\b"#
-        return SwiftSourceMatching.matches(declarationPattern, in: code)
+        return SwiftSourceMatching().matches(declarationPattern, in: code)
             .compactMap { $0.captures.first.flatMap { $0 } }
     }
 
@@ -134,7 +134,7 @@ private extension FeatureCoordinatorReferenceScanner {
         let feature = featureName(of: path)
         // 名稱以 `Coordinator` 結尾的完整字詞，再與宣告的型別比對
         let referencePattern = #"\b\w+Coordinator\b"#
-        let matches = SwiftSourceMatching.matches(referencePattern, in: code)
+        let matches = SwiftSourceMatching().matches(referencePattern, in: code)
         return matches.compactMap { match in
             let typeName = String(code[match.range])
             guard let owner = owners[typeName], owner != feature else {

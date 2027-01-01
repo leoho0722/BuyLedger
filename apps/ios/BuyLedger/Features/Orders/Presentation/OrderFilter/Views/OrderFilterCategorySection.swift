@@ -114,7 +114,7 @@ private extension OrderFilterCategorySection {
         OrderFilterCategorySection(
             searchText: .constant(""),
             focus: $focusedField,
-            draft: OrderFilterPreviewFixtures.makeSheet(),
+            draft: OrderFilterPreviewFixtures().makeSheet(),
             send: { _ in }
         )
     }

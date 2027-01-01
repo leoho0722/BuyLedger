@@ -3,7 +3,7 @@
 package com.leoho.buyledger.shared.presentation.orderlist
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
-import com.leoho.buyledger.shared.capabilities.AiSummaryProviderOption
+import com.leoho.buyledger.shared.capabilities.AISummaryProviderOption
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventBus
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
@@ -21,8 +21,8 @@ import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.SeenOrder
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.EffectKey
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.HeldDispatcher
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.ResidentTabActivity
 import com.leoho.buyledger.shared.presentation.Store
@@ -32,7 +32,7 @@ import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.finishHeldComputations
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
-import com.leoho.buyledger.shared.presentation.settings.FakePreferenceStorage
+import com.leoho.buyledger.shared.presentation.settings.MockPreferenceStorage
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableCalendarSource
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableClock
 import com.leoho.buyledger.shared.presentation.statistics.ControlledEnvironmentEvents
@@ -55,19 +55,19 @@ import kotlin.test.assertTrue
 class OrderListStoreTest {
 
     /** 由測試送出結果的訂單查詢 */
-    private val orderSource = FakeLedgerQuerySource<List<LedgerOrder>>()
+    private val orderSource = MockLedgerQuerySource<List<LedgerOrder>>()
 
     /** 由測試送出結果的開團查詢 */
-    private val campaignSource = FakeLedgerQuerySource<List<Campaign>>()
+    private val campaignSource = MockLedgerQuerySource<List<Campaign>>()
 
     /** 由測試送出結果的主檔查詢 */
-    private val lookupSource = FakeLedgerQuerySource<LookupCatalogReadResult>()
+    private val lookupSource = MockLedgerQuerySource<LookupCatalogReadResult>()
 
     /** 訂單寫入替身 */
-    private val edits = FakeOrderListEdits()
+    private val edits = MockOrderListEdits()
 
     /** 偏好儲存替身 */
-    private val preferenceStorage = FakePreferenceStorage()
+    private val preferenceStorage = MockPreferenceStorage()
 
     /** 環境事件替身 */
     private val environment = ControlledEnvironmentEvents()
@@ -1174,13 +1174,13 @@ class OrderListStoreTest {
             receive(DataDerived(requireNotNull(currentData)))
 
             // When
-            send(OrderListIntent.AiSummaryTapped)
-            val provider = AiSummaryProviderOption.defaultOption
+            send(OrderListIntent.AISummaryTapped)
+            val provider = AISummaryProviderOption.defaultOption
             val prompt = summaryPrompt(orders.take(1), setOf("美妝"), listCollator)
-            receive(AiSummaryPrepared(prompt, provider.id, chosenModel = null))
+            receive(AISummaryPrepared(prompt, provider.id, chosenModel = null))
 
             // Then
-            expectOutputs(OrderListOutput.AiSummaryRequested(prompt, provider.id, chosenModel = null))
+            expectOutputs(OrderListOutput.AISummaryRequested(prompt, provider.id, chosenModel = null))
         }
     }
 
@@ -1191,7 +1191,7 @@ class OrderListStoreTest {
      */
     @Test
     fun send_選了其他模型_摘要使用該模型(): TestResult {
-        val provider = AiSummaryProviderOption.defaultOption
+        val provider = AISummaryProviderOption.defaultOption
         val model = "claude-haiku-5-5"
         preferenceStorage.values[PreferencesCodec.AI_SUMMARY_ENABLED_KEY] = true
         preferenceStorage.values[PreferencesCodec.AI_SUMMARY_PROVIDER_KEY] = provider.id
@@ -1202,12 +1202,12 @@ class OrderListStoreTest {
             loadOrders(orders)
 
             // When
-            send(OrderListIntent.AiSummaryTapped)
+            send(OrderListIntent.AISummaryTapped)
 
             // Then
             val prompt = summaryPrompt(orders, emptySet(), listCollator)
-            receive(AiSummaryPrepared(prompt, provider.id, model))
-            expectOutputs(OrderListOutput.AiSummaryRequested(prompt, provider.id, model))
+            receive(AISummaryPrepared(prompt, provider.id, model))
+            expectOutputs(OrderListOutput.AISummaryRequested(prompt, provider.id, model))
         }
     }
 
@@ -1217,11 +1217,11 @@ class OrderListStoreTest {
     fun send_摘要未啟用_提示並可前往設定() = testList {
         // Given
         loadOrders(listOf(makeListOrder("A")))
-        send(OrderListIntent.AiSummaryTapped)
-        receive(AiSummaryUnavailable) { copy(isAiSummaryDisabledAlertShown = true) }
+        send(OrderListIntent.AISummaryTapped)
+        receive(AISummaryUnavailable) { copy(isAISummaryDisabledAlertShown = true) }
 
         // When
-        send(OrderListIntent.AiSettingsTapped) { copy(isAiSummaryDisabledAlertShown = false) }
+        send(OrderListIntent.AISettingsTapped) { copy(isAISummaryDisabledAlertShown = false) }
 
         // Then
         expectOutputs(OrderListOutput.Navigate(Destination.Settings))

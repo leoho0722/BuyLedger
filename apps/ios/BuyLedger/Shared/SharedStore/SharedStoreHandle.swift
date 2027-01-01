@@ -11,11 +11,7 @@ import OSLog
 ///
 /// 元素移除時由父層呼叫 `close()`，不靠 view 或 state 副本的釋放時機
 @MainActor
-final class SharedStoreHandle<
-    ViewState: SharedViewState,
-    Intent: SendableMetatype,
-    Output: SendableMetatype
-> {
+final class SharedStoreHandle<ViewState, Intent, Output> where ViewState: SharedViewState, Intent: SendableMetatype, Output: SendableMetatype {
 
     // MARK: - Properties
 

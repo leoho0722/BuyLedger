@@ -27,7 +27,7 @@ struct UnreadableStateFileTests {
     @Test
     func perform_退役裝置的狀態檔讀不到_確認後由共用資料庫的紀錄重建() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger { orders in
             try await orders.putOrder(.fixture(id: "B0001"))
         }
@@ -81,7 +81,7 @@ struct UnreadableStateFileTests {
         // Given
         let device = try MigrationTestDevice(
             inserting: (1...300).map {
-                MigrationTestDevice.makeOrderRecord(id: "A" + String($0 + 1_000))
+                OrderRecord.fixture(id: "A" + String($0 + 1_000))
             }
         )
         try await device.importLegacyStore()
@@ -123,7 +123,7 @@ struct UnreadableStateFileTests {
     @Test(arguments: [true, false])
     func perform_狀態檔與共用資料庫都讀不到_確認後才匯入(isSwitched: Bool) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         if isSwitched {
             try await device.switchToSharedLedger()
         } else {
@@ -173,7 +173,7 @@ struct UnreadableStateFileTests {
     @Test
     func perform_只有共用資料庫有訂單_確認後由使用者選擇() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try device.removeLegacyRecords(of: OrderRecord.self)
         try replaceStateFileWithUnreadableOne(on: device)
@@ -210,9 +210,9 @@ struct UnreadableStateFileTests {
     @Test
     func perform_SwiftData打不開_確認後不移開共用資料庫() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
-        try device.insert([MigrationTestDevice.makeOrderRecord(id: "A0002")])
+        try device.insert([OrderRecord.fixture(id: "A0002")])
         try replaceStateFileWithUnreadableOne(on: device)
         let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
         let blockedLaunch = await device.launchNextDay(isLegacyStoreAvailable: false)
@@ -247,7 +247,7 @@ struct UnreadableStateFileTests {
     @Test
     func perform_記不下要保留共用資料庫_不改變任何檔案() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try device.removeLegacyRecords(of: OrderRecord.self)
         try replaceStateFileWithUnreadableOne(on: device)
@@ -307,7 +307,7 @@ struct UnreadableStateFileTests {
     @Test
     func perform_狀態檔不能改名保留_不改變任何檔案() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try replaceStateFileWithUnreadableOne(on: device)
         let filePaths = try device.filePaths()
@@ -347,7 +347,7 @@ struct UnreadableStateFileTests {
         failure: StateFileFailure
     ) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         if isSwitched {
             try await device.switchToSharedLedger()
         } else {
@@ -394,7 +394,7 @@ struct UnreadableStateFileTests {
     @Test(arguments: [true, false])
     func perform_確認之後終止_下次啟動接著做完(isSwitched: Bool) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         if isSwitched {
             try await device.switchToSharedLedger()
         } else {
@@ -496,7 +496,7 @@ extension UnreadableStateFileTests {
                 writerBuild: writerBuild,
                 synchronize: { url in
                     guard !isFailing(url) else {
-                        throw MigrationStateStoreTestSupport.WriteFailure()
+                        throw MigrationStateStoreTestSupport.WriteError.notWritten
                     }
                     try url.synchronizeToStorage()
                 }
@@ -543,7 +543,7 @@ private extension UnreadableStateFileTests {
             writerBuild: writerBuild,
             writeFile: { data, url in
                 guard url != sequenceFileURL else {
-                    throw MigrationStateStoreTestSupport.WriteFailure()
+                    throw MigrationStateStoreTestSupport.WriteError.notWritten
                 }
                 try data.write(to: url, options: .atomic)
             }

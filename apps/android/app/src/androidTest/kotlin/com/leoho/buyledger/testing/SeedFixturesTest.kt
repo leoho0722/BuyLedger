@@ -86,7 +86,7 @@ class SeedFixturesTest {
      * @return 還沒開啟帳本的行程
      */
     private fun start(installation: TestInstallation): TestProcess = installation.start(
-        overrides = { withFakePlatform() },
+        overrides = { withMockPlatform() },
         now = SeedFixtures.NOW,
         timeZone = SeedFixtures.TIME_ZONE,
     )

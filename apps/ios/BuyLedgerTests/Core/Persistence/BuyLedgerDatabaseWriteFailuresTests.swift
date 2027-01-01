@@ -20,7 +20,7 @@ struct BuyLedgerDatabaseWriteFailuresTests {
     @Test
     func write_操作主體失敗_不保存已插入訂單() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         let mock = MockBuyLedgerDatabase(database: database)
         mock.mode = .writeFailureAfterBody(
             error: PersistenceError.saveFailed(underlying: NSError(domain: "TestDomain", code: 42))
@@ -138,8 +138,8 @@ struct BuyLedgerDatabaseWriteFailuresTests {
             isSaveFailure = false
         }
         let secondWrite = try await database.write { context throws(PersistenceError) in
-            let names = try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<ResidueProbeModels.ResidueProbeParent>())
+            let names = try context.mapFetch {
+                try $0.fetch(FetchDescriptor<ResidueProbeModels.ResidueProbeParent>())
                     .map(\.name)
             }
             return (hasChanges: context.hasChanges, parentNames: names)

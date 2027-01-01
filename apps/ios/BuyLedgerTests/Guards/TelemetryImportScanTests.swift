@@ -14,7 +14,7 @@ struct TelemetryImportScanTests {
     // MARK: - Properties
 
     /// 可以匯入遙測 SDK 的檔案
-    private let allowedPaths = ["Core/Telemetry/TelemetrySDK.swift"]
+    private let allowedPaths = ["Core/Telemetry/FirebaseTelemetryClient.swift"]
 
     /// 驗證 App 的正式原始碼只有列出的檔案匯入 Analytics、Crashlytics 與 Performance，包含匯入全部產品的 `Firebase`
     ///

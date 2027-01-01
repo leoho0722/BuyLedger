@@ -22,7 +22,7 @@ struct InsightsStoreFactoryTests {
     func make_共用資料庫_初始狀態是載入中() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let factory = InsightsStoreFactory.live(environment: environment)
+            let factory = InsightsStoreFactory(environment: environment)
 
             // When
             let handle = factory.make()
@@ -45,7 +45,7 @@ struct InsightsStoreFactoryTests {
     func send_選擇期間_畫面值立即更新() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = InsightsStoreFactory.live(environment: environment).make()
+            let handle = InsightsStoreFactory(environment: environment).make()
 
             // When
             handle.host.send(
@@ -65,7 +65,7 @@ struct InsightsStoreFactoryTests {
     func send_出現與點選_交出對映後的輸出() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = InsightsStoreFactory.live(environment: environment).make()
+            let handle = InsightsStoreFactory(environment: environment).make()
             var outputs: [InsightsViewOutput] = []
 
             // When

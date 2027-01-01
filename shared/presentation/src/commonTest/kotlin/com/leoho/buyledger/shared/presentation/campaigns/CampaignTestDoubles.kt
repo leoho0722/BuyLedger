@@ -29,7 +29,7 @@ import kotlinx.coroutines.test.TestScope
  *
  * @property campaigns 讀到的開團
  */
-internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : CampaignEdits {
+internal class MockCampaignEdits(var campaigns: List<Campaign> = emptyList()) : CampaignEdits {
 
     /** 依順序記下的呼叫，每一筆是函式名稱與參數；行事曆替身也記在這裡，可以比對先後 */
     val calls = mutableListOf<List<Any?>>()
@@ -168,9 +168,9 @@ internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : 
 /**
  * 由測試決定權限與結果的行事曆
  *
- * @property calls 記下呼叫的清單，傳入 [FakeCampaignEdits.calls] 可以比對和資料寫入的先後
+ * @property calls 記下呼叫的清單，傳入 [MockCampaignEdits.calls] 可以比對和資料寫入的先後
  */
-internal class FakeCalendarReminderScheduler(private val calls: MutableList<List<Any?>> = mutableListOf()) :
+internal class MockCalendarReminderScheduler(private val calls: MutableList<List<Any?>> = mutableListOf()) :
     CalendarReminderScheduler {
 
     /** 詢問權限後的結果 */
@@ -283,7 +283,7 @@ internal fun TestScope.collectNotices(queue: CampaignReminderQueue): List<Campai
 }
 
 /** 只記下開啟次數的系統設定 */
-internal class FakeSystemSettingsOpener : SystemSettingsOpener {
+internal class MockSystemSettingsOpener : SystemSettingsOpener {
 
     /** 開啟的次數 */
     var openCount = 0

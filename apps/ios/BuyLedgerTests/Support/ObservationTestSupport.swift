@@ -10,14 +10,14 @@ import Observation
 @testable import BuyLedger
 
 /// 等待 `@Observable` 物件的內容改變
-enum ObservationTestSupport {
+struct ObservationTestSupport {
 
     /// 等到讀出的內容符合條件，條件裡讀到的屬性改變時重新判斷
     ///
     /// - Note: 一直不符合時不會返回，測試以時間上限判定失敗
     /// - Parameter isExpected: 判斷內容是否符合
     @MainActor
-    static func wait(until isExpected: @MainActor () -> Bool) async {
+    func wait(until isExpected: @MainActor () -> Bool) async {
         while !isExpected() {
             await withCheckedContinuation { continuation in
                 withObservationTracking {

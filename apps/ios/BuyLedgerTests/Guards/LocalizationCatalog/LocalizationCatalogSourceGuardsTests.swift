@@ -17,7 +17,7 @@ struct LocalizationCatalogSourceGuardsTests {
     @Test
     func localeModifier_所有原始檔_不得寫死正體中文地區() throws {
         // Given
-        let sourceRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sourceRoot = TestPaths().iosRoot.appending(path: "BuyLedger")
         let enumerator = try #require(
             FileManager.default.enumerator(at: sourceRoot, includingPropertiesForKeys: nil)
         )
@@ -48,7 +48,7 @@ struct LocalizationCatalogSourceGuardsTests {
     @Test
     func localizationSourceRules_所有原始檔_不得使用舊API或動態LocalizedStringKey() throws {
         // Given
-        let sourceRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sourceRoot = TestPaths().iosRoot.appending(path: "BuyLedger")
         let enumerator = try #require(
             FileManager.default.enumerator(at: sourceRoot, includingPropertiesForKeys: nil)
         )
@@ -208,7 +208,7 @@ struct LocalizationCatalogSourceGuardsTests {
     @Test
     func containsForbiddenNavigationTitlePattern_七個根畫面_不得以字面值呼叫原生標題() throws {
         // Given
-        let sourceRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sourceRoot = TestPaths().iosRoot.appending(path: "BuyLedger")
         let rootViews = [
             "Features/Dashboard/Presentation/Root/Views/DashboardView.swift",
             "Features/Orders/Presentation/Root/Views/OrdersCompactView.swift",
@@ -239,7 +239,7 @@ struct LocalizationCatalogSourceGuardsTests {
     @Test
     func campaignDetailDistributionSection_收款狀態文字_經字串目錄本地化() throws {
         // Given
-        let iosRoot = TestPaths.iosRoot
+        let iosRoot = TestPaths().iosRoot
         let sectionURL = iosRoot
             .appending(path: "BuyLedger/Features/Campaigns/Presentation/CampaignDetail")
             .appending(path: "CampaignDetailDistributionSection.swift")
@@ -270,7 +270,7 @@ struct LocalizationCatalogSourceGuardsTests {
     @Test
     func filterSummary_精簡訂單列表_不拼接本地化文字() throws {
         // Given
-        let sourceRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sourceRoot = TestPaths().iosRoot.appending(path: "BuyLedger")
         let sourcePaths = [
             "Features/Orders/Presentation/Root/Views/OrdersCompactView.swift",
             "Features/Orders/Presentation/OrderList/Views/OrdersCompactListView.swift",
@@ -299,7 +299,7 @@ struct LocalizationCatalogSourceGuardsTests {
     @Test
     func textConcatenation_所有原始檔_不得以加號拼接Text() throws {
         // Given
-        let sourceRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sourceRoot = TestPaths().iosRoot.appending(path: "BuyLedger")
         let enumerator = try #require(
             FileManager.default.enumerator(at: sourceRoot, includingPropertiesForKeys: nil)
         )

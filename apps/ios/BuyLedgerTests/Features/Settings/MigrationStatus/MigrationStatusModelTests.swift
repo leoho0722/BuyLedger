@@ -22,7 +22,7 @@ struct MigrationStatusModelTests {
     @Test("開始接收後要求內容一次並顯示每個狀態")
     func observe_引擎的狀態改變_要求內容並顯示每個狀態() async {
         // Given
-        let engine = FakeMigrationService(status: MigrationStatus(gate: .ready))
+        let engine = MockMigrationService(status: MigrationStatus(gate: .ready))
         let model = makeModel(engine.service)
         let importing = MigrationStatusViewState(mode: .importing)
         let switched = MigrationStatusViewState(mode: .sharedPrimary)
@@ -30,9 +30,9 @@ struct MigrationStatusModelTests {
         // When
         let observation = Task { await model.observe() }
         engine.update(gate: .ready, mode: .importing)
-        await ObservationTestSupport.wait { model.viewState == importing }
+        await ObservationTestSupport().wait { model.viewState == importing }
         engine.update(gate: .ready, mode: .sharedPrimary)
-        await ObservationTestSupport.wait { model.viewState == switched }
+        await ObservationTestSupport().wait { model.viewState == switched }
         observation.cancel()
         await observation.value
 
@@ -47,7 +47,7 @@ struct MigrationStatusModelTests {
         // Given
         let openedReason = LaunchBlockReason.switchNotCompleted(.insufficientSpace)
         let laterReason = LaunchBlockReason.switchNotCompleted(.repeatedFailures)
-        let engine = FakeMigrationService(
+        let engine = MockMigrationService(
             status: MigrationStatus(
                 gate: .blocked(LaunchBlock(reason: openedReason)),
                 mode: .needsAttention(.insufficientSpace),
@@ -62,13 +62,13 @@ struct MigrationStatusModelTests {
         // When
         let initialReason = model.viewState.blockReason
         let observation = Task { await model.observe() }
-        await ObservationTestSupport.wait { model.viewState.report != nil }
+        await ObservationTestSupport().wait { model.viewState.report != nil }
         let receivedReason = model.viewState.blockReason
         engine.update(
             gate: .blocked(LaunchBlock(reason: laterReason)),
             mode: .needsAttention(.repeatedFailures)
         )
-        await ObservationTestSupport.wait { model.viewState.blockReason == laterReason }
+        await ObservationTestSupport().wait { model.viewState.blockReason == laterReason }
         observation.cancel()
         await observation.value
 
@@ -83,7 +83,7 @@ struct MigrationStatusModelTests {
     @Test("兩個視窗關掉其中一個時另一個繼續收到狀態")
     func observe_兩個視窗關掉其中一個_另一個繼續收到狀態() async {
         // Given
-        let engine = FakeMigrationService(
+        let engine = MockMigrationService(
             status: MigrationStatus(gate: .ready, mode: .importing)
         )
         let models = [makeModel(engine.service), makeModel(engine.service)]
@@ -91,14 +91,14 @@ struct MigrationStatusModelTests {
             Task { await model.observe() }
         }
         for model in models {
-            await ObservationTestSupport.wait { model.viewState.mode == .importing }
+            await ObservationTestSupport().wait { model.viewState.mode == .importing }
         }
 
         // When
         observations[1].cancel()
         await observations[1].value
         engine.update(gate: .ready, mode: .sharedPrimary)
-        await ObservationTestSupport.wait { models[0].viewState.mode == .sharedPrimary }
+        await ObservationTestSupport().wait { models[0].viewState.mode == .sharedPrimary }
 
         // Then
         #expect(models[1].viewState.mode == .importing)
@@ -112,7 +112,7 @@ struct MigrationStatusModelTests {
     @Test("重新檢查只送出對應的工作", arguments: RecheckPlace.allCases)
     func recheck_各種畫面_只送出對應的工作(place: RecheckPlace) {
         // Given
-        let engine = FakeMigrationService()
+        let engine = MockMigrationService()
         let model = makeModel(engine.service, viewState: place.viewState)
 
         // When
@@ -167,7 +167,7 @@ struct MigrationStatusModelTests {
     @Test("連按兩次重新檢查只匯入一次")
     func recheck_連按兩次_只匯入一次() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let availableCapacity = LockedValue<Int64?>(0)
         let assembly = device.makeAssembly(readAvailableCapacity: { availableCapacity.value })
         let service = assembly.makeRuntime().service

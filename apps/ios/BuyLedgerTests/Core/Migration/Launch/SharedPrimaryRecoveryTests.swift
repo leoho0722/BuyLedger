@@ -239,7 +239,7 @@ private extension SharedPrimaryRecoveryTests {
     func makeSwitchedDevice() async throws -> MigrationTestDevice {
         let device = try MigrationTestDevice(
             inserting: orderIDs.map { id in
-                MigrationTestDevice.makeOrderRecord(id: id, photos: id == "A0001" ? [photo] : [])
+                OrderRecord.fixture(id: id, photos: id == "A0001" ? [photo] : [])
             }
         )
         try await device.switchToSharedLedger()

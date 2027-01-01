@@ -198,7 +198,7 @@ private extension OrderEditPickerDestination {
                 title: "orders.edit.label.noCurrencies",
                 description: "orders.edit.message.internetConnectionRequired"
             ),
-            labeling: CurrencyDisplayName.optionLabeling(locale: locale),
+            labeling: CurrencyDisplayName(locale: locale).optionLabeling(),
             isSearchEnabled: true,
             isEmbedded: true,
             dismissesAfterSelection: false
@@ -273,7 +273,7 @@ private extension OrderEditPickerDestination {
         OrderEditPickerDestination(
             route: .picker(.orderSource),
             editor: .sample,
-            photoLoader: .fixed(),
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
             send: { _ in },
             onAddOption: { _ in }
         )

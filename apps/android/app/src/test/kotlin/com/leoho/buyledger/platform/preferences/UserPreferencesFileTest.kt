@@ -57,7 +57,7 @@ class UserPreferencesFileTest {
 
         // When
         val stored = launchOnce { dataStore ->
-            val storage = makeStorage(dataStore, telemetryConsent, FakeAppLanguage(PreferredLanguage.ENGLISH))
+            val storage = makeStorage(dataStore, telemetryConsent, MockAppLanguage(PreferredLanguage.ENGLISH))
             PreferencesCodec(storage).read().also { dataStore.edit { it[isLockedKey] = true } }
         }
         val saved = launchOnce { it.data.first()[isLockedKey] }
@@ -139,8 +139,8 @@ class UserPreferencesFileTest {
                 val storage = makeStorage(dataStore, canAuthenticate = canAuthenticate)
                 PreferencesCodec(storage).read().also {
                     assertTrue(file.setReadable(true))
-                    PreferencesCodec(storage).write(it.copy(isAiSummaryEnabled = true))
-                    dataStore.data.first { content -> content[isAiSummaryEnabledKey] == true }
+                    PreferencesCodec(storage).write(it.copy(isAISummaryEnabled = true))
+                    dataStore.data.first { content -> content[isAISummaryEnabledKey] == true }
                 }
             }
             val savedLock = launchOnce { it.data.first()[isLockedKey] }
@@ -236,7 +236,7 @@ class UserPreferencesFileTest {
     private fun CoroutineScope.makeStorage(
         dataStore: DataStore<FileContent>,
         telemetryConsent: TelemetryConsentFile = makeTelemetryConsent(),
-        appLanguage: FakeAppLanguage = FakeAppLanguage(),
+        appLanguage: MockAppLanguage = MockAppLanguage(),
         canAuthenticate: Boolean = true,
     ) = DevicePreferenceStorage(
         values = StoredPreferences(
@@ -259,6 +259,6 @@ class UserPreferencesFileTest {
         val isLockedKey = booleanPreferencesKey(PreferencesCodec.APP_LOCK_KEY)
 
         /** AI 摘要的鍵 */
-        val isAiSummaryEnabledKey = booleanPreferencesKey(PreferencesCodec.AI_SUMMARY_ENABLED_KEY)
+        val isAISummaryEnabledKey = booleanPreferencesKey(PreferencesCodec.AI_SUMMARY_ENABLED_KEY)
     }
 }

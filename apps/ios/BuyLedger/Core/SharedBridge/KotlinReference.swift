@@ -24,3 +24,23 @@ struct KotlinReference<Object>: @unchecked Sendable {
         storage = object
     }
 }
+
+// MARK: - Internal Method
+
+extension KotlinReference {
+
+    /// 呼叫共用模組一次；它把失敗都寫在結果裡，只有等待途中被取消時才丟出錯誤
+    ///
+    /// - Parameter operation: 使用被包裝的物件的呼叫
+    /// - Returns: 共用模組的結果
+    /// - Throws: 被取消時丟出 `.interrupted`
+    func mapCall<Value>(
+        _ operation: (sending Object) async throws(any Error) -> Value
+    ) async throws(SharedLedgerError) -> Value {
+        do {
+            return try await operation(object)
+        } catch {
+            throw .interrupted
+        }
+    }
+}

@@ -96,11 +96,10 @@ private extension OrderMergeCandidateSheet {
     /// 沒有可合併或符合搜尋的訂單
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("orders.merge.label.noMergeableOrders", locale: locale),
+            AppLanguage(locale: locale).resolve("orders.merge.label.noMergeableOrders"),
             systemImage: "tray",
-            message: AppLanguage.resolve(
-                "orders.merge.message.mergeEligibilityNotice",
-                locale: locale
+            message: AppLanguage(locale: locale).resolve(
+                "orders.merge.message.mergeEligibilityNotice"
             )
         )
         .accessibilityIdentifier(BLAccessibilityID.OrderMerge.candidateListEmptyState)
@@ -261,11 +260,12 @@ private extension OrderMergeCandidateSheet {
 ///
 /// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 不讀取照片檔的合併流程
-@MainActor private func mergePreview(_ viewState: OrderMergeViewState) -> some View {
+@MainActor
+private func mergePreview(_ viewState: OrderMergeViewState) -> some View {
     OrderMergeCandidateSheet(
         host: OrderMergeStoreFactory.Handle(fixed: viewState).host,
         send: { _ in },
-        photoLoader: .fixed()
+        photoLoader: OrderPhotoLoader(photosByHash: [:])
     )
 }
 

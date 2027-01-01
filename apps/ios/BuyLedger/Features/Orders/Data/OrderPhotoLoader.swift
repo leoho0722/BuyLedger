@@ -43,6 +43,22 @@ extension OrderPhotoLoader {
             }
         )
     }
+
+#if DEBUG
+    /// 建立不讀檔案的載入器，供 Preview 與 snapshot 使用
+    ///
+    /// - Parameter photosByHash: 以雜湊對應的照片內容；沒有列出的照片一律讀不到
+    init(photosByHash: [String: Data]) {
+        self.init(
+            load: { photo async throws(PhotoLoadError) -> Data in
+                guard let content = photosByHash[photo.sha256] else {
+                    throw .unreadable
+                }
+                return content
+            }
+        )
+    }
+#endif
 }
 
 // MARK: - Nested Types
@@ -96,28 +112,4 @@ extension OrderPhotoLoader {
             return URL(filePath: photo.path)
         }
     }
-}
-
-// MARK: - Internal Method
-
-extension OrderPhotoLoader {
-
-    #if DEBUG
-
-    /// 建立不讀檔案的載入器，供 Preview 與 snapshot 使用
-    ///
-    /// - Parameter photosByHash: 以雜湊對應的照片內容；沒有列出的照片一律讀不到
-    /// - Returns: 載入器
-    static func fixed(photosByHash: [String: Data] = [:]) -> Self {
-        Self(
-            load: { photo async throws(PhotoLoadError) -> Data in
-                guard let content = photosByHash[photo.sha256] else {
-                    throw .unreadable
-                }
-                return content
-            }
-        )
-    }
-
-    #endif
 }

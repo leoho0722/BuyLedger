@@ -9,7 +9,7 @@ import Foundation
 import XCTest
 
 /// UI 測試內等待條件或刻意觀察固定時長的入口
-enum Polling {}
+struct Polling {}
 
 // MARK: - Internal Method
 
@@ -22,7 +22,7 @@ extension Polling {
     ///   - interval: 每次檢查之間的秒數
     ///   - condition: 要等待成立的條件
     /// - Returns: 條件是否在逾時前成立
-    static func wait(
+    func wait(
         timeout: TimeInterval,
         interval: TimeInterval = 0.2,
         until condition: () -> Bool
@@ -44,7 +44,7 @@ extension Polling {
     ///
     /// - Parameter duration: 固定等待的秒數
     /// - Note: 呼叫此方法時要在呼叫點註明觀察這段時間的理由
-    static func pause(for duration: TimeInterval) {
+    func pause(for duration: TimeInterval) {
         waitForEmptyExpectation(timeout: max(duration, 0))
     }
 }
@@ -57,7 +57,7 @@ private extension Polling {
     /// 以空期望等待指定時間
     ///
     /// - Parameter timeout: 等待的秒數
-    static func waitForEmptyExpectation(timeout: TimeInterval) {
+    func waitForEmptyExpectation(timeout: TimeInterval) {
         guard timeout > 0 else {
             return
         }

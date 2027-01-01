@@ -89,13 +89,13 @@ private extension CampaignRow {
             spacing: LKSpacing.spacing4
         ) {
             LKBadge(
-                AppLanguage.resolve(campaign.status.title, locale: locale),
-                tone: CampaignStatusStyle.tone(for: campaign.status),
+                AppLanguage(locale: locale).resolve(campaign.status.title),
+                tone: LKBadgeTone(campaign.status),
                 showsDot: true
             )
 
             if campaign.isSettled {
-                LKBadge(AppLanguage.resolve("campaigns.list.label.settled", locale: locale))
+                LKBadge(AppLanguage(locale: locale).resolve("campaigns.list.label.settled"))
             }
         }
     }

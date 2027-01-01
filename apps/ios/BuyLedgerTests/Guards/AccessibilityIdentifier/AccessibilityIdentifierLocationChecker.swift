@@ -216,7 +216,7 @@ private extension AccessibilityIdentifierLocationChecker {
     /// - Parameter text: 記號文字
     /// - Returns: 是宣告關鍵字、`{` 或 `}` 時為 `true`
     func isDeclarationBoundary(_ text: String) -> Bool {
-        let isKeyword = AccessibilityIdentifierSourceModel.startKeywords.contains(text)
+        let isKeyword = model.startKeywords.contains(text)
         return isKeyword || text == "{" || text == "}"
     }
 }

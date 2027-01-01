@@ -28,14 +28,13 @@ extension LegacyOrderReader {
     ///   資料解碼失敗時丟出 `.fetchFailed(underlying: RecordDecodingError)`
     func fetchOrders() async throws(PersistenceError) -> [LedgerOrder] {
         try await database.read { context throws(PersistenceError) in
-            var descriptor = FetchDescriptor<OrderRecord>(sortBy: [
+            let descriptor = FetchDescriptor<OrderRecord>(sortBy: [
                 SortDescriptor(\.date, order: .reverse),
                 // 預設的字串比較隨語系改變且數字依數值比較，指定位元組順序才和共用模組的讀取順序相同
                 SortDescriptor(\.id, comparator: .lexical),
-            ])
-            descriptor.propertiesToFetch = OrderRecord.propertiesToFetchExcludingPhotos
-            let records = try PersistenceError.mapFetch {
-                try context.fetch(descriptor)
+            ]).excludingPhotos()
+            let records = try context.mapFetch {
+                try $0.fetch(descriptor)
             }
             return try records.map { record throws(PersistenceError) in
                 try record.toDomain(includingPhotos: false)

@@ -55,11 +55,11 @@ class BackendClientTest {
     fun load_憑證之後取得匯率_各用自己的token() = runTest {
         // Given
         val engine = makeBackendEngine("ok")
-        val tokens = FakeAppCheckTokens()
+        val tokens = MockAppCheckTokens()
         val client = makeBackendClient(engine, tokens)
 
         // When
-        client.load(BackendRoute.AiCredentials(body = """{"provider":"anthropic"}""")) { it }
+        client.load(BackendRoute.AICredentials(body = """{"provider":"anthropic"}""")) { it }
         client.load(BackendRoute.ExchangeRates("TWD")) { it }
 
         // Then
@@ -135,7 +135,7 @@ class BackendClientTest {
     fun load_主機不能使用_不要求token也不送出() = runTest {
         // Given
         val engine = makeBackendEngine("ok")
-        val tokens = FakeAppCheckTokens()
+        val tokens = MockAppCheckTokens()
 
         // When
         val results = listOf("", "https://$TEST_HOST").map { host ->
@@ -196,7 +196,7 @@ class BackendClientTest {
         }
         val tokens = makeTokenSource {
             delay(10.seconds)
-            FakeAppCheckTokens.issued("test-token")
+            MockAppCheckTokens.issued("test-token")
         }
 
         // When
@@ -242,7 +242,7 @@ class BackendClientTest {
                 engine,
                 makeTokenSource { kind ->
                     when {
-                        kind == AppCheckTokenKind.CACHED -> FakeAppCheckTokens.issued("test-token")
+                        kind == AppCheckTokenKind.CACHED -> MockAppCheckTokens.issued("test-token")
                         ignoresCancellation -> withContext(NonCancellable) { renewal.await() }
                         else -> renewal.await()
                     }
@@ -254,7 +254,7 @@ class BackendClientTest {
 
             // When
             loading.cancel()
-            renewal.complete(FakeAppCheckTokens.issued("renewed-token"))
+            renewal.complete(MockAppCheckTokens.issued("renewed-token"))
             loading.join()
 
             // Then

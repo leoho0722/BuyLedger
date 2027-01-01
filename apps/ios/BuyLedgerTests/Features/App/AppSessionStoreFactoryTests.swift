@@ -459,7 +459,7 @@ struct AppSessionStoreFactoryTests {
     func send_復原失敗後重試_說明原因直到重試() async throws {
         // Given
         let error = PersistenceRecoveryError.directoryCreationFailed(
-            underlying: TestErrors.makeUnderlyingError(message: "disk full")
+            underlying: TestErrors().makeUnderlyingError(message: "disk full")
         )
         let failingStore: MigrationLaunchPreparer.QuarantineStore = {
             () throws(PersistenceRecoveryError) in
@@ -640,7 +640,7 @@ private extension AppSessionStoreFactoryTests {
         locale: Locale = Locale(identifier: "zh-Hant"),
         authenticate: @escaping BiometricAuthService.Authenticate = { _ in .success },
         quarantineStore: @escaping MigrationLaunchPreparer.QuarantineStore = {},
-        _ body: (AppSessionStoreFactory.Host, FakeMigrationService) async throws -> Void
+        _ body: (AppSessionStoreFactory.Host, MockMigrationService) async throws -> Void
     ) async throws {
         let directory = try TemporaryLedgerDirectory()
         let environment = KotlinReference(
@@ -654,8 +654,8 @@ private extension AppSessionStoreFactoryTests {
                 )
             )
         )
-        let engine = FakeMigrationService(status: MigrationStatus(gate: gate))
-        let factory = AppSessionStoreFactory.live(
+        let engine = MockMigrationService(status: MigrationStatus(gate: gate))
+        let factory = AppSessionStoreFactory(
             environment: environment,
             preparer: MigrationLaunchPreparer(
                 migrationService: engine.service,
@@ -685,7 +685,7 @@ private extension AppSessionStoreFactoryTests {
         authenticate: @escaping BiometricAuthService.Authenticate
     ) -> IosPlatformBindings {
         let defaultsStore = MockUserDefaultsStore()
-        var snapshot = SettingsSnapshot.default
+        var snapshot = SettingsSnapshot()
         snapshot.isAppLockEnabled = isProtected
         snapshot.telemetryConsent = .denied
         SettingsService(userDefaultsStore: defaultsStore).save(snapshot)
@@ -697,12 +697,12 @@ private extension AppSessionStoreFactoryTests {
         return IosPlatformBindings(
             storeFaultReporter: RecordingStoreFaultReporter(),
             network: IosNetworkBindings(
-                exchangeRates: StubExchangeRateProvider(),
-                currencyCatalog: StubCurrencyCatalogProvider(),
-                backendAi: StubBackendAiService()
+                exchangeRates: MockExchangeRateProvider(),
+                currencyCatalog: MockCurrencyCatalogProvider(),
+                backendAI: MockBackendAIService()
             ),
-            aiSummary: IosAiSummaryBindings(
-                generator: StubAiSummaryGenerator(),
+            aiSummary: IosAISummaryBindings(
+                generator: MockAISummaryGenerator(),
                 userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
             ),
             device: IosDeviceBindings(
@@ -711,11 +711,11 @@ private extension AppSessionStoreFactoryTests {
                     notificationCenter: NotificationCenter()
                 ),
                 biometrics: SharedBiometricAuthenticator(locale: locale) { biometrics },
-                calendar: StubLedgerCalendarSource(),
-                environmentEvents: StubAppEnvironmentEvents(),
-                calendarReminders: StubCalendarReminderScheduler(),
-                systemSettings: StubSystemSettingsOpener(),
-                telemetry: StubTelemetryCollector()
+                calendar: MockLedgerCalendarSource(),
+                environmentEvents: MockAppEnvironmentEvents(),
+                calendarReminders: MockCalendarReminderScheduler(),
+                systemSettings: MockSystemSettingsOpener(),
+                telemetry: MockTelemetryCollector()
             )
         )
     }

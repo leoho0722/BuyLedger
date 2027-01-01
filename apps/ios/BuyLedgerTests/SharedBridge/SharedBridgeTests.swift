@@ -36,13 +36,13 @@ struct SharedBridgeTests {
 
         // When
         let results = [
-            configurator.startSharedContainer(bindings: SharedLedgerTestSupport.makeBindings()),
+            configurator.startSharedContainer(bindings: SharedLedgerTestSupport().makeBindings()),
             initKoin(
                 configuration: directory.configuration(clockEpochMillis: 1_000),
-                bindings: SharedLedgerTestSupport.makeBindings()
+                bindings: SharedLedgerTestSupport().makeBindings()
             ),
         ]
-        let environment = SharedLedgerTestSupport.makeEnvironment(
+        let environment = SharedLedgerTestSupport().makeEnvironment(
             in: directory,
             clockEpochMillis: 2_000
         )
@@ -66,7 +66,7 @@ struct SharedBridgeTests {
         let environments = [Int64(1_000), 2_000].map { milliseconds in
             makeSharedEnvironment(
                 configuration: directory.configuration(clockEpochMillis: milliseconds),
-                bindings: SharedLedgerTestSupport.makeBindings()
+                bindings: SharedLedgerTestSupport().makeBindings()
             )
         }
 
@@ -90,7 +90,7 @@ struct SharedBridgeTests {
         let reporters = [RecordingStoreFaultReporter(), RecordingStoreFaultReporter()]
         let environments = reporters.map { reporter in
             KotlinReference(
-                SharedLedgerTestSupport.makeEnvironment(in: directory, reporter: reporter)
+                SharedLedgerTestSupport().makeEnvironment(in: directory, reporter: reporter)
             )
         }
 
@@ -112,7 +112,7 @@ struct SharedBridgeTests {
     func waitForCommits_沒有寫入中的副作用_直接返回() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = KotlinReference(SharedLedgerTestSupport.makeEnvironment(in: directory))
+        let environment = KotlinReference(SharedLedgerTestSupport().makeEnvironment(in: directory))
         var actualError: (any Error)?
 
         // When
@@ -155,7 +155,7 @@ struct SharedBridgeTests {
     func close_獨立環境_之後可以刪除暫存目錄() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
 
         // When
         try await environment.close()
@@ -173,7 +173,7 @@ struct SharedBridgeTests {
     func sharedEnvironment_遷移物件_可以開啟匯入與放棄() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
         let ledger = environment.migrationLedger()
         let session = environment.makeLegacyImportSession()
 
@@ -223,7 +223,7 @@ struct SharedBridgeTests {
     func sharedEnvironment_建立空白帳本_記下兩種開始方式() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
         let ledger = environment.migrationLedger()
 
         // When

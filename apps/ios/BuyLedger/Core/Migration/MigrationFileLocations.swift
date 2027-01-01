@@ -19,9 +19,9 @@ struct MigrationFileLocations: Equatable, Sendable {
 
 extension MigrationFileLocations {
 
-    /// 正式執行的位置
-    static var production: Self {
-        Self(rootDirectory: .applicationSupportDirectory)
+    /// 切換之前使用的 SwiftData 資料庫檔案；檔案不在代表裝置上沒有 SwiftData 的資料
+    var legacyStoreURL: URL {
+        rootDirectory.appending(path: "BuyLedger.store")
     }
 
     /// 共用資料庫的目錄，移開時整個目錄一起改名

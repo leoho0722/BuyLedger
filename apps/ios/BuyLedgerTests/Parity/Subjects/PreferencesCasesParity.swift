@@ -63,7 +63,7 @@ extension PreferencesCasesParity {
         var monthlyProfitGoalTwd: String
 
         /// 是否啟用 AI 摘要
-        var isAiSummaryEnabled: Bool
+        var isAISummaryEnabled: Bool
 
         /// AI 摘要供應商代碼
         var aiSummaryProviderId: String
@@ -257,7 +257,7 @@ private extension PreferencesCasesParity {
                     language: "english",
                     defaultCurrencyCode: "JPY",
                     monthlyProfitGoalTwd: "12345.67",
-                    isAiSummaryEnabled: true,
+                    isAISummaryEnabled: true,
                     aiSummaryProviderId: "anthropic",
                     aiSummaryModel: "claude-opus-5-5",
                     isBiometricUnlockEnabled: true,
@@ -348,7 +348,7 @@ private extension PreferencesCasesParity {
             language: "traditionalChinese",
             defaultCurrencyCode: "TWD",
             monthlyProfitGoalTwd: goal,
-            isAiSummaryEnabled: false,
+            isAISummaryEnabled: false,
             aiSummaryProviderId: "anthropic",
             aiSummaryModel: model,
             isBiometricUnlockEnabled: false,
@@ -365,7 +365,7 @@ private extension PreferencesCasesParity {
             language: settings.language.rawValue,
             defaultCurrencyCode: settings.defaultCurrency.rawValue,
             monthlyProfitGoalTwd: CanonicalDecimal(settings.monthlyProfitGoalTWD).text,
-            isAiSummaryEnabled: settings.isAISummaryEnabled,
+            isAISummaryEnabled: settings.isAISummaryEnabled,
             aiSummaryProviderId: settings.aiSummaryProvider.rawValue,
             aiSummaryModel: settings.aiSummaryModel,
             isBiometricUnlockEnabled: settings.isAppLockEnabled,
@@ -388,7 +388,7 @@ private extension PreferencesCasesParity {
             language: AppLanguage(storedValue: snapshot.language),
             defaultCurrency: CurrencyCode(rawValue: snapshot.defaultCurrencyCode),
             monthlyProfitGoalTWD: try decimal(from: snapshot.monthlyProfitGoalTwd),
-            isAISummaryEnabled: snapshot.isAiSummaryEnabled,
+            isAISummaryEnabled: snapshot.isAISummaryEnabled,
             aiSummaryProvider: provider,
             aiSummaryModel: snapshot.aiSummaryModel,
             isAppLockEnabled: snapshot.isBiometricUnlockEnabled,

@@ -115,7 +115,7 @@ private extension OrdersRegularListColumn {
     ///
     /// - Note: 直向清單欄放不下 inline 標題與多選工具列，筆數改顯示在這裡
     var selectionSummary: some View {
-        Text(verbatim: AppLanguage.resolve(host.viewState.navigationTitle, locale: locale))
+        Text(verbatim: AppLanguage(locale: locale).resolve(host.viewState.navigationTitle))
             .font(LKFont.headline)
             .foregroundStyle(LKColor.textPrimary)
             .accessibilityIdentifier(BLAccessibilityID.Orders.selectionSummary)
@@ -125,7 +125,7 @@ private extension OrdersRegularListColumn {
     var dateChipStrip: some View {
         ScrollView(.horizontal) {
             HStack(spacing: LKSpacing.spacing8) {
-                ForEach(OrderDatePeriod.orderBrowsingCases) {
+                ForEach(OrderDatePeriod.allCases) {
                     dateChip($0)
                 }
             }
@@ -139,7 +139,7 @@ private extension OrdersRegularListColumn {
     /// - Returns: 日期區間篩選按鈕
     func dateChip(_ period: OrderDatePeriod) -> some View {
         LKChip(
-            AppLanguage.resolve(period.title, locale: locale),
+            AppLanguage(locale: locale).resolve(period.title),
             isSelected: host.viewState.datePeriod == period,
             systemImage: "calendar"
         ) {
@@ -257,7 +257,7 @@ private extension OrdersRegularListColumn {
 
         if items.isEmpty {
             LKEmptyState(
-                AppLanguage.resolve("orders.list.label.noMatchingOrders", locale: locale),
+                AppLanguage(locale: locale).resolve("orders.list.label.noMatchingOrders"),
                 systemImage: "tray"
             )
             .padding(.top, LKSpacing.spacing24)
@@ -391,7 +391,8 @@ private extension OrdersRegularListColumn {
 ///
 /// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 沒有選取訂單的訂單清單欄
-@MainActor private func regularColumnPreview(_ viewState: OrderListViewState) -> some View {
+@MainActor
+private func regularColumnPreview(_ viewState: OrderListViewState) -> some View {
     OrdersRegularListColumn(
         selection: ListSelection(read: { nil }, write: { _ in }),
         host: OrderListStoreFactory.Handle(fixed: viewState).host,

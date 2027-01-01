@@ -285,7 +285,7 @@ private extension LegacyLedgerSnapshotTests {
     /// - Returns: 已儲存全部紀錄的資料庫
     /// - Throws: 儲存失敗時拋出錯誤
     func makeContainer(inserting records: [any PersistentModel]) throws -> ModelContainer {
-        let container = TestContainerCreationLock.withLock {
+        let container = TestContainerCreationLock().withLock {
             PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let context = ModelContext(container)

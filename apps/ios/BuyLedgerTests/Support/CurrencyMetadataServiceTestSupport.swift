@@ -11,7 +11,7 @@ import Foundation
 @testable import BuyLedger
 
 /// 建立以測試替身運作的幣別主檔 Service
-enum CurrencyMetadataServiceTestSupport {}
+struct CurrencyMetadataServiceTestSupport {}
 
 // MARK: - Internal Method
 
@@ -24,14 +24,14 @@ extension CurrencyMetadataServiceTestSupport {
     ///   - httpClient: 替後端作答的 HTTP client
     ///   - now: 測試使用的固定時間
     /// - Returns: 使用測試替身的正式 Service
-    static func makeService(
+    func makeService(
         environment: KotlinReference<SharedEnvironment>,
         httpClient: MockHTTPClient,
         now: Date
     ) -> CurrencyMetadataService {
         CurrencyMetadataService(
             cache: SharedCurrencyCache(environment: environment),
-            backend: BackendClientTestSupport.makeClient(httpClient: httpClient),
+            backend: BackendClientTestSupport().makeClient(httpClient: httpClient),
             now: { now }
         )
     }

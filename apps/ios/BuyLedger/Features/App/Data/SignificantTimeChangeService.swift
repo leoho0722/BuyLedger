@@ -69,7 +69,7 @@ extension SignificantTimeChangeService {
     /// Preview 使用立即結束的串流，在正式 App 中誤用時偵錯版會立刻中止
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "SignificantTimeChangeService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(

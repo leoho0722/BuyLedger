@@ -37,7 +37,7 @@ final class OrderFilterSheetLargeUITests: BLUITestCase {
         try filterSheet.tapFilterApply()
 
         // Then
-        try OrdersUITestSupport.assertTrigger(
+        try OrdersUITestSupport().assertTrigger(
             label: orders.filterTriggerLabel(),
             contains: "2 項類別",
             in: app

@@ -22,7 +22,7 @@ struct UnconfirmedSwitchRecordTests {
     @Test(arguments: [true, false])
     func perform_切換的紀錄不能確認_重試後依檔案的內容繼續(isWritten: Bool) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         let checksum = try await device.legacyChecksum()
         let launch = await device.launch(
@@ -66,7 +66,7 @@ struct UnconfirmedSwitchRecordTests {
     @Test(arguments: [true, false])
     func perform_還原的紀錄不能確認_重試後依檔案的內容繼續(isWritten: Bool) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try device.removeLegacyRecords(of: OrderRecord.self)
         let launch = await device.launch(
@@ -172,7 +172,7 @@ private extension UnconfirmedSwitchRecordTests {
 
                     case .notSynchronized where url == stateFileURL:
                         failure = .finished
-                        throw MigrationStateStoreTestSupport.WriteFailure()
+                        throw MigrationStateStoreTestSupport.WriteError.notWritten
 
                     case .pending, .written, .notSynchronized, .finished:
                         return false
@@ -188,7 +188,7 @@ private extension UnconfirmedSwitchRecordTests {
                         return
                     }
                     failure = .notSynchronized
-                    throw MigrationStateStoreTestSupport.WriteFailure()
+                    throw MigrationStateStoreTestSupport.WriteError.notWritten
                 }
             }
         )

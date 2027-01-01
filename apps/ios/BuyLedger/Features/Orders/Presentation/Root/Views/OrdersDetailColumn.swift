@@ -38,7 +38,7 @@ private extension OrdersDetailColumn {
     /// 沒有開啟詳情時的選擇提示
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("orders.edit.label.selectOrders", locale: locale),
+            AppLanguage(locale: locale).resolve("orders.edit.label.selectOrders"),
             systemImage: "list.bullet.rectangle"
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -56,7 +56,7 @@ private extension OrdersDetailColumn {
     @Previewable @State var coordinator = OrdersCoordinator(
         factories: .previewValue,
         photoService: .previewValue,
-        photoLoader: .fixed(photosByHash: [:]),
+        photoLoader: OrderPhotoLoader(photosByHash: [:]),
         navigate: { _ in }
     )
 

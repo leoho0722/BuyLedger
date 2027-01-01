@@ -27,7 +27,7 @@ struct SnapshotOrderFilterEmptyStatesTests {
             id: "BL-ORDERS-OPTIONLESS-001",
             customer: LedgerCustomer(name: "", initials: "", tier: .regular),
             status: .purchased,
-            date: TestEnvironment.fixedNow,
+            date: TestEnvironment().fixedNow,
             categories: [],
             paymentMethod: ""
         )
@@ -43,8 +43,8 @@ struct SnapshotOrderFilterEmptyStatesTests {
             )
         }
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.calendar, TestEnvironment.fixedCalendar())
-            .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
+            .environment(\.calendar, TestEnvironment().fixedCalendar())
+            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
             .environment(\.horizontalSizeClass, .regular)
             .environment(\.verticalSizeClass, .regular)
             .frame(width: 320, height: 768)
@@ -77,8 +77,8 @@ struct SnapshotOrderFilterEmptyStatesTests {
             send: { _ in }
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.calendar, TestEnvironment.fixedCalendar())
-            .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
+            .environment(\.calendar, TestEnvironment().fixedCalendar())
+            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.verticalSizeClass, .regular)
             .frame(width: 393, height: 852)
@@ -108,8 +108,8 @@ struct SnapshotOrderFilterEmptyStatesTests {
             send: { _ in }
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.calendar, TestEnvironment.fixedCalendar())
-            .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
+            .environment(\.calendar, TestEnvironment().fixedCalendar())
+            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
             .environment(\.horizontalSizeClass, .regular)
             .environment(\.verticalSizeClass, .regular)
             .frame(width: 540, height: 620)

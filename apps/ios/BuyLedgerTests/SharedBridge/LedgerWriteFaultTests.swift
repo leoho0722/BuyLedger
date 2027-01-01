@@ -16,7 +16,6 @@ import Testing
 /// UI 測試注入的主檔、開團與刪除訂單失敗的單元測試
 ///
 /// - Note: 交錯失敗的等待沒有結束時，以時間上限讓測試失敗
-@MainActor
 @Suite(.timeLimit(.hangLimit))
 struct LedgerWriteFaultTests {
 
@@ -51,6 +50,7 @@ struct LedgerWriteFaultTests {
             (["-BLUITestLookupWriteFailure"], [false, false, false, false, false]),
         ] as [([String], [Bool])]
     )
+    @MainActor
     func injectLedgerWriteFault_各種啟動參數_只讓對應的寫入失敗(
         arguments: [String],
         expected: [Bool]
@@ -114,15 +114,12 @@ struct LedgerWriteFaultTests {
             }
         )
         let fault = KotlinReference(try #require(staggeredFault))
-        let removal = Task {
+        // 立刻執行到等待為止，新增送出時刪除已經在等
+        let removal = Task.immediate {
             let shouldFail = try await fault.object.shouldFail(target: .CATEGORY_REMOVAL)
             events.append("removal")
             removalFinished.send()
             return shouldFail
-        }
-        // 讓刪除的工作先跑到等待的位置
-        for _ in 0..<100 {
-            await Task.yield()
         }
 
         // When
@@ -150,7 +147,7 @@ private extension LedgerWriteFaultTests {
     /// - Returns: 依 `targets` 的順序是否失敗
     /// - Throws: 呼叫共用模組失敗時丟出錯誤
     @concurrent
-    nonisolated func probeFailures(
+    func probeFailures(
         of environment: KotlinReference<SharedEnvironment>,
         targets: [SharedDebugSupport.LedgerWriteTarget]
     ) async throws -> [Bool] {

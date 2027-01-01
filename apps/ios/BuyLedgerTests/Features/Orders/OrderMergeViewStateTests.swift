@@ -80,7 +80,7 @@ struct OrderMergeViewStateTests {
                             customerName: "陳美惠",
                             itemSummary: "藍牙耳機 x2\n保護殼 x1",
                             categories: ["3C"],
-                            chargedAmount: .literal("4980.5"),
+                            chargedAmount: Decimal(literal: "4980.5"),
                             date: Date(timeIntervalSince1970: 1_777_507_200)
                         ),
                     ],
@@ -134,7 +134,7 @@ struct OrderMergeViewStateTests {
             contents == [
                 makeRowContent(
                     itemSummary: "藍牙耳機 x2\n保護殼 x1",
-                    chargedAmount: .literal("4980.5")
+                    chargedAmount: Decimal(literal: "4980.5")
                 ),
                 makeRowContent(itemSummary: nil, chargedAmount: nil),
             ]

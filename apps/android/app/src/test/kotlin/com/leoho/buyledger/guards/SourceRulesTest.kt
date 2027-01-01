@@ -26,6 +26,20 @@ class SourceRulesTest {
         assertEquals(emptyList(), violations)
     }
 
+    /** 驗證每條規則檢查與排除的目錄都有檔案；檔案改名後規則沒有跟著改時，規則會檢查不到任何檔案而一直通過 */
+    @Test
+    fun sourceRules_檢查與排除的目錄_都有檔案() {
+        // Given
+        val paths = readSources().keys
+        val directories = sourceRules.flatMap { listOfNotNull(it.directory, it.excludedDirectory) }.distinct()
+
+        // When
+        val unmatched = directories.filterNot { directory -> paths.any { it.startsWith(directory) } }
+
+        // Then
+        assertEquals(emptyList(), unmatched)
+    }
+
     /** 驗證設計系統裡開啟視窗的每一個檔案都登記了顯示期間 */
     @Test
     fun sources_設計系統開啟視窗_都有登記() {
@@ -82,7 +96,7 @@ class SourceRulesTest {
         val permitted = mapOf(
             "platform/backend/BackendHttpEngine.kt" to "fun makeHttpEngine(): HttpClientEngine = OkHttp.create {}",
             "platform/PlatformBindingsAssembly.kt" to "val isLoggingEnabled = httpEngine.isActive",
-            "ui/settings/AiKeySheet.kt" to "InterceptPlatformTextInput(interceptor = PlatformTextInputInterceptor())",
+            "ui/settings/AIKeySheet.kt" to "InterceptPlatformTextInput(interceptor = PlatformTextInputInterceptor())",
         )
 
         // When
@@ -96,7 +110,7 @@ class SourceRulesTest {
 
     /** 驗證建置設定沒有整批 opt in 只有特定檔案可以使用的 API */
     @Test
-    fun buildScripts_需要opt_in的API_沒有整批開放() {
+    fun buildScripts_需要optIn的API_沒有整批開放() {
         // Given
         val scripts = listOf(File("build.gradle.kts"), File("../build.gradle.kts"))
 

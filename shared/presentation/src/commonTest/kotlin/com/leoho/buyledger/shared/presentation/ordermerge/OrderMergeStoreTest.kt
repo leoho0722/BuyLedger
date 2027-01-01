@@ -8,12 +8,12 @@ import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PhotoRef
 import com.leoho.buyledger.shared.data.OrderSnapshot
 import com.leoho.buyledger.shared.data.PersistenceFailure
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
-import com.leoho.buyledger.shared.presentation.orderdetail.FakeOrderEdits
+import com.leoho.buyledger.shared.presentation.orderdetail.MockOrderEdits
 import com.leoho.buyledger.shared.presentation.orderdetail.testOrder
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableCalendarSource
@@ -40,10 +40,10 @@ private typealias MergeStore = Store<OrderMergeState, OrderMergeIntent, OrderMer
 class OrderMergeStoreTest {
 
     /** 由測試送出結果的訂單查詢 */
-    private val source = FakeLedgerQuerySource<List<LedgerOrder>>()
+    private val source = MockLedgerQuerySource<List<LedgerOrder>>()
 
     /** 提供來源訂單與照片的訂單操作 */
-    private val edits = FakeOrderEdits()
+    private val edits = MockOrderEdits()
 
     /** 建立候選區段的時間 */
     private val clock = AdjustableClock(taipeiTime("2026-05-12T12:00:00"))

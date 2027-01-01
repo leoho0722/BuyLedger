@@ -694,14 +694,14 @@ private extension OrderEditViewStateTests {
             domesticShipping: 2,
             internationalShipping: 3,
             foreignDomesticShipping: 4,
-            chargedAmount: .literal("5.5"),
+            chargedAmount: Decimal(literal: "5.5"),
             cardlessDeductionAmount: 6,
             cardlessSupplementAmount: 7,
             items: [
                 OrderEditItem(id: "item-1", name: "保濕化妝水", quantity: 2, unitPrice: 580),
             ],
             sourceFees: [
-                OrderEditFee(name: "平台手續費", calculation: .rate, value: .literal("4.56")),
+                OrderEditFee(name: "平台手續費", calculation: .rate, value: Decimal(literal: "4.56")),
             ],
             otherFees: [OrderEditFee(name: "包材費", calculation: .fixedAmount, value: 30)],
             notes: "改寄超商"

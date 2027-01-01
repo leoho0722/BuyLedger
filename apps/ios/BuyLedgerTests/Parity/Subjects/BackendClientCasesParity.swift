@@ -121,7 +121,7 @@ extension BackendClientCasesParity: ParitySubjectProtocol {
         }
         let configurationStore = MockAppConfigurationStore()
         configurationStore.stringResult = [
-            BackendClient.hostConfigurationKey: "backend.example.invalid"
+            BackendClient.ConfigurationKey.host.rawValue: "backend.example.invalid"
         ]
         let tokenRequests = LockedValue<[TokenKind]>([])
         let outcomes = input.tokens
@@ -218,9 +218,12 @@ private extension BackendClientCasesParity {
             ),
             request(
                 "status 200 with another shape",
-                responses: [.success(#"{"unexpected":true}"#)]
+                responses: [ParityHTTPResponse(body: #"{"unexpected":true}"#)]
             ),
-            request("status 200 that is not json", responses: [.success("<html></html>")]),
+            request(
+                "status 200 that is not json",
+                responses: [ParityHTTPResponse(body: "<html></html>")]
+            ),
         ]
     }
 
@@ -259,7 +262,7 @@ private extension BackendClientCasesParity {
     /// - Parameter marker: 內容標記
     /// - Returns: HTTP 200 的答覆
     func marked(_ marker: String) -> ParityHTTPResponse {
-        .success(#"{"marker":"\#(marker)"}"#)
+        ParityHTTPResponse(body: #"{"marker":"\#(marker)"}"#)
     }
 
     /// 把案例的路由換成正式的路由
@@ -303,13 +306,13 @@ private extension BackendClientCasesParity {
             return .success("test-token")
 
         case .serverUnreachable:
-            return .failure(AppCheckTestSupport.makeError(code: .serverUnreachable))
+            return .failure(AppCheckTestSupport().makeError(code: .serverUnreachable))
 
         case .attestationNotSupported:
-            return .failure(AppCheckTestSupport.makeError(code: .unsupported))
+            return .failure(AppCheckTestSupport().makeError(code: .unsupported))
 
         case nil:
-            return .failure(TestErrors.makeUnderlyingError(message: "案例沒有準備這一次的 token"))
+            return .failure(TestErrors().makeUnderlyingError(message: "案例沒有準備這一次的 token"))
         }
     }
 
@@ -323,11 +326,11 @@ private extension BackendClientCasesParity {
     ) throws -> Result<(Data, HTTPURLResponse), APIError> {
         guard let response else {
             return .failure(
-                .transport(underlying: TestErrors.makeUnderlyingError(message: "連線中斷"))
+                .transport(underlying: TestErrors().makeUnderlyingError(message: "連線中斷"))
             )
         }
         return .success(
-            try BackendClientTestSupport.makeHTTPResponse(
+            try BackendClientTestSupport().makeHTTPResponse(
                 body: Data(response.body.utf8),
                 statusCode: response.statusCode
             )

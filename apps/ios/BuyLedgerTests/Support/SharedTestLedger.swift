@@ -8,7 +8,6 @@
 import BuyLedgerShared
 import BuyLedgerSharedMigration
 import Foundation
-import SQLite3
 
 @testable import BuyLedger
 
@@ -43,7 +42,7 @@ extension SharedTestLedger {
     ) async throws {
         let directory = try TemporaryLedgerDirectory()
         let environment = KotlinReference(
-            SharedLedgerTestSupport.makeEnvironment(
+            SharedLedgerTestSupport().makeEnvironment(
                 in: directory,
                 clockEpochMillis: clockEpochMillis,
                 timeZoneID: timeZoneID,
@@ -53,15 +52,14 @@ extension SharedTestLedger {
         // 開始匯入會建立空的資料庫，放棄後資料庫仍然開啟
         _ = try await environment.object.makeLegacyImportSession().begin()
         if let rejectedInsertTarget {
-            _ = try SQLiteTestDatabase(
+            try SQLiteTestDatabase(
                 url: directory.locations.sharedDatabaseDirectory
                     .appending(path: "BuyLedger-shared.db")
-            ).firstColumnValues(
-                of: """
-                    CREATE TRIGGER rejectInserts BEFORE INSERT ON \(rejectedInsertTarget)
-                    BEGIN SELECT RAISE(ABORT, 'rejected'); END
-                    """,
-                flags: SQLITE_OPEN_READWRITE
+            ).execute(
+                """
+                CREATE TRIGGER rejectInserts BEFORE INSERT ON \(rejectedInsertTarget)
+                BEGIN SELECT RAISE(ABORT, 'rejected'); END
+                """
             )
         }
         try await body(environment)

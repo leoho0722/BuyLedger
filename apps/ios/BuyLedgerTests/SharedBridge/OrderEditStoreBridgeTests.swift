@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用訂單表單共用 Store 的單元測試
+/// 從 Swift 使用訂單表單共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -47,12 +47,12 @@ struct OrderEditStoreBridgeTests {
                 .putOrder(fullOrder)
 
             // When
-            let facade = environment.object.makeOrderEditStore(
+            let store = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.Existing(orderId: "A0001")
             )
-            let initial = OrderEditViewState(facade.currentState(), reader: reader)
-            let opened = try await firstViewState(of: facade) { $0.phase == .editing }
-            facade.close()
+            let initial = OrderEditViewState(store.currentState(), reader: reader)
+            let opened = try await firstViewState(of: store) { $0.phase == .editing }
+            store.close()
 
             // Then
             let editor = try #require(opened.editor)
@@ -77,18 +77,18 @@ struct OrderEditStoreBridgeTests {
             let lookupAccess = SharedLookupTestAccess(environment: environment)
             try await lookupAccess.putOrderSource(.fixture(name: "IG"))
             try await lookupAccess.acceptPaymentMethod(
-                PaymentMethodInfo(name: "銀行轉帳", flags: .none),
+                PaymentMethodInfo(name: "銀行轉帳"),
                 for: "IG"
             )
             try await OrderEditTestLedger(environment: environment).makeOrderAccess()
                 .putOrder(fullOrder)
-            let facade = environment.object.makeOrderEditStore(
+            let store = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.Existing(orderId: "A0001")
             )
 
             // When
-            let opened = try await firstViewState(of: facade) { $0.phase == .editing }
-            facade.close()
+            let opened = try await firstViewState(of: store) { $0.phase == .editing }
+            store.close()
 
             // Then
             let editor = try #require(opened.editor)
@@ -116,27 +116,27 @@ struct OrderEditStoreBridgeTests {
     func send_逐欄輸入後儲存_寫入同樣內容() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeOrderEditStore(
+            let store = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.New(campaignName: nil)
             )
-            _ = try await firstViewState(of: facade) { $0.phase == .editing }
-            facade.send(intent: Intent.CustomerNameChanged(name: "陳美惠"))
-            facade.send(intent: Intent.OrderSourceSelected(name: "IG"))
-            facade.send(intent: Intent.CategorySelected(name: "美妝"))
-            facade.send(
+            _ = try await firstViewState(of: store) { $0.phase == .editing }
+            store.send(intent: Intent.CustomerNameChanged(name: "陳美惠"))
+            store.send(intent: Intent.OrderSourceSelected(name: "IG"))
+            store.send(intent: Intent.CategorySelected(name: "美妝"))
+            store.send(
                 intent: Intent.StatusSelected(status: OrderStatus.confirmed.sharedOrderStatus)
             )
-            facade.send(intent: Intent.AmountChanged(field: .CHARGED_AMOUNT, text: "1234.5"))
-            facade.send(intent: Intent.NotesChanged(notes: "備註"))
-            let edited = OrderEditViewState(facade.currentState(), reader: reader)
+            store.send(intent: Intent.AmountChanged(field: .CHARGED_AMOUNT, text: "1234.5"))
+            store.send(intent: Intent.NotesChanged(notes: "備註"))
+            let edited = OrderEditViewState(store.currentState(), reader: reader)
 
             // When
-            facade.send(intent: Intent.SaveTapped.shared)
-            for try await count in facade.outputSequence.asAsyncSequence() where count > 0 {
+            store.send(intent: Intent.SaveTapped.shared)
+            for try await count in store.outputSequence.asAsyncSequence() where count > 0 {
                 break
             }
-            let outputs = facade.takeOutputs().map { OrderEditViewOutput($0) }
-            facade.close()
+            let outputs = store.takeOutputs().map { OrderEditViewOutput($0) }
+            store.close()
 
             // Then
             let orders = try await OrderEditTestLedger(environment: environment).makeOrderAccess()
@@ -144,14 +144,14 @@ struct OrderEditStoreBridgeTests {
             let order = try #require(orders.first)
             #expect(edited.isNewOrder)
             #expect(edited.canSave)
-            #expect(edited.editor?.form.chargedAmount == .literal("1234.5"))
+            #expect(edited.editor?.form.chargedAmount == Decimal(literal: "1234.5"))
             #expect(outputs == [.orderCreated(orderID: order.id)])
             #expect(orders.count == 1)
             #expect(order.customer.name == "陳美惠")
             #expect(order.orderSource == "IG")
             #expect(order.categories == ["美妝"])
             #expect(order.status == .confirmed)
-            #expect(order.chargedAmount == .literal("1234.5"))
+            #expect(order.chargedAmount == Decimal(literal: "1234.5"))
             #expect(order.notes == "備註")
             #expect(faults.events.isEmpty)
         }
@@ -165,16 +165,16 @@ struct OrderEditStoreBridgeTests {
     func send_頭尾有空白的文字_原樣保留() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeOrderEditStore(
+            let store = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.New(campaignName: nil)
             )
-            _ = try await firstViewState(of: facade) { $0.phase == .editing }
+            _ = try await firstViewState(of: store) { $0.phase == .editing }
 
             // When
-            facade.send(intent: Intent.NotesChanged(notes: " abc "))
-            let storedNotes = facade.currentState().content.editor?.form.notes
-            let viewState = OrderEditViewState(facade.currentState(), reader: reader)
-            facade.close()
+            store.send(intent: Intent.NotesChanged(notes: " abc "))
+            let storedNotes = store.currentState().content.editor?.form.notes
+            let viewState = OrderEditViewState(store.currentState(), reader: reader)
+            store.close()
 
             // Then
             #expect(storedNotes == " abc ")
@@ -190,23 +190,23 @@ struct OrderEditStoreBridgeTests {
     func send_輸入小數點再輸入數字_依序保存數值() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeOrderEditStore(
+            let store = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.New(campaignName: nil)
             )
-            _ = try await firstViewState(of: facade) { $0.phase == .editing }
+            _ = try await firstViewState(of: store) { $0.phase == .editing }
 
             // When
             let amounts = try ["12.", "12.5"].map { text in
-                facade.send(intent: Intent.AmountChanged(field: .CHARGED_AMOUNT, text: text))
-                return try #require(facade.currentState().content.editor).form.chargedAmount
+                store.send(intent: Intent.AmountChanged(field: .CHARGED_AMOUNT, text: text))
+                return try #require(store.currentState().content.editor).form.chargedAmount
             }
-            let viewState = OrderEditViewState(facade.currentState(), reader: reader)
-            facade.close()
+            let viewState = OrderEditViewState(store.currentState(), reader: reader)
+            store.close()
 
             // Then
             #expect(amounts.map(\.text) == ["12.", "12.5"])
             #expect(amounts.map(\.value) == ["12", "12.5"])
-            #expect(viewState.editor?.form.chargedAmount == .literal("12.5"))
+            #expect(viewState.editor?.form.chargedAmount == Decimal(literal: "12.5"))
         }
     }
 
@@ -217,13 +217,13 @@ struct OrderEditStoreBridgeTests {
     func makeOrderEditStore_以草稿開啟_保留輸入的內容() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeOrderEditStore(
+            let store = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.New(campaignName: nil)
             )
-            _ = try await firstViewState(of: facade) { $0.phase == .editing }
-            facade.send(intent: Intent.CustomerNameChanged(name: "陳美惠"))
-            let draft = try #require(facade.currentState().draft)
-            facade.close()
+            _ = try await firstViewState(of: store) { $0.phase == .editing }
+            store.send(intent: Intent.CustomerNameChanged(name: "陳美惠"))
+            let draft = try #require(store.currentState().draft)
+            store.close()
 
             // When
             let text = draft.encoded()
@@ -246,23 +246,23 @@ struct OrderEditStoreBridgeTests {
     func close_有還沒取走的輸出_關閉後沒有輸出() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeOrderEditStore(
+            let store = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.New(campaignName: nil)
             )
-            _ = try await firstViewState(of: facade) { $0.phase == .editing }
-            facade.send(intent: Intent.CancelTapped.shared)
-            let closed = OrderEditViewState(facade.currentState(), reader: reader)
+            _ = try await firstViewState(of: store) { $0.phase == .editing }
+            store.send(intent: Intent.CancelTapped.shared)
+            let closed = OrderEditViewState(store.currentState(), reader: reader)
 
             // When
-            facade.close()
-            facade.send(intent: Intent.CustomerNameChanged(name: "關閉後的名稱"))
-            let outputs = facade.takeOutputs().map { OrderEditViewOutput($0) }
-            facade.close()
+            store.close()
+            store.send(intent: Intent.CustomerNameChanged(name: "關閉後的名稱"))
+            let outputs = store.takeOutputs().map { OrderEditViewOutput($0) }
+            store.close()
 
             // Then
             #expect(closed.phase == .closed)
             #expect(outputs == [])
-            #expect(OrderEditViewState(facade.currentState(), reader: reader) == closed)
+            #expect(OrderEditViewState(store.currentState(), reader: reader) == closed)
         }
     }
 }
@@ -291,9 +291,9 @@ private extension OrderEditStoreBridgeTests {
             currency: .krw,
             date: Date(timeIntervalSince1970: 1_776_211_200),
             items: [LedgerOrderItem(id: UUID(1), name: "香水", quantity: 2, unitPrice: 95_000)],
-            itemCost: .literal("8892.55"),
+            itemCost: Decimal(literal: "8892.55"),
             domesticShipping: 80,
-            internationalShipping: .literal("320.5"),
+            internationalShipping: Decimal(literal: "320.5"),
             foreignDomesticShipping: 10,
             chargedAmount: 11_800,
             orderSource: "IG",
@@ -306,7 +306,7 @@ private extension OrderEditStoreBridgeTests {
                 .fixture(
                     name: "平台手續費",
                     rounding: .roundUp,
-                    value: .literal("0.03"),
+                    value: Decimal(literal: "0.03"),
                     origin: .orderSource
                 ),
                 .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
@@ -335,9 +335,9 @@ private extension OrderEditStoreBridgeTests {
             reconciliationStatus: "",
             campaignNames: ["四月韓國團"],
             paymentReceiptStatus: .received,
-            itemCost: .literal("8892.55"),
+            itemCost: Decimal(literal: "8892.55"),
             domesticShipping: 80,
-            internationalShipping: .literal("320.5"),
+            internationalShipping: Decimal(literal: "320.5"),
             foreignDomesticShipping: 10,
             chargedAmount: 11_800,
             cardlessDeductionAmount: 0,
@@ -354,20 +354,20 @@ private extension OrderEditStoreBridgeTests {
     /// 等到狀態符合條件
     ///
     /// - Parameters:
-    ///   - facade: 訂單表單的共用 Store
+    ///   - store: 訂單表單的共用 Store
     ///   - condition: 要等的條件
     /// - Returns: 第一個符合條件的畫面值；串流提前結束時是目前的畫面值
     /// - Throws: 讀取串流失敗時丟出錯誤
     func firstViewState(
-        of facade: SharedPresentation.orderedit.OrderEditStoreFacade,
+        of store: SharedPresentation.orderedit.OrderEditStore,
         where condition: (_ viewState: OrderEditViewState) -> Bool
     ) async throws -> OrderEditViewState {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             let viewState = OrderEditViewState(state, reader: reader)
             if condition(viewState) {
                 return viewState
             }
         }
-        return OrderEditViewState(facade.currentState(), reader: reader)
+        return OrderEditViewState(store.currentState(), reader: reader)
     }
 }

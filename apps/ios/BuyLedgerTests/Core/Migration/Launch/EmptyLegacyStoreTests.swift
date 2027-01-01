@@ -419,7 +419,7 @@ struct EmptyLegacyStoreTests {
         }
         let launch = try await launchAfterRepeatedTerminations(of: device)
         let isKeptWhileBlocked = launch.operations.stateStore.sequences?.keepsLedgerOnRebuild
-        try device.insert([MigrationTestDevice.makeOrderRecord(id: "B0001")])
+        try device.insert([OrderRecord.fixture(id: "B0001")])
 
         // When
         let mode = await launch.perform(retryRequest)
@@ -556,7 +556,7 @@ struct EmptyLegacyStoreTests {
     func perform_毀損而讀不到SwiftData的筆數時重試_不移開() async throws {
         // Given
         let device = try await makeDeviceWithoutLegacyRecords()
-        try device.insert([MigrationTestDevice.makeOrderRecord(id: "B0001")])
+        try device.insert([OrderRecord.fixture(id: "B0001")])
         try SharedLedgerDamage.freePageCountChanged.apply(to: device)
         let launch = try await launchAfterRepeatedTerminations(
             of: device,
@@ -667,7 +667,7 @@ private extension EmptyLegacyStoreTests {
     func makeDeviceWithoutLegacyRecords() async throws -> MigrationTestDevice {
         let device = try MigrationTestDevice(
             inserting: [CategoryRecord(name: "Snacks")] + orderIDs.map { id in
-                MigrationTestDevice.makeOrderRecord(id: id, photos: id == "A0001" ? [photo] : [])
+                OrderRecord.fixture(id: id, photos: id == "A0001" ? [photo] : [])
             }
         )
         try await device.importLegacyStore()

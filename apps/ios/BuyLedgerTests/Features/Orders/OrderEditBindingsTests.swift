@@ -91,12 +91,12 @@ struct OrderEditBindingsTests {
             let bindings = try makeBindings(of: handle.host)
             let amounts: [(OrderEditViewState.FocusedField, Decimal)] = [
                 (.chargedAmount, 1),
-                (.cardlessDeduction, .literal("2.5")),
+                (.cardlessDeduction, Decimal(literal: "2.5")),
                 (.cardlessSupplement, 3),
                 (.itemCost, 4),
                 (.foreignDomesticShipping, 5),
                 (.internationalShipping, 6),
-                (.domesticShipping, .literal("-7.25")),
+                (.domesticShipping, Decimal(literal: "-7.25")),
             ]
 
             // When
@@ -109,12 +109,12 @@ struct OrderEditBindingsTests {
             // Then
             let form = handle.host.viewState.editor?.form
             #expect(form?.chargedAmount == 1)
-            #expect(form?.cardlessDeductionAmount == .literal("2.5"))
+            #expect(form?.cardlessDeductionAmount == Decimal(literal: "2.5"))
             #expect(form?.cardlessSupplementAmount == 3)
             #expect(form?.itemCost == 4)
             #expect(form?.foreignDomesticShipping == 5)
             #expect(form?.internationalShipping == 6)
-            #expect(form?.domesticShipping == .literal("-7.25"))
+            #expect(form?.domesticShipping == Decimal(literal: "-7.25"))
             #expect(handle.close().isEmpty)
         }
     }
@@ -138,7 +138,7 @@ struct OrderEditBindingsTests {
             // When
             bindings.name(of: added).wrappedValue = "面膜"
             quantity.wrappedValue = 3
-            unitPrice.wrappedValue = .literal("1234.5")
+            unitPrice.wrappedValue = Decimal(literal: "1234.5")
             let edited = handle.host.viewState.editor?.form.items
             handle.host.send(Intent.ItemsDeleted(itemIds: [added.id]))
 
@@ -153,7 +153,7 @@ struct OrderEditBindingsTests {
                         id: added.id,
                         name: "面膜",
                         quantity: 3,
-                        unitPrice: .literal("1234.5")
+                        unitPrice: Decimal(literal: "1234.5")
                     ),
                 ]
             )
@@ -204,7 +204,11 @@ struct OrderEditBindingsTests {
                 id: "A0001",
                 categories: ["美妝"],
                 feeEntries: [
-                    .fixture(name: "平台手續費", value: .literal("0.0256"), origin: .orderSource),
+                    .fixture(
+                        name: "平台手續費",
+                        value: Decimal(literal: "0.0256"),
+                        origin: .orderSource
+                    ),
                     .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
                 ]
             )
@@ -218,16 +222,16 @@ struct OrderEditBindingsTests {
 
             // When
             let initialValues = [rate.wrappedValue, amount.wrappedValue]
-            rate.wrappedValue = .literal("2.56")
+            rate.wrappedValue = Decimal(literal: "2.56")
             let isDirtyAfterSameValue = handle.host.viewState.editor?.flags.isDirty
-            rate.wrappedValue = .literal("4.5")
+            rate.wrappedValue = Decimal(literal: "4.5")
             amount.wrappedValue = 45
 
             // Then
             let form = handle.host.viewState.editor?.form
-            #expect(initialValues == [.literal("2.56"), 30])
+            #expect(initialValues == [Decimal(literal: "2.56"), 30])
             #expect(isDirtyAfterSameValue == false)
-            #expect([rate.wrappedValue, amount.wrappedValue] == [.literal("4.5"), 45])
+            #expect([rate.wrappedValue, amount.wrappedValue] == [Decimal(literal: "4.5"), 45])
             #expect(form?.sourceFees.map(\.name) == ["平台手續費"])
             #expect(form?.otherFees.map(\.name) == ["包材費"])
             #expect(handle.host.viewState.editor?.flags.isDirty == true)

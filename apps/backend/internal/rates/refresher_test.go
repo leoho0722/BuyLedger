@@ -109,12 +109,12 @@ func (s *memoryStore) SaveCurrencies(_ context.Context, currencies Currencies) e
 	return s.saveErr
 }
 
-type stubKeyReader struct {
+type mockKeyReader struct {
 	reads int
 	err   error
 }
 
-func (s *stubKeyReader) Key(context.Context) (string, string, error) {
+func (s *mockKeyReader) Key(context.Context) (string, string, error) {
 	s.reads++
 	return testKey, testVersion, s.err
 }
@@ -122,7 +122,7 @@ func (s *stubKeyReader) Key(context.Context) (string, string, error) {
 type fixture struct {
 	upstream  *upstream
 	store     *memoryStore
-	keys      *stubKeyReader
+	keys      *mockKeyReader
 	log       bytes.Buffer
 	refresher *Refresher
 }
@@ -132,7 +132,7 @@ func newFixture(t *testing.T) *fixture {
 	f := &fixture{
 		upstream: &upstream{status: http.StatusOK, rates: goodRates, codes: goodCodes},
 		store:    &memoryStore{},
-		keys:     &stubKeyReader{},
+		keys:     &mockKeyReader{},
 	}
 	server := httptest.NewServer(f.upstream)
 	t.Cleanup(server.Close)

@@ -1,6 +1,6 @@
 package com.leoho.buyledger.platform.preferences
 
-import com.leoho.buyledger.shared.capabilities.AiSummaryProviderOption
+import com.leoho.buyledger.shared.capabilities.AISummaryProviderOption
 import com.leoho.buyledger.shared.capabilities.PreferenceChangeEmitter
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
@@ -51,7 +51,7 @@ class DevicePreferenceStorageTest {
     @Test
     fun write_整份偏好_語言與收集的選擇不在設定檔(): Unit = runBlocking {
         // Given
-        val appLanguage = FakeAppLanguage()
+        val appLanguage = MockAppLanguage()
         val storage = DevicePreferenceStorage(file.preferences, telemetryConsent, appLanguage)
         val preferences = Preferences.defaults.copy(
             language = PreferredLanguage.ENGLISH,
@@ -76,7 +76,7 @@ class DevicePreferenceStorageTest {
     @Test
     fun observeExternalChanges_在系統設定更改語言_通知時已經是新的語言(): Unit = runBlocking {
         // Given
-        val appLanguage = FakeAppLanguage()
+        val appLanguage = MockAppLanguage()
         val storage = DevicePreferenceStorage(file.preferences, telemetryConsent, appLanguage)
         val languages = mutableListOf<PreferredLanguage>()
         val emitter = object : PreferenceChangeEmitter {
@@ -103,12 +103,12 @@ class DevicePreferenceStorageTest {
         val repository = makeRepository(secondLaunch)
 
         // When
-        val updated = repository.update { it.copy(isAiSummaryEnabled = true) }
+        val updated = repository.update { it.copy(isAISummaryEnabled = true) }
         val saved = secondLaunch.awaitSaved { it[PreferencesCodec.AI_SUMMARY_ENABLED_KEY] == true }
         secondLaunch.close()
 
         // Then
-        assertEquals(Preferences.defaults.copy(isAiSummaryEnabled = true), updated)
+        assertEquals(Preferences.defaults.copy(isAISummaryEnabled = true), updated)
         assertEquals(savedValues + (PreferencesCodec.AI_SUMMARY_ENABLED_KEY to true), saved)
     }
 
@@ -169,7 +169,7 @@ class DevicePreferenceStorageTest {
      * @return 已經讀過一次偏好的入口
      */
     private fun makeRepository(launch: PreferencesFile) = PreferencesRepository(
-        DevicePreferenceStorage(launch.preferences, telemetryConsent, FakeAppLanguage()),
+        DevicePreferenceStorage(launch.preferences, telemetryConsent, MockAppLanguage()),
         repositoryScope,
     )
 
@@ -181,7 +181,7 @@ class DevicePreferenceStorageTest {
             PreferencesCodec.DEFAULT_CURRENCY_KEY to "JPY",
             PreferencesCodec.MONTHLY_PROFIT_GOAL_KEY to 120_000.0,
             PreferencesCodec.AI_SUMMARY_ENABLED_KEY to false,
-            PreferencesCodec.AI_SUMMARY_PROVIDER_KEY to AiSummaryProviderOption.ANTHROPIC.id,
+            PreferencesCodec.AI_SUMMARY_PROVIDER_KEY to AISummaryProviderOption.ANTHROPIC.id,
             PreferencesCodec.AI_SUMMARY_MODEL_KEY to "claude-haiku-5-5",
             PreferencesCodec.APP_LOCK_KEY to true,
         )

@@ -5,8 +5,8 @@ import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.debugsupport.LedgerQueryTarget
 import com.leoho.buyledger.shared.debugsupport.SeedProfile
-import com.leoho.buyledger.testing.FakeBiometricAuthenticator
 import com.leoho.buyledger.testing.LedgerFaults
+import com.leoho.buyledger.testing.MockBiometricAuthenticator
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.ScriptedQueryFault
 import com.leoho.buyledger.testing.SeededAppRule
@@ -88,7 +88,7 @@ class AppLockLoadFailureTest {
         return app.launch(
             SeedProfile.MINIMAL_ORDERS,
             preferences = mapOf(PreferencesCodec.APP_LOCK_KEY to true),
-            biometric = FakeBiometricAuthenticator(gate = unlockGate),
+            biometric = MockBiometricAuthenticator(gate = unlockGate),
             faults = LedgerFaults(query = fault),
         )
     }

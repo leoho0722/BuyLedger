@@ -35,7 +35,7 @@ extension XCUIApplication {
         line: UInt = #line
     ) throws(UITestError) {
         let predicate = NSPredicate(format: "label CONTAINS %@", substring)
-        let didMatch = Polling.wait(timeout: timeout) {
+        let didMatch = Polling().wait(timeout: timeout) {
             let alert = alerts.firstMatch
             return alert.exists && alert.staticTexts.matching(predicate).firstMatch.exists
         }

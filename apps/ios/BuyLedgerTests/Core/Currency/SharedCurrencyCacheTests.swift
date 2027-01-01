@@ -75,7 +75,7 @@ struct SharedCurrencyCacheTests {
             // Given
             let updatedAt = Date(timeIntervalSince1970: 1_700_000_000)
             let source = SwiftDataCurrencyCache(
-                database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+                database: BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
             )
             try await source.replaceAll(copy.source, updatedAt: updatedAt)
             let cache = SharedCurrencyCache(environment: environment)
@@ -105,7 +105,7 @@ struct SharedCurrencyCacheTests {
         // Given
         let directory = try TemporaryLedgerDirectory()
         let environment = KotlinReference(
-            SharedLedgerTestSupport.makeEnvironment(in: directory)
+            SharedLedgerTestSupport().makeEnvironment(in: directory)
         )
         let cache = SharedCurrencyCache(environment: environment)
 

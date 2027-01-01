@@ -26,7 +26,7 @@ final class OrdersSearchInputFocusUITests: BLUITestCase {
         field.typeText("品")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             field.value as? String == "保養品"
         }
         XCTAssertEqual(field.value as? String, "保養品", "類別搜尋應從尾端接續輸入")
@@ -49,7 +49,7 @@ final class OrdersSearchInputFocusUITests: BLUITestCase {
         field.typeText("書")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             field.value as? String == "林書"
         }
         XCTAssertEqual(field.value as? String, "林書", "訂單清單搜尋應從尾端接續輸入")
@@ -72,7 +72,7 @@ final class OrdersSearchInputFocusUITests: BLUITestCase {
         field.typeText("X")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             field.value as? String == "小X"
         }
         XCTAssertEqual(field.value as? String, "小X", "組字不應中斷，游標應停在候選字之後")
@@ -95,7 +95,7 @@ final class OrdersSearchInputFocusUITests: BLUITestCase {
         let orders = OrdersScreen(app: app)
         try requireCondition(orders.waitUntilReady(), in: app, "深連結後訂單清單未就緒")
         let replacedField = try app.hittableSearchField()
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             replacedField.value as? String == "林書宇"
         }
         try requireCondition(
@@ -109,7 +109,7 @@ final class OrdersSearchInputFocusUITests: BLUITestCase {
         replacedField.typeText("小")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             replacedField.value as? String == "林書宇小"
         }
         XCTAssertEqual(replacedField.value as? String, "林書宇小", "新字應接在深連結帶入的名稱尾端")

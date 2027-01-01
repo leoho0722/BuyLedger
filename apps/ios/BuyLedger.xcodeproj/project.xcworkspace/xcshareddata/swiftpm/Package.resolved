@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/leoho0722/LeoKit.git",
       "state" : {
-        "revision" : "48a34a9f15c6a927d79288a508dbd8cf69320dd4",
-        "version" : "0.3.0"
+        "revision" : "40d78ab9c78017f06efe90dab9ed63381ce07567",
+        "version" : "0.3.1"
       }
     },
     {

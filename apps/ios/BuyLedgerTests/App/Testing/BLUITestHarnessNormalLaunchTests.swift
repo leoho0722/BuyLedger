@@ -14,7 +14,6 @@ import Testing
 #if DEBUG
 
 /// 沒有帶 UI 測試啟動參數時，`BLUITestHarness` 不改變正式路徑的單元測試
-@MainActor
 struct BLUITestHarnessNormalLaunchTests {
 
     // MARK: - Properties
@@ -27,6 +26,7 @@ struct BLUITestHarnessNormalLaunchTests {
     // spectra-scenario: ui-test-launch-harness / Normal launch is unaffected
     /// 驗證一般啟動不改寫使用者設定，也不準備測試的 SwiftData，之後由正式路徑使用磁碟上的檔案
     @Test("一般啟動不改寫設定，也不準備測試的資料庫")
+    @MainActor
     func prepareLegacyStoreIfNeeded_沒有UI測試參數_由正式路徑準備() {
         // Given
         let settingsService = SettingsService.unset
@@ -51,7 +51,7 @@ struct BLUITestHarnessNormalLaunchTests {
         #expect(platform.fixedTime == nil)
         #expect(platform.fixedTimeZone == nil)
         #expect(platform.openWebPage == nil)
-        #expect(platform.migrationFileLocations == .production)
+        #expect(platform.migrationFileLocations.rootDirectory == .applicationSupportDirectory)
         #expect(platform.userDefaultsStore is UserDefaultsStore)
     }
 
@@ -60,6 +60,7 @@ struct BLUITestHarnessNormalLaunchTests {
     ///
     /// - Throws: 建立或關閉共用資料庫失敗時丟出錯誤
     @Test("一般啟動使用正式的照片操作")
+    @MainActor
     func photoService_沒有UI測試參數_使用正式的操作() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given

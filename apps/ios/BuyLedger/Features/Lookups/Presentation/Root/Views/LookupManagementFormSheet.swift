@@ -174,7 +174,8 @@ private extension LookupManagementFormSheet {
 ///
 /// - Parameter form: 預覽顯示的固定內容
 /// - Returns: 商品類別的表單
-@MainActor private func formPreview(_ form: LookupManagementViewState.Form) -> some View {
+@MainActor
+private func formPreview(_ form: LookupManagementViewState.Form) -> some View {
     LookupManagementFormSheet(
         kind: .category,
         host: LookupManagementStoreFactory.Handle(fixed: .makeSample(form: form)).host,

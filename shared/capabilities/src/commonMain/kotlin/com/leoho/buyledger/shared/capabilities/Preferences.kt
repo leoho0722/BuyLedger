@@ -23,9 +23,9 @@ public enum class PreferredLanguage(override val storedValue: String) : StoredVa
  * @property language 介面語言
  * @property defaultCurrencyCode 新訂單的預設幣別代碼
  * @property monthlyProfitGoalTwd 每月淨獲利目標 (新台幣)，正規化十進位字串；`0` 代表未設定
- * @property isAiSummaryEnabled 是否啟用 AI 商品明細總結
- * @property aiSummaryProviderId AI 摘要供應商代碼，對應 [AiSummaryProviderOption.id]
- * @property aiSummaryModel 使用者選擇的 AI 摘要模型，`null` 代表跟隨預設；實際使用的模型由 [AiModelSelection] 決定
+ * @property isAISummaryEnabled 是否啟用 AI 商品明細總結
+ * @property aiSummaryProviderId AI 摘要供應商代碼，對應 [AISummaryProviderOption.id]
+ * @property aiSummaryModel 使用者選擇的 AI 摘要模型，`null` 代表跟隨預設；實際使用的模型由 [AIModelSelection] 決定
  * @property isAppLockEnabled 是否啟用 App 鎖定
  * @property telemetryConsent 是否同意收集使用情形、當機與執行速度的紀錄
  */
@@ -33,7 +33,7 @@ public data class Preferences(
     val language: PreferredLanguage,
     val defaultCurrencyCode: String,
     val monthlyProfitGoalTwd: String,
-    val isAiSummaryEnabled: Boolean,
+    val isAISummaryEnabled: Boolean,
     val aiSummaryProviderId: String,
     val aiSummaryModel: String?,
     val isAppLockEnabled: Boolean,
@@ -48,8 +48,8 @@ public data class Preferences(
             language = PreferredLanguage.TRADITIONAL_CHINESE,
             defaultCurrencyCode = CurrencyCode.TWD.storedValue,
             monthlyProfitGoalTwd = "80000",
-            isAiSummaryEnabled = false,
-            aiSummaryProviderId = AiSummaryProviderOption.defaultOption.id,
+            isAISummaryEnabled = false,
+            aiSummaryProviderId = AISummaryProviderOption.defaultOption.id,
             aiSummaryModel = null,
             isAppLockEnabled = false,
             telemetryConsent = TelemetryConsent.UNDECIDED,

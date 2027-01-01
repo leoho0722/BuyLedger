@@ -40,7 +40,7 @@ final class RootNavigationEnglishResidueUITests: BLUITestCase {
 
         // Then
         XCTAssertEqual(
-            ChineseResidueCheck(allowing: SeedUserContentFixture.all).verify(texts),
+            ChineseResidueCheck(allowing: SeedUserContentFixture().all).verify(texts),
             .passed
         )
         let unchanged = [
@@ -76,7 +76,7 @@ final class RootNavigationEnglishResidueUITests: BLUITestCase {
 
         // Then
         XCTAssertEqual(
-            ChineseResidueCheck(allowing: SeedUserContentFixture.languageEndonyms).verify(texts),
+            ChineseResidueCheck(allowing: SeedUserContentFixture().languageEndonyms).verify(texts),
             .passed
         )
     }
@@ -213,7 +213,7 @@ private extension RootNavigationEnglishResidueUITests {
 
         try CustomersScreen(app: app).open()
         texts.formUnion(try collectDestinationTexts(in: app, screen: "客戶", layout: layout))
-        try FxScreen(app: app).open()
+        try FXScreen(app: app).open()
         texts.formUnion(try collectDestinationTexts(in: app, screen: "匯率", layout: layout))
         try QuoteScreen(app: app).open()
         texts.formUnion(try collectDestinationTexts(in: app, screen: "報價", layout: layout))

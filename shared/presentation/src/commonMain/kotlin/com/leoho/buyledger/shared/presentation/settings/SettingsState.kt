@@ -1,10 +1,10 @@
 package com.leoho.buyledger.shared.presentation.settings
 
-import com.leoho.buyledger.shared.capabilities.AiMenuModel
-import com.leoho.buyledger.shared.capabilities.AiMenuProvider
-import com.leoho.buyledger.shared.capabilities.AiModelMenu
-import com.leoho.buyledger.shared.capabilities.AiModelSelection
-import com.leoho.buyledger.shared.capabilities.AiSummaryProviderOption
+import com.leoho.buyledger.shared.capabilities.AIMenuModel
+import com.leoho.buyledger.shared.capabilities.AIMenuProvider
+import com.leoho.buyledger.shared.capabilities.AIModelMenu
+import com.leoho.buyledger.shared.capabilities.AIModelSelection
+import com.leoho.buyledger.shared.capabilities.AISummaryProviderOption
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.provider
@@ -19,8 +19,8 @@ import com.leoho.buyledger.shared.capabilities.provider
  * @property appVersion 平台提供的 App 版本與建置號
  * @property showsMigrationStatusEntry 是否顯示資料遷移狀態頁的入口
  * @property aiModelMenu 上次收到的 AI 模型選單；從未收到時為 `null`，畫面讀 [aiModel] 與 [aiModelOptions]
- * @property isAiModelMenuLoading 是否正在取得選單，畫面讀 [aiModelOptions]
- * @property allowsCustomAiModel 是否可以自行輸入選單以外的模型
+ * @property isAIModelMenuLoading 是否正在取得選單，畫面讀 [aiModelOptions]
+ * @property allowsCustomAIModel 是否可以自行輸入選單以外的模型
  * @property aiKeySource AI 摘要目前使用誰的金鑰；還沒讀完時為 `null`
  * @property aiKeyEditor 自填金鑰的輸入畫面；沒有開啟時為 `null`
  * @property pendingWriteCount 還沒完成的寫入數，大於 0 時不套用保存的設定；只給 reducer 使用
@@ -33,11 +33,11 @@ public data class SettingsState internal constructor(
     val alert: SettingsAlert?,
     val appVersion: String,
     val showsMigrationStatusEntry: Boolean,
-    internal val aiModelMenu: AiModelMenu?,
-    internal val isAiModelMenuLoading: Boolean,
-    val allowsCustomAiModel: Boolean,
-    val aiKeySource: AiKeySource?,
-    val aiKeyEditor: AiKeyEditor?,
+    internal val aiModelMenu: AIModelMenu?,
+    internal val isAIModelMenuLoading: Boolean,
+    val allowsCustomAIModel: Boolean,
+    val aiKeySource: AIKeySource?,
+    val aiKeyEditor: AIKeyEditor?,
     internal val pendingWriteCount: Int,
 ) {
 
@@ -51,8 +51,8 @@ public data class SettingsState internal constructor(
      * @param appVersion App 版本與建置號
      * @param showsMigrationStatusEntry 是否顯示資料遷移狀態頁的入口
      * @param aiModelMenu 上次收到的 AI 模型選單；從未收到時為 `null`
-     * @param isAiModelMenuLoading 是否正在取得選單
-     * @param allowsCustomAiModel 是否可以自行輸入選單以外的模型
+     * @param isAIModelMenuLoading 是否正在取得選單
+     * @param allowsCustomAIModel 是否可以自行輸入選單以外的模型
      * @param aiKeySource AI 摘要目前使用誰的金鑰；還沒讀完時為 `null`
      * @param aiKeyEditor 自填金鑰的輸入畫面；沒有開啟時為 `null`
      */
@@ -63,11 +63,11 @@ public data class SettingsState internal constructor(
         alert: SettingsAlert?,
         appVersion: String,
         showsMigrationStatusEntry: Boolean,
-        aiModelMenu: AiModelMenu?,
-        isAiModelMenuLoading: Boolean,
-        allowsCustomAiModel: Boolean,
-        aiKeySource: AiKeySource?,
-        aiKeyEditor: AiKeyEditor?,
+        aiModelMenu: AIModelMenu?,
+        isAIModelMenuLoading: Boolean,
+        allowsCustomAIModel: Boolean,
+        aiKeySource: AIKeySource?,
+        aiKeyEditor: AIKeyEditor?,
     ) : this(
         preferences,
         availableCurrencyCodes,
@@ -76,64 +76,64 @@ public data class SettingsState internal constructor(
         appVersion,
         showsMigrationStatusEntry,
         aiModelMenu,
-        isAiModelMenuLoading,
-        allowsCustomAiModel,
+        isAIModelMenuLoading,
+        allowsCustomAIModel,
         aiKeySource,
         aiKeyEditor,
         pendingWriteCount = 0,
     )
 
     /** AI 摘要目前使用的模型；選單沒有這個模型時，顯示名稱就是代碼 */
-    public val aiModel: AiMenuModel
+    public val aiModel: AIMenuModel
         get() {
-            val id = AiModelSelection(allowsCustomAiModel)
+            val id = AIModelSelection(allowsCustomAIModel)
                 .modelInUse(preferences.aiSummaryProviderId, preferences.aiSummaryModel, aiModelMenu)
-            return menuProvider?.models?.firstOrNull { it.id == id } ?: AiMenuModel(id, name = id)
+            return menuProvider?.models?.firstOrNull { it.id == id } ?: AIMenuModel(id, name = id)
         }
 
     /** 可以選擇的 AI 摘要模型 */
-    public val aiModelOptions: AiModelOptions
+    public val aiModelOptions: AIModelOptions
         get() {
             val provider = menuProvider
             return when {
-                provider != null -> AiModelOptions.Available(provider.models)
-                isAiModelMenuLoading -> AiModelOptions.Loading
-                else -> AiModelOptions.Unavailable
+                provider != null -> AIModelOptions.Available(provider.models)
+                isAIModelMenuLoading -> AIModelOptions.Loading
+                else -> AIModelOptions.Unavailable
             }
         }
 
     /** 能不能清除自填的金鑰；存過自己的才能清除 */
-    public val canClearAiKey: Boolean
-        get() = aiKeySource == AiKeySource.OWN
+    public val canClearAIKey: Boolean
+        get() = aiKeySource == AIKeySource.OWN
 
     /** 自填金鑰的儲存或清除正在進行 */
-    internal val isWritingAiKey: Boolean
+    internal val isWritingAIKey: Boolean
         get() = aiKeyEditor?.isWriting == true
 
     /** 目前 AI 摘要的供應商 */
-    internal val provider: AiSummaryProviderOption
-        get() = AiSummaryProviderOption.find(preferences.aiSummaryProviderId) ?: AiSummaryProviderOption.defaultOption
+    internal val provider: AISummaryProviderOption
+        get() = AISummaryProviderOption.find(preferences.aiSummaryProviderId) ?: AISummaryProviderOption.defaultOption
 
     /** 目前供應商在選單中的內容；選單沒有它或從未收到選單時為 `null` */
-    private val menuProvider: AiMenuProvider?
+    private val menuProvider: AIMenuProvider?
         get() = aiModelMenu?.provider(preferences.aiSummaryProviderId)
 }
 
 /** 可以選擇的 AI 摘要模型 */
-public sealed interface AiModelOptions {
+public sealed interface AIModelOptions {
 
     /** 沒有選單可以使用，正在取得 */
-    public data object Loading : AiModelOptions
+    public data object Loading : AIModelOptions
 
     /** 沒有選單可以使用，要提供重試 */
-    public data object Unavailable : AiModelOptions
+    public data object Unavailable : AIModelOptions
 
     /**
      * 後端提供的模型；正在更新或更新失敗時是上次收到的
      *
      * @property models 模型，依顯示的順序
      */
-    public data class Available(val models: List<AiMenuModel>) : AiModelOptions
+    public data class Available(val models: List<AIMenuModel>) : AIModelOptions
 }
 
 /** 無法啟用 App 鎖定時的說明 */

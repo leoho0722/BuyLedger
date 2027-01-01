@@ -23,7 +23,7 @@ struct FeeItemManagementStoreFactoryTests {
     func make_共用資料庫_可以開啟新增表單() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
+            let handle = FeeItemManagementStoreFactory(environment: environment).make()
             let initial = handle.host.viewState
 
             // When
@@ -44,7 +44,7 @@ struct FeeItemManagementStoreFactoryTests {
     func send_連續輸入名稱與數值_立即更新且焦點不動() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
+            let handle = FeeItemManagementStoreFactory(environment: environment).make()
             handle.host.send(FeeItemManagementIntent.AddTapped.shared)
             handle.host.focusedField = .name
 
@@ -58,7 +58,7 @@ struct FeeItemManagementStoreFactoryTests {
             // Then
             #expect(focusWhileTypingName == .name)
             #expect(handle.host.viewState.form?.name == "包材費")
-            #expect(handle.host.viewState.form?.value == .literal("12.5"))
+            #expect(handle.host.viewState.form?.value == Decimal(literal: "12.5"))
             #expect(handle.host.focusedField == .value)
             #expect(handle.close().isEmpty)
         }
@@ -71,7 +71,7 @@ struct FeeItemManagementStoreFactoryTests {
     func send_切換計算方式_輸入保留並顯示比例基準() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
+            let handle = FeeItemManagementStoreFactory(environment: environment).make()
             handle.host.send(FeeItemManagementIntent.AddTapped.shared)
             handle.host.send(FeeItemManagementIntent.NameChanged(name: "平台手續費"))
             handle.host.send(FeeItemManagementIntent.ValueChanged(value: "5"))
@@ -115,7 +115,7 @@ struct FeeItemManagementStoreFactoryTests {
     func send_名稱空白時儲存_留在表單顯示原因() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
+            let handle = FeeItemManagementStoreFactory(environment: environment).make()
             handle.host.send(FeeItemManagementIntent.AddTapped.shared)
             handle.host.focusedField = .name
 
@@ -140,7 +140,7 @@ struct FeeItemManagementStoreFactoryTests {
     func send_沒有輸入時取消_關閉表單並收起鍵盤() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
+            let handle = FeeItemManagementStoreFactory(environment: environment).make()
             handle.host.send(FeeItemManagementIntent.AddTapped.shared)
             handle.host.focusedField = .name
 
@@ -161,7 +161,7 @@ struct FeeItemManagementStoreFactoryTests {
     func send_有輸入時取消_先詢問再關閉() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
+            let handle = FeeItemManagementStoreFactory(environment: environment).make()
             handle.host.send(FeeItemManagementIntent.AddTapped.shared)
             handle.host.focusedField = .name
             handle.host.send(FeeItemManagementIntent.NameChanged(name: "包材費"))

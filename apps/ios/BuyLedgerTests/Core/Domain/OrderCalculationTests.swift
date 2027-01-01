@@ -22,7 +22,7 @@ struct OrderCalculationTests {
             calculation: .rate,
             rateBase: .foreignCardPayment,
             rounding: .unrounded,
-            value: Decimal.literal("0.015"),
+            value: Decimal(literal: "0.015"),
             origin: .other
         ),
         OrderFeeEntry(
@@ -30,7 +30,7 @@ struct OrderCalculationTests {
             calculation: .rate,
             rateBase: .chargedAmount,
             rounding: .roundUp,
-            value: Decimal.literal("0.05"),
+            value: Decimal(literal: "0.05"),
             origin: .orderSource
         ),
         OrderFeeEntry(
@@ -38,7 +38,7 @@ struct OrderCalculationTests {
             calculation: .rate,
             rateBase: .chargedAmount,
             rounding: .unrounded,
-            value: Decimal.literal("0.02"),
+            value: Decimal(literal: "0.02"),
             origin: .paymentMethod
         ),
     ]
@@ -60,7 +60,7 @@ struct OrderCalculationTests {
                 OrderFeeEntry.fixture(
                     name: "刷卡手續費",
                     rateBase: .foreignCardPayment,
-                    value: Decimal.literal("0.015")
+                    value: Decimal(literal: "0.015")
                 ),
             ]
         )
@@ -71,10 +71,10 @@ struct OrderCalculationTests {
         // Then
         #expect(summary.revenue == 11_800)
         #expect(summary.shippingCost == 400)
-        #expect(summary.fees == Decimal.literal("133.38"))
-        #expect(summary.totalCost == Decimal.literal("9425.38"))
-        #expect(summary.profit == Decimal.literal("2374.62"))
-        #expect(summary.margin == Decimal.literal("0.2012389831"))
+        #expect(summary.fees == Decimal(literal: "133.38"))
+        #expect(summary.totalCost == Decimal(literal: "9425.38"))
+        #expect(summary.profit == Decimal(literal: "2374.62"))
+        #expect(summary.margin == Decimal(literal: "0.2012389831"))
     }
 
     /// 驗證平台手續費的小數部分無條件進位，手續費 30.03 進為 31，總成本與毛利隨之計算
@@ -89,7 +89,7 @@ struct OrderCalculationTests {
                 OrderFeeEntry.fixture(
                     name: "平台手續費",
                     rounding: .roundUp,
-                    value: Decimal.literal("0.03"),
+                    value: Decimal(literal: "0.03"),
                     origin: .orderSource
                 ),
             ]
@@ -119,17 +119,17 @@ struct OrderCalculationTests {
                 OrderFeeEntry.fixture(
                     name: "刷卡手續費",
                     rateBase: .foreignCardPayment,
-                    value: Decimal.literal("0.015")
+                    value: Decimal(literal: "0.015")
                 ),
                 OrderFeeEntry.fixture(
                     name: "平台手續費",
                     rounding: .roundUp,
-                    value: Decimal.literal("0.02"),
+                    value: Decimal(literal: "0.02"),
                     origin: .orderSource
                 ),
                 OrderFeeEntry.fixture(
                     name: "金流手續費",
-                    value: Decimal.literal("0.005"),
+                    value: Decimal(literal: "0.005"),
                     origin: .paymentMethod
                 ),
             ]
@@ -189,7 +189,7 @@ struct OrderCalculationTests {
         #expect(summary.fees == 0)
         #expect(summary.totalCost == 6_000)
         #expect(summary.profit == 4_300)
-        #expect(summary.margin == Decimal.literal("0.4174757282"))
+        #expect(summary.margin == Decimal(literal: "0.4174757282"))
     }
 
     /// 驗證無卡折抵不影響收款基準的費用，費用仍以實付金額 10,000 計算為 150
@@ -205,7 +205,7 @@ struct OrderCalculationTests {
             feeEntries: [
                 OrderFeeEntry.fixture(
                     name: "金流手續費",
-                    value: Decimal.literal("0.015"),
+                    value: Decimal(literal: "0.015"),
                     origin: .paymentMethod
                 ),
             ]
@@ -288,7 +288,7 @@ struct OrderCalculationTests {
         )
 
         // When
-        let corrected = order.applyingPaymentMethodFlags(.none)
+        let corrected = order.applyingPaymentMethodFlags(PaymentMethodFlags())
 
         // Then
         #expect(corrected.cardlessDeductionAmount == 0)
@@ -382,12 +382,12 @@ struct OrderCalculationTests {
             summary.feeLines == [
                 OrderSummary.FeeLine(name: "刷卡手續費", amount: 15),
                 OrderSummary.FeeLine(name: "平台手續費", amount: 89),
-                OrderSummary.FeeLine(name: "金流手續費", amount: Decimal.literal("35.4")),
+                OrderSummary.FeeLine(name: "金流手續費", amount: Decimal(literal: "35.4")),
             ]
         )
-        #expect(summary.fees == Decimal.literal("139.4"))
-        #expect(summary.totalCost == Decimal.literal("1299.4"))
-        #expect(summary.profit == Decimal.literal("470.6"))
+        #expect(summary.fees == Decimal(literal: "139.4"))
+        #expect(summary.totalCost == Decimal(literal: "1299.4"))
+        #expect(summary.profit == Decimal(literal: "470.6"))
     }
 
     /// 驗證費用清單不依名稱排序時，明細保留清單原本的順序
@@ -467,7 +467,7 @@ struct OrderCalculationTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("0.015"),
+                value: Decimal(literal: "0.015"),
                 origin: .paymentMethod
             ),
         ]
@@ -534,7 +534,7 @@ struct OrderCalculationTests {
 
         // Then
         #expect(summary.profit == 400)
-        #expect(summary.margin == Decimal.literal("0.4"))
+        #expect(summary.margin == Decimal(literal: "0.4"))
     }
 
     // spectra-scenario: order-financial-formula / A margin with a non-terminating quotient
@@ -549,7 +549,7 @@ struct OrderCalculationTests {
 
         // Then
         #expect(summary.profit == 137)
-        #expect(summary.margin == Decimal.literal("0.1062015504"))
+        #expect(summary.margin == Decimal(literal: "0.1062015504"))
     }
 
     /// 驗證由訂單建立時，商品成本、三種運費與逐筆費用的明細依訂單欄位與費用清單算出，與付款方式無關
@@ -578,7 +578,7 @@ struct OrderCalculationTests {
             summary.feeLines == [
                 OrderSummary.FeeLine(name: "刷卡手續費", amount: 15),
                 OrderSummary.FeeLine(name: "平台手續費", amount: 89),
-                OrderSummary.FeeLine(name: "金流手續費", amount: Decimal.literal("35.4")),
+                OrderSummary.FeeLine(name: "金流手續費", amount: Decimal(literal: "35.4")),
             ]
         )
     }
@@ -669,7 +669,7 @@ struct OrderCalculationTests {
         let amountSum = summary.costLines.map(\.amount).reduce(0, +)
 
         // Then
-        #expect(amountSum == Decimal.literal("1299.4"))
+        #expect(amountSum == Decimal(literal: "1299.4"))
     }
 
     /// 驗證商品成本含國內與國際運費、並有刷卡與金流兩種費率時，總成本為逐項加總的 1456.5045
@@ -679,10 +679,10 @@ struct OrderCalculationTests {
     @Test
     func init_含國內與國際運費及兩種費率_總成本為逐項相加() {
         // Given
-        let itemPrice = Decimal.literal("1234.56")
-        let domesticShipping = Decimal.literal("66.67")
-        let internationalShippingTWD = Decimal.literal("88.88")
-        let expectedTotalCost = Decimal.literal("1456.5045")
+        let itemPrice = Decimal(literal: "1234.56")
+        let domesticShipping = Decimal(literal: "66.67")
+        let internationalShippingTWD = Decimal(literal: "88.88")
+        let expectedTotalCost = Decimal(literal: "1456.5045")
         let cardFeePercent: Decimal = 3
         let paymentFeePercent: Decimal = 2
         let order = LedgerOrder.fixture(

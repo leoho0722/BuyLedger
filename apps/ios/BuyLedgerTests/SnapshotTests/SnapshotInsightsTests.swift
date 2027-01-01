@@ -153,14 +153,14 @@ struct SnapshotInsightsTests {
                 id: "CMP-SAMPLE-JP-MAR",
                 rank: 1,
                 campaignName: "三月日本團",
-                profit: .literal("1064.448"),
+                profit: Decimal(literal: "1064.448"),
                 ratio: 1
             ),
             CampaignProfitRank(
                 id: "CMP-SAMPLE-KR-APR",
                 rank: 2,
                 campaignName: "四月韓國團",
-                profit: .literal("-11804.69525"),
+                profit: Decimal(literal: "-11804.69525"),
                 ratio: 0
             ),
         ])
@@ -199,14 +199,14 @@ struct SnapshotInsightsTests {
                     id: "CMP-SAMPLE-JP-MAR",
                     rank: 1,
                     campaignName: "三月日本團",
-                    profit: .literal("1064.448") * amountScale,
+                    profit: Decimal(literal: "1064.448") * amountScale,
                     ratio: 1
                 ),
                 CampaignProfitRank(
                     id: "CMP-SAMPLE-KR-APR",
                     rank: 2,
                     campaignName: "四月韓國團",
-                    profit: .literal("-11804.69525") * amountScale,
+                    profit: Decimal(literal: "-11804.69525") * amountScale,
                     ratio: 0
                 ),
             ],
@@ -513,22 +513,22 @@ private extension SnapshotInsightsTests {
                 InsightsAnalytics(
                     range: .twelveMonths,
                     trend: trend ?? makeTrend(),
-                    totalProfit: .literal("8883.632") * amountScale,
+                    totalProfit: Decimal(literal: "8883.632") * amountScale,
                     profitChange: .noComparison,
                     categories: [
                         InsightsCategory(
                             name: "美妝",
-                            profit: .literal("5395.64525") * amountScale,
+                            profit: Decimal(literal: "5395.64525") * amountScale,
                             ratio: 1
                         ),
                         InsightsCategory(
                             name: "服飾",
-                            profit: .literal("1825.32875") * amountScale,
+                            profit: Decimal(literal: "1825.32875") * amountScale,
                             ratio: 0.33829665691976324
                         ),
                     ],
                     costSegments: makeCostSegments(amountScale: amountScale),
-                    totalCost: .literal("44896.368") * amountScale,
+                    totalCost: Decimal(literal: "44896.368") * amountScale,
                     campaignRanks: campaignRanks,
                     heatmap: makeHeatmap()
                 )
@@ -554,7 +554,7 @@ private extension SnapshotInsightsTests {
             "26/03",
         ]
         return emptyMonths.map { InsightsTrendBucket(label: $0, profit: 0) } + [
-            InsightsTrendBucket(label: "26/04", profit: .literal("8883.632")),
+            InsightsTrendBucket(label: "26/04", profit: Decimal(literal: "8883.632")),
         ]
     }
 
@@ -567,7 +567,7 @@ private extension SnapshotInsightsTests {
             InsightsCostSegment(
                 kind: .itemCost,
                 title: .catalog("orders.detail.label.itemCost"),
-                value: .literal("41011.2") * amountScale,
+                value: Decimal(literal: "41011.2") * amountScale,
                 tone: .accent
             ),
             InsightsCostSegment(
@@ -591,7 +591,7 @@ private extension SnapshotInsightsTests {
             InsightsCostSegment(
                 kind: .fee(name: "刷卡手續費"),
                 title: .verbatim("刷卡手續費"),
-                value: .literal("615.168") * amountScale,
+                value: Decimal(literal: "615.168") * amountScale,
                 tone: .pink
             ),
         ]

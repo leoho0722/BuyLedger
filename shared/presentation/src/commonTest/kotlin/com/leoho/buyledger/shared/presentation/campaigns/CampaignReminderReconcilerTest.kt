@@ -24,10 +24,10 @@ class CampaignReminderReconcilerTest {
     private val reminderTime = taipeiTime("2026-05-20T09:30:00")
 
     /** 記下呼叫的寫入替身 */
-    private val edits = FakeCampaignEdits()
+    private val edits = MockCampaignEdits()
 
     /** 和寫入共用呼叫紀錄的行事曆 */
-    private val scheduler = FakeCalendarReminderScheduler(edits.calls)
+    private val scheduler = MockCalendarReminderScheduler(edits.calls)
 
     /** 受測物件 */
     private val reconciler = CampaignReminderReconciler(edits, scheduler, CampaignTurns())

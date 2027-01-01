@@ -67,7 +67,7 @@ extension QuoteBreakdownItem {
 
         case .fee(let fee):
             title = .verbatim(fee.value.name)
-            tone = .feeTone(at: feeIndex)
+            tone = Tone(feeIndex: feeIndex)
         }
     }
 }
@@ -114,14 +114,13 @@ extension QuoteBreakdownItem {
         /// 費用項目輪流使用的第三個色調
         case yellow
 
-        /// 依費用項目在明細順序中的位置取得色調，依序輪流使用橘、粉紅、黃，超過三項時重複
+        /// 依費用項目在明細順序中的位置決定色調，依序輪流使用橘、粉紅、黃，超過三項時重複
         ///
-        /// - Parameter index: 費用項目的位置，從 0 起算
-        /// - Returns: 該位置的費用色調
-        static func feeTone(at index: Int) -> Tone {
+        /// - Parameter feeIndex: 費用項目的位置，從 0 起算
+        init(feeIndex: Int) {
             // 寫出型別前綴：陣列內的前置點色調名稱會被色相掃描當成系統色
             let rotation = [Tone.orange, Tone.pink, Tone.yellow]
-            return rotation[index % rotation.count]
+            self = rotation[feeIndex % rotation.count]
         }
     }
 }

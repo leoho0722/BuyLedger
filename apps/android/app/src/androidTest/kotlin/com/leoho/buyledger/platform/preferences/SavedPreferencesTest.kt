@@ -6,12 +6,12 @@ import com.leoho.buyledger.R
 import com.leoho.buyledger.platform.ActivityBridge
 import com.leoho.buyledger.platform.biometrics.DeviceBiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
-import com.leoho.buyledger.testing.FakeBiometricAuthenticator
+import com.leoho.buyledger.testing.MockBiometricAuthenticator
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestGate
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -56,7 +56,7 @@ class SavedPreferencesTest {
         val gate = TestGate().apply { hold() }
         val process = installation.start(
             overrides = {
-                withFakePlatform(biometric = FakeBiometricAuthenticator(gate = gate), preferences = device.preferences)
+                withMockPlatform(biometric = MockBiometricAuthenticator(gate = gate), preferences = device.preferences)
             },
         )
         val preferences = process.bindings.device.preferences
@@ -83,7 +83,7 @@ class SavedPreferencesTest {
     @Test
     fun coldStart_讀不到檔案_裝置能驗證時鎖定() {
         // Given
-        val firstLaunch = installation.start(overrides = { withFakePlatform(preferences = device.preferences) })
+        val firstLaunch = installation.start(overrides = { withMockPlatform(preferences = device.preferences) })
         firstLaunch.bindings.device.preferences
             .setString(PreferencesCodec.DEFAULT_CURRENCY_KEY, "JPY")
         waitUntilSaved("JPY")
@@ -109,7 +109,7 @@ class SavedPreferencesTest {
         file.writeBytes(ByteArray(64) { 0xFF.toByte() })
 
         // When
-        val process = installation.start(overrides = { withFakePlatform(preferences = device.preferences) })
+        val process = installation.start(overrides = { withMockPlatform(preferences = device.preferences) })
         val preferences = process.bindings.device.preferences
         val valueFromDamagedFile = preferences.string(PreferencesCodec.DEFAULT_CURRENCY_KEY)
         preferences.setString(PreferencesCodec.DEFAULT_CURRENCY_KEY, "JPY")

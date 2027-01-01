@@ -80,7 +80,7 @@ extension OrderEditAddOption {
         }
         return BLFormProblemNotice(
             reason: .saveFailed,
-            message: AppLanguage.resolve(failureMessage, locale: locale)
+            message: AppLanguage(locale: locale).resolve(failureMessage)
         )
     }
 }

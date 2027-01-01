@@ -67,7 +67,7 @@ Where no identifier can be attached or an alert button carries none, a lookup by
 ---
 ### Requirement: Identifier naming scheme
 
-Fixed identifiers and the fixed prefixes of composed identifiers SHALL consist of two to four lower camel case ASCII segments separated by dots, in the form `feature.element` or `feature.screen.element`, optionally followed by one qualifier segment; the screen segment is omitted when the feature segment already names a single screen. The fixed parts of identifiers SHALL use only ASCII characters and SHALL NOT be localised; business keys appended to user-data rows keep their original form as specified for dynamic collections. The feature segment SHALL equal the lower camel case form of the name of the nested type that sits directly under the shared identifier namespace and contains the declaration, directly or through deeper nested types. The lower camel case form lowercases the first letter of the type name; when the name starts with several capital letters followed by a lowercase letter, all of those capitals except the last are lowercased, so `AISummary` becomes `aiSummary` and `Fx` becomes `fx`; when the name consists only of capital letters, all of them are lowercased, so `AI` becomes `ai`. The element segment SHALL name the semantic role rather than the visual appearance. Identifiers SHALL NOT encode transient state that a test can read from the element itself, such as enabled or selected.
+Fixed identifiers and the fixed prefixes of composed identifiers SHALL consist of two to four lower camel case ASCII segments separated by dots, in the form `feature.element` or `feature.screen.element`, optionally followed by one qualifier segment; the screen segment is omitted when the feature segment already names a single screen. The fixed parts of identifiers SHALL use only ASCII characters and SHALL NOT be localised; business keys appended to user-data rows keep their original form as specified for dynamic collections. The feature segment SHALL equal the lower camel case form of the name of the nested type that sits directly under the shared identifier namespace and contains the declaration, directly or through deeper nested types. The lower camel case form lowercases the first letter of the type name; when the name starts with several capital letters followed by a lowercase letter, all of those capitals except the last are lowercased, so `AISummary` becomes `aiSummary` and `FX` becomes `fx`; when the name consists only of capital letters, all of them are lowercased, so `AI` becomes `ai`. The element segment SHALL name the semantic role rather than the visual appearance. Identifiers SHALL NOT encode transient state that a test can read from the element itself, such as enabled or selected.
 
 #### Scenario: Static control identifier
 
@@ -96,7 +96,7 @@ Each value below is a string literal written in the shared namespace; identifier
 
 | Fixed value or fixed prefix | Declared in | Result | Notes |
 | --------------------------- | ----------- | ------ | ----- |
-| fixed `fx.root` | `Fx` | passes | feature and element |
+| fixed `fx.root` | `FX` | passes | feature and element |
 | fixed `orders.list.addButton` | `Orders` | passes | feature, screen, element |
 | fixed `orders.list.paymentMethodMenu.all` | `Orders` | passes | qualifier segment |
 | `option` prefix `orders.list.paymentMethodMenu.option` | `Orders` | passes | the appended key is not counted |

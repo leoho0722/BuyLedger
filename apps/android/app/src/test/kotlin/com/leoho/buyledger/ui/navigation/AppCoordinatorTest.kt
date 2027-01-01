@@ -26,10 +26,10 @@ import kotlin.time.Duration.Companion.seconds
 class AppCoordinatorTest {
 
     /** 代替 App 層級的 Store */
-    private val session = FakeAppSession()
+    private val session = MockAppSession()
 
     /** 代替四個根畫面的 Store */
-    private val rootStores = FakeRootStores()
+    private val rootStores = MockRootStores()
 
     // spectra-scenario: android-app / Switching tabs
     // spectra-scenario: navigation-path-integrity / Deep link does not stack a second copy
@@ -232,7 +232,7 @@ class AppCoordinatorTest {
         // Given
         val coordinator = makeCoordinator()
         coordinator.select(AppTab.MORE)
-        coordinator.navigation.selectedBackStack.push(AppScreenKey.AiSummary(requestId = 1))
+        coordinator.navigation.selectedBackStack.push(AppScreenKey.AISummary(requestId = 1))
         repeat(2) { session.addLateFailure() }
         settle(5.seconds)
         val whileSheetIsOpen = coordinator.shownLateFailureCount

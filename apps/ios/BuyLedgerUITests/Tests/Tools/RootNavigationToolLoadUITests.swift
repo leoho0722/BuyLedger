@@ -28,12 +28,12 @@ final class RootNavigationToolLoadUITests: BLUITestCase {
         let tool = ToolLoadElements(
             app: app,
             name: "匯率頁",
-            loadingIdentifier: BLAccessibilityID.Fx.loading,
-            loadFailureIdentifier: BLAccessibilityID.Fx.loadFailure,
-            retryButtonIdentifier: BLAccessibilityID.Fx.retryButton
+            loadingIdentifier: BLAccessibilityID.FX.loading,
+            loadFailureIdentifier: BLAccessibilityID.FX.loadFailure,
+            retryButtonIdentifier: BLAccessibilityID.FX.retryButton
         )
         let readStartedAt = Date.now
-        let screen = try FxScreen(app: app).open()
+        let screen = try FXScreen(app: app).open()
 
         // When
         try switchTabAndReturnDuringRead(

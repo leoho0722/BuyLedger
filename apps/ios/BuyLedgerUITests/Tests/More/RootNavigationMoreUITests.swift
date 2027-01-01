@@ -30,7 +30,7 @@ final class RootNavigationMoreUITests: BLUITestCase {
         let quoteRow = app.descendants(matching: .any)[
             BLAccessibilityID.More.row(.quote)
         ].firstMatch
-        let fx = FxScreen(app: app)
+        let fx = FXScreen(app: app)
         let quote = QuoteScreen(app: app)
 
         try requireCondition(fxRow.waitUntilHittable(timeout: 10), in: app, "更多頁匯率入口列未就緒")

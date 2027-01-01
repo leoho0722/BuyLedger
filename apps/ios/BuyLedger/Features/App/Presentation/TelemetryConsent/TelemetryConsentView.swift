@@ -79,7 +79,7 @@ private extension TelemetryConsentView {
             Link(destination: AppLanguage(locale: locale).privacyPolicyURL) {
                 Text("settings.preference.label.privacyPolicy")
                     .foregroundStyle(LKColor.textLink)
-                    .frame(minHeight: BLHitTarget.minimum)
+                    .frame(minHeight: LKSize.tapMinIos)
                     .contentShape(.rect)
             }
             .accessibilityIdentifier(BLAccessibilityID.TelemetryConsent.privacyPolicyLink)

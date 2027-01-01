@@ -22,25 +22,42 @@ struct LookupManagementScreen {
 extension LookupManagementScreen {
 
     /// 主檔管理頁所操作的項目種類
-    struct Kind: Sendable {
+    enum Kind {
 
         /// 商品類別
-        static let categories = Kind(row: .categories)
+        case categories
 
         /// 付款方式
-        static let paymentMethods = Kind(row: .paymentMethods)
+        case paymentMethods
 
         /// 訂單來源
-        static let orderSources = Kind(row: .orderSources)
+        case orderSources
 
         /// 費用項目
-        static let feeItems = Kind(row: .feeItems)
+        case feeItems
 
         /// 對帳狀態
-        static let reconciliationStatuses = Kind(row: .reconciliationStatuses)
+        case reconciliationStatuses
 
         /// 更多分頁裡通往這種主檔的入口
-        let row: BLAccessibilityID.More.Row
+        var row: BLAccessibilityID.More.Row {
+            switch self {
+            case .categories:
+                return .categories
+
+            case .paymentMethods:
+                return .paymentMethods
+
+            case .orderSources:
+                return .orderSources
+
+            case .feeItems:
+                return .feeItems
+
+            case .reconciliationStatuses:
+                return .reconciliationStatuses
+            }
+        }
     }
 
     /// 刪除主檔項目的觸發方式
@@ -553,7 +570,7 @@ extension LookupManagementScreen {
     ///   - timeout: 等待文字出現的秒數
     /// - Returns: 原因文字是否在逾時前整個等於預期
     func waitForFormProblem(_ message: String, timeout: TimeInterval = 10) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             formProblemMessage.exists && formProblemMessage.label == message
         }
     }
@@ -565,7 +582,7 @@ extension LookupManagementScreen {
     ///   - timeout: 等待列數符合的秒數
     /// - Returns: 列數是否在逾時前符合預期
     func waitForRowCount(_ count: Int, timeout: TimeInterval = 10) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             rowCount == count
         }
     }

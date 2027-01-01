@@ -36,23 +36,10 @@ extension CustomerTierTitleFormatStyle: FormatStyle {
     func format(_ value: CustomerTier) -> String {
         switch value.title {
         case .localized(let resource):
-            AppLanguage.resolve(resource, locale: locale)
+            AppLanguage(locale: locale).resolve(resource)
 
         case .verbatim(let text):
             text
         }
-    }
-}
-
-// MARK: - Convenience
-
-extension FormatStyle where Self == CustomerTierTitleFormatStyle {
-
-    /// 建立客戶分級名稱格式
-    ///
-    /// - Parameter locale: 用於解析分級名稱的地區設定
-    /// - Returns: 使用指定地區設定的客戶分級名稱格式
-    static func customerTierTitle(locale: Locale) -> Self {
-        Self(locale: locale)
     }
 }

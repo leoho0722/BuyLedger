@@ -16,34 +16,36 @@ struct DependencyConventionScanner {
     let roots: [DependencyScanRoot]
 }
 
-// MARK: - Computed Properties
+// MARK: - Init
 
 extension DependencyConventionScanner {
 
-    /// 所有規則共用的原始碼根目錄，包含 `apps/ios` 底下每個放 Swift 檔的目錄
-    static var sourceRoots: [DependencyScanRoot] {
-        [
-            DependencyScanRoot(
-                url: TestPaths.iosRoot.appending(path: "BuyLedger"),
-                sourceTree: .production,
-                sharedSnapshot: GuardSourceSnapshots.blankedApp
-            ),
-            DependencyScanRoot(
-                url: TestPaths.iosRoot.appending(path: "BuyLedgerAccessibilityIDs"),
-                sourceTree: .production,
-                sharedSnapshot: GuardSourceSnapshots.blankedAccessibilityIDs
-            ),
-            DependencyScanRoot(
-                url: TestPaths.iosRoot.appending(path: "BuyLedgerTests"),
-                sourceTree: .unitTests,
-                sharedSnapshot: GuardSourceSnapshots.blankedUnitTests
-            ),
-            DependencyScanRoot(
-                url: TestPaths.iosRoot.appending(path: "BuyLedgerUITests"),
-                sourceTree: .uiTests,
-                sharedSnapshot: GuardSourceSnapshots.blankedUITests
-            ),
-        ]
+    /// 建立掃描 `apps/ios` 底下每個放 Swift 檔的目錄的掃描器
+    init() {
+        self.init(
+            roots: [
+                DependencyScanRoot(
+                    url: TestPaths().iosRoot.appending(path: "BuyLedger"),
+                    sourceTree: .production,
+                    sharedSnapshot: GuardSourceSnapshots.blankedApp
+                ),
+                DependencyScanRoot(
+                    url: TestPaths().iosRoot.appending(path: "BuyLedgerAccessibilityIDs"),
+                    sourceTree: .production,
+                    sharedSnapshot: GuardSourceSnapshots.blankedAccessibilityIDs
+                ),
+                DependencyScanRoot(
+                    url: TestPaths().iosRoot.appending(path: "BuyLedgerTests"),
+                    sourceTree: .unitTests,
+                    sharedSnapshot: GuardSourceSnapshots.blankedUnitTests
+                ),
+                DependencyScanRoot(
+                    url: TestPaths().iosRoot.appending(path: "BuyLedgerUITests"),
+                    sourceTree: .uiTests,
+                    sharedSnapshot: GuardSourceSnapshots.blankedUITests
+                ),
+            ]
+        )
     }
 }
 

@@ -211,7 +211,7 @@ private extension LedgerOrderRebuildTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .roundUp,
-                value: Decimal.literal("0.05"),
+                value: Decimal(literal: "0.05"),
                 origin: .orderSource
             ),
             OrderFeeEntry(

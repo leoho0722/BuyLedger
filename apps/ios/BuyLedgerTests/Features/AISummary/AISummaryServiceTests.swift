@@ -72,13 +72,13 @@ struct AISummaryServiceTests {
     ])
     func streamSummary_指定模型提示與憑證_送出串流請求(scenario: CredentialHeaderScenario) async throws {
         // Given
-        let events = AISummaryServiceTestSupport.makeAnswerEvents(texts: ["摘要"])
+        let events = AISummaryServiceTestSupport().makeAnswerEvents(texts: ["摘要"])
         MockChatURLProtocol.setStub(
             credential: scenario.content,
             statusCode: 200,
-            body: AISummaryServiceTestSupport.makeSSEBody(events)
+            body: AISummaryServiceTestSupport().makeSSEBody(events)
         )
-        let service = AISummaryServiceTestSupport.makeService()
+        let service = AISummaryServiceTestSupport().makeService()
 
         // When
         for try await _ in service.streamSummary(
@@ -105,11 +105,15 @@ struct AISummaryServiceTests {
         #expect(messages == [["role": "user", "content": "摘要提示"]])
     }
 
-    /// 驗證正式 App 的摘要連線沒有快取，摘要內容不會寫入磁碟
-    @Test("正式的摘要連線不使用快取")
-    func sessionConfiguration_正式的連線_沒有快取() {
+    /// 驗證傳入的連線設定有快取時，建立 Service 之後快取已關閉，摘要內容不會寫入磁碟
+    @Test("摘要連線不使用快取")
+    func init_連線設定有快取_關閉快取() {
+        // Given
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = URLCache(memoryCapacity: 1_024, diskCapacity: 0)
+
         // When
-        let configuration = AISummaryService.sessionConfiguration
+        _ = AISummaryService(sessionConfiguration: configuration)
 
         // Then
         #expect(configuration.urlCache == nil)
@@ -122,14 +126,14 @@ struct AISummaryServiceTests {
     func streamSummary_收到多段內容與結束事件_依序輸出並結束() async throws {
         // Given
         let token = "summary-stream-success"
-        var events = AISummaryServiceTestSupport.makeAnswerEvents(texts: ["第一段", "", "第二段"])
+        var events = AISummaryServiceTestSupport().makeAnswerEvents(texts: ["第一段", "", "第二段"])
         events.append(.textDelta("不應輸出"))
         MockChatURLProtocol.setStub(
             credential: token,
             statusCode: 200,
-            body: AISummaryServiceTestSupport.makeSSEBody(events)
+            body: AISummaryServiceTestSupport().makeSSEBody(events)
         )
-        let service = AISummaryServiceTestSupport.makeService()
+        let service = AISummaryServiceTestSupport().makeService()
 
         // When
         var chunks: [String] = []
@@ -153,16 +157,16 @@ struct AISummaryServiceTests {
     func streamSummary_因輸出上限結束_保留已收內容並正常結束() async throws {
         // Given
         let token = "summary-stream-max-tokens"
-        let events = AISummaryServiceTestSupport.makeAnswerEvents(
+        let events = AISummaryServiceTestSupport().makeAnswerEvents(
             texts: ["第一段"],
             stopReason: "max_tokens"
         )
         MockChatURLProtocol.setStub(
             credential: token,
             statusCode: 200,
-            body: AISummaryServiceTestSupport.makeSSEBody(events)
+            body: AISummaryServiceTestSupport().makeSSEBody(events)
         )
-        let service = AISummaryServiceTestSupport.makeService()
+        let service = AISummaryServiceTestSupport().makeService()
 
         // When
         var chunks: [String] = []
@@ -186,16 +190,16 @@ struct AISummaryServiceTests {
     func streamSummary_模型拒答_以拒答錯誤結束() async throws {
         // Given
         let token = "summary-stream-refusal"
-        let events = AISummaryServiceTestSupport.makeAnswerEvents(
+        let events = AISummaryServiceTestSupport().makeAnswerEvents(
             texts: ["第一段"],
             stopReason: "refusal"
         )
         MockChatURLProtocol.setStub(
             credential: token,
             statusCode: 200,
-            body: AISummaryServiceTestSupport.makeSSEBody(events)
+            body: AISummaryServiceTestSupport().makeSSEBody(events)
         )
-        let service = AISummaryServiceTestSupport.makeService()
+        let service = AISummaryServiceTestSupport().makeService()
         var chunks: [String] = []
         var actualError: (any Error)?
 
@@ -227,16 +231,16 @@ struct AISummaryServiceTests {
         // Given
         let token = "summary-stream-missing-finish"
         let events: [AISummaryServiceTestSupport.SSEEvent] = [
-            .messageStart(),
-            .textBlockStart(),
+            .messageStart,
+            .textBlockStart,
             .textDelta("第一段"),
         ]
         MockChatURLProtocol.setStub(
             credential: token,
             statusCode: 200,
-            body: AISummaryServiceTestSupport.makeSSEBody(events)
+            body: AISummaryServiceTestSupport().makeSSEBody(events)
         )
-        let service = AISummaryServiceTestSupport.makeService()
+        let service = AISummaryServiceTestSupport().makeService()
         var chunks: [String] = []
         var actualError: (any Error)?
 
@@ -269,16 +273,16 @@ struct AISummaryServiceTests {
         // Given
         let token = "summary-stream-cancelled"
         let events: [AISummaryServiceTestSupport.SSEEvent] = [
-            .messageStart(),
-            .textBlockStart(),
+            .messageStart,
+            .textBlockStart,
             .textDelta("第一段"),
         ]
         MockChatURLProtocol.setUnfinishedStub(
             credential: token,
             statusCode: 200,
-            body: AISummaryServiceTestSupport.makeSSEBody(events)
+            body: AISummaryServiceTestSupport().makeSSEBody(events)
         )
-        let service = AISummaryServiceTestSupport.makeService()
+        let service = AISummaryServiceTestSupport().makeService()
         let stream = service.streamSummary(
             "prompt",
             .anthropic,
@@ -327,7 +331,7 @@ struct AISummaryServiceTests {
             statusCode: scenario.statusCode,
             body: Data("error".utf8)
         )
-        let service = AISummaryServiceTestSupport.makeService()
+        let service = AISummaryServiceTestSupport().makeService()
         var actualError: (any Error)?
 
         // When

@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用客戶頁共用 Store 的單元測試
+/// 從 Swift 使用客戶頁共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -41,21 +41,21 @@ struct CustomersStoreBridgeTests {
             )
 
             // When
-            let facade = environment.object.makeCustomersStore()
+            let store = environment.object.makeCustomersStore()
             let initialContent = CustomersViewState(
-                facade.currentState(),
+                store.currentState(),
                 reader: .failingOnUnreadable
             ).content
-            for try await state in facade.state.asAsyncSequence() {
+            for try await state in store.state.asAsyncSequence() {
                 if CustomersViewState(state, reader: .failingOnUnreadable).content != .loading {
                     break
                 }
             }
             let customers = CustomersViewState(
-                facade.currentState(),
+                store.currentState(),
                 reader: .failingOnUnreadable
             ).customers
-            facade.close()
+            store.close()
 
             // Then
             #expect(initialContent == .loading)
@@ -95,17 +95,17 @@ struct CustomersStoreBridgeTests {
             )
 
             // When
-            let facade = environment.object.makeCustomersStore()
-            for try await state in facade.state.asAsyncSequence() {
+            let store = environment.object.makeCustomersStore()
+            for try await state in store.state.asAsyncSequence() {
                 if CustomersViewState(state, reader: .failingOnUnreadable).content != .loading {
                     break
                 }
             }
             let customers = CustomersViewState(
-                facade.currentState(),
+                store.currentState(),
                 reader: .failingOnUnreadable
             ).customers
-            facade.close()
+            store.close()
 
             // Then
             #expect(customers.map(\.name) == ["Amy"])
@@ -121,22 +121,22 @@ struct CustomersStoreBridgeTests {
     func currentState_同一個狀態_取得同一個物件() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeCustomersStore()
-            for try await state in facade.state.asAsyncSequence() {
+            let store = environment.object.makeCustomersStore()
+            for try await state in store.state.asAsyncSequence() {
                 if CustomersViewState(state, reader: .failingOnUnreadable).content != .loading {
                     break
                 }
             }
-            let state = facade.currentState()
+            let state = store.currentState()
 
             // When
-            let stateReadAgain = facade.currentState()
+            let stateReadAgain = store.currentState()
             var receivedState: SharedPresentation.customers.CustomersState?
-            for try await element in facade.state.asAsyncSequence() {
+            for try await element in store.state.asAsyncSequence() {
                 receivedState = element
                 break
             }
-            facade.close()
+            store.close()
 
             // Then
             #expect(stateReadAgain === state)
@@ -159,8 +159,8 @@ struct CustomersStoreBridgeTests {
                 ],
                 in: environment
             )
-            let facade = environment.object.makeCustomersStore()
-            for try await state in facade.state.asAsyncSequence() {
+            let store = environment.object.makeCustomersStore()
+            for try await state in store.state.asAsyncSequence() {
                 if CustomersViewState(state, reader: .failingOnUnreadable).content != .loading {
                     break
                 }
@@ -172,7 +172,7 @@ struct CustomersStoreBridgeTests {
                 [makeOrder(id: "3", customerName: "Bob", amount: 200, day: 3)],
                 in: environment
             )
-            for try await state in facade.state.asAsyncSequence() {
+            for try await state in store.state.asAsyncSequence() {
                 let viewState = CustomersViewState(state, reader: .failingOnUnreadable)
                 contents.append(viewState.content)
                 if viewState.customers.first?.name == "Bob" {
@@ -180,10 +180,10 @@ struct CustomersStoreBridgeTests {
                 }
             }
             let customers = CustomersViewState(
-                facade.currentState(),
+                store.currentState(),
                 reader: .failingOnUnreadable
             ).customers
-            facade.close()
+            store.close()
 
             // Then
             #expect(!contents.contains(.loading))
@@ -199,22 +199,22 @@ struct CustomersStoreBridgeTests {
     func send_點客戶_取得一次輸出() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeCustomersStore()
+            let store = environment.object.makeCustomersStore()
             var outputCount: Int64 = 0
 
             // When
-            facade.send(
+            store.send(
                 intent: SharedPresentation.customers.CustomersIntent.CustomerTapped(name: "Amy")
             )
-            for try await count in facade.outputSequence.asAsyncSequence() {
+            for try await count in store.outputSequence.asAsyncSequence() {
                 if count > 0 {
                     outputCount = count
                     break
                 }
             }
-            let outputs = facade.takeOutputs().map { CustomersViewOutput($0) }
-            let remaining = facade.takeOutputs().map { CustomersViewOutput($0) }
-            facade.close()
+            let outputs = store.takeOutputs().map { CustomersViewOutput($0) }
+            let remaining = store.takeOutputs().map { CustomersViewOutput($0) }
+            store.close()
 
             // Then
             #expect(outputCount == 1)
@@ -230,27 +230,27 @@ struct CustomersStoreBridgeTests {
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makeCustomersStore()
-            for try await state in facade.state.asAsyncSequence() {
+            let store = environment.object.makeCustomersStore()
+            for try await state in store.state.asAsyncSequence() {
                 if CustomersViewState(state, reader: .failingOnUnreadable).content != .loading {
                     break
                 }
             }
-            facade.send(
+            store.send(
                 intent: SharedPresentation.customers.CustomersIntent.CustomerTapped(name: "Amy")
             )
 
             // When
-            facade.close()
-            facade.send(intent: SharedPresentation.customers.CustomersIntent.RetryRequested.shared)
-            facade.send(
+            store.close()
+            store.send(intent: SharedPresentation.customers.CustomersIntent.RetryRequested.shared)
+            store.send(
                 intent: SharedPresentation.customers.CustomersIntent.CustomerTapped(name: "Amy")
             )
-            let outputs = facade.takeOutputs().map { CustomersViewOutput($0) }
-            facade.close()
+            let outputs = store.takeOutputs().map { CustomersViewOutput($0) }
+            store.close()
 
             // Then
-            let viewState = CustomersViewState(facade.currentState(), reader: .failingOnUnreadable)
+            let viewState = CustomersViewState(store.currentState(), reader: .failingOnUnreadable)
             #expect(outputs == [])
             #expect(viewState.content == .loaded([], topCustomerLimit: 3))
         }

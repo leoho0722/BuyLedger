@@ -20,7 +20,7 @@ public class PreferencesCodec(private val storage: PreferenceStorage) {
      * @return 目前的偏好
      */
     public fun read(): Preferences {
-        val storedProvider = storage.string(AI_SUMMARY_PROVIDER_KEY)?.let { AiSummaryProviderOption.find(it) }
+        val storedProvider = storage.string(AI_SUMMARY_PROVIDER_KEY)?.let { AISummaryProviderOption.find(it) }
         val storedModel = storedProvider?.let { storage.string(AI_SUMMARY_MODEL_KEY) }
         val storedLanguage = storage.string(LANGUAGE_KEY)
         val storedConsent = storage.string(TELEMETRY_CONSENT_KEY)
@@ -33,8 +33,8 @@ public class PreferencesCodec(private val storage: PreferenceStorage) {
                 .orEmpty()
                 .ifEmpty { Preferences.defaults.defaultCurrencyCode },
             monthlyProfitGoalTwd = readMonthlyProfitGoal(),
-            isAiSummaryEnabled = storage.boolean(AI_SUMMARY_ENABLED_KEY),
-            aiSummaryProviderId = (storedProvider ?: AiSummaryProviderOption.defaultOption).id,
+            isAISummaryEnabled = storage.boolean(AI_SUMMARY_ENABLED_KEY),
+            aiSummaryProviderId = (storedProvider ?: AISummaryProviderOption.defaultOption).id,
             aiSummaryModel = storedModel?.ifEmpty { null },
             isAppLockEnabled = storage.boolean(APP_LOCK_KEY),
             telemetryConsent = TelemetryConsent.entries.firstOrNull { it.storedValue == storedConsent }
@@ -56,7 +56,7 @@ public class PreferencesCodec(private val storage: PreferenceStorage) {
             val goal = swiftDoubleValue(preferences.monthlyProfitGoalTwd)
             storage.setDouble(MONTHLY_PROFIT_GOAL_KEY, goal)
         }
-        storage.setBoolean(AI_SUMMARY_ENABLED_KEY, preferences.isAiSummaryEnabled)
+        storage.setBoolean(AI_SUMMARY_ENABLED_KEY, preferences.isAISummaryEnabled)
         storage.setString(AI_SUMMARY_PROVIDER_KEY, preferences.aiSummaryProviderId)
         storage.setString(AI_SUMMARY_MODEL_KEY, preferences.aiSummaryModel.orEmpty())
         storage.setBoolean(APP_LOCK_KEY, preferences.isAppLockEnabled)

@@ -21,7 +21,7 @@ import com.leoho.buyledger.platform.preferences.makeFallbackPreferenceValues
 import com.leoho.buyledger.platform.preferences.openUserPreferences
 import com.leoho.buyledger.platform.telemetry.FirebaseTelemetrySdk
 import com.leoho.buyledger.platform.telemetry.startTelemetry
-import com.leoho.buyledger.shared.bridge.AndroidAiSummaryBindings
+import com.leoho.buyledger.shared.bridge.AndroidAISummaryBindings
 import com.leoho.buyledger.shared.bridge.AndroidDeviceBindings
 import com.leoho.buyledger.shared.bridge.AndroidNetworkBindings
 import com.leoho.buyledger.shared.bridge.AndroidPlatformBindings
@@ -81,10 +81,10 @@ fun makePlatformBindings(
         nameCollator = IcuNameCollator(locale = { currentAppLocale(context) }),
         storeFaultReporter = LogStoreFaultReporter(),
         network = makeNetworkBindings(context, httpEngine, backend, ioDispatcher),
-        aiSummary = AndroidAiSummaryBindings(
-            generator = LkaiSummaryGenerator(
+        aiSummary = AndroidAISummaryBindings(
+            generator = LKAISummaryGenerator(
                 engine = httpEngine,
-                logWarning = { message -> Log.w("AiSummary", message) },
+                logWarning = { message -> Log.w("AISummary", message) },
             ),
             userCredentials = DeviceCredentialStorage(
                 entries = BlockstoreCredentialEntryStore(context),

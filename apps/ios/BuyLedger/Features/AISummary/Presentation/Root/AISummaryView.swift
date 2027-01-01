@@ -25,7 +25,7 @@ struct AISummaryView: View {
     let viewState: AISummaryViewState
 
     /// 把使用者的操作交給 AI 摘要的共用 Store
-    let send: @MainActor (_ intent: any SharedPresentation.aisummary.AiSummaryIntent) -> Void
+    let send: @MainActor (_ intent: any SharedPresentation.aisummary.AISummaryIntent) -> Void
 
     // MARK: - Body
 
@@ -73,7 +73,7 @@ private extension AISummaryView {
 
     /// AI 總結開始前即常駐呈現的第三方雲端資料傳送揭露
     var dataTransferDisclosure: some View {
-        LKBanner(AppLanguage.resolve("ai.summary.message.currentListsProduct", locale: locale))
+        LKBanner(AppLanguage(locale: locale).resolve("ai.summary.message.currentListsProduct"))
             .accessibilityIdentifier(BLAccessibilityID.AISummary.dataTransferDisclosure)
             .padding(.horizontal, LKSpacing.spacing16)
             .padding(.vertical, LKSpacing.spacing8)
@@ -92,7 +92,7 @@ private extension AISummaryView {
             } actions: {
                 if canRetry {
                     Button("common.action.button.retry") {
-                        send(SharedPresentation.aisummary.AiSummaryIntent.RetryRequested.shared)
+                        send(SharedPresentation.aisummary.AISummaryIntent.RetryRequested.shared)
                     }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier(BLAccessibilityID.AISummary.retryButton)
@@ -184,7 +184,7 @@ private extension AISummaryView {
     var closeToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button {
-                send(SharedPresentation.aisummary.AiSummaryIntent.CloseTapped.shared)
+                send(SharedPresentation.aisummary.AISummaryIntent.CloseTapped.shared)
             } label: {
                 Image(systemName: "xmark")
             }

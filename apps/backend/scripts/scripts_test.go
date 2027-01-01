@@ -29,23 +29,23 @@ const (
 	newVersion   = "22222222-2222-2222-2222-222222222222"
 )
 
-// fakeAWS 記錄每次收到的參數與 file:// 的內容，並依序回應 $FAKE_AWS/responses 內的檔案
+// mockAWS 記錄每次收到的參數與 file:// 的內容，並依序回應 $MOCK_AWS/responses 內的檔案
 //
 // 回應檔的第一行是結束代碼，其餘是標準輸出；lambda invoke 的回應內容另外寫進最後一個參數指定的檔案
-const fakeAWS = `#!/bin/bash
+const mockAWS = `#!/bin/bash
 set -euo pipefail
-count=$(($(cat "$FAKE_AWS/count" 2>/dev/null || echo 0) + 1))
-echo "$count" >"$FAKE_AWS/count"
-printf '%s\n' "$*" >>"$FAKE_AWS/arguments"
+count=$(($(cat "$MOCK_AWS/count" 2>/dev/null || echo 0) + 1))
+echo "$count" >"$MOCK_AWS/count"
+printf '%s\n' "$*" >>"$MOCK_AWS/arguments"
 for argument in "$@"; do
   if [[ $argument == file://* ]]; then
     file=${argument#file://}
-    cat "$file" >"$FAKE_AWS/file-$count"
-    { stat -c %a "$file" 2>/dev/null || stat -f %Lp "$file"; } >"$FAKE_AWS/mode-$count"
-    echo "$file" >>"$FAKE_AWS/paths"
+    cat "$file" >"$MOCK_AWS/file-$count"
+    { stat -c %a "$file" 2>/dev/null || stat -f %Lp "$file"; } >"$MOCK_AWS/mode-$count"
+    echo "$file" >>"$MOCK_AWS/paths"
   fi
 done
-response="$FAKE_AWS/responses/$count"
+response="$MOCK_AWS/responses/$count"
 [[ -f $response ]] || { echo "沒有準備第 $count 次的回應" >&2; exit 99; }
 if [[ -f $response.payload ]]; then
   cp "$response.payload" "${@: -1}"
@@ -71,9 +71,9 @@ func newRun(t *testing.T) *run {
 			t.Fatal(err)
 		}
 	}
-	r.write("bin/aws", fakeAWS, 0o755)
-	r.write("bin/gh", fakeAWS, 0o755)
-	r.write("bin/sleep", "#!/bin/bash\necho \"$1\" >>\"$FAKE_AWS/sleeps\"\n", 0o755)
+	r.write("bin/aws", mockAWS, 0o755)
+	r.write("bin/gh", mockAWS, 0o755)
+	r.write("bin/sleep", "#!/bin/bash\necho \"$1\" >>\"$MOCK_AWS/sleeps\"\n", 0o755)
 	r.write("output", "", 0o644)
 	r.write("summary", "", 0o644)
 	return r
@@ -136,7 +136,7 @@ func (r *run) script(name string, arguments ...string) (string, bool) {
 	command := exec.Command("bash", append([]string{absolute}, arguments...)...)
 	command.Env = []string{
 		"PATH=" + filepath.Join(r.folder, "bin") + ":" + os.Getenv("PATH"),
-		"HOME=" + r.folder, "TMPDIR=" + filepath.Join(r.folder, "tmp"), "FAKE_AWS=" + filepath.Join(r.folder, "aws"),
+		"HOME=" + r.folder, "TMPDIR=" + filepath.Join(r.folder, "tmp"), "MOCK_AWS=" + filepath.Join(r.folder, "aws"),
 		"GITHUB_OUTPUT=" + filepath.Join(r.folder, "output"), "GITHUB_STEP_SUMMARY=" + filepath.Join(r.folder, "summary"),
 	}
 	for name, value := range r.env {

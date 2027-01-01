@@ -14,10 +14,13 @@ struct SharedLedgerErrorTests {
 
     /// 驗證等待途中被取消時結果算不明，不當成確定沒有寫入
     @Test
-    func mapWrite_呼叫被取消_結果不明() async {
+    func mapCall_呼叫被取消_結果不明() async {
+        // Given
+        let reference = KotlinReference("帳本")
+
         // When
         let error = await #expect(throws: SharedLedgerError.self) {
-            try await SharedLedgerError.mapWrite { throw CancellationError() }
+            try await reference.mapCall { _ in throw CancellationError() }
         }
 
         // Then

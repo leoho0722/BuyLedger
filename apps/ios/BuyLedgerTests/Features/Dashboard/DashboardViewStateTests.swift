@@ -449,15 +449,15 @@ private extension DashboardViewStateTests {
             calculatedAt: Date(timeIntervalSince1970: 1_777_507_200),
             timeZone: TimeZone(identifier: "Asia/Taipei"),
             month: DashboardMonth(
-                revenue: .literal("1000.5"),
-                cost: .literal("600.25"),
-                profit: .literal("400.25"),
-                margin: .literal("0.400049975"),
+                revenue: Decimal(literal: "1000.5"),
+                cost: Decimal(literal: "600.25"),
+                profit: Decimal(literal: "400.25"),
+                margin: Decimal(literal: "0.400049975"),
                 orderCount: 7,
-                revenueChange: .literal("0.25"),
-                costChange: .literal("-0.5"),
-                profitChange: .literal("1.75"),
-                marginChange: .literal("-0.05")
+                revenueChange: Decimal(literal: "0.25"),
+                costChange: Decimal(literal: "-0.5"),
+                profitChange: Decimal(literal: "1.75"),
+                marginChange: Decimal(literal: "-0.05")
             ),
             activeOrderCount: 4,
             goal: DashboardGoal(amount: 80_000, progress: 0.005, percent: 1),
@@ -467,8 +467,8 @@ private extension DashboardViewStateTests {
                     id: "C1",
                     name: "四月韓國團",
                     orderCount: 3,
-                    receivables: .literal("900.75"),
-                    receivedAmount: .literal("300.25"),
+                    receivables: Decimal(literal: "900.75"),
+                    receivedAmount: Decimal(literal: "300.25"),
                     receivedRatio: 0.3,
                     arrivedCount: 1,
                     expectedArrivalCount: 2,
@@ -483,8 +483,8 @@ private extension DashboardViewStateTests {
                     date: Date(timeIntervalSince1970: 1_777_161_600),
                     itemSummary: "香水 x1",
                     categories: ["美妝", "服飾"],
-                    revenue: .literal("1000.5"),
-                    profit: .literal("-20.5")
+                    revenue: Decimal(literal: "1000.5"),
+                    profit: Decimal(literal: "-20.5")
                 ),
             ]
         )

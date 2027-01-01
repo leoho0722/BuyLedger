@@ -91,7 +91,7 @@
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
 | `writeRunner_三種帳本寫入_都寫入共用資料庫並寫回` | 行為不再存在 | 寫入共用資料庫之後不再寫回 SwiftData，由 `WriteBackStoppedTests.perform_退役後新增修改與刪除訂單_不寫入SwiftData` 驗證 |
-| `fetch_切換之後讀取_只使用共用資料庫` | 接手 | `LaunchDecisionTests.next_已經切換或退役_不開啟也不匯入SwiftData`、`MigrationOwnershipScanTests.legacyReaders_App原始碼_只在比對使用` |
+| `fetch_切換之後讀取_只使用共用資料庫` | 接手 | `LaunchDeciderTests.decide_已經切換或退役_不開啟也不匯入SwiftData`、`MigrationOwnershipScanTests.legacyReaders_App原始碼_只在比對使用` |
 
 ### `MigrationAssemblyTests`
 
@@ -242,7 +242,7 @@
 
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
-| `init_兩個資料庫的紀錄_依優先順序決定模式` | 接手 | `LaunchDecisionTests.next_每一種狀況_回傳對應的下一步` |
+| `init_兩個資料庫的紀錄_依優先順序決定模式` | 接手 | `LaunchDeciderTests.decide_每一種狀況_回傳對應的下一步` |
 
 ### `MigrationMoveAsideTests`
 
@@ -357,8 +357,8 @@
 
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
-| `next_以共用資料庫為主的出口_阻擋後重試有下一步` | 改名 | `next_每一種出口_阻擋後重試有下一步` |
-| `next_共用資料庫版本的任何狀況_不以SwiftData進入` | 改名 | `next_任何狀況_共用資料庫可以使用而且SwiftData已經退役才進入主內容` |
+| `next_以共用資料庫為主的出口_阻擋後重試有下一步` | 改名 | `LaunchDeciderTests.decide_每一種出口_阻擋後重試有下一步` |
+| `next_共用資料庫版本的任何狀況_不以SwiftData進入` | 改名 | `LaunchDeciderTests.decide_任何狀況_共用資料庫可以使用而且SwiftData已經退役才進入主內容` |
 | `resolutions_落地沒有完成_試過兩次才可以用現有的資料繼續` | 行為不再存在 | 落地的阻擋原因移除 |
 
 ### `LaunchPreparationTests`
@@ -1097,7 +1097,7 @@
 | `init_共用模組的偏好_欄位逐一對映`、`init_共用模組的預設偏好_和預設快照相同` | 行為不再存在 | 設定不再轉成 Swift 的快照交給父層。保存與讀出的內容由 Kotlin `PreferencesCodecTest.read_偏好案例表_讀寫結果和現行設定服務相同`、`read_沒有任何值_回傳預設偏好` 驗證 |
 | `init_月度目標格式錯誤_使用預設目標並只記欄位名稱` | 接手 | Kotlin `PreferencesCodecTest.read_月目標無法寫成十進位字串_使用預設值` |
 | `init_供應商讀不懂_供應商與模型都使用預設值` | 接手 | Kotlin `PreferencesCodecTest.read_偏好案例表_讀寫結果和現行設定服務相同` |
-| `init_沒有選過模型_使用內建的預設模型` | 接手 | `SettingsServiceTests.load_已存供應商與模型的各種組合_依規則還原供應商與模型` 的 `neverWritten`，與 Kotlin `AiModelSelectionTest.modelInUse_保存的內容與選單的每種組合_使用對應的模型` |
+| `init_沒有選過模型_使用內建的預設模型` | 接手 | `SettingsServiceTests.load_已存供應商與模型的各種組合_依規則還原供應商與模型` 的 `neverWritten`，與 Kotlin `AIModelSelectionTest.modelInUse_保存的內容與選單的每種組合_使用對應的模型` |
 
 ### `SettingsViewStateTests`
 
@@ -1152,7 +1152,7 @@
 
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
-| `propertiesToFetchExcludingPhotos_清單與呼叫端共用_包含除照片外全部欄位` | 改名 | 同名測試搬到 `OrderRecordPropertiesToFetchTests` |
+| `propertiesToFetchExcludingPhotos_清單與呼叫端共用_包含除照片外全部欄位` | 改名 | `OrderRecordPropertiesToFetchTests` 的 `excludingPhotos_清單與呼叫端共用_包含除照片外全部欄位` |
 
 ### `MirroredRepositoryScenarioTests`
 

@@ -43,8 +43,8 @@ extension SharedLedgerReader {
     func takeSnapshot() async throws(
         SharedLedgerError
     ) -> KotlinReference<SharedData.LedgerSnapshot> {
-        let result = try await SharedLedgerError.mapCall {
-            try await inspector.object.takeSnapshot()
+        let result = try await inspector.mapCall {
+            try await $0.takeSnapshot()
         }
         switch result.sealedType() {
         case .loaded(let result):
@@ -65,8 +65,8 @@ extension SharedLedgerReader {
     ) async throws(SharedLedgerError) -> KotlinReference<SharedData.RawDatasetReport> {
         // 帶入毀損的照片會讓那些訂單不在逐筆雜湊內，被當成共用資料庫沒有的訂單
         KotlinReference(
-            try await SharedLedgerError.mapCall {
-                try await inspector.object.report(snapshot: snapshot.object, damagedPhotos: [])
+            try await inspector.mapCall {
+                try await $0.report(snapshot: snapshot.object, damagedPhotos: [])
             }
         )
     }
@@ -79,8 +79,8 @@ extension SharedLedgerReader {
     func damagedPhotos(
         in snapshot: KotlinReference<SharedData.LedgerSnapshot>
     ) async throws(SharedLedgerError) -> [DamagedPhoto] {
-        let result = try await SharedLedgerError.mapCall {
-            try await inspector.object.checkPhotos(
+        let result = try await inspector.mapCall {
+            try await $0.checkPhotos(
                 snapshot: snapshot.object,
                 check: .CONTENT
             )

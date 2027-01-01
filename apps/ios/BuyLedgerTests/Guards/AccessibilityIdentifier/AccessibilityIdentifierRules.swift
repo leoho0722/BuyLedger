@@ -153,7 +153,7 @@ private extension AccessibilityIdentifierRules {
     /// 把型別名稱轉成 lowerCamelCase：開頭連續大寫字母後接小寫字母時，除最後一個外都轉小寫
     ///
     /// - Parameter name: 巢狀型別名稱
-    /// - Returns: 作為第一段的名稱，如 `AISummary` 為 `aiSummary`、`Fx` 為 `fx`
+    /// - Returns: 作為第一段的名稱，如 `AISummary` 為 `aiSummary`、`FX` 為 `fx`
     func lowerCamelCase(_ name: String) -> String {
         let characters = Array(name)
         let uppercaseRun = characters.prefix { $0.isUppercase }.count

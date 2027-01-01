@@ -119,7 +119,7 @@ private extension CustomersStoreParityTests {
     /// - Returns: 對照檔的內容
     /// - Throws: 檔案讀不到或內容和型別不符時丟出錯誤
     func loadFixture() throws -> ParityFixture<Input, Expected> {
-        let url = TestPaths.iosRoot
+        let url = TestPaths().iosRoot
             .appending(path: "../../shared/fixtures/parity/customer-rows.json")
             .standardized
         return try JSONDecoder().decode(
@@ -136,9 +136,9 @@ private extension CustomersStoreParityTests {
     func loadedCustomers(
         in environment: KotlinReference<SharedEnvironment>
     ) async throws -> [CustomerSummary]? {
-        let facade = environment.object.makeCustomersStore()
-        defer { facade.close() }
-        for try await state in facade.state.asAsyncSequence() {
+        let store = environment.object.makeCustomersStore()
+        defer { store.close() }
+        for try await state in store.state.asAsyncSequence() {
             switch CustomersViewState(state, reader: .failingOnUnreadable).content {
             case .loading:
                 continue

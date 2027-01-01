@@ -78,7 +78,7 @@ class AndroidPlatformStoresTest {
         val bindings = makeBindings(context)
         val environment = makeSharedEnvironment(
             context = context,
-            configuration = directories.ledgerPaths.toSharedConfiguration(allowsCustomAiModels = false),
+            configuration = directories.ledgerPaths.toSharedConfiguration(allowsCustomAIModels = false),
             // 換成會記下錯誤的，才能檢查回報的錯誤
             bindings = bindings.copy(storeFaultReporter = faultReporter),
         )
@@ -163,9 +163,9 @@ class AndroidPlatformStoresTest {
             "makeCampaignEditFormStore" to makeCampaignEditFormStore(campaignId = null),
             "makeCustomersStore" to makeCustomersStore(),
             "makeInsightsStore" to makeInsightsStore(),
-            "makeFxStore" to makeFxStore(),
+            "makeFXStore" to makeFXStore(),
             "makeQuoteStore" to makeQuoteStore(),
-            "makeAiSummaryStore" to makeAiSummaryStore(prompt = "摘要", providerId = "anthropic", chosenModel = null),
+            "makeAISummaryStore" to makeAISummaryStore(prompt = "摘要", providerId = "anthropic", chosenModel = null),
             "makeSettingsStore" to makeSettingsStore(appVersion = "3.0.0 (1)"),
             "makeLookupManagementStore" to makeLookupManagementStore(LookupManagementKind.CATEGORY),
             "makePaymentMethodManagementStore" to makePaymentMethodManagementStore(),

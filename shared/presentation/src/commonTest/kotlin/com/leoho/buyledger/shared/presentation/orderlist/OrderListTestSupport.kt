@@ -16,8 +16,8 @@ import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.presentation.Effect
 import com.leoho.buyledger.shared.presentation.EffectKey
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
-import com.leoho.buyledger.shared.presentation.settings.FakePreferenceStorage
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.settings.MockPreferenceStorage
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableCalendarSource
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableClock
 import com.leoho.buyledger.shared.presentation.statistics.ControlledEnvironmentEvents
@@ -182,11 +182,11 @@ internal fun makeCategoryExample(): Triple<List<LedgerOrder>, List<Campaign>, Li
  * @return 訂單清單的 reducer
  */
 internal fun makeListReducer(scope: CoroutineScope): OrderListReducer = OrderListReducer(
-    orders = FakeLedgerQuerySource(),
-    campaigns = FakeLedgerQuerySource(),
-    lookups = FakeLedgerQuerySource(),
-    edits = FakeOrderListEdits(),
-    preferences = PreferencesRepository(FakePreferenceStorage(), scope),
+    orders = MockLedgerQuerySource(),
+    campaigns = MockLedgerQuerySource(),
+    lookups = MockLedgerQuerySource(),
+    edits = MockOrderListEdits(),
+    preferences = PreferencesRepository(MockPreferenceStorage(), scope),
     environmentEvents = AppEnvironmentEventBus(ControlledEnvironmentEvents(), scope),
     clock = AdjustableClock(listNow),
     calendarSource = AdjustableCalendarSource(),

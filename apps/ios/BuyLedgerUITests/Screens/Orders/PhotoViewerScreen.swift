@@ -40,7 +40,7 @@ extension PhotoViewerScreen {
     func hasPhotoCentered(at index: Int, timeout: TimeInterval = 5) -> Bool {
         let image = app.images[BLAccessibilityID.PhotoViewer.image(index: index)]
         // 前後頁的照片可能也在樹裡，所以比對中心點，不只看元素存不存在
-        return Polling.wait(timeout: timeout) {
+        return Polling().wait(timeout: timeout) {
             guard let frame = image.snapshotFrame else {
                 return false
             }
@@ -61,7 +61,7 @@ extension PhotoViewerScreen {
         line: UInt = #line
     ) throws(UITestError) {
         let image = app.images[BLAccessibilityID.PhotoViewer.image(index: index)]
-        guard Polling.wait(timeout: 5, until: { image.isHittableOnScreen }) else {
+        guard Polling().wait(timeout: 5, until: { image.isHittableOnScreen }) else {
             try app.stopWithDiagnostics("畫面上沒有可以左滑的照片", file: file, line: line)
         }
         image.swipeLeft()
@@ -80,7 +80,7 @@ extension PhotoViewerScreen {
         line: UInt = #line
     ) throws(UITestError) {
         let image = app.images[BLAccessibilityID.PhotoViewer.image(index: index)]
-        guard Polling.wait(timeout: 5, until: { image.isHittableOnScreen }) else {
+        guard Polling().wait(timeout: 5, until: { image.isHittableOnScreen }) else {
             try app.stopWithDiagnostics("畫面上沒有可以點兩下的照片", file: file, line: line)
         }
         image.doubleTap()

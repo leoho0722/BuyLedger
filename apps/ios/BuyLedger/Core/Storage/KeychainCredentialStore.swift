@@ -38,17 +38,25 @@ protocol CredentialStoreProtocol: Sendable {
 // MARK: - Error
 
 /// 安全儲存沒有完成的錯誤；只有系統的錯誤碼，不含金鑰
-struct CredentialStoreError: Error, Equatable {
+enum CredentialStoreError: Error, Equatable {
 
-    // MARK: - Properties
-
-    /// Security framework 回報的錯誤碼
-    let status: OSStatus
+    /// 鑰匙圈的操作沒有完成
+    ///
+    /// - Parameter status: Security framework 回報的錯誤碼
+    case keychainFailed(status: OSStatus)
 }
 
 // MARK: - Computed Properties
 
 extension CredentialStoreError {
+
+    /// Security framework 回報的錯誤碼
+    var status: OSStatus {
+        switch self {
+        case .keychainFailed(let status):
+            status
+        }
+    }
 
     /// 這台裝置或這個建置不能使用鑰匙圈，再試也不會成功
     var isUnavailable: Bool {
@@ -103,7 +111,7 @@ extension KeychainCredentialStore: CredentialStoreProtocol {
         }
         try check(status)
         guard let data = item as? Data, let credential = String(data: data, encoding: .utf8) else {
-            throw CredentialStoreError(status: errSecDecode)
+            throw .keychainFailed(status: errSecDecode)
         }
         return credential
     }
@@ -174,7 +182,7 @@ private extension KeychainCredentialStore {
     /// - Throws: 不是成功時丟出帶著錯誤碼的 `CredentialStoreError`
     func check(_ status: OSStatus) throws(CredentialStoreError) {
         guard status == errSecSuccess else {
-            throw CredentialStoreError(status: status)
+            throw .keychainFailed(status: status)
         }
     }
 }
@@ -191,7 +199,7 @@ struct PreviewCredentialStore {
     /// 建立只供 Preview 與測試環境使用的替身
     init() {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "PreviewCredentialStore 只能在 Preview、UI Test 或單元測試中使用"
         )
     }

@@ -51,7 +51,8 @@ extension OrderListViewOutput {
         case .navigate(let navigate):
             self = .navigate(AppDestination(navigate.value.destination))
 
-        case .aiSummaryRequested(let aiSummaryRequested):
+        // Swift Export 只把 case 名稱的第一個字母轉成小寫，所以縮寫的第二個字母仍是大寫
+        case .aISummaryRequested(let aiSummaryRequested):
             self = .aiSummaryRequested(
                 prompt: aiSummaryRequested.value.prompt,
                 providerID: aiSummaryRequested.value.providerId,

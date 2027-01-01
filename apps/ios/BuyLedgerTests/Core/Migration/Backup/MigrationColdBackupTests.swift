@@ -452,7 +452,7 @@ private extension MigrationColdBackupTests {
     /// - Throws: 目錄、容器或資料建立失敗時丟出錯誤
     func makeStore() throws -> ModelContainer {
         try FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
-        let container = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
+        let container = try TestContainerCreationLock().withLock { () throws(PersistenceError) in
             try PersistenceContainer(storeURL: storeURL).makePersistentForTesting()
         }
         try insertOrder(id: "A0001", photos: photos, into: container)
@@ -623,7 +623,7 @@ private extension MigrationColdBackupTests {
             at: backup.appending(path: "BuyLedger.store"),
             to: restoredURL
         )
-        return try TestContainerCreationLock.withLock { () throws(PersistenceError) in
+        return try TestContainerCreationLock().withLock { () throws(PersistenceError) in
             try PersistenceContainer(storeURL: restoredURL).makePersistentForTesting()
         }
     }

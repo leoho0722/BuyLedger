@@ -24,7 +24,7 @@ import androidx.savedstate.serialization.encodeToSavedState
 import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.test.AfterTest
@@ -42,7 +42,7 @@ class AppCoordinatorViewModelTest {
     private val installation = TestInstallation("AppCoordinatorViewModelTest")
 
     /** 提供 App 層級 Store 的行程 */
-    private val process: TestProcess = installation.start(overrides = { withFakePlatform() })
+    private val process: TestProcess = installation.start(overrides = { withMockPlatform() })
 
     /** 建立過的每個 Activity 的替身 */
     private val owners = mutableListOf<SavedStateOwner>()
@@ -74,7 +74,7 @@ class AppCoordinatorViewModelTest {
             }
             coordinator.navigation.backStacks
                 .getValue(AppTab.ORDERS.name)
-                .push(AppScreenKey.AiSummary(requestId = 1))
+                .push(AppScreenKey.AISummary(requestId = 1))
             coordinator.select(AppTab.MORE)
             coordinator.navigation.snapshot() to owner.save()
         }

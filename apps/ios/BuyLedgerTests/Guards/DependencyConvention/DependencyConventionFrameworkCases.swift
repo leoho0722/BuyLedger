@@ -6,14 +6,14 @@
 //
 
 /// 已移除套件規則的違規與合規案例
-enum DependencyConventionFrameworkCases {}
+struct DependencyConventionFrameworkCases {}
 
 // MARK: - Computed Properties
 
 extension DependencyConventionFrameworkCases {
 
     /// 已移除套件規則應拒絕的案例，由 `DependencyConventionScanTests` 彙總
-    static var frameworkViolationCases: [DependencyScanViolationCase] {
+    var frameworkViolationCases: [DependencyScanViolationCase] {
         [
             DependencyScanViolationCase(
                 name: "App 匯入 ComposableArchitecture",
@@ -105,7 +105,7 @@ extension DependencyConventionFrameworkCases {
     }
 
     /// 已移除套件規則應接受的案例，由 `DependencyConventionScanTests` 彙總
-    static var frameworkPassingCases: [DependencyScanPassingCase] {
+    var frameworkPassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(
                 name: "巢狀型別可以命名為 Dependencies",

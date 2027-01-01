@@ -22,8 +22,8 @@ struct WriteBackStoppedTests {
     func perform_退役後新增修改與刪除訂單_不寫入SwiftData() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [
-            MigrationTestDevice.makeOrderRecord(id: "A0001"),
-            MigrationTestDevice.makeOrderRecord(id: "A0002"),
+            OrderRecord.fixture(id: "A0001"),
+            OrderRecord.fixture(id: "A0002"),
         ])
         try await device.switchToSharedLedger()
         let checksum = try await device.legacyChecksum()

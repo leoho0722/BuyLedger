@@ -57,7 +57,7 @@ open class BuyLedgerApplication : Application() {
         super.onCreate()
         val result = startSharedKoin(
             context = this,
-            configuration = directories.ledgerPaths.toSharedConfiguration(allowsCustomAiModels = BuildConfig.DEBUG),
+            configuration = directories.ledgerPaths.toSharedConfiguration(allowsCustomAIModels = BuildConfig.DEBUG),
             bindings = makePlatformBindings(
                 context = this,
                 activityBridge = activityBridge,

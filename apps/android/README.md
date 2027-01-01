@@ -129,7 +129,7 @@ cd apps/android
 | --- | --- | --- | --- |
 | `formatting-cases.json` | 金額、百分比、數字、日期與名稱在兩種語言顯示的文字 | 由 iOS 的 `FormattingCaseTests` 錄製，不手改 | `FormattingCaseTableTest` |
 | `navigation-cases.json` | 每個操作之後的分頁、返回堆疊與呈現項目 | 人工維護，直接修改 | `AppCoordinatorTest` |
-| `ai-summary-failure-cases.json` | AI 供應商回應的片段與錯誤分類 | 由 iOS 的 `SharedAiSummaryGeneratorCaseTests` 錄製，不手改 | `AiSummaryFailureCaseTableTest` |
+| `ai-summary-failure-cases.json` | AI 供應商回應的片段與錯誤分類 | 由 iOS 的 `SharedAISummaryGeneratorCaseTests` 錄製，不手改 | `AISummaryFailureCaseTableTest` |
 
 - **更新顯示格式**：案例寫在 iOS 測試的 `FormattingCasesParity`，修改後在 repo 根目錄重錄，再跑 Android 的單元測試。只有日期可以和 iOS 不同，而且只限空白與標點，在案例的 `androidDifferences` 寫出 Android 的文字與理由。
 

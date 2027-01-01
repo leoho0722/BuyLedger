@@ -9,7 +9,6 @@ import BuyLedgerShared
 import BuyLedgerSharedCapabilities
 import BuyLedgerSharedMigration
 import Foundation
-import SQLite3
 import Testing
 
 @testable import BuyLedger
@@ -116,21 +115,32 @@ extension CurrencyCatalogCasesParity: ParitySubjectProtocol {
 
     /// 過期判斷、成功與空清單、各類失敗時的快取內容
     var cases: [ParityCase<Input>] {
-        let success = ParityHTTPResponse.success(successBody)
+        let success = ParityHTTPResponse(body: successBody)
         return [
             refresh("no cache", cachedCodes: nil, response: success),
             refresh("expired cache", response: success),
             refresh("cache one second younger than the limit", age: 604_799, response: success),
             refresh("cache exactly at the age limit", age: 604_800, response: success),
             refresh("cache updated later than now", age: -60, response: success),
-            refresh("empty codes", response: .success(#"{"updatedAt":1700000000,"codes":[]}"#)),
-            refresh("missing codes", response: .success(#"{"updatedAt":1700000000}"#)),
-            refresh("missing time of the list", response: .success(#"{"codes":["KRW"]}"#)),
+            refresh(
+                "empty codes",
+                response: ParityHTTPResponse(body: #"{"updatedAt":1700000000,"codes":[]}"#)
+            ),
+            refresh(
+                "missing codes",
+                response: ParityHTTPResponse(body: #"{"updatedAt":1700000000}"#)
+            ),
+            refresh(
+                "missing time of the list",
+                response: ParityHTTPResponse(body: #"{"codes":["KRW"]}"#)
+            ),
             refresh(
                 "unknown fields",
-                response: .success(#"{"updatedAt":1700000000,"codes":["KRW"],"added":{"later":1}}"#)
+                response: ParityHTTPResponse(
+                    body: #"{"updatedAt":1700000000,"codes":["KRW"],"added":{"later":1}}"#
+                )
             ),
-            refresh("unreadable body", response: .success("<html></html>")),
+            refresh("unreadable body", response: ParityHTTPResponse(body: "<html></html>")),
             refresh(
                 "list unavailable",
                 response: serviceError(statusCode: 503, code: "rates_unavailable")
@@ -217,17 +227,17 @@ private extension CurrencyCatalogCasesParity {
     /// - Throws: 無法準備資料庫、回應或讀回快取時拋出底層錯誤
     func replay(_ input: Input) async throws -> Expected {
         let directory = try TemporaryLedgerDirectory()
-        let environment = KotlinReference(SharedLedgerTestSupport.makeEnvironment(in: directory))
+        let environment = KotlinReference(SharedLedgerTestSupport().makeEnvironment(in: directory))
         _ = try await environment.object.makeLegacyImportSession().begin()
         let cache = SharedCurrencyCache(environment: environment)
         if let codes = input.cachedCodes, let cachedAt = input.cachedAtEpochMillis {
             try await cache.replaceAll(codes, updatedAt: EpochMilliseconds(cachedAt).date)
         }
 
-        let httpClient = try BackendClientTestSupport.makeHTTPClient(
+        let httpClient = try BackendClientTestSupport().makeHTTPClient(
             respondingWith: input.response
         )
-        let service = CurrencyMetadataServiceTestSupport.makeService(
+        let service = CurrencyMetadataServiceTestSupport().makeService(
             environment: environment,
             httpClient: httpClient,
             now: EpochMilliseconds(input.nowEpochMillis).date
@@ -335,11 +345,8 @@ private extension CurrencyCatalogCasesParity {
     ///   - directory: 共用資料庫所在的暫存目錄
     /// - Throws: 開啟資料庫或執行指令失敗時丟出錯誤
     func execute(_ statement: String, in directory: TemporaryLedgerDirectory) throws {
-        _ = try SQLiteTestDatabase(
+        try SQLiteTestDatabase(
             url: directory.locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
-        ).firstColumnValues(
-            of: statement,
-            flags: SQLITE_OPEN_READWRITE
-        )
+        ).execute(statement)
     }
 }

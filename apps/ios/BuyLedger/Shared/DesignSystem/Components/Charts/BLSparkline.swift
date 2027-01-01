@@ -153,49 +153,20 @@ extension BLSparkline {
 
             /// 資料序列名稱
             let series: String
-        }
 
-        /// 解析無障礙標題；有提供時原樣使用，未提供時依 `locale` 解析預設的 catalog key
-        ///
-        /// - Parameters:
-        ///   - axisX: X 軸標題，未提供時為 `orders.list.label.sequence`
-        ///   - axisY: Y 軸標題，未提供時為 `orders.detail.label.value`
-        ///   - series: 資料序列名稱，未提供時為 `dashboard.overview.label.trendChart`
-        ///   - locale: 目前的 `Locale`
-        /// - Returns: X 軸標題、Y 軸標題與資料序列名稱
-        static func titles(
-            axisX: String?,
-            axisY: String?,
-            series: String?,
-            locale: Locale
-        ) -> Titles {
-            Titles(
-                axisX: axisX ?? AppLanguage.resolve(
-                    LocalizedStringResource("orders.list.label.sequence"),
-                    locale: locale
-                ),
-                axisY: axisY ?? AppLanguage.resolve(
-                    LocalizedStringResource("orders.detail.label.value"),
-                    locale: locale
-                ),
-                series: series ?? AppLanguage.resolve(
-                    LocalizedStringResource("dashboard.overview.label.trendChart"),
-                    locale: locale
-                )
-            )
-        }
-
-        /// 預設的資料點朗讀文字，依 `locale` 解析 `common.general.label.pointLd` (如「第 2 筆」、「Point 2」)
-        ///
-        /// - Parameters:
-        ///   - ordinal: 該資料點在序列中的順位 (1-based)
-        ///   - locale: 目前的 `Locale`
-        /// - Returns: 該資料點的朗讀文字
-        static func defaultPointOrdinalDescription(_ ordinal: Int, locale: Locale) -> String {
-            AppLanguage.resolve(
-                LocalizedStringResource("common.general.label.pointLd", defaultValue: "\(ordinal)"),
-                locale: locale
-            )
+            /// 有提供時原樣使用，未提供時依 `locale` 解析預設的 catalog key
+            ///
+            /// - Parameters:
+            ///   - axisX: X 軸標題，未提供時為 `orders.list.label.sequence`
+            ///   - axisY: Y 軸標題，未提供時為 `orders.detail.label.value`
+            ///   - series: 資料序列名稱，未提供時為 `dashboard.overview.label.trendChart`
+            ///   - locale: 目前的 `Locale`
+            init(axisX: String?, axisY: String?, series: String?, locale: Locale) {
+                let language = AppLanguage(locale: locale)
+                self.axisX = axisX ?? language.resolve("orders.list.label.sequence")
+                self.axisY = axisY ?? language.resolve("orders.detail.label.value")
+                self.series = series ?? language.resolve("dashboard.overview.label.trendChart")
+            }
         }
 
         /// 建立目前資料的輔助技術圖表描述
@@ -238,13 +209,31 @@ extension BLSparkline {
     }
 }
 
+// MARK: - Internal Method
+
+extension BLSparkline {
+
+    /// 預設的資料點朗讀文字，如「第 2 筆」、「Point 2」
+    ///
+    /// - Parameter locale: 目前的 `Locale`
+    /// - Returns: 由資料點的順位 (1-based) 取得朗讀文字的函式
+    /// - Note: 圖表描述沒有限定在主執行緒，所以這個函式也不限定
+    nonisolated func defaultOrdinalDescription(locale: Locale) -> (_ ordinal: Int) -> String {
+        { ordinal in
+            AppLanguage(locale: locale).resolve(
+                LocalizedStringResource("common.general.label.pointLd", defaultValue: "\(ordinal)")
+            )
+        }
+    }
+}
+
 // MARK: - Private Method
 
 private extension BLSparkline {
 
     /// 依目前的參數與環境 `locale` 解析的三個無障礙文字
     var resolvedTitles: ChartAccessibilityDescriptor.Titles {
-        ChartAccessibilityDescriptor.titles(
+        ChartAccessibilityDescriptor.Titles(
             axisX: axisXTitle,
             axisY: axisYTitle,
             series: seriesName,
@@ -257,8 +246,7 @@ private extension BLSparkline {
         if let pointOrdinalDescription {
             return pointOrdinalDescription
         }
-        let locale = self.locale
-        return { ChartAccessibilityDescriptor.defaultPointOrdinalDescription($0, locale: locale) }
+        return defaultOrdinalDescription(locale: locale)
     }
 
     /// 供輔助技術讀取的趨勢摘要文字

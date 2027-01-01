@@ -13,9 +13,6 @@ struct DashboardKPITiles: View {
 
     // MARK: - Properties
 
-    /// 目前的動態字級；用來在無障礙字級下把格狀改為單欄
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
@@ -27,19 +24,9 @@ struct DashboardKPITiles: View {
 
     // MARK: - Body
 
-    /// 依動態字級呈現格狀 KPI 卡
+    /// 格狀排列的 4 張 KPI 卡
     var body: some View {
-        gridTiles
-    }
-}
-
-// MARK: - Private Views
-
-private extension DashboardKPITiles {
-
-    /// 格狀排列的 4 張 KPI 卡；無障礙字級改為單欄
-    var gridTiles: some View {
-        LazyVGrid(columns: Self.columns(for: dynamicTypeSize), spacing: LKSpacing.spacing8) {
+        DashboardKPIGrid {
             revenueTile
 
             costTile
@@ -49,6 +36,11 @@ private extension DashboardKPITiles {
             activeOrdersTile
         }
     }
+}
+
+// MARK: - Private Views
+
+private extension DashboardKPITiles {
 
     /// 營業額與相對上月的變化率
     var revenueTile: some View {
@@ -95,7 +87,7 @@ private extension DashboardKPITiles {
     /// 進行中訂單數，沒有上月比較值，變化指標改顯示件數；兩處的筆數都不加千分位
     var activeOrdersTile: some View {
         DashboardKPITile(
-            delta: AppLanguage.resolve(activeOrderNote, locale: locale),
+            delta: AppLanguage(locale: locale).resolve(activeOrderNote),
             kpi: .activeOrders,
             label: "dashboard.overview.label.activeOrders",
             tint: .blPurple,
@@ -115,20 +107,6 @@ extension DashboardKPITiles {
             "dashboard.overview.label.activeCountInProgress",
             defaultValue: "\(String(activeOrderCount))"
         )
-    }
-}
-
-// MARK: - Internal Method
-
-extension DashboardKPITiles {
-
-    /// 設定 KPI 卡格的欄位；無障礙字級改為單欄
-    ///
-    /// - Parameter dynamicTypeSize: 目前的動態字級
-    /// - Returns: 供 `LazyVGrid` 使用的欄位設定
-    static func columns(for dynamicTypeSize: DynamicTypeSize) -> [GridItem] {
-        let count = dynamicTypeSize.isAccessibilitySize ? 1 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: LKSpacing.spacing8), count: count)
     }
 }
 

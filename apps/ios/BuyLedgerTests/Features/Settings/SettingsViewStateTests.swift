@@ -36,17 +36,17 @@ struct SettingsViewStateTests {
     @Test("設定頁狀態的每個欄位逐一對映")
     func init_設定頁狀態_欄位逐一對映() {
         // Given
-        let menu = SharedCapabilities.AiModelMenu(
+        let menu = SharedCapabilities.AIModelMenu(
             providers: [
-                SharedCapabilities.AiMenuProvider(
+                SharedCapabilities.AIMenuProvider(
                     id: "anthropic",
                     defaultModel: "claude-sonnet-5-6",
                     models: [
-                        SharedCapabilities.AiMenuModel(
+                        SharedCapabilities.AIMenuModel(
                             id: "claude-sonnet-5-6",
                             name: "Claude Sonnet 5.6"
                         ),
-                        SharedCapabilities.AiMenuModel(
+                        SharedCapabilities.AIMenuModel(
                             id: "claude-haiku-5-5",
                             name: "Claude Haiku 5.5"
                         ),
@@ -59,7 +59,7 @@ struct SettingsViewStateTests {
                 language: .ENGLISH,
                 defaultCurrencyCode: "USD",
                 monthlyProfitGoalTwd: "12345.67",
-                isAiSummaryEnabled: true,
+                isAISummaryEnabled: true,
                 aiSummaryProviderId: "anthropic",
                 aiSummaryModel: "claude-haiku-5-5",
                 isAppLockEnabled: true,
@@ -71,10 +71,10 @@ struct SettingsViewStateTests {
             appVersion: "1.7.0 (312)",
             showsMigrationStatusEntry: false,
             aiModelMenu: menu,
-            isAiModelMenuLoading: false,
-            allowsCustomAiModel: true,
+            isAIModelMenuLoading: false,
+            allowsCustomAIModel: true,
             aiKeySource: .OWN,
-            aiKeyEditor: SharedPresentation.settings.AiKeyEditor(
+            aiKeyEditor: SharedPresentation.settings.AIKeyEditor(
                 isConfirmingClear: true,
                 operation: nil,
                 failure: nil
@@ -109,7 +109,7 @@ struct SettingsViewStateTests {
                 ),
                 defaultCurrency: .usd,
                 availableCurrencies: [CurrencyCode(rawValue: "AUD"), .twd, .usd],
-                monthlyProfitGoalTWD: .literal("12345.67"),
+                monthlyProfitGoalTWD: Decimal(literal: "12345.67"),
                 isAppLockEnabled: true,
                 isTelemetryAllowed: true,
                 biometryKind: .faceID,
@@ -189,7 +189,7 @@ struct SettingsViewStateTests {
     @Test("沒有模型選單時分成載入中與無法取得")
     func init_沒有模型選單_分成載入中與無法取得() {
         // Given
-        let states = [true, false].map { makeState(isAiModelMenuLoading: $0) }
+        let states = [true, false].map { makeState(isAIModelMenuLoading: $0) }
 
         // When
         let viewStates = states.map { SettingsViewState($0, reader: .failingOnUnreadable) }
@@ -225,7 +225,7 @@ struct SettingsViewStateTests {
     func aiModelLoadingDescription_載入中_包含模型與載入中() throws {
         // Given
         let viewState = SettingsViewState(
-            makeState(isAiModelMenuLoading: true),
+            makeState(isAIModelMenuLoading: true),
             reader: .failingOnUnreadable
         )
 
@@ -245,7 +245,7 @@ struct SettingsViewStateTests {
         // Given
         let available = SettingsViewState.sample
         let unavailable = SettingsViewState(
-            makeState(isAiModelMenuLoading: false),
+            makeState(isAIModelMenuLoading: false),
             reader: .failingOnUnreadable
         )
 
@@ -348,16 +348,16 @@ struct SettingsViewStateTests {
     @Test("自填金鑰的每種失敗各有對應的說明", arguments: KeyProblemScenario.allCases)
     func init_自填金鑰的失敗_對映成對應說明(scenario: KeyProblemScenario) {
         // Given
-        let operation: SharedPresentation.settings.AiKeyOperation =
+        let operation: SharedPresentation.settings.AIKeyOperation =
             scenario.isClearing ? .CLEAR : .SAVE
         let reason: SharedCapabilities.CredentialStorageFailure =
             scenario.isKeychainUnavailable ? .UNAVAILABLE : .FAILED
         let failed = makeState(
             aiKeySource: .PROVIDED,
-            aiKeyEditor: SharedPresentation.settings.AiKeyEditor(
+            aiKeyEditor: SharedPresentation.settings.AIKeyEditor(
                 isConfirmingClear: false,
                 operation: nil,
-                failure: SharedPresentation.settings.AiKeyFailure(
+                failure: SharedPresentation.settings.AIKeyFailure(
                     operation: operation,
                     reason: reason
                 )
@@ -365,7 +365,7 @@ struct SettingsViewStateTests {
         )
         let writing = makeState(
             aiKeySource: .PROVIDED,
-            aiKeyEditor: SharedPresentation.settings.AiKeyEditor(
+            aiKeyEditor: SharedPresentation.settings.AIKeyEditor(
                 isConfirmingClear: false,
                 operation: operation,
                 failure: nil
@@ -393,7 +393,7 @@ struct SettingsViewStateTests {
             makeState(alert: .AUTHENTICATION_FAILED),
             makeState(alert: .SCREEN_LOCK_MISSING),
             makeState(
-                aiKeyEditor: SharedPresentation.settings.AiKeyEditor(
+                aiKeyEditor: SharedPresentation.settings.AIKeyEditor(
                     isConfirmingClear: false,
                     operation: nil,
                     failure: nil
@@ -575,7 +575,7 @@ private extension SettingsViewStateTests {
     ///   - monthlyProfitGoalTwd: 月度目標的字串
     ///   - biometryKind: 裝置支援的辨識類型
     ///   - alert: 無法啟用 App 鎖定的說明
-    ///   - isAiModelMenuLoading: 是否正在取得 AI 模型選單
+    ///   - isAIModelMenuLoading: 是否正在取得 AI 模型選單
     ///   - aiKeySource: 使用誰的金鑰
     ///   - aiKeyEditor: 自填金鑰的輸入畫面
     ///   - telemetryConsent: 是否同意收集紀錄
@@ -584,9 +584,9 @@ private extension SettingsViewStateTests {
         monthlyProfitGoalTwd: String = "80000",
         biometryKind: SharedCapabilities.BiometryKind = .UNAVAILABLE,
         alert: SharedPresentation.settings.SettingsAlert? = nil,
-        isAiModelMenuLoading: Bool = false,
-        aiKeySource: SharedPresentation.settings.AiKeySource? = nil,
-        aiKeyEditor: SharedPresentation.settings.AiKeyEditor? = nil,
+        isAIModelMenuLoading: Bool = false,
+        aiKeySource: SharedPresentation.settings.AIKeySource? = nil,
+        aiKeyEditor: SharedPresentation.settings.AIKeyEditor? = nil,
         telemetryConsent: SharedCapabilities.TelemetryConsent = .UNDECIDED
     ) -> SharedPresentation.settings.SettingsState {
         SharedPresentation.settings.SettingsState(
@@ -594,7 +594,7 @@ private extension SettingsViewStateTests {
                 language: .TRADITIONAL_CHINESE,
                 defaultCurrencyCode: "TWD",
                 monthlyProfitGoalTwd: monthlyProfitGoalTwd,
-                isAiSummaryEnabled: false,
+                isAISummaryEnabled: false,
                 aiSummaryProviderId: "anthropic",
                 aiSummaryModel: nil,
                 isAppLockEnabled: false,
@@ -606,8 +606,8 @@ private extension SettingsViewStateTests {
             appVersion: "1.0",
             showsMigrationStatusEntry: true,
             aiModelMenu: nil,
-            isAiModelMenuLoading: isAiModelMenuLoading,
-            allowsCustomAiModel: false,
+            isAIModelMenuLoading: isAIModelMenuLoading,
+            allowsCustomAIModel: false,
             aiKeySource: aiKeySource,
             aiKeyEditor: aiKeyEditor
         )

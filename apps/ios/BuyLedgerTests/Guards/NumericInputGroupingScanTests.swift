@@ -76,7 +76,7 @@ private extension NumericInputGroupingScanTests {
 
     /// 測試 target 所在的 iOS 平台目錄
     var iosRoot: URL {
-        TestPaths.iosRoot
+        TestPaths().iosRoot
     }
 
     /// 受掃描的產品程式碼目錄；只含 App target 本身

@@ -299,7 +299,7 @@ struct SharedLedgerBridgeTests {
     func orderLedger_資料庫沒有開啟_回傳無法使用() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
 
         // When
         let result = try await environment.orderLedger().fetchOrders()

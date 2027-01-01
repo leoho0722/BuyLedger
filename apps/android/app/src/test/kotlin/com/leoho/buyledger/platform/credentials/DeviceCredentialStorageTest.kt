@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 class DeviceCredentialStorageTest {
 
     /** 代替 Block Store，一開始可以使用而且是空的 */
-    private val entries = FakeCredentialEntryStore()
+    private val entries = MockCredentialEntryStore()
 
     /** 寫進 log 的內容 */
     private val warnings = mutableListOf<String>()
@@ -181,7 +181,7 @@ class DeviceCredentialStorageTest {
 private class SavedEntry(val bytes: ByteArray, val isBackedUpToCloud: Boolean)
 
 /** 把內容放在記憶體的替身，可以指定每次呼叫都失敗 */
-private class FakeCredentialEntryStore : CredentialEntryStore {
+private class MockCredentialEntryStore : CredentialEntryStore {
 
     /** 目前存著的內容 */
     val saved = mutableMapOf<String, SavedEntry>()

@@ -30,7 +30,8 @@ struct SharedStoreList<Event: SendableMetatype> {
 extension SharedStoreList {
 
     /// 是否有任何一個 Store 的畫面正在呈現 sheet、alert 或確認對話框
-    @MainActor var isPresentingModal: Bool {
+    @MainActor
+    var isPresentingModal: Bool {
         entries.contains { $0.isPresentingModal() }
     }
 }

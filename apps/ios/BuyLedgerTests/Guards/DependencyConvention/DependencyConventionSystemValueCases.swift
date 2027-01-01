@@ -6,14 +6,14 @@
 //
 
 /// 系統值規則的違規與合規案例
-enum DependencyConventionSystemValueCases {}
+struct DependencyConventionSystemValueCases {}
 
 // MARK: - Computed Properties
 
 extension DependencyConventionSystemValueCases {
 
     /// 系統值規則應拒絕的案例，由 `DependencyConventionScanTests` 彙總
-    static var systemValueViolationCases: [DependencyScanViolationCase] {
+    var systemValueViolationCases: [DependencyScanViolationCase] {
         [
             DependencyScanViolationCase(
                 name: "App 建立目前時間",
@@ -441,7 +441,7 @@ extension DependencyConventionSystemValueCases {
     }
 
     /// 系統值規則應接受的案例，由 `DependencyConventionScanTests` 彙總
-    static var systemValuePassingCases: [DependencyScanPassingCase] {
+    var systemValuePassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(
                 name: "組裝根讀取系統值",
@@ -482,7 +482,7 @@ extension DependencyConventionSystemValueCases {
             ),
             DependencyScanPassingCase(
                 name: "與曆法無關的 current",
-                source: "let configuration = BLUITestConfiguration.current",
+                source: "let configuration = ExampleConfiguration.current",
                 relativePath: "App/AppLaunchConfigurator.swift",
                 sourceTree: .production,
                 rules: [.systemValue]
@@ -490,7 +490,7 @@ extension DependencyConventionSystemValueCases {
             DependencyScanPassingCase(
                 name: "型別或標籤與系統值無關的 current",
                 source: """
-                func reset(configuration: BLUITestConfiguration = .current) {}
+                func reset(configuration: ExampleConfiguration = .current) {}
                 let bundle = makeBundle(configuration: .current)
                 let title = makeLocale(configuration: .current)
                 let model = UIDevice.current.model

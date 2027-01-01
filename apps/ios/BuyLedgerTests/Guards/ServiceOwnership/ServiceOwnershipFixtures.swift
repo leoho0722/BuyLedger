@@ -8,7 +8,7 @@
 import Foundation
 
 /// 服務擁有權守門測試共用的服務宣告片段
-enum ServiceOwnershipFixtures {}
+struct ServiceOwnershipFixtures {}
 
 // MARK: - Internal Method
 
@@ -17,7 +17,7 @@ extension ServiceOwnershipFixtures {
     /// 建立引用案例共用的服務宣告清單，擁有者由各檔的字面值路徑決定
     ///
     /// - Returns: 引用案例共用的服務宣告
-    static func referenceServices() -> [ServiceOwnershipModels.SourceFile] {
+    func referenceServices() -> [ServiceOwnershipModels.SourceFile] {
         [
             serviceSource(
                 path: "Features/Orders/Data/OrderService.swift",
@@ -50,7 +50,7 @@ extension ServiceOwnershipFixtures {
     ///   - typeName: 服務型別名稱
     ///   - implementation: 放進服務擴充的正式實作或非程式碼片段
     /// - Returns: 含型別宣告與正式實作的測試原始碼
-    static func serviceSource(
+    func serviceSource(
         path: String,
         typeName: String,
         implementation: String = ""

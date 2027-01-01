@@ -33,7 +33,7 @@ apps/ios/
 │   │       ├── TestDoubles/      # 後端 (幣別清單、AI 憑證與模型選單)、照片快取等依賴替身，與共用 Store 的讀取失敗、寫入失敗
 │   │       └── Overrides/        # UI 測試使用的 AppPlatform，依啟動設定換上替身
 │   ├── Core/
-│   │   ├── Domain/               # LedgerOrder、Campaign、FxRateSnapshot、CurrencyCode 等領域 model
+│   │   ├── Domain/               # LedgerOrder、Campaign、FXRateSnapshot、CurrencyCode 等領域 model
 │   │   ├── Persistence/
 │   │   │   ├── Database/         # BuyLedgerDatabase (actor)、PersistenceContainer、BuyLedgerSchema (版本與遷移)、FeeBackfillRecords (費用回填)
 │   │   │   ├── Records/          # SwiftData @Model Record
@@ -47,7 +47,7 @@ apps/ios/
 │   │   ├── Environment/          # RuntimeEnvironment (判斷 Preview／UI 測試／單元測試)
 │   │   ├── Diagnostics/          # AppLogger、CrashDiagnosticsClient (啟動診斷的可替換介面)
 │   │   ├── Firebase/             # FirebaseSetupClient (初始化 Firebase 與 App Check 的可替換介面)、AppAttestProviderFactory
-│   │   ├── Telemetry/            # TelemetryConsent (使用者的選擇)、TelemetryService (依選擇開關 Firebase 的收集、送出資料遷移的摘要)、TelemetrySDK (唯一呼叫 Firebase 遙測 API 的地方)
+│   │   ├── Telemetry/            # TelemetryConsent (使用者的選擇)、TelemetryService (依選擇開關 Firebase 的收集、送出資料遷移的摘要)、FirebaseTelemetryClient (唯一呼叫 Firebase 遙測 API 的地方)
 │   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名、金額與時間的交換格式、列舉轉換與讀取紀錄的解碼
 │   │   ├── Platform/             # 以 Swift 實作 shared/ 的平台能力介面，不引用 Feature 型別：偏好儲存、本機驗證、曆法、匯率、幣別清單、AI 憑證與模型選單、使用者自己的 AI 摘要金鑰，以及 Store 錯誤回報
 │   │   ├── Migration/            # 匯入並切換到共用資料庫，以及資料不能使用時的處理 (見「架構速覽 › 資料遷移」)
@@ -68,7 +68,7 @@ apps/ios/
 │   │   │   ├── Presentation/
 │   │   │   │   └── Root/         # AISummaryView、畫面狀態與共用 Store 工廠 (串流過程由 shared/ 的 AI 摘要 Store 控制)
 │   │   │   ├── Domain/           # AISummaryProvider (供應商清單) 與 AISummaryCredential (送給供應商的憑證)
-│   │   │   └── Data/             # AISummaryService (依供應商與憑證種類建立 LKAIKit client) 與接給 shared/ 的 SharedAiSummaryGenerator
+│   │   │   └── Data/             # AISummaryService (依供應商與憑證種類建立 LKAIKit client) 與接給 shared/ 的 SharedAISummaryGenerator
 │   │   ├── App/                  # App 殼層
 │   │   │   ├── Presentation/
 │   │   │   │   ├── Root/         # RootWindowView、RootView、RootNavigationLayout (原生根導覽)、寫入失敗通知
@@ -102,7 +102,7 @@ apps/ios/
 │   │   │       └── Formatting/   # GoalProgressFormatStyle
 │   │   ├── FX/                   # 匯率工具
 │   │   │   └── Presentation/
-│   │   │       └── Root/         # FxView、畫面狀態與共用 Store 工廠 (資料來自 shared/ 的匯率 Store)
+│   │   │       └── Root/         # FXView、畫面狀態與共用 Store 工廠 (資料來自 shared/ 的匯率 Store)
 │   │   ├── Insights/             # 趨勢分析
 │   │   │   └── Presentation/         # InsightsCoordinator
 │   │   │       └── Root/         # 畫面狀態與共用 Store 工廠 (資料來自 shared/ 的分析 Store)
@@ -170,9 +170,9 @@ apps/ios/
 │   ├── Parity/                   # 公式與帳本 checksum 對照資料的錄製與比對 (資料在 shared/fixtures/)，各主題的輸入與計算在 Subjects/，匯率、幣別清單、AI 憑證、AI 摘要的失敗分類、偏好與 AI 供應商目錄的案例測試在 Platform/，帳本的序列化在 Dataset/
 │   ├── SharedBridge/             # 從 Swift 呼叫共用 Kotlin 模組的測試
 │   ├── StoredContent/            # 在 Keychain、UserDefaults 與 App 容器搜尋文字的工具與它的測試，用來確認憑證沒有寫到裝置上
-│   ├── Mocks/                    # Database、HTTPClient、偏好與設定來源、共用 Store 與各畫面 Store 工廠的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的請求替身，以憑證分辨請求)
+│   ├── Mocks/                    # Database、HTTPClient、偏好與設定來源、資料遷移的操作、共用模組的平台能力、共用 Store 與各畫面 Store 工廠的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的請求替身，以憑證分辨請求)
 │   ├── Fixtures/                 # 測試用固定資料
-│   └── Support/                  # TestEnvironment (固定的時間與曆法)、各依賴未設定時呼叫就失敗的 `.unset` 替身、TestErrors、TestPaths、以主題命名的共用命名空間 (如 SnapshotTestData)、共用的 <Base>TestSupport，以及持有依賴、會讀寫資料的測試支援 struct (如 SharedTestLedger)
+│   └── Support/                  # TestEnvironment (固定的時間與曆法)、各依賴未設定時呼叫就失敗的 `.unset` 替身、TestErrors、TestPaths、以主題命名的共用資料 (如 SnapshotTestData)、共用的 <Base>TestSupport，以及持有依賴、會讀寫資料的測試支援 (如 SharedTestLedger)
 ├── BuyLedgerUITests/             # XCUITest
 │   ├── Support/                  # 共用 helper 平放：自有型別一型一檔，系統型別擴充為 <Type>+<Feature>.swift (操作、等待、斷言、版面、開團流程與種子固定值)
 │   ├── Screens/                  # Page Object，依區域分 App、Orders、Campaigns、Dashboard、Insights、Customers、More、Tools，跨區共用的放 Shared
@@ -584,7 +584,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 - **照片檔遺失或毀損時**：開啟訂單的照片時一律核對內容，縮圖顯示佔位圖示、檢視器說明原因；訂單的其他內容照常編輯與存檔，照片的紀錄會保留。
 - **主檔** (訂單來源／商品類別／付款方式／對帳狀態／費用項目)：改名與整筆編輯在同一筆交易內改主檔與引用訂單。訂單表單的選項 (主檔、開團與幣別) 由表單的 Store 讀取，畫面不自行查詢。
 - **啟動之後**：主內容可以出現時，`AppSession` 要求一次收尾 (清理暫時檔案、過期的冷備份與沒有訂單使用的照片)；更新幣別清單由 `shared/` 的 `AppSessionStore` 要求，自動停止收單由 `shared/` 的開團清單 Store 負責。
-- **範例資料**：正式資料只在本機、**不自動 seed**，首次啟動是真正的空狀態；`BuyLedgerDatabase.previewValue` 是 seed 過 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults` 的記憶體資料庫，只能在 Preview 與測試使用。`LedgerOrder.sampleOrders` 與 `FxRateSnapshot.sample` 正式執行時不讀取。
+- **範例資料**：正式資料只在本機、**不自動 seed**，首次啟動是真正的空狀態；`BuyLedgerDatabase.previewValue` 是 seed 過 `SampleLedger()` 的 `orders` 與 `currencyCodes` 的記憶體資料庫，只能在 Preview 與測試使用。`SampleLedger().orders` 與 `FXRateSnapshot.sample` 正式執行時不讀取。
 - **Schema 版本化**：`BuyLedgerSchema.swift` 以 `VersionedSchema` (floor `BuyLedgerSchemaV16` → target `BuyLedgerSchemaV19`) 與 `BuyLedgerMigrationPlan` 管理遷移，新增欄位／表走 lightweight；要搬移既有值 (改 `@Model` 類別名、改欄位的表示方式) 時，新舊形式先在一個版本並存，值留在資料庫內補齊後再移除舊形式；移除欄位而遷移時要讀舊欄位、或需由既有資料列回填衍生資料時走 custom；硬規則見 [`.claude/rules/ios-data-layer.md`](../../.claude/rules/ios-data-layer.md) 的「Schema 與遷移」。行事曆事件識別碼是裝置本機資料，存在獨立的 `CampaignReminderRecord`，不進 `Campaign` 領域型別。
 
 ### 資料遷移

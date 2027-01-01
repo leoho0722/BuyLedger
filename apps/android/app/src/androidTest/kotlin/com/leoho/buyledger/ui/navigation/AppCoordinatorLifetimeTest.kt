@@ -8,7 +8,7 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestContentHost
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -25,7 +25,7 @@ class AppCoordinatorLifetimeTest {
     private val installation = TestInstallation("AppCoordinatorLifetimeTest")
 
     /** 導覽使用的行程 */
-    private val process: TestProcess = installation.start(overrides = { withFakePlatform() })
+    private val process: TestProcess = installation.start(overrides = { withMockPlatform() })
 
     /** 顯示測試畫面的 Activity */
     private var openedHost: TestContentHost? = null

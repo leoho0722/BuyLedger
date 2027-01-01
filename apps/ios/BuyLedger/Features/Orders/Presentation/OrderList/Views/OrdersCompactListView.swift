@@ -126,9 +126,9 @@ private extension OrdersCompactListView {
     /// 沒有符合條件的訂單時顯示的空狀態
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("orders.list.label.noMatchingOrders", locale: locale),
+            AppLanguage(locale: locale).resolve("orders.list.label.noMatchingOrders"),
             systemImage: "tray",
-            message: AppLanguage.resolve("orders.list.message.tryChangingSearch", locale: locale)
+            message: AppLanguage(locale: locale).resolve("orders.list.message.tryChangingSearch")
         )
         .frame(maxWidth: .infinity)
         .accessibilityIdentifier(BLAccessibilityID.Orders.listEmptyState)
@@ -254,7 +254,8 @@ private extension OrdersCompactListView {
 ///
 /// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 帶導覽列的窄版訂單清單
-@MainActor private func compactListPreview(_ viewState: OrderListViewState) -> some View {
+@MainActor
+private func compactListPreview(_ viewState: OrderListViewState) -> some View {
     NavigationStack {
         OrdersCompactListView(
             selection: ListSelection(read: { nil }, write: { _ in }),
@@ -285,9 +286,9 @@ private extension OrdersCompactListView {
 #Preview("窄版訂單清單多選模式") {
     compactListPreview(
         .makeSample(
-            orders: LedgerOrder.sampleOrders,
+            orders: SampleLedger().orders,
             isSelecting: true,
-            selectedOrderIDs: [LedgerOrder.sampleOrders[0].id]
+            selectedOrderIDs: [SampleLedger().orders[0].id]
         )
     )
 }

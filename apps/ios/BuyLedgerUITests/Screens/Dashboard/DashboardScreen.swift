@@ -251,7 +251,7 @@ extension DashboardScreen {
             BLAccessibilityID.Dashboard.monthlyGoalProgress
         ]
         .firstMatch
-        return Polling.wait(timeout: timeout) {
+        return Polling().wait(timeout: timeout) {
             progress.exists && progress.label.hasSuffix("/ \(amount)")
         }
     }

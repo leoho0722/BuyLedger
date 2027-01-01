@@ -12,13 +12,13 @@ import Testing
 /// `CurrencyMetadataService` 的單元測試，涵蓋 Preview 環境的預置快取
 struct CurrencyMetadataServicePreviewTests {
 
-    /// 驗證 Preview 讀取幣別時，回傳預先放入的預設幣別，並依代碼的自然排序排列
+    /// 驗證 Preview 讀取幣別時，回傳預先放入的範例幣別，並依代碼的自然排序排列
     ///
     /// - Throws: 讀取快取失敗時丟出持久化讀取錯誤
     @Test
-    func previewValue_讀取幣別_回傳排序後的預設幣別() async throws {
+    func previewValue_讀取幣別_回傳排序後的範例幣別() async throws {
         // Given
-        let service = TestContainerCreationLock.withLock {
+        let service = TestContainerCreationLock().withLock {
             CurrencyMetadataService.previewValue
         }
 
@@ -37,7 +37,7 @@ struct CurrencyMetadataServicePreviewTests {
     func previewValue_檢查快取_不重新抓取也不發出請求() async throws {
         // Given
         let ttl = 7.0 * 24 * 60 * 60
-        let service = TestContainerCreationLock.withLock {
+        let service = TestContainerCreationLock().withLock {
             CurrencyMetadataService.previewValue
         }
 

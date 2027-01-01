@@ -31,10 +31,10 @@ struct AppLaunchConfiguratorLegacyStoreTests {
 
         // When
         let accessBeforeOpening = legacyStore.access
-        let access = TestContainerCreationLock.withLock { legacyStore.open() }
+        let access = TestContainerCreationLock().withLock { legacyStore.open() }
         let names = try await legacyStore.read { context throws(PersistenceError) in
-            try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<PaymentMethodRecord>()).map(\.name)
+            try context.mapFetch {
+                try $0.fetch(FetchDescriptor<PaymentMethodRecord>()).map(\.name)
             }
         }
 
@@ -68,7 +68,7 @@ struct AppLaunchConfiguratorLegacyStoreTests {
             .makeLegacyStore(at: blockedParent.appending(path: "BuyLedger.store"))
 
         // When
-        let accesses = TestContainerCreationLock.withLock {
+        let accesses = TestContainerCreationLock().withLock {
             [legacyStore.open(), legacyStore.open()]
         }
 
@@ -77,20 +77,6 @@ struct AppLaunchConfiguratorLegacyStoreTests {
         #expect(legacyStore.access == .unopenable)
         #expect(messages.value.count == 1)
         #expect(messages.value.first?.hasPrefix("SwiftData store could not open: ") == true)
-    }
-
-    /// 驗證正式的資料庫在 Application Support 目錄，更新 App 之後仍讀得到之前的版本留下的檔案
-    @Test("正式的資料庫在 Application Support 目錄")
-    func defaultStoreURL_正式的位置_在ApplicationSupport目錄() {
-        // When
-        let storeURL = PersistenceContainer.defaultStoreURL
-
-        // Then
-        #expect(storeURL.lastPathComponent == "BuyLedger.store")
-        #expect(
-            storeURL.deletingLastPathComponent().standardizedFileURL
-                == URL.applicationSupportDirectory.standardizedFileURL
-        )
     }
 }
 
@@ -116,7 +102,7 @@ private extension AppLaunchConfiguratorLegacyStoreTests {
     ///   - storeURL: 資料庫檔案的位置
     /// - Throws: 資料庫建立或寫入失敗時丟出錯誤
     func insertPaymentMethod(named name: String, at storeURL: URL) throws {
-        let container = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
+        let container = try TestContainerCreationLock().withLock { () throws(PersistenceError) in
             try PersistenceContainer(storeURL: storeURL).makePersistentForTesting()
         }
         let context = ModelContext(container)

@@ -40,7 +40,7 @@ struct SharedFieldReaderTests {
         let value = reader.decimal(text, field: "itemPrice")
 
         // Then
-        #expect(value == .literal("-1234.5678"))
+        #expect(value == Decimal(literal: "-1234.5678"))
         #expect(faults.events == [])
     }
 

@@ -29,7 +29,7 @@ struct SwiftDataCurrencyCacheTests {
     func replaceAll_已有快取_讀回新的內容() async throws {
         // Given
         let cache = SwiftDataCurrencyCache(
-            database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+            database: BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         )
         let initialContent = try await cache.fetch()
         try await cache.replaceAll(["JPY", "TWD"], updatedAt: .distantPast)
@@ -112,7 +112,7 @@ private extension SwiftDataCurrencyCacheTests {
             url: directoryURL.appendingPathComponent(ResidueProbeDiskStore.storeFileName),
             cloudKitDatabase: .none
         )
-        let container = try TestContainerCreationLock.withLock {
+        let container = try TestContainerCreationLock().withLock {
             try ModelContainer(for: schema, configurations: [configuration])
         }
         return ResidueProbeDiskStore(container: container, directoryURL: directoryURL)

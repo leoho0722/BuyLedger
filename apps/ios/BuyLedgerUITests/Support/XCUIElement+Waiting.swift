@@ -137,7 +137,7 @@ extension XCUIElement {
         let target = firstMatch
         var previous: CGRect?
         var streak = 0
-        return Polling.wait(timeout: timeout, interval: sampleInterval) {
+        return Polling().wait(timeout: timeout, interval: sampleInterval) {
             if let current = target.snapshotFrame, target.isHittable {
                 streak = current == previous ? streak + 1 : 1
                 previous = current
@@ -158,7 +158,7 @@ extension XCUIElement {
     /// - Returns: 元素是否在逾時前可點
     func waitUntilHittable(timeout: TimeInterval = 10) -> Bool {
         // 不用 `isHittable` 述詞輪詢，避免元素還在畫面外時 XCTest 判斷可點性失敗
-        return Polling.wait(timeout: timeout) {
+        return Polling().wait(timeout: timeout) {
             isHittableOnScreen
         }
     }

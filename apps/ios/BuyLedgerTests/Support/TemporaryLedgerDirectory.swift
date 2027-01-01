@@ -47,7 +47,7 @@ extension TemporaryLedgerDirectory {
             databaseDirectory: locations.sharedDatabaseDirectory.path,
             photosDirectory: locations.photosDirectory.path,
             clockEpochMillis: clockEpochMillis,
-            allowsCustomAiModels: false
+            allowsCustomAIModels: false
         )
     }
 

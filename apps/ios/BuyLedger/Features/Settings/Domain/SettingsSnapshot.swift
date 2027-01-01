@@ -12,18 +12,6 @@ struct SettingsSnapshot: Equatable, Sendable {
 
     // MARK: - Properties
 
-    /// 使用者尚未改過任何設定時套用的值
-    static let `default` = SettingsSnapshot(
-        language: .traditionalChinese,
-        defaultCurrency: .twd,
-        monthlyProfitGoalTWD: 80_000,
-        isAISummaryEnabled: false,
-        aiSummaryProvider: .default,
-        aiSummaryModel: AISummaryProvider.default.defaultModel,
-        isAppLockEnabled: false,
-        telemetryConsent: .undecided
-    )
-
     /// App 介面語言偏好
     var language: AppLanguage
 
@@ -47,4 +35,24 @@ struct SettingsSnapshot: Equatable, Sendable {
 
     /// 是否同意收集使用情形、當機與執行速度的紀錄
     var telemetryConsent: TelemetryConsent
+}
+
+// MARK: - Init
+
+extension SettingsSnapshot {
+
+    /// 建立使用者尚未改過任何設定時套用的值
+    init() {
+        let provider = AISummaryProvider.anthropic
+        self.init(
+            language: .traditionalChinese,
+            defaultCurrency: .twd,
+            monthlyProfitGoalTWD: 80_000,
+            isAISummaryEnabled: false,
+            aiSummaryProvider: provider,
+            aiSummaryModel: provider.defaultModel,
+            isAppLockEnabled: false,
+            telemetryConsent: .undecided
+        )
+    }
 }

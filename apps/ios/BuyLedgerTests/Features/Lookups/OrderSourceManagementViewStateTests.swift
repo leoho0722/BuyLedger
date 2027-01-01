@@ -141,7 +141,7 @@ struct OrderSourceManagementViewStateTests {
                     OrderSourceFeeRow(
                         index: 4,
                         feeItemName: "分期手續費",
-                        value: .literal("2.75"),
+                        value: Decimal(literal: "2.75"),
                         options: ["分期手續費"]
                     ),
                 ],

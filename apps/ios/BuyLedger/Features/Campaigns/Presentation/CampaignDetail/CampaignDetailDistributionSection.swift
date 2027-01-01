@@ -234,7 +234,8 @@ private extension CampaignDetailDistributionSection {
 ///
 /// - Parameter rows: 預覽顯示的分貨列
 /// - Returns: 放在清單裡的分貨區段
-@MainActor private func distributionPreview(_ rows: [CampaignDistributionItem]) -> some View {
+@MainActor
+private func distributionPreview(_ rows: [CampaignDistributionItem]) -> some View {
     List {
         CampaignDetailDistributionSection(
             emptyMessage: "campaigns.detail.message.noAssignedOrders",

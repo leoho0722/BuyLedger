@@ -215,7 +215,7 @@ private extension OrderEditView {
                 }
                 .accessibilityLabel(Text(closeButtonLabel))
                 .accessibilityIdentifier(BLAccessibilityID.OrderEdit.cancelButton)
-                .disabled(host.viewState.isCloseDisabled)
+                .disabled(!host.viewState.canClose)
             }
         }
 
@@ -329,7 +329,7 @@ private extension OrderEditView {
         host: OrderEditStoreFactory.Handle(fixed: .sample).host,
         send: { _ in },
         photoService: .previewValue,
-        photoLoader: .fixed()
+        photoLoader: OrderPhotoLoader(photosByHash: [:])
     )
 }
 
@@ -350,7 +350,7 @@ private extension OrderEditView {
         ).host,
         send: { _ in },
         photoService: .previewValue,
-        photoLoader: .fixed()
+        photoLoader: OrderPhotoLoader(photosByHash: [:])
     )
 }
 
@@ -361,7 +361,7 @@ private extension OrderEditView {
         ).host,
         send: { _ in },
         photoService: .previewValue,
-        photoLoader: .fixed()
+        photoLoader: OrderPhotoLoader(photosByHash: [:])
     )
 }
 

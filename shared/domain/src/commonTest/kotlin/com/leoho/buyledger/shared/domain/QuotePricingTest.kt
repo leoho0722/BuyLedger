@@ -2,7 +2,7 @@ package com.leoho.buyledger.shared.domain
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
-import com.leoho.buyledger.shared.coremodel.FxRateSnapshot
+import com.leoho.buyledger.shared.coremodel.FXRateSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -17,7 +17,7 @@ class QuotePricingTest {
         val jpy = CurrencyCode("JPY")
         val input = QuoteInput(
             fromCurrency = jpy,
-            rateSnapshot = FxRateSnapshot(
+            rateSnapshot = FXRateSnapshot(
                 date = Instant.fromEpochMilliseconds(0),
                 base = CurrencyCode.TWD,
                 rates = mapOf(jpy to decimal("4.75")),

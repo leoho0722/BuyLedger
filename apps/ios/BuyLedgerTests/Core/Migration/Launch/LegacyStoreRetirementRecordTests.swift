@@ -317,7 +317,7 @@ private extension LegacyStoreRetirementRecordTests {
     /// - Returns: 沒有啟動中的裝置
     /// - Throws: 建立裝置、切換或改寫紀錄失敗時丟出錯誤
     func makeDevice(_ leftover: WriteBackLeftover) async throws -> MigrationTestDevice {
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
         try leftover.apply(to: device)
         return device
@@ -376,13 +376,13 @@ private extension LegacyStoreRetirementRecordTests {
                 if url == sequenceFileURL {
                     let sequences = try JSONDecoder().decode(MigrationSequences.self, from: data)
                     guard sequences.hasWriteBackRecord else {
-                        throw MigrationStateStoreTestSupport.WriteFailure()
+                        throw MigrationStateStoreTestSupport.WriteError.notWritten
                     }
                 }
                 try data.write(to: url, options: .atomic)
             },
             removeFile: { _ in
-                throw MigrationStateStoreTestSupport.WriteFailure()
+                throw MigrationStateStoreTestSupport.WriteError.notWritten
             }
         )
     }

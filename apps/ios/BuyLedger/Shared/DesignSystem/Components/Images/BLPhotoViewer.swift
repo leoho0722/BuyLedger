@@ -6,6 +6,7 @@
 //
 
 import ImageIO
+import LeoKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -53,7 +54,7 @@ struct BLPhotoViewer: View {
     var body: some View {
         // 留邊距，避免照片延伸到 navigation bar 下方
         pager
-            .padding(BLSpacing.small)
+            .padding(LKSpacing.spacing8)
             .accessibilityIdentifier(BLAccessibilityID.PhotoViewer.root)
             .navigationTitle(Text(verbatim: counterText))
             .navigationBarTitleDisplayMode(.inline)
@@ -99,7 +100,7 @@ private extension BLPhotoViewer {
                 // 直接套在 image-backed layer 上；snapshot 光柵化時，
                 // `clipShape` 在部分渲染路徑不生效，`mask` 兩者皆穩定
                 .mask {
-                    RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous)
+                    LKShape.md
                 }
                 .scaleEffect(zoomScale * gestureScale)
                 // 位移放在遮罩與縮放之後，圓角才會跟著照片一起移動
@@ -111,7 +112,7 @@ private extension BLPhotoViewer {
                 .onTapGesture(count: 2) {
                     toggleZoom()
                 }
-                .animation(Self.zoomAnimation(reduceMotion: reduceMotion), value: zoomScale)
+                .animation(zoomAnimation(isMotionReduced: reduceMotion), value: zoomScale)
                 .accessibilityLabel("orders.edit.label.orderPhotos")
                 .accessibilityIdentifier(BLAccessibilityID.PhotoViewer.image(index: index))
         } else {
@@ -137,11 +138,10 @@ extension BLPhotoViewer {
 
     /// 依系統偏好決定縮放動畫
     ///
-    /// - Parameter reduceMotion: 是否已開啟「減少動態效果」
+    /// - Parameter isMotionReduced: 是否已開啟「減少動態效果」
     /// - Returns: 減少動態效果時為 `nil`，否則為快速動畫
-    /// - Note: 此方法只依賴傳入值，不需讀取 `View` 的隔離狀態
-    nonisolated static func zoomAnimation(reduceMotion: Bool) -> Animation? {
-        reduceMotion ? nil : .snappy(duration: 0.2)
+    func zoomAnimation(isMotionReduced: Bool) -> Animation? {
+        isMotionReduced ? nil : .snappy(duration: 0.2)
     }
 }
 

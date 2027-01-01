@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-import Darwin
 import Foundation
 
 /// 從建立到停止，每 5 毫秒讀一次行程的記憶體用量並記下最大值
@@ -23,34 +22,16 @@ struct MemoryFootprintSampler {
 
     /// 開始讀取
     init() {
-        baseline = Self.currentFootprint
+        let reader = MemoryFootprintReader()
+        baseline = reader.currentBytes
         sampling = Task {
             var peak = 0
             while !Task.isCancelled {
-                peak = max(peak, Self.currentFootprint)
+                peak = max(peak, reader.currentBytes)
                 try? await Task.sleep(for: .milliseconds(5)) // 失敗可忽略，因為取消後迴圈就結束
             }
-            return max(peak, Self.currentFootprint)
+            return max(peak, reader.currentBytes)
         }
-    }
-}
-
-// MARK: - Computed Properties
-
-extension MemoryFootprintSampler {
-
-    /// 行程目前的記憶體用量，單位是位元組；讀不到時為 0
-    static var currentFootprint: Int {
-        var info = task_vm_info_data_t()
-        var count = mach_msg_type_number_t(
-            MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size
-        )
-        let result = withUnsafeMutablePointer(to: &info) { pointer in
-            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
-            }
-        }
-        return result == KERN_SUCCESS ? Int(info.phys_footprint) : 0
     }
 }
 

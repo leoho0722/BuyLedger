@@ -178,7 +178,7 @@ private extension OrderEditPhotosSection {
     Form {
         OrderEditPhotosSection(
             gallery: .sample,
-            photoLoader: .fixed(),
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
             send: { _ in },
             onPhotosPicked: { _ in },
             onPhotoTapped: { _ in }
@@ -196,7 +196,7 @@ private extension OrderEditPhotosSection {
     Form {
         OrderEditPhotosSection(
             gallery: gallery,
-            photoLoader: .fixed(),
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
             send: { _ in },
             onPhotosPicked: { _ in },
             onPhotoTapped: { _ in }
@@ -220,7 +220,7 @@ private extension OrderEditPhotosSection {
     Form {
         OrderEditPhotosSection(
             gallery: gallery,
-            photoLoader: .fixed(),
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
             send: { _ in },
             onPhotosPicked: { _ in },
             onPhotoTapped: { _ in }

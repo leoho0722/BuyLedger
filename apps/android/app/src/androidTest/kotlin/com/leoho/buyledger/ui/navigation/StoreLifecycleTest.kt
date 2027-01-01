@@ -5,7 +5,7 @@ import com.leoho.buyledger.R
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -29,7 +29,7 @@ class StoreLifecycleTest {
     private val installation = TestInstallation("StoreLifecycleTest")
 
     /** 提供帳本的行程 */
-    private val process: TestProcess = installation.start(overrides = { withFakePlatform() })
+    private val process: TestProcess = installation.start(overrides = { withMockPlatform() })
 
     /** Store 的執行環境，計算關閉的次數 */
     private val runtime = CloseCountingRuntime()

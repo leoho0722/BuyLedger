@@ -37,7 +37,7 @@ struct MigrationSwitchSummaryTests {
         // Given
         let device = try MigrationTestDevice(
             inserting: [
-                MigrationTestDevice.makeOrderRecord(),
+                OrderRecord.fixture(),
                 CategoryRecord(name: "Snacks"),
             ]
         )

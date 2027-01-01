@@ -86,7 +86,7 @@ struct UITestConventionScanTests {
         let rule = scenario.rule
         let relativePath = scenario.relativePath
         let source = scenario.source
-        let scanner = UITestConventionScanner(sources: .empty)
+        let scanner = UITestConventionScanner(sources: SwiftSourceSnapshot())
 
         // When
         let findings = scanner.violations(

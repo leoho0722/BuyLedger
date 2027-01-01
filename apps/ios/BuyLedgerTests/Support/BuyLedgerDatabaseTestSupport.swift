@@ -8,7 +8,7 @@
 @testable import BuyLedger
 
 /// 建立資料庫測試共用的 `BuyLedgerDatabase`
-enum BuyLedgerDatabaseTestSupport {}
+struct BuyLedgerDatabaseTestSupport {}
 
 // MARK: - Internal Method
 
@@ -18,8 +18,8 @@ extension BuyLedgerDatabaseTestSupport {
     ///
     /// - Returns: 沒有 store 資料夾可隔離的資料庫
     /// - Note: 容器建立經 `TestContainerCreationLock` 串行化
-    static func makeInMemoryDatabase() -> BuyLedgerDatabase {
-        let container = TestContainerCreationLock.withLock {
+    func makeInMemoryDatabase() -> BuyLedgerDatabase {
+        let container = TestContainerCreationLock().withLock {
             PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         return BuyLedgerDatabase(modelContainer: container, resolveStoreDirectory: nil)

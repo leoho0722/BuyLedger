@@ -28,7 +28,7 @@ paths:
     - 前提是 `backend-deployment` 規格的「The backend issues credentials only while the workspace of the AI provider is limited」成立；其他文件只引用這項需求，不另外列出條件，否則兩份會不一致。
     - 前提不成立時先暫停發放 (做法見 `apps/backend/README.md` 的「暫停或停用 AI 摘要的憑證」)，無法恢復時改由後端代送 AI 摘要的請求，App 不再取得供應商的憑證。
     - 不可寫成「取出的憑證只能使用選單內的模型」：供應商以模型群組限制，同一群組的其他模型仍可使用，限制損失的是花費上限。
-- **發放的憑證只放在記憶體**，不寫進檔案、Keychain 或偏好設定：它很快就失效，保存只會多一個能讀到它的地方。保留、到期與換新由共用模組的 `IssuedAiCredentialSource` 負責，Swift 不另外保存。
+- **發放的憑證只放在記憶體**，不寫進檔案、Keychain 或偏好設定：它很快就失效，保存只會多一個能讀到它的地方。保留、到期與換新由共用模組的 `IssuedAICredentialSource` 負責，Swift 不另外保存。
 - **金鑰一律放請求標頭，端點網址不帶金鑰**：連結的 `FirebasePerformance` 會自動上傳 `URLSession` 請求網址 (不收 header)。
     - AI 摘要由 LKAIKit 依憑證種類放標頭 (Anthropic 的 access token 是 `Authorization: Bearer`，API Key 是 `x-api-key`)；新增供應商前確認它的 client 不把憑證放進網址。
 - **帶憑證或使用者內容的請求不跟隨轉址**：`URLSession` 預設會把自訂標頭與內容一起送往新的主機。`HTTPClient` 已經拒絕；要自己建立 `URLSession` 時 (例如交給 LKAIKit)，以 `RedirectRefusingDelegate` 當 delegate。
@@ -46,14 +46,14 @@ paths:
     - 匯率以 `BackendRate` 讀取：`Decimal(string:)` 會把 `4.7abc` 讀成 4.7，所以先檢查整段文字；寫法只在 `shared/backend-contract/README.md` 定義。
     - 匯率頁只顯示回應提供的來源名稱，沒有時只顯示時間，不寫死供應商名稱：後端換供應商時，已安裝的 App 才不會顯示錯的名稱。
 - **幣別清單 cache 只在後端回傳非空結果時替換**：空結果保留舊 cache 並回報。
-- **AI 摘要的 30 秒上限、截斷與失敗都由共用模組的 `AiSummaryReducer` 判斷**，Swift 只提供串流，不另設逾時、也不自行判斷摘要是否為空。
+- **AI 摘要的 30 秒上限、截斷與失敗都由共用模組的 `AISummaryReducer` 判斷**，Swift 只提供串流，不另設逾時、也不自行判斷摘要是否為空。
     - 結束或到上限時已有內容 (去除空白後不為空) 就保留，到上限的標示截斷；沒有內容時顯示失敗與重試。
     - 摘要指令只留在 reducer、Swift 端的憑證只留在一次請求，不放進狀態、意圖與紀錄；失敗的紀錄只寫類別名稱。
-    - 摘要的連線一律用 `AISummaryService.sessionConfiguration`，不用 `URLSession.shared`：後者的快取會把摘要內容寫入磁碟。
-- **新增 AI 摘要供應商要一起改四處**：`AISummaryProvider` 的 case 與 `displayName` (設定畫面的說明用它稱呼供應商)、`AISummaryService` 建立 LKAIKit client 的分支、共用模組的 `AiSummaryProviderOption`，以及發放憑證與模型選單的後端；App 兩邊的目錄由 `ai-summary-provider-catalog` 案例檔比對。
-    - 只有 `AISummaryService` import LKAIKit，並把它的錯誤轉成 `APIError`，再由 `SharedAiSummaryGenerator` 轉成共用模組的失敗種類；畫面與 reducer 只看失敗種類，換供應商不影響 Presentation。
+    - 摘要的連線一律用 `.ephemeral` 的設定，由 `AISummaryService` 的 `init` 關閉快取，不用 `URLSession.shared`：後者的快取會把摘要內容寫入磁碟。
+- **新增 AI 摘要供應商要一起改四處**：`AISummaryProvider` 的 case 與 `displayName` (設定畫面的說明用它稱呼供應商)、`AISummaryService` 建立 LKAIKit client 的分支、共用模組的 `AISummaryProviderOption`，以及發放憑證與模型選單的後端；App 兩邊的目錄由 `ai-summary-provider-catalog` 案例檔比對。
+    - 只有 `AISummaryService` import LKAIKit，並把它的錯誤轉成 `APIError`，再由 `SharedAISummaryGenerator` 轉成共用模組的失敗種類；畫面與 reducer 只看失敗種類，換供應商不影響 Presentation。
 - **使用者自填的 AI 摘要金鑰只存在 Keychain，經 iCloud 鑰匙圈同步**：讀取、更新與刪除的查詢都帶 `kSecAttrSynchronizableAny`，少了它就找不到同步的項目；accessibility 不可用 `ThisDeviceOnly` 結尾的值，否則不會同步。
-    - 和發放的憑證誰先使用、被拒絕時怎麼處理，由共用模組決定 (`shared/CLAUDE.md` 的「憑證一律經 `AiCredentialResolver` 取得」)，Swift 不自己選；也不可以把這把金鑰送到 BuyLedger 的後端。
+    - 和發放的憑證誰先使用、被拒絕時怎麼處理，由共用模組決定 (`shared/CLAUDE.md` 的「憑證一律經 `AICredentialResolver` 取得」)，Swift 不自己選；也不可以把這把金鑰送到 BuyLedger 的後端。
     - 更新與刪除會影響所有同步的裝置：測試一律傳入自己的 service 並在結束時刪除，UI 測試模式只用記憶體內的替身 (`BLUITestCredentialStore`)，不可碰正式的 service。
     - 失敗的紀錄由 `SharedSecureCredentialStorage` 寫，只含動作與系統錯誤碼。
 

@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// 依使用者的同意開關 Firebase 遙測資料的收集，並送出資料遷移的摘要；`init(sdk:)` 建立正式實作
+/// 依使用者的同意開關 Firebase 遙測資料的收集，並送出資料遷移的摘要；`init(client:)` 建立正式實作
 ///
 /// SDK 會保存執行期的開關而且優先於 Info.plist，所以每次啟動都要依使用者的選擇重新套用
 struct TelemetryService: Sendable {
@@ -37,30 +37,30 @@ extension TelemetryService {
 
     /// 建立正式實作，兩個開關的操作都會設定 Performance
     ///
-    /// - Parameter sdk: 遙測 SDK 的操作
-    init(sdk: TelemetrySDK) {
+    /// - Parameter client: Firebase 遙測的操作
+    init(client: FirebaseTelemetryClient) {
         self.init(
             discardStoredRecords: {
                 // SDK 保存的「開啟」優先於 Info.plist，留著會在初始化時就傳出先前的當機紀錄
-                sdk.removeStoredCrashSettings()
-                sdk.removeQueuedRecords()
+                client.removeStoredCrashSettings()
+                client.removeQueuedRecords()
             },
-            prepareCollection: { sdk.setPerformanceCollection($0) },
+            prepareCollection: { client.setPerformanceCollection($0) },
             setCollectionAllowed: { isAllowed in
-                sdk.setAnalyticsCollection(isAllowed)
-                sdk.setCrashCollection(isAllowed)
-                sdk.setPerformanceCollection(isAllowed)
+                client.setAnalyticsCollection(isAllowed)
+                client.setCrashCollection(isAllowed)
+                client.setPerformanceCollection(isAllowed)
                 guard !isAllowed else {
                     return
                 }
 
                 // 收集關閉時當機仍會寫在裝置上，之後同意就會一起送出；Analytics 保存的紀錄與佇列不看開關就會送出
-                sdk.deleteUsageRecords()
-                sdk.deleteUnsentCrashReports()
-                sdk.removeQueuedRecords()
+                client.deleteUsageRecords()
+                client.deleteUnsentCrashReports()
+                client.removeQueuedRecords()
             },
             recordMigrationSummary: { summary in
-                guard sdk.isCrashCollectionEnabled() else {
+                guard client.isCrashCollectionEnabled() else {
                     return
                 }
 
@@ -70,7 +70,7 @@ extension TelemetryService {
                     code: 0,
                     userInfo: summary.telemetryValues
                 )
-                sdk.recordCrashError(error)
+                client.recordCrashError(error)
             }
         )
     }
@@ -108,7 +108,7 @@ extension TelemetryService {
     /// 不送出遙測資料的替身，供 Preview 與 UI 測試使用；在正式 App 中誤用時偵錯版會立刻中止
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "TelemetryService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(

@@ -89,7 +89,7 @@ struct AppCheckTokenSourceTests {
     func token_AppCheck回報錯誤_依原因分類(code: AppCheckTestSupport.ErrorCode) async throws {
         // Given
         let source = AppCheckTokenSource(clock: ManualClock()) { _, completion in
-            completion(.failure(AppCheckTestSupport.makeError(code: code)))
+            completion(.failure(AppCheckTestSupport().makeError(code: code)))
         }
 
         // When
@@ -123,7 +123,7 @@ struct AppCheckTokenSourceTests {
         )
 
         // When
-        let diagnosis = AppCheckTokenSource.diagnosis(of: error)
+        let diagnosis = AppCheckTokenSource.Failure(error: error).diagnosis
 
         // Then
         #expect(diagnosis == "com.firebase.appCheck 0 → com.apple.devicecheck.error 2")
@@ -146,7 +146,7 @@ struct AppCheckTokenSourceTests {
         )
 
         // When
-        let diagnosis = AppCheckTokenSource.diagnosis(of: error)
+        let diagnosis = AppCheckTokenSource.Failure(error: error).diagnosis
 
         // Then
         #expect(diagnosis == "com.firebase.appCheck 0 (HTTP 403)")

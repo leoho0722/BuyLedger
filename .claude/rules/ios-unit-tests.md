@@ -6,8 +6,11 @@ paths:
 # iOS 單元測試
 
 - **單元測試的資料夾鏡像正式程式碼到 Feature 層** (`Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像)：原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`，財務公式與帳本 checksum 的跨平台對照測試與其支援型別放 `Parity/` (匯率、幣別清單、AI 憑證、AI 摘要的失敗分類、偏好、AI 供應商目錄與顯示格式的案例放 `Parity/Platform/`)，從 Swift 呼叫共用 Kotlin 模組的測試放 `SharedBridge/`。
-- **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 的掃描 helper 被多個型別使用時才依職責獨立成型別 (如 `LayerBoundaryScanner`)，只給一個測試型別用的寫成該測試型別的 `private` 成員 (kit `static` 的判斷順序)；都不併進 TestSupport。
-- **讀原始碼或設定檔的測試以 `TestPaths.iosRoot` 取得 `apps/ios`**，不以 `#filePath` 往上退固定層數：測試檔搬到其他層級時，固定層數會指錯目錄。
+- **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 的掃描 helper 被多個型別使用時才依職責獨立成型別 (如 `LayerBoundaryScanner`)，只給一個測試型別用的寫成該測試型別的 `private` 成員；都不併進 TestSupport。
+- **測試工具寫成 `struct` 與 instance 成員，`TestSupport` 也一樣**，不依 kit 寫成沒有 case 的 `enum`；`static` 的條件和正式程式碼相同，見 `apps/ios/CLAUDE.md`「ios-dev-kit 的適用範圍」。
+    - 只有固定幾個值的型別寫成 `enum`，不寫成帶 `static let` 的 `struct`：清單由 `CaseIterable` 產生，新增一個值時掃描與參數化測試不會漏掉它；參數化測試的情境 `struct` 不在此限，見下一點。
+    - 測試另外保留 `static` 的只有參數化測試的情境表與它引用的常數 (測試實例存在之前就要讀取)、整個程序共用的快取與鎖，以及 `unset`、`fixture(…)` 這類現成的替身與資料。
+- **讀原始碼或設定檔的測試以 `TestPaths().iosRoot` 取得 `apps/ios`**，不以 `#filePath` 往上退固定層數：測試檔搬到其他層級時，固定層數會指錯目錄。
     - 多個測試共用一次掃描結果時依 kit 的 `static let` 例外寫法，目錄讀到 0 個檔也包成自有錯誤 (參考 `AccessibilityIdentifierScanTests` 的 `ProductionScanError`)。新增守門測試時優先用 `GuardSourceSnapshots` 已有的結果，沒有對應的處理方式或要掃合成目錄時才自己讀檔。
 - **掃描守門的 Swift Regex 不用 `\b` 當識別字邊界，改寫 `(?![A-Za-z0-9_])`**：Swift Regex 預設依 Unicode 斷詞，`.dateTime.month()` 中間的 `.` 不算詞界，`\.dateTime\b` 比不到；目前的 Xcode 工具鏈編譯含 lookbehind 的 regex literal 會報「lookbehind is not currently supported」，前方邊界寫 `(?:^|[^A-Za-z0-9_])`。以 Python 等其他語言事先驗證規則時，`\b` 是 ASCII 規則，結果會不同。
 - **預期值不可由受測程式產生**：不用 production 函式 (如正規化、選項建構、確認框工廠) 計算預期，也不把 When 執行後從受測物件讀出的值當預期，否則實作出錯時預期會跟著錯。
@@ -19,7 +22,7 @@ paths:
     - 參數化測試 (`@Test(arguments:)`) 要寫出參數標籤，例如 `refreshIfStale_快取年齡在七天門檻前後_依門檻決定是否刷新(scenario:)`；只寫 `()` 同樣會選到 0 條。
 - **選擇性測試與變異驗證必須確認實際執行數大於 0 (從 xcresult 確認 `totalTestCount` ≥ 1)**：`0 tests executed` 不是通過，不能用成功退出碼判定測試有效。
     - 參數化測試有多筆案例失敗時，xcresult 摘要的 `testFailures` 只列一筆；要確認 RED 涵蓋哪些案例，在同目錄放量完即刪的探針測試，逐筆比對後以一個 `Issue.record` 列出全部不符的案例。
-- **非同步結果不得以 `Task.yield` 輪詢**：等待明確的事件 (`Signal`、`SharedStoreHost.waitUntil(_:)`、`waitForOutputs()`、`ObservationTestSupport.wait(until:)`)，或以 `ManualClock` 推進時間，避免排程快慢造成偶發假失敗。
+- **非同步結果不得以 `Task.yield` 輪詢**：等待明確的事件 (`Signal`、`SharedStoreHost.waitUntil(_:)`、`waitForOutputs()`、`ObservationTestSupport().wait(until:)`)，或以 `ManualClock` 推進時間，避免排程快慢造成偶發假失敗。
     - 這些等待在條件一直不成立時不會返回，使用的 suite 或測試要標 `.timeLimit(.hangLimit)`。上限只用來發現卡住，不寫較短的時間：CI 的虛擬機偶爾整台停住，停頓落在哪個測試，哪個就會逾時。
     - 沒有事件可以等 (畫面排版與捲動) 時用 `BoundedPolling`，不以時鐘計算期限：停頓結束時期限已過，受測的工作還沒有機會執行就判定失敗。
     - 正式程式以 `.utility` 執行、測試又要等它做完的工作，優先權由外部傳入，測試使用 `.userInitiated`：CI 的核心被其他程式占滿時，低優先權的工作幾分鐘都排不到，測試會逾時。
@@ -32,7 +35,7 @@ paths:
 - **共用資料庫的內容以 `SharedOrderTestAccess`、`SharedCampaignTestAccess` 與 `SharedLookupTestAccess` 準備與讀回**，不為了測試在正式程式新增寫入入口；環境以 `SharedTestLedger().withEnvironment` 建立，結束時會關閉並刪除檔案。
 - **驗證「寫入失敗不落盤」用 `MockBuyLedgerDatabase` 的 `.saveFailureAfterBody` 搭磁碟 store，不用直接拋錯的替身**：拋錯替身不碰資料庫，「沒留下半套資料」恆真。
     - `.saveFailureAfterBody` 要求容器 schema 含 `ResidueProbeModels` 的探測 model，磁碟 store 以 `ResidueProbeDiskStore` 建立 (參考 `BuyLedgerDatabaseWriteFailuresTests`)。
-- **現在時間、曆法、時區與語系以參數傳入固定值** (`TestEnvironment.fixedNow`、`TestEnvironment.fixedCalendar()`)，不讀取執行環境的值 (`DependencyConventionScanTests` 守門)；需要多個識別碼時用 `UUIDSequence`。
+- **現在時間、曆法、時區與語系以參數傳入固定值** (`TestEnvironment()` 的 `fixedNow` 與 `fixedCalendar()`)，不讀取執行環境的值 (`DependencyConventionScanTests` 守門)；需要多個識別碼時用 `UUIDSequence`。
     - 例外：驗證「依傳入的時區或曆法格式化」的測試不用這組固定值：傳入的值要與執行環境不同，才分得出傳入值與裝置值 (如 `DaySectionTitleFormatStyleTests`、`FullTimestampFormatStyleTests` 的 `Pacific/Kiritimati` 與民國曆)。
 - **單元測試 host 不建立根畫面**：`BuyLedgerApp.init` 在 `RuntimeEnvironment.isUnitTesting` 時、`AppLaunchConfigurator.configure` 在 `LaunchMode` 不是 `.standard` 時直接略過；新增的啟動工作若寫在略過條件之外，會在每次測試時讀寫 host App 的正式資料。
 

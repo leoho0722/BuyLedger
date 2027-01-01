@@ -12,7 +12,7 @@ import BuyLedgerSharedPresentation
 @testable import BuyLedger
 
 /// 建立測試使用的共用物件與平台功能
-enum SharedLedgerTestSupport {}
+struct SharedLedgerTestSupport {}
 
 // MARK: - Internal Method
 
@@ -27,7 +27,7 @@ extension SharedLedgerTestSupport {
     ///   - firstWeekday: 固定的每週第一天，1 是週日
     ///   - reporter: 收畫面 Store 錯誤回報的物件
     /// - Returns: 有自己容器的共用物件
-    static func makeEnvironment(
+    func makeEnvironment(
         in directory: TemporaryLedgerDirectory,
         clockEpochMillis: Int64? = nil,
         timeZoneID: String = "Asia/Taipei",
@@ -50,17 +50,17 @@ extension SharedLedgerTestSupport {
     ///   - timeZoneID: 固定時區的 IANA 名稱
     ///   - firstWeekday: 固定的每週第一天，1 是週日
     ///   - reporter: 收畫面 Store 錯誤回報的物件
-    ///   - backendAi: 向後端取得 AI 憑證與模型選單的能力，預設固定發放假憑證
+    ///   - backendAI: 向後端取得 AI 憑證與模型選單的能力，預設固定發放假憑證
     ///   - aiSummary: AI 摘要相關的能力，預設不送出任何片段
     ///   - preferences: 偏好儲存，預設只放在記憶體
     /// - Returns: 以 `reporter` 與替身組成的平台功能
-    static func makeBindings(
+    func makeBindings(
         timeZoneID: String = "Asia/Taipei",
         firstWeekday: Int32 = 1,
         reporter: any SharedPresentation.StoreFaultReporter = RecordingStoreFaultReporter(),
-        backendAi: any SharedCapabilities.BackendAiService = StubBackendAiService(),
-        aiSummary: IosAiSummaryBindings = IosAiSummaryBindings(
-            generator: StubAiSummaryGenerator(),
+        backendAI: any SharedCapabilities.BackendAIService = MockBackendAIService(),
+        aiSummary: IosAISummaryBindings = IosAISummaryBindings(
+            generator: MockAISummaryGenerator(),
             userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
         ),
         preferences: any SharedCapabilities.PreferenceStorage = InMemoryPreferenceStorage()
@@ -68,22 +68,22 @@ extension SharedLedgerTestSupport {
         IosPlatformBindings(
             storeFaultReporter: reporter,
             network: IosNetworkBindings(
-                exchangeRates: StubExchangeRateProvider(),
-                currencyCatalog: StubCurrencyCatalogProvider(),
-                backendAi: backendAi
+                exchangeRates: MockExchangeRateProvider(),
+                currencyCatalog: MockCurrencyCatalogProvider(),
+                backendAI: backendAI
             ),
             aiSummary: aiSummary,
             device: IosDeviceBindings(
                 preferences: preferences,
-                biometrics: StubBiometricAuthenticator(),
-                calendar: StubLedgerCalendarSource(
+                biometrics: MockBiometricAuthenticator(),
+                calendar: MockLedgerCalendarSource(
                     timeZoneID: timeZoneID,
                     firstWeekday: firstWeekday
                 ),
-                environmentEvents: StubAppEnvironmentEvents(),
-                calendarReminders: StubCalendarReminderScheduler(),
-                systemSettings: StubSystemSettingsOpener(),
-                telemetry: StubTelemetryCollector()
+                environmentEvents: MockAppEnvironmentEvents(),
+                calendarReminders: MockCalendarReminderScheduler(),
+                systemSettings: MockSystemSettingsOpener(),
+                telemetry: MockTelemetryCollector()
             )
         )
     }

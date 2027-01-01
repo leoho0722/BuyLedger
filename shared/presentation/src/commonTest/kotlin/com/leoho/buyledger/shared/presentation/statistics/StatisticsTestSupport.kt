@@ -14,7 +14,7 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.data.PersistenceFailure
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import kotlinx.coroutines.channels.Channel
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -97,8 +97,8 @@ internal class ControlledEnvironmentEvents : AppEnvironmentEvents {
  * @param campaigns 讀到的開團
  */
 internal fun publishLedger(
-    orderSource: FakeLedgerQuerySource<List<LedgerOrder>>,
-    campaignSource: FakeLedgerQuerySource<List<Campaign>>,
+    orderSource: MockLedgerQuerySource<List<LedgerOrder>>,
+    campaignSource: MockLedgerQuerySource<List<Campaign>>,
     orders: List<LedgerOrder>,
     campaigns: List<Campaign> = emptyList(),
 ) {
@@ -115,8 +115,8 @@ internal fun publishLedger(
  * @param failure 訂單失敗的原因
  */
 internal fun publishOrderFailure(
-    orderSource: FakeLedgerQuerySource<List<LedgerOrder>>,
-    campaignSource: FakeLedgerQuerySource<List<Campaign>>,
+    orderSource: MockLedgerQuerySource<List<LedgerOrder>>,
+    campaignSource: MockLedgerQuerySource<List<Campaign>>,
     failure: PersistenceFailure = PersistenceFailure.DatabaseUnavailable,
 ) {
     val changeSequence = maxOf(orderSource.nextSequence, campaignSource.nextSequence)

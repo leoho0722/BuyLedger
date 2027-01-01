@@ -22,7 +22,7 @@ import com.leoho.buyledger.shared.debugsupport.SeedProfile
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListCategoryGroupKind
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListDatePeriod
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListIntent
-import com.leoho.buyledger.testing.FakeBiometricAuthenticator
+import com.leoho.buyledger.testing.MockBiometricAuthenticator
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
@@ -304,7 +304,7 @@ class OrderFilterFlowTest {
         val screen = app.launch(
             SeedProfile.CATEGORY_FILTER_LARGE,
             preferences = mapOf(PreferencesCodec.APP_LOCK_KEY to true),
-            biometric = FakeBiometricAuthenticator(gate = gate),
+            biometric = MockBiometricAuthenticator(gate = gate),
         )
         screen.openOrders()
         screen.openFilterSheet()

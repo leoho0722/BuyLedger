@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         assert(
-            configureLaunch != nil || RuntimeEnvironment.isUnitTesting,
+            configureLaunch != nil || RuntimeEnvironment().isUnitTesting,
             "BuyLedgerApp 要在 App 完成啟動之前交出啟動設定"
         )
         configureLaunch?()

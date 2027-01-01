@@ -6,14 +6,14 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
-import com.leoho.buyledger.testing.FakeExchangeRates
+import com.leoho.buyledger.testing.MockExchangeRates
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestGate
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.openQuote
 import com.leoho.buyledger.testing.openTab
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.ui.format.currencyName
 import com.leoho.buyledger.ui.navigation.AppTab
 import org.junit.Rule
@@ -37,7 +37,7 @@ class QuoteFlowTest {
     private val gate = TestGate()
 
     /** 固定的匯率 */
-    private val rates = FakeExchangeRates(gate = gate)
+    private val rates = MockExchangeRates(gate = gate)
 
     /** 目前的畫面 */
     private var openedScreen: ScreenDriver? = null
@@ -229,7 +229,7 @@ class QuoteFlowTest {
      * @return 顯示著報價試算的畫面，測試結束時關閉
      */
     private fun launch(): ScreenDriver {
-        installation.start(overrides = { withFakePlatform(rates = rates) })
+        installation.start(overrides = { withMockPlatform(rates = rates) })
         val screen = composeRule.launchMainActivity().also { openedScreen = it }
         screen.openQuote()
         return screen

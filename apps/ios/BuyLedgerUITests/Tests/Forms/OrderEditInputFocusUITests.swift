@@ -29,12 +29,12 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         // When
         try edit.chargedAmountField.tapLeftToFocus(in: app)
         edit.chargedAmountField.typeText("1000")
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.chargedAmountValue == "1000"
         }
         let editingValue = edit.chargedAmountValue
         try edit.dismissChargedAmountKeyboard()
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.chargedAmountValue == "1000"
         }
         let finalValue = edit.chargedAmountValue
@@ -57,7 +57,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         edit.customerField.typeText("小姐")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.customerValue == "林書宇小姐"
         }
         XCTAssertEqual(edit.customerValue, "林書宇小姐", "客戶名稱應保留原文並從尾端接續")
@@ -77,7 +77,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         try edit.focusChargedAmountFromLeft()
         let focusedValue = edit.chargedAmountValue
         try edit.dismissChargedAmountKeyboard()
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.chargedAmountValue == "4200"
         }
         let finalValue = edit.chargedAmountValue
@@ -104,17 +104,17 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         // When
         try edit.focusChargedAmountFromLeft()
         edit.chargedAmountField.typeText("1")
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.chargedAmountValue == "1"
         }
         let editingValue = edit.chargedAmountValue
         edit.chargedAmountField.typeText(XCUIKeyboardKey.delete.rawValue)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.chargedAmountValue == ""
         }
         let emptiedValue = edit.chargedAmountValue
         try edit.dismissChargedAmountKeyboard()
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.chargedAmountValue == "4200"
         }
         let finalValue = edit.chargedAmountValue
@@ -144,7 +144,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         edit.customerField.typeText("小")
 
         // Then
-        let hasInsertedText = Polling.wait(timeout: 3) {
+        let hasInsertedText = Polling().wait(timeout: 3) {
             edit.customerValue?.contains("小") == true
         }
         let value = edit.customerValue ?? ""
@@ -167,7 +167,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         try edit.moveFieldToUpperForm(feeField)
         try feeField.tapLeftToFocus(in: app)
         feeField.typeText("12")
-        let isPopoverPresented = Polling.wait(timeout: 2) {
+        let isPopoverPresented = Polling().wait(timeout: 2) {
             app.isNumericPopoverPresented
         }
         try XCTSkipIf(isPopoverPresented, "數字 Popover 的關閉區域會吃掉對欄位的點擊，使用者無法在 Popover 開著時再次點同一欄")
@@ -175,7 +175,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         // When
         try feeField.tapLeftToFocus(in: app)
         feeField.typeText("3")
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.feeValue(named: feeName, timeout: 0)?.contains("3") == true
         }
         let value = edit.feeValue(named: feeName, timeout: 0) ?? ""
@@ -200,7 +200,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         edit.itemUnitPriceField.typeText("95")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.itemUnitPriceValue == "95"
         }
         XCTAssertEqual(edit.itemUnitPriceValue, "95", "單價欄聚焦後輸入應取代原值 2800")
@@ -226,7 +226,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         edit.notesField.typeText("X")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.notesValue == "第一行\n第二行X"
         }
         XCTAssertEqual(edit.notesValue, "第一行\n第二行X", "點第一行後新增文字應接在第二行尾端")
@@ -248,17 +248,17 @@ final class OrderEditInputFocusUITests: BLUITestCase {
 
         // When
         feeField.typeText("12.")
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.feeValue(named: feeName, timeout: 0) == "12."
         }
         let separatorValue = edit.feeValue(named: feeName, timeout: 0)
         feeField.typeText("5")
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.feeValue(named: feeName, timeout: 0) == "12.5"
         }
         let typedValue = edit.feeValue(named: feeName, timeout: 0)
         try feeField.dismissNumericKeyboard(in: app)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.feeValue(named: feeName, timeout: 0) == "12.5"
         }
         let finalValue = edit.feeValue(named: feeName, timeout: 0)
@@ -287,7 +287,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         // When
         feeField.typeText("12.345")
         try feeField.dismissNumericKeyboard(in: app)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.feeValue(named: feeName, timeout: 0) == "12.35"
         }
         let finalValue = edit.feeValue(named: feeName, timeout: 0)
@@ -305,7 +305,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.typeChargedAmount("1000")
         try selectCardlessPaymentMethod(on: edit, in: app)
-        let isKeyboardDismissed = Polling.wait(timeout: 5) {
+        let isKeyboardDismissed = Polling().wait(timeout: 5) {
             !app.keyboards.firstMatch.exists
         }
         try requireCondition(isKeyboardDismissed, in: app, "新增付款方式回到表單後不應有欄位持有焦點")
@@ -315,7 +315,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         try edit.focusFromLeft(edit.cardlessDeductionField, isSwipingUp: true)
         edit.cardlessDeductionField.typeText("5000")
         try edit.cardlessDeductionField.dismissNumericKeyboard(in: app)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.cardlessDeductionValue == "5000"
         }
         let deductionValue = edit.cardlessDeductionValue
@@ -352,7 +352,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.typeChargedAmount("1000")
         try selectCardlessPaymentMethod(on: edit, in: app)
-        let isKeyboardDismissed = Polling.wait(timeout: 5) {
+        let isKeyboardDismissed = Polling().wait(timeout: 5) {
             !app.keyboards.firstMatch.exists
         }
         try requireCondition(isKeyboardDismissed, in: app, "新增付款方式回到表單後不應有欄位持有焦點")
@@ -360,7 +360,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         try edit.focusFromLeft(edit.cardlessDeductionField, isSwipingUp: true)
         edit.cardlessDeductionField.typeText("5000")
         try edit.cardlessDeductionField.dismissNumericKeyboard(in: app)
-        let hasExceededValue = Polling.wait(timeout: 3) {
+        let hasExceededValue = Polling().wait(timeout: 3) {
             edit.cardlessDeductionValue == "5000"
         }
         try requireCondition(hasExceededValue, in: app, "超額折抵前置應保留輸入值 5000")
@@ -375,11 +375,11 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         try edit.cardlessDeductionField.dismissNumericKeyboard(in: app)
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.cardlessDeductionValue == "800"
         }
         XCTAssertEqual(edit.cardlessDeductionValue, "800", "改回實付以內的折抵應保留輸入值")
-        let isMessageRemoved = Polling.wait(timeout: 3) {
+        let isMessageRemoved = Polling().wait(timeout: 3) {
             !edit.cardlessDeductionExceededMessage.exists
         }
         XCTAssertTrue(isMessageRemoved, "折抵回到實付以內時紅字提示應消失")
@@ -434,12 +434,12 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         try edit.revealPaymentField(edit.chargedAmountField, isSwipingUp: false)
         try edit.chargedAmountField.tapLeftToFocus(in: app)
         edit.chargedAmountField.typeText("1")
-        let hasTyped = Polling.wait(timeout: 3) {
+        let hasTyped = Polling().wait(timeout: 3) {
             edit.chargedAmountValue == "1"
         }
         try requireCondition(hasTyped, in: app, "前置輸入 1 未出現在實付欄，不能驗證刪空還原")
         edit.chargedAmountField.typeText(XCUIKeyboardKey.delete.rawValue)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.chargedAmountValue == ""
         }
         try requireCondition(
@@ -448,7 +448,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
             "刪除唯一輸入字元後草稿應為空 (實際：\(String(describing: edit.chargedAmountValue)))"
         )
         try edit.chargedAmountField.dismissNumericKeyboard(in: app)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.chargedAmountValue == "4200"
         }
         let finalChargedAmount = edit.chargedAmountValue
@@ -483,12 +483,12 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         // When
         try edit.focusFromLeft(feeField, isSwipingUp: true)
         feeField.typeText("5")
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.feeValue(named: feeName, timeout: 0) == "5"
         }
         let editingValue = edit.feeValue(named: feeName, timeout: 0)
         try feeField.dismissNumericKeyboard(in: app)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.feeValue(named: feeName, timeout: 0) == "5.00"
         }
         let finalValue = edit.feeValue(named: feeName, timeout: 0)
@@ -517,7 +517,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         try edit.focusFromLeft(feeField, isSwipingUp: true)
         let focusedValue = edit.feeValue(named: feeName, timeout: 0)
         try feeField.dismissNumericKeyboard(in: app)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.feeValue(named: feeName, timeout: 0) == "0.00"
         }
         let finalValue = edit.feeValue(named: feeName, timeout: 0)
@@ -683,7 +683,7 @@ private extension OrderEditInputFocusUITests {
             file: file,
             line: line
         )
-        let isSaved = Polling.wait(timeout: 10) {
+        let isSaved = Polling().wait(timeout: 10) {
             detail.summaryValue(.revenue)?.filter(\.isNumber) == expectedRevenue
         }
         try requireCondition(

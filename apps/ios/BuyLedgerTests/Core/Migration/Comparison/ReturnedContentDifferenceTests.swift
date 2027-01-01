@@ -47,7 +47,7 @@ struct ReturnedContentDifferenceTests {
     )
     func names_各種說明_不含結果代碼(detail: String, expected: String) {
         // When
-        let names = ReturnedContentDifference.names(in: detail)
+        let names = ReturnedContentDifference.RecordedDetail(text: detail).names
 
         // Then
         #expect(names == expected)

@@ -5,13 +5,13 @@ import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListOutput
-import com.leoho.buyledger.testing.FakeBiometricAuthenticator
-import com.leoho.buyledger.testing.FakePreferences
+import com.leoho.buyledger.testing.MockBiometricAuthenticator
+import com.leoho.buyledger.testing.MockPreferences
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestGate
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.ui.navigation.AppCoordinator
 import com.leoho.buyledger.ui.navigation.AppTab
 import org.junit.Rule
@@ -36,14 +36,14 @@ class AppLockFlowTest {
     private val gate = TestGate()
 
     /** 不顯示系統畫面的驗證 */
-    private val authenticator = FakeBiometricAuthenticator(gate = gate)
+    private val authenticator = MockBiometricAuthenticator(gate = gate)
 
     /** 已啟用 App 鎖定的行程 */
     private val process = installation.start(
         overrides = {
-            withFakePlatform(
+            withMockPlatform(
                 biometric = authenticator,
-                preferences = FakePreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to true)),
+                preferences = MockPreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to true)),
             )
         },
     )
@@ -222,7 +222,7 @@ class AppLockFlowTest {
     private fun openSheet(screen: ScreenDriver, coordinator: AppCoordinator) {
         screen.onMain {
             coordinator.select(AppTab.ORDERS)
-            coordinator.orders.handleList(OrderListOutput.AiSummaryRequested("內容", "anthropic", "claude-haiku-5-5"))
+            coordinator.orders.handleList(OrderListOutput.AISummaryRequested("內容", "anthropic", "claude-haiku-5-5"))
         }
         screen.waitForText(R.string.ai_summary_message_current_lists_product)
     }

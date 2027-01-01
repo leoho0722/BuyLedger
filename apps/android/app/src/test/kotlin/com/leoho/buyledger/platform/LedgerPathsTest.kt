@@ -17,14 +17,14 @@ class LedgerPathsTest {
         val paths = LedgerPaths(File("/files"))
 
         // When
-        val configuration = paths.toSharedConfiguration(allowsCustomAiModels = true)
+        val configuration = paths.toSharedConfiguration(allowsCustomAIModels = true)
 
         // Then
         val expected = SharedConfiguration(
             databaseDirectory = "/files/BuyLedger-shared",
             photosDirectory = "/files/BuyLedger-shared/OrderPhotos",
             clockEpochMillis = null,
-            allowsCustomAiModels = true,
+            allowsCustomAIModels = true,
         )
         assertEquals(expected, configuration)
     }
@@ -34,7 +34,7 @@ class LedgerPathsTest {
     fun toStorageLocation_給定filesDir_和共用模組的設定相同() {
         // Given
         val paths = LedgerPaths(File("/files"))
-        val configuration = paths.toSharedConfiguration(allowsCustomAiModels = false)
+        val configuration = paths.toSharedConfiguration(allowsCustomAIModels = false)
 
         // When
         val location = paths.toStorageLocation()

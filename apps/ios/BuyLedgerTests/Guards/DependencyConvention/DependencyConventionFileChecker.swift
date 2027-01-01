@@ -99,7 +99,7 @@ private extension DependencyConventionFileChecker {
     /// 檔名是否為大寫開頭、以 Service 結尾且可帶分類的 Swift 檔名
     var isServiceFilename: Bool {
         let filename = URL(fileURLWithPath: file.relativePath).lastPathComponent
-        let matches = SwiftSourceMatching.matches(
+        let matches = SwiftSourceMatching().matches(
             #"^[A-Z]\w*Service(\+\w+)?\.swift$"#,
             in: filename
         )
@@ -116,7 +116,7 @@ private extension DependencyConventionFileChecker {
             #"\bimport\s+(?:(?:struct|class|enum|protocol|typealias|func|let|var)\s+)?Dependencies(?:Macros|TestSupport|TestObserver)?\b"#,
         ]
         return patterns.flatMap { pattern in
-            SwiftSourceMatching.matches(pattern, in: source).map {
+            SwiftSourceMatching().matches(pattern, in: source).map {
                 violation(range: $0.range, reason: "不得使用已移除的套件，依賴由 init 傳入")
             }
         }
@@ -175,7 +175,7 @@ private extension DependencyConventionFileChecker {
 
         if subrules.contains(.featureOutsideData) {
             let typePattern = #"\b(?:Preview)?(?:BuyLedgerDatabase|HTTPClient|UserDefaultsStore|AppConfigurationStore)(?:Protocol)?\b"#
-            for match in SwiftSourceMatching.matches(typePattern, in: source) {
+            for match in SwiftSourceMatching().matches(typePattern, in: source) {
                 violations.append(
                     violation(
                         range: match.range,
@@ -191,7 +191,7 @@ private extension DependencyConventionFileChecker {
                 #"@Query\b"#,
             ]
             for pattern in swiftDataPatterns {
-                for match in SwiftSourceMatching.matches(pattern, in: source) {
+                for match in SwiftSourceMatching().matches(pattern, in: source) {
                     violations.append(
                         violation(
                             range: match.range,
@@ -206,7 +206,7 @@ private extension DependencyConventionFileChecker {
             return violations
         }
         let serviceName = String(filename.dropLast(".swift".count).prefix { $0 != "+" })
-        for match in SwiftSourceMatching.matches(#"\b([A-Z]\w*Service)\b"#, in: source) {
+        for match in SwiftSourceMatching().matches(#"\b([A-Z]\w*Service)\b"#, in: source) {
             guard let referencedService = match.captures.first.flatMap({ $0 }),
                   referencedService != serviceName else {
                 continue
@@ -223,7 +223,7 @@ private extension DependencyConventionFileChecker {
     /// - Returns: 讀取 `PersistenceContainer.shared` 或宣告 `shared` 靜態屬性的違規
     func sharedContainerViolations() -> [DependencyScanViolation] {
         let referencePattern = #"\bPersistenceContainer\s*\.\s*shared\b"#
-        var violations = SwiftSourceMatching.matches(referencePattern, in: source).map {
+        var violations = SwiftSourceMatching().matches(referencePattern, in: source).map {
             violation(range: $0.range, reason: "不得讀取 PersistenceContainer.shared")
         }
 
@@ -231,7 +231,7 @@ private extension DependencyConventionFileChecker {
             return violations
         }
         let declarationPattern = #"\b(?:(?:nonisolated(?:\([^)]*\))?|private(?:\(set\))?|fileprivate|internal|public|package)\s+)*static\s+(?:(?:nonisolated(?:\([^)]*\))?|private(?:\(set\))?|fileprivate|internal|public|package)\s+)*(?:let|var)\s+shared\b"#
-        for match in SwiftSourceMatching.matches(declarationPattern, in: source) {
+        for match in SwiftSourceMatching().matches(declarationPattern, in: source) {
             violations.append(
                 violation(range: match.range, reason: "App 程式碼不得宣告 shared 靜態屬性")
             )
@@ -244,7 +244,7 @@ private extension DependencyConventionFileChecker {
     /// - Returns: App target 中附掛 model container 的違規
     func appModelContainerViolations() -> [DependencyScanViolation] {
         let pattern = #"\.modelContainer\s*\("#
-        return SwiftSourceMatching.matches(pattern, in: source).map {
+        return SwiftSourceMatching().matches(pattern, in: source).map {
             violation(range: $0.range, reason: "App target 不得出現 `.modelContainer(`")
         }
     }
@@ -258,12 +258,12 @@ private extension DependencyConventionFileChecker {
         if file.sourceTree == .production, file.relativePath == compositionRootPath {
             return []
         }
-        let applicablePatterns = DependencySystemValuePattern.all.filter {
+        let applicablePatterns = DependencySystemValuePattern.allCases.filter {
             file.sourceTree == .production || $0.appliesToUnitTests
         }
         return applicablePatterns.flatMap { pattern in
             pattern.expressions
-                .flatMap { SwiftSourceMatching.matches($0, in: source) }
+                .flatMap { SwiftSourceMatching().matches($0, in: source) }
                 .map { violation(range: $0.range, reason: pattern.reason) }
         }
     }

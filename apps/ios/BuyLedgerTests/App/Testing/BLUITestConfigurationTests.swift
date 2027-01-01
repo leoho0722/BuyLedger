@@ -54,7 +54,7 @@ struct BLUITestConfigurationTests {
         }
 
         // Then
-        #expect(Set(locations + [MigrationFileLocations.production.rootDirectory]).count == 3)
+        #expect(Set(locations + [.applicationSupportDirectory]).count == 3)
     }
 
     // spectra-scenario: ui-test-launch-harness / A default UI test launch goes straight to the main content
@@ -63,7 +63,7 @@ struct BLUITestConfigurationTests {
     func initialSettings_沒有帶設定旗標_使用預設值而且不同意收集() {
         // Given
         let configuration = BLUITestConfiguration(arguments: ["-BLUITest"])
-        var expected = SettingsSnapshot.default
+        var expected = SettingsSnapshot()
         expected.telemetryConsent = .denied
 
         // When
@@ -86,10 +86,10 @@ struct BLUITestConfigurationTests {
         let configuration = BLUITestConfiguration(
             arguments: ["-BLUITest", "-BLUITestOnboarding", "-BLUITestLanguage", "english"]
         )
-        var previous = SettingsSnapshot.default
+        var previous = SettingsSnapshot()
         previous.defaultCurrency = .jpy
         previous.telemetryConsent = stored
-        var expected = SettingsSnapshot.default
+        var expected = SettingsSnapshot()
         expected.language = .english
         expected.telemetryConsent = stored
 
@@ -110,11 +110,11 @@ struct BLUITestConfigurationTests {
                 "-BLUITestLanguage", "english",
                 "-BLUITestDefaultCurrency", "JPY",
                 "-BLUITestMonthlyGoal", "50000",
-                "-BLUITestAiSummary",
+                "-BLUITestAISummary",
                 "-BLUITestAppLockEnabled",
             ]
         )
-        var expected = SettingsSnapshot.default
+        var expected = SettingsSnapshot()
         expected.telemetryConsent = .denied
         expected.language = .english
         expected.defaultCurrency = .jpy
@@ -211,7 +211,7 @@ struct BLUITestConfigurationTests {
         #expect(configuration.hasOwnAIKey == false)
         #expect(configuration.isAppLockEnabled == false)
         #expect(configuration.shouldShowTelemetryConsent == false)
-        #expect(configuration.biometricScenario == .success)
+        #expect(configuration.biometricScenario == BLUITestBiometricScenario(result: .success))
         #expect(configuration.persistenceMode == .inMemory)
         #expect(configuration.shouldResetPersistentStore == false)
         #expect(configuration.migration == nil)
@@ -235,12 +235,12 @@ struct BLUITestConfigurationTests {
 
     /// 驗證未提供參考時間時，預設參考時間為 2026 年 4 月 30 日 UTC 午夜
     @Test
-    func defaultReferenceDate_未提供時間覆寫_為四月底午夜() {
+    func init_未提供時間覆寫_參考時間為四月底午夜() {
         // Given
         let expectedReferenceDate = Date(timeIntervalSince1970: 1_777_507_200)
 
         // When
-        let referenceDate = BLUITestConfiguration.defaultReferenceDate
+        let referenceDate = BLUITestConfiguration(arguments: ["-BLUITest"]).referenceDate
 
         // Then
         #expect(referenceDate == expectedReferenceDate)
@@ -282,7 +282,10 @@ struct BLUITestConfigurationTests {
         #expect(configuration.referenceDate == expectedReferenceDate)
         #expect(configuration.language == .english)
         #expect(configuration.calendarAccess == .denied)
-        #expect(configuration.loadFailure == .ordersFirstReadOnly)
+        #expect(
+            configuration.loadFailure
+                == BLUITestLoadFailure(target: .orders, isFirstReadOnly: true, isDelayed: true)
+        )
         #expect(configuration.shouldFailLookupWrites)
         #expect(configuration.defaultCurrencyCode == "JPY")
         #expect(configuration.monthlyProfitGoalTWD == 80_000)

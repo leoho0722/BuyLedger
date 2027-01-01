@@ -65,7 +65,7 @@ extension OrderListTestLedger {
                 makeUUID: { UUID() }
             )
             try await orderAccess.putOrders(orders)
-            let handle = OrderListStoreFactory.live(environment: environment).make()
+            let handle = OrderListStoreFactory(environment: environment).make()
             await handle.host.waitUntil { $0.loadState == .loaded }
             try await body(handle, orderAccess)
             _ = handle.close()

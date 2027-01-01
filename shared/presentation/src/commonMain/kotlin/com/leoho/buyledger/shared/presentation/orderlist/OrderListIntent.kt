@@ -134,13 +134,13 @@ public sealed interface OrderListIntent {
     public data object NoticeDismissed : OrderListIntent
 
     /** 使用者要產生目前列表的 AI 摘要 */
-    public data object AiSummaryTapped : OrderListIntent
+    public data object AISummaryTapped : OrderListIntent
 
     /** 使用者關閉 AI 摘要尚未啟用的提示 */
-    public data object AiSummaryAlertDismissed : OrderListIntent
+    public data object AISummaryAlertDismissed : OrderListIntent
 
     /** 使用者在提示中選擇前往 AI 摘要設定 */
-    public data object AiSettingsTapped : OrderListIntent
+    public data object AISettingsTapped : OrderListIntent
 
     /** 使用者開啟篩選面板 */
     public data object FilterSheetTapped : OrderListIntent
@@ -298,14 +298,14 @@ internal data object DerivationFailed : OrderListIntent
  * @property providerId 供應商代碼
  * @property chosenModel 使用者選擇的模型；`null` 代表跟隨預設
  */
-internal data class AiSummaryPrepared(
+internal data class AISummaryPrepared(
     val prompt: String,
     val providerId: String,
     val chosenModel: String?,
 ) : OrderListIntent
 
 /** 使用者沒有啟用 AI 摘要 */
-internal data object AiSummaryUnavailable : OrderListIntent
+internal data object AISummaryUnavailable : OrderListIntent
 
 /**
  * 狀態寫入結束

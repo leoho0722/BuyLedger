@@ -214,7 +214,7 @@ private extension QuoteView {
                 title: "orders.edit.label.noCurrencies",
                 description: "orders.edit.message.internetConnectionRequired"
             ),
-            labeling: CurrencyDisplayName.optionLabeling(locale: locale),
+            labeling: CurrencyDisplayName(locale: locale).optionLabeling(),
             isSearchEnabled: true
         )
     }
@@ -323,7 +323,8 @@ private extension QuoteView {
 ///
 /// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 包在導覽堆疊內的報價試算畫面
-@MainActor private func quotePreview(viewState: QuoteViewState) -> some View {
+@MainActor
+private func quotePreview(viewState: QuoteViewState) -> some View {
     NavigationStack {
         QuoteView(host: QuoteStoreFactory.Handle(fixed: viewState).host, send: { _ in })
     }

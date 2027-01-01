@@ -1,7 +1,7 @@
 package com.leoho.buyledger.shared.parity
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
-import com.leoho.buyledger.shared.capabilities.AiModelSelection
+import com.leoho.buyledger.shared.capabilities.AIModelSelection
 import com.leoho.buyledger.shared.capabilities.InMemoryPreferenceStorage
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
@@ -17,12 +17,12 @@ import kotlin.test.assertTrue
  * 以 [PreferencesCodec] 重算偏好設定的案例表，對照檔由 Swift 的設定服務錄製
  *
  * 只有一種案例不照錄下的結果比對：月目標寫不成十進位字串 (非數字或超過位數上限) 時，共用規則使用預設值，
- * 也不寫回儲存。案例表的模型是實際使用的模型，以從未收到選單時的 [AiModelSelection] 和保存的選擇互相轉換
+ * 也不寫回儲存。案例表的模型是實際使用的模型，以從未收到選單時的 [AIModelSelection] 和保存的選擇互相轉換
  */
 internal object PreferencesCasesParity {
 
     /** 決定實際使用的模型；沒有選單時和是否使用選單以外的模型無關 */
-    private val selection = AiModelSelection(allowsCustomModels = false)
+    private val selection = AIModelSelection(allowsCustomModels = false)
 
     /**
      * 重算 [fixture] 的每個案例並比對
@@ -106,7 +106,7 @@ internal object PreferencesCasesParity {
         language = PreferredLanguage.entries.first { it.storedValue == language },
         defaultCurrencyCode = defaultCurrencyCode,
         monthlyProfitGoalTwd = monthlyProfitGoalTwd,
-        isAiSummaryEnabled = isAiSummaryEnabled,
+        isAISummaryEnabled = isAISummaryEnabled,
         aiSummaryProviderId = aiSummaryProviderId,
         aiSummaryModel = selection.choice(aiSummaryProviderId, aiSummaryModel, menu = null),
         isAppLockEnabled = isBiometricUnlockEnabled,
@@ -122,7 +122,7 @@ internal object PreferencesCasesParity {
         language = language.storedValue,
         defaultCurrencyCode = defaultCurrencyCode,
         monthlyProfitGoalTwd = monthlyProfitGoalTwd,
-        isAiSummaryEnabled = isAiSummaryEnabled,
+        isAISummaryEnabled = isAISummaryEnabled,
         aiSummaryProviderId = aiSummaryProviderId,
         aiSummaryModel = selection.modelInUse(aiSummaryProviderId, aiSummaryModel, menu = null),
         isBiometricUnlockEnabled = isAppLockEnabled,
@@ -190,7 +190,7 @@ internal object PreferencesCasesParity {
      * @property language 介面語言保存的字串
      * @property defaultCurrencyCode 預設幣別代碼
      * @property monthlyProfitGoalTwd 每月淨獲利目標的十進位字串
-     * @property isAiSummaryEnabled 是否啟用 AI 摘要
+     * @property isAISummaryEnabled 是否啟用 AI 摘要
      * @property aiSummaryProviderId AI 摘要供應商代碼
      * @property aiSummaryModel AI 摘要實際使用的模型
      * @property isBiometricUnlockEnabled 是否啟用 App 鎖定
@@ -201,7 +201,7 @@ internal object PreferencesCasesParity {
         val language: String,
         val defaultCurrencyCode: String,
         val monthlyProfitGoalTwd: String,
-        val isAiSummaryEnabled: Boolean,
+        val isAISummaryEnabled: Boolean,
         val aiSummaryProviderId: String,
         val aiSummaryModel: String,
         val isBiometricUnlockEnabled: Boolean,

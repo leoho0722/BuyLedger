@@ -30,7 +30,7 @@ class BackendCurrencyCatalogProviderTest {
         for (age in listOf(0.seconds, 7.days - 1.seconds, (-60).seconds)) {
             // Given
             val engine = makeBackendEngine(CURRENCIES)
-            val cache = FakeCurrencyCodeCache(listOf("USD"), now - age)
+            val cache = MockCurrencyCodeCache(listOf("USD"), now - age)
 
             // When
             val result = makeProvider(engine, cache).refreshIfStale(maxAgeSeconds)
@@ -48,7 +48,7 @@ class BackendCurrencyCatalogProviderTest {
     fun refreshIfStale_沒有快取或到期_取代快取() = runTest {
         for (updatedAt in listOf(null, now - 7.days)) {
             // Given
-            val cache = FakeCurrencyCodeCache(listOf("USD"), updatedAt)
+            val cache = MockCurrencyCodeCache(listOf("USD"), updatedAt)
             val provider = makeProvider(makeBackendEngine(CURRENCIES), cache)
 
             // When
@@ -75,7 +75,7 @@ class BackendCurrencyCatalogProviderTest {
         val updatedAt = now - 30.days
 
         for ((engine, expected) in engines) {
-            val cache = FakeCurrencyCodeCache(listOf("USD"), updatedAt)
+            val cache = MockCurrencyCodeCache(listOf("USD"), updatedAt)
 
             // When
             val result = makeProvider(engine, cache).refreshIfStale(maxAgeSeconds)
@@ -93,8 +93,8 @@ class BackendCurrencyCatalogProviderTest {
         // Given
         val failure = PersistenceFailure.DatabaseUnavailable
         val engine = makeBackendEngine(CURRENCIES)
-        val unreadable = FakeCurrencyCodeCache(listOf("USD")).apply { readFailure = failure }
-        val unwritable = FakeCurrencyCodeCache(listOf("USD")).apply { writeFailure = failure }
+        val unreadable = MockCurrencyCodeCache(listOf("USD")).apply { readFailure = failure }
+        val unwritable = MockCurrencyCodeCache(listOf("USD")).apply { writeFailure = failure }
 
         // When
         val readResult = makeProvider(engine, unreadable).refreshIfStale(maxAgeSeconds)
@@ -114,7 +114,7 @@ class BackendCurrencyCatalogProviderTest {
     /**
      * 建立以固定時間執行的能力，失敗記進 [reported]
      *
-     * @param engine 假後端
+     * @param engine 模擬後端
      * @param cache 快取
      * @return 要測試的能力
      */

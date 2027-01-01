@@ -50,11 +50,20 @@ struct ResidueProbeDiskStore: Sendable {
             url: directoryURL.appendingPathComponent(Self.storeFileName),
             cloudKitDatabase: .none
         )
-        container = try TestContainerCreationLock.withLock {
-            try ModelContainer(
-                for: ResidueProbeModels.makeSchema(),
-                configurations: [configuration]
-            )
+        let schema = Schema([
+            OrderRecord.self,
+            CategoryRecord.self,
+            PaymentMethodRecord.self,
+            OrderSourceRecord.self,
+            ReconciliationStatusRecord.self,
+            FeeItemRecord.self,
+            CampaignRecord.self,
+            CampaignReminderRecord.self,
+            ResidueProbeModels.ResidueProbeParent.self,
+            ResidueProbeModels.ResidueProbeChild.self,
+        ])
+        container = try TestContainerCreationLock().withLock {
+            try ModelContainer(for: schema, configurations: [configuration])
         }
         let context = ModelContext(container)
         for name in categories {

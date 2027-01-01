@@ -125,7 +125,7 @@ struct InsightsAnalyticsTests {
     @Test("成本區塊轉成項目時保留順序並換算金額")
     func costSlices_成本區塊_保留順序並換算金額與色調() {
         // Given
-        let analytics = InsightsTestSupport.makeAnalytics(costSegments: [
+        let analytics = InsightsTestSupport().makeAnalytics(costSegments: [
             InsightsCostSegment(
                 kind: .itemCost,
                 title: .catalog("orders.detail.label.itemCost"),
@@ -160,7 +160,7 @@ struct InsightsAnalyticsTests {
     @Test("金額讀不懂的成本列出「—」而且沒有數值")
     func costSlices_金額讀不懂_顯示佔位符號而且沒有數值() {
         // Given
-        let analytics = InsightsTestSupport.makeAnalytics(costSegments: [
+        let analytics = InsightsTestSupport().makeAnalytics(costSegments: [
             InsightsCostSegment(
                 kind: .itemCost,
                 title: .catalog("orders.detail.label.itemCost"),
@@ -181,7 +181,7 @@ struct InsightsAnalyticsTests {
     @Test("走勢段轉成長條時沿用標籤並換算金額")
     func trendBars_走勢段_沿用標籤並轉為數值與金額描述() {
         // Given
-        let analytics = InsightsTestSupport.makeAnalytics(trend: [
+        let analytics = InsightsTestSupport().makeAnalytics(trend: [
             InsightsTrendBucket(label: "05/13", profit: 1_000),
             InsightsTrendBucket(label: "05/14", profit: -250),
         ])
@@ -199,7 +199,7 @@ struct InsightsAnalyticsTests {
     @Test("獲利讀不懂的期間不畫長條")
     func trendBars_某段獲利讀不懂_不畫該段() {
         // Given
-        let analytics = InsightsTestSupport.makeAnalytics(trend: [
+        let analytics = InsightsTestSupport().makeAnalytics(trend: [
             InsightsTrendBucket(label: "26/03", profit: nil),
             InsightsTrendBucket(label: "26/04", profit: 830),
         ])
@@ -219,12 +219,12 @@ struct InsightsAnalyticsTests {
         "成長率的文字與方向依比較結果決定",
         arguments: [
             ProfitChangeScenario(
-                change: .ratio(.literal("0.185")),
+                change: .ratio(Decimal(literal: "0.185")),
                 expectedText: "↑ 18.5%",
                 expectedTrend: .up
             ),
             ProfitChangeScenario(
-                change: .ratio(.literal("-0.25")),
+                change: .ratio(Decimal(literal: "-0.25")),
                 expectedText: "↓ 25.0%",
                 expectedTrend: .down
             ),
@@ -242,7 +242,7 @@ struct InsightsAnalyticsTests {
     )
     func profitChangeText_各種比較結果_文字與方向一致(scenario: ProfitChangeScenario) {
         // Given
-        let analytics = InsightsTestSupport.makeAnalytics(profitChange: scenario.change)
+        let analytics = InsightsTestSupport().makeAnalytics(profitChange: scenario.change)
 
         // When
         let text = analytics.profitChangeText(locale: AppLanguage.traditionalChinese.locale)
@@ -297,7 +297,7 @@ private extension InsightsAnalyticsTests {
         costSegments: [SharedPresentation.insights.InsightsCostItem]
     ) -> InsightsAnalytics {
         InsightsAnalytics(
-            InsightsTestSupport.makeSharedAnalytics(costSegments: costSegments),
+            InsightsTestSupport().makeSharedAnalytics(costSegments: costSegments),
             reader: .failingOnUnreadable
         )
     }

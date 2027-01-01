@@ -38,10 +38,10 @@ extension PlatformBindingsAssembly {
             network: IosNetworkBindings(
                 exchangeRates: makeExchangeRateProvider(),
                 currencyCatalog: makeCurrencyCatalogProvider(),
-                backendAi: makeBackendAiProvider()
+                backendAI: makeBackendAIProvider()
             ),
-            aiSummary: IosAiSummaryBindings(
-                generator: makeAiSummaryGenerator(),
+            aiSummary: IosAISummaryBindings(
+                generator: makeAISummaryGenerator(),
                 userCredentials: makeUserCredentialStorage()
             ),
             device: IosDeviceBindings(
@@ -75,17 +75,17 @@ extension PlatformBindingsAssembly {
     /// 建立向後端取得 AI 憑證與模型選單的能力
     ///
     /// - Returns: 包住 `backendClient` 的實作
-    func makeBackendAiProvider() -> SharedBackendAiProvider {
+    func makeBackendAIProvider() -> SharedBackendAIProvider {
         let client = platform.backendClient
-        return SharedBackendAiProvider(makeClient: { client })
+        return SharedBackendAIProvider(makeClient: { client })
     }
 
     /// 建立 AI 摘要能力
     ///
     /// - Returns: 包住 `aiSummaryService` 的實作
-    func makeAiSummaryGenerator() -> SharedAiSummaryGenerator {
+    func makeAISummaryGenerator() -> SharedAISummaryGenerator {
         let service = platform.aiSummaryService
-        return SharedAiSummaryGenerator { service }
+        return SharedAISummaryGenerator { service }
     }
 
     /// 建立自填金鑰的安全儲存能力

@@ -16,7 +16,7 @@ final class AISummaryUITests: BLUITestCase {
     /// 驗證未開啟 AI 時點總結入口會呈現提示，按關閉後可返回原畫面
     ///
     /// - Throws: 必要的 UI 操作或提示未呈現時丟出 UITestError.stopped
-    func testAiSummaryTapped_AI未開啟_顯示提示且可關閉() throws {
+    func testAISummaryTapped_AI未開啟_顯示提示且可關閉() throws {
         // Given
         // AI 未開啟提示 alert 的關閉按鈕文字
         let aiDisabledCloseLabel = "關閉"
@@ -36,7 +36,7 @@ final class AISummaryUITests: BLUITestCase {
     /// 驗證開啟 AI 時點總結入口會顯示替身的摘要，關閉後可返回原畫面
     ///
     /// - Throws: 必要的 UI 操作失敗、總結未就緒或沒有出現摘要文字時丟出 UITestError.stopped
-    func testAiSummaryTapped_AI已開啟_顯示摘要且可關閉() throws {
+    func testAISummaryTapped_AI已開啟_顯示摘要且可關閉() throws {
         // Given
         // 摘要替身的第二段文字
         let expectedText = "本批訂單以 3C 配件為主，重點如下："
@@ -61,7 +61,7 @@ final class AISummaryUITests: BLUITestCase {
     /// 驗證在設定頁儲存自己的金鑰後摘要使用它、不向後端取得憑證，清除後改用後端發放的憑證
     ///
     /// - Throws: 必要的 UI 操作失敗、設定頁或總結未就緒時丟出 UITestError.stopped
-    func testAiSummaryTapped_儲存再清除自己的金鑰_依序使用自己的與發放的憑證() throws {
+    func testAISummaryTapped_儲存再清除自己的金鑰_依序使用自己的與發放的憑證() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders, shouldUseAISummary: true))
         let settings = try SettingsScreen(app: app).open()

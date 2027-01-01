@@ -9,13 +9,82 @@ import Foundation
 
 #if DEBUG
 
+// MARK: - Nested Types
+
+private extension OrderListViewState {
+
+    /// 由範例訂單組出清單的區段與付款方式選項
+    struct SampleContent {
+
+        /// 範例訂單，由新到舊
+        let orders: [LedgerOrder]
+
+        /// 判斷「今天」「昨天」與同年的時間
+        let now: Date
+
+        /// 分組與比較日期使用的行事曆，包含時區
+        let calendar: Calendar
+
+        /// 建立範例清單的內容
+        ///
+        /// - Parameters:
+        ///   - orders: 範例訂單，由新到舊
+        ///   - now: 判斷「今天」「昨天」與同年的時間
+        ///   - timeZone: 分組採用的時區
+        init(orders: [LedgerOrder], now: Date, timeZone: TimeZone) {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            self.orders = orders
+            self.now = now
+            self.calendar = calendar
+        }
+
+        /// 訂單使用的付款方式，不重複且依名稱排序
+        var paymentMethods: [String] {
+            Set(orders.map(\.paymentMethod))
+                .filter { !$0.isEmpty }
+                .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        }
+
+        /// 由新到舊的日期區段，同一天的訂單保留傳入的順序
+        var sections: [OrderListDateSection] {
+            Dictionary(grouping: orders) { calendar.startOfDay(for: $0.date) }
+                .sorted { $0.key > $1.key }
+                .map { day, orders in
+                    OrderListDateSection(
+                        id: day,
+                        title: title(of: day),
+                        items: orders.map { OrderListItem(sample: $0) }
+                    )
+                }
+        }
+
+        /// 決定區段的標題內容
+        ///
+        /// - Parameter day: 區段當天的起始時刻
+        /// - Returns: 區段標題的內容
+        private func title(of day: Date) -> OrderDateSectionTitle {
+            let today = calendar.startOfDay(for: now)
+            if day == today {
+                return .today
+            }
+            if day == calendar.date(byAdding: .day, value: -1, to: today) {
+                return .yesterday
+            }
+            return calendar.isDate(day, equalTo: now, toGranularity: .year)
+                ? .sameYear(day)
+                : .otherYear(day)
+        }
+    }
+}
+
 // MARK: - Computed Properties
 
 extension OrderListViewState {
 
     /// Preview 使用的固定清單，列出全部範例訂單
     static var sample: OrderListViewState {
-        makeSample(orders: LedgerOrder.sampleOrders)
+        makeSample(orders: SampleLedger().orders)
     }
 }
 
@@ -67,7 +136,8 @@ extension OrderListViewState {
         notice: OrderListNotice? = nil,
         isAISummaryDisabledAlertPresented: Bool = false
     ) -> OrderListViewState {
-        OrderListViewState(
+        let content = SampleContent(orders: orders, now: now, timeZone: timeZone)
+        return OrderListViewState(
             searchText: searchText,
             statusFilter: statusFilter,
             statusFilterOptions: [OrderStatusFilter.all] + OrderStatus.allCases
@@ -79,13 +149,12 @@ extension OrderListViewState {
             hasActiveFilters: datePeriod != .all
                 || !selectedCategories.isEmpty
                 || selectedPaymentMethod != nil,
-            availablePaymentMethods: availablePaymentMethods
-                ?? makeSamplePaymentMethods(of: orders),
+            availablePaymentMethods: availablePaymentMethods ?? content.paymentMethods,
             hasAvailableCategories: orders.contains { !$0.categories.isEmpty },
             hasOrders: !orders.isEmpty,
             loadState: loadState,
             isFilterResultPending: isFilterResultPending,
-            sections: makeSampleSections(of: orders, now: now, timeZone: timeZone),
+            sections: content.sections,
             timeZone: timeZone,
             isSelecting: isSelecting,
             selectedOrderIDs: selectedOrderIDs,
@@ -98,71 +167,6 @@ extension OrderListViewState {
             notice: notice,
             isAISummaryDisabledAlertPresented: isAISummaryDisabledAlertPresented
         )
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrderListViewState {
-
-    /// 取出範例訂單使用的付款方式
-    ///
-    /// - Parameter orders: 範例訂單
-    /// - Returns: 不重複的付款方式名稱，依名稱排序
-    static func makeSamplePaymentMethods(of orders: [LedgerOrder]) -> [String] {
-        Set(orders.map(\.paymentMethod))
-            .filter { !$0.isEmpty }
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-    }
-
-    /// 把範例訂單依日期分組
-    ///
-    /// - Parameters:
-    ///   - orders: 範例訂單，由新到舊
-    ///   - now: 判斷「今天」「昨天」與同年的時間
-    ///   - timeZone: 分組採用的時區
-    /// - Returns: 由新到舊的日期區段，同一天的訂單保留傳入的順序
-    static func makeSampleSections(
-        of orders: [LedgerOrder],
-        now: Date,
-        timeZone: TimeZone
-    ) -> [OrderListDateSection] {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-        let ordersByDay = Dictionary(grouping: orders) { calendar.startOfDay(for: $0.date) }
-        return ordersByDay
-            .sorted { $0.key > $1.key }
-            .map { day, orders in
-                OrderListDateSection(
-                    id: day,
-                    title: makeSampleTitle(of: day, now: now, calendar: calendar),
-                    items: orders.map { OrderListItem(sample: $0) }
-                )
-            }
-    }
-
-    /// 決定範例區段的標題內容
-    ///
-    /// - Parameters:
-    ///   - day: 區段當天的起始時刻
-    ///   - now: 判斷「今天」「昨天」與同年的時間
-    ///   - calendar: 比較日期使用的行事曆，包含時區
-    /// - Returns: 區段標題的內容
-    static func makeSampleTitle(
-        of day: Date,
-        now: Date,
-        calendar: Calendar
-    ) -> OrderDateSectionTitle {
-        let today = calendar.startOfDay(for: now)
-        if day == today {
-            return .today
-        }
-        if day == calendar.date(byAdding: .day, value: -1, to: today) {
-            return .yesterday
-        }
-        return calendar.isDate(day, equalTo: now, toGranularity: .year)
-            ? .sameYear(day)
-            : .otherYear(day)
     }
 }
 

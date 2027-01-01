@@ -74,7 +74,7 @@ private extension MigrationIssueRow {
     /// 紀錄種類與編號，不認得種類時顯示原始字串
     var targetDescription: String {
         let entity = DatasetEntity(rawValue: issue.entity).map {
-            AppLanguage.resolve($0.title, locale: locale)
+            AppLanguage(locale: locale).resolve($0.title)
         }
         return [entity ?? issue.entity, issue.reference]
             .filter { !$0.isEmpty }

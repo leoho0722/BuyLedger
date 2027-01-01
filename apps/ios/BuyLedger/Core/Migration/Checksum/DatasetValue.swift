@@ -42,6 +42,27 @@ enum DatasetValue {
 
     // MARK: - Init
 
+    /// 金額、費率或比例，寫成正規化十進位字串
+    ///
+    /// - Parameter value: 數值
+    init(_ value: Decimal) {
+        self = .string(CanonicalDecimal(value).text)
+    }
+
+    /// 時間，寫成整數毫秒，不滿一毫秒的部分向下捨去
+    ///
+    /// - Parameter date: 時間；沒有值時寫 `null`
+    init(_ date: Date?) {
+        self = date.map { .integer(EpochMilliseconds($0).value) } ?? .null
+    }
+
+    /// 字串的清單
+    ///
+    /// - Parameter texts: 字串
+    init(_ texts: [String]) {
+        self = .list(texts.map(DatasetValue.string))
+    }
+
     /// 訂單的一個商品；不含識別碼：SwiftData 沒有保存它，兩邊的值本來就不同
     ///
     /// - Parameter item: 商品
@@ -49,7 +70,7 @@ enum DatasetValue {
         self = .fields([
             "name": .string(item.name),
             "quantity": .integer(Int64(item.quantity)),
-            "unitPrice": .decimal(item.unitPrice),
+            "unitPrice": DatasetValue(item.unitPrice),
         ])
     }
 
@@ -62,7 +83,7 @@ enum DatasetValue {
             "calculation": .string(entry.calculation),
             "rateBase": .string(entry.rateBase),
             "rounding": .string(entry.rounding),
-            "value": .decimal(entry.value),
+            "value": DatasetValue(entry.value),
             "origin": .string(entry.origin),
         ])
     }
@@ -71,7 +92,7 @@ enum DatasetValue {
     ///
     /// - Parameter fee: 費用
     init(_ fee: PersistedFeeItemValue) {
-        self = .fields(["feeItemName": .string(fee.feeItemName), "value": .decimal(fee.value)])
+        self = .fields(["feeItemName": .string(fee.feeItemName), "value": DatasetValue(fee.value)])
     }
 
     /// 訂單來源接受的一個付款方式
@@ -111,35 +132,6 @@ extension DatasetValue {
         case .string(let text):
             return quoted(text)
         }
-    }
-}
-
-// MARK: - Internal Method
-
-extension DatasetValue {
-
-    /// 金額、費率或比例，寫成正規化十進位字串
-    ///
-    /// - Parameter value: 數值
-    /// - Returns: 字串值
-    static func decimal(_ value: Decimal) -> DatasetValue {
-        .string(CanonicalDecimal(value).text)
-    }
-
-    /// 時間，寫成整數毫秒，不滿一毫秒的部分向下捨去
-    ///
-    /// - Parameter date: 時間；沒有值時寫 `null`
-    /// - Returns: 整數值
-    static func instant(_ date: Date?) -> DatasetValue {
-        date.map { .integer(EpochMilliseconds($0).value) } ?? .null
-    }
-
-    /// 字串的清單
-    ///
-    /// - Parameter texts: 字串
-    /// - Returns: 清單值
-    static func strings(_ texts: [String]) -> DatasetValue {
-        .list(texts.map(DatasetValue.string))
     }
 }
 

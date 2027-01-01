@@ -16,12 +16,12 @@ struct BLSparklineTests {
 
     /// 驗證英文 locale 下，未提供的無障礙標題依 `locale` 解析為英文預設文字
     @Test
-    func titles_未提供標題_依英文環境解析預設文字() {
+    func init_未提供標題_依英文環境解析預設文字() {
         // Given
         let locale = AppLanguage.english.locale
 
         // When
-        let titles = BLSparkline.ChartAccessibilityDescriptor.titles(
+        let titles = BLSparkline.ChartAccessibilityDescriptor.Titles(
             axisX: nil,
             axisY: nil,
             series: nil,
@@ -36,12 +36,12 @@ struct BLSparklineTests {
 
     /// 驗證正體中文 locale 下，未提供的無障礙標題依 `locale` 解析為正體中文預設文字
     @Test
-    func titles_未提供標題_依正體中文環境解析預設文字() {
+    func init_未提供標題_依正體中文環境解析預設文字() {
         // Given
         let locale = AppLanguage.traditionalChinese.locale
 
         // When
-        let titles = BLSparkline.ChartAccessibilityDescriptor.titles(
+        let titles = BLSparkline.ChartAccessibilityDescriptor.Titles(
             axisX: nil,
             axisY: nil,
             series: nil,
@@ -56,12 +56,12 @@ struct BLSparklineTests {
 
     /// 驗證提供的無障礙標題原樣使用，不因 `locale` 改寫
     @Test
-    func titles_提供標題_原樣使用() {
+    func init_提供標題_原樣使用() {
         // Given
         let locale = AppLanguage.english.locale
 
         // When
-        let titles = BLSparkline.ChartAccessibilityDescriptor.titles(
+        let titles = BLSparkline.ChartAccessibilityDescriptor.Titles(
             axisX: "日期",
             axisY: "獲利",
             series: "近一年",
@@ -74,33 +74,31 @@ struct BLSparklineTests {
         #expect(titles.series == "近一年")
     }
 
-    /// 驗證英文 locale 下，預設資料點朗讀文字依 `locale` 解析為英文，不寫死正體中文
+    /// 驗證英文 locale 下，預設的資料點朗讀文字依 `locale` 解析為英文，不寫死正體中文
     @Test
-    func defaultPointOrdinalDescription_英文環境_顯示英文順位() {
+    @MainActor
+    func defaultOrdinalDescription_英文環境_顯示英文順位() {
         // Given
-        let ordinal = 2
+        let sparkline = BLSparkline(data: [])
+        let locale = AppLanguage.english.locale
 
         // When
-        let text = BLSparkline.ChartAccessibilityDescriptor.defaultPointOrdinalDescription(
-            ordinal,
-            locale: AppLanguage.english.locale
-        )
+        let text = sparkline.defaultOrdinalDescription(locale: locale)(2)
 
         // Then
         #expect(text == "Point 2")
     }
 
-    /// 驗證正體中文 locale 下，預設資料點朗讀文字依 `locale` 解析為正體中文
+    /// 驗證正體中文 locale 下，預設的資料點朗讀文字依 `locale` 解析為正體中文
     @Test
-    func defaultPointOrdinalDescription_正體中文環境_顯示中文順位() {
+    @MainActor
+    func defaultOrdinalDescription_正體中文環境_顯示中文順位() {
         // Given
-        let ordinal = 2
+        let sparkline = BLSparkline(data: [])
+        let locale = AppLanguage.traditionalChinese.locale
 
         // When
-        let text = BLSparkline.ChartAccessibilityDescriptor.defaultPointOrdinalDescription(
-            ordinal,
-            locale: AppLanguage.traditionalChinese.locale
-        )
+        let text = sparkline.defaultOrdinalDescription(locale: locale)(2)
 
         // Then
         #expect(text == "第 2 筆")

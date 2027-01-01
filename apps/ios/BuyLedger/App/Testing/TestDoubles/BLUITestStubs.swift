@@ -10,15 +10,15 @@
 import Foundation
 
 /// UI 測試替身共用的固定資料
-enum BLUITestStubs {
+struct BLUITestStubs {
 
     // MARK: - Properties
 
     /// 後端替身發放的假憑證，不會送給 AI 供應商
-    static let aiCredential = "ui-test-fake-credential"
+    let aiCredential = "ui-test-fake-credential"
 
     /// 後端替身回傳的模型選單
-    static let aiModels = #"""
+    let aiModels = #"""
         {
           "providers": [
             {
@@ -35,10 +35,10 @@ enum BLUITestStubs {
         """#
 
     /// 自填的假金鑰，啟動時就存過或由測試輸入，不會送給 AI 供應商
-    static let stubOwnAPIKey = "ui-test-own-key"
+    let ownAPIKey = "ui-test-own-key"
 
     /// 以 TWD 為基準的固定測試匯率 (非真實匯率，僅供畫面對照)
-    static let twdBasedRates: [CurrencyCode: Decimal] = [
+    let twdBasedRates: [CurrencyCode: Decimal] = [
         .twd: 1,
         .krw: Decimal(sign: .plus, exponent: -2, significand: 4386),
         .jpy: Decimal(sign: .plus, exponent: -2, significand: 475),

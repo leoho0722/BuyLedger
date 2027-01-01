@@ -29,11 +29,13 @@ struct LegacyLedgerExporter: Sendable {
 
 private extension LegacyLedgerExporter {
 
-    /// 共用模組已經結束匯入，之後的步驟都不用做
-    struct ImportEnded: Error {
+    /// 匯入不能繼續的錯誤
+    enum ImportError: Error {
 
-        /// 匯入的結果
-        let outcome: LegacyImportOutcome
+        /// 共用模組已經結束匯入，之後的步驟都不用做
+        ///
+        /// - Parameter outcome: 匯入的結果
+        case ended(outcome: LegacyImportOutcome)
     }
 
     /// 到目前為止讀出的內容
@@ -62,8 +64,8 @@ extension LegacyLedgerExporter {
         let outcome: LegacyImportOutcome
         do {
             outcome = try await exportLedger(to: session, content: &content)
-        } catch let ended as ImportEnded {
-            outcome = ended.outcome
+        } catch ImportError.ended(let endedOutcome) {
+            outcome = endedOutcome
         } catch {
             AppLogger.persistence.error("帳本沒有全部讀出，中止匯入：\(String(describing: error))")
             outcome = await abort(session)
@@ -87,7 +89,7 @@ private extension LegacyLedgerExporter {
     ///   - session: 還沒開始的匯入
     ///   - content: 記下讀出的筆數與掃描到的問題
     /// - Returns: 匯入的結果
-    /// - Throws: 匯入提早結束時丟出 `ImportEnded`，讀取或寫暫存檔失敗時丟出原本的錯誤
+    /// - Throws: 匯入提早結束時丟出 `ImportError.ended(outcome:)`，讀取或寫暫存檔失敗時丟出原本的錯誤
     func exportLedger(
         to session: KotlinReference<SharedMigration.LegacyImportSession>,
         content: inout ExportedContent
@@ -125,7 +127,7 @@ private extension LegacyLedgerExporter {
     ///   - snapshot: 讀出的帳本
     ///   - converter: 轉換紀錄的方式
     ///   - session: 進行中的匯入
-    /// - Throws: 匯入提早結束時丟出 `ImportEnded`
+    /// - Throws: 匯入提早結束時丟出 `ImportError.ended(outcome:)`
     func appendRecords(
         of snapshot: LegacyLedgerSnapshot,
         using converter: LegacyRecordConverter,
@@ -157,7 +159,7 @@ private extension LegacyLedgerExporter {
     ///   - orderID: 訂單編號
     ///   - session: 進行中的匯入
     /// - Returns: 每張照片的 SHA-256；讀出快照之後才刪除的訂單沒有照片
-    /// - Throws: 匯入提早結束時丟出 `ImportEnded`，讀取或寫暫存檔失敗時丟出原本的錯誤
+    /// - Throws: 匯入提早結束時丟出 `ImportError.ended(outcome:)`，讀取或寫暫存檔失敗時丟出原本的錯誤
     func appendPhotos(
         orderID: String,
         to session: KotlinReference<SharedMigration.LegacyImportSession>
@@ -167,8 +169,8 @@ private extension LegacyLedgerExporter {
                 predicate: #Predicate { $0.id == orderID }
             )
             descriptor.fetchLimit = 1
-            let records = try PersistenceError.mapFetch {
-                try context.fetch(descriptor)
+            let records = try context.mapFetch {
+                try $0.fetch(descriptor)
             }
             return records.first?.photos ?? []
         }
@@ -208,10 +210,10 @@ private extension LegacyLedgerExporter {
     /// 確認共用模組還可以繼續匯入
     ///
     /// - Parameter outcome: 一個步驟的回傳值，可以繼續時為 `nil`
-    /// - Throws: 匯入已經結束時丟出 `ImportEnded`
-    func check(_ outcome: SharedMigration.ImportOutcome?) throws(ImportEnded) {
+    /// - Throws: 匯入已經結束時丟出 `ImportError.ended(outcome:)`
+    func check(_ outcome: SharedMigration.ImportOutcome?) throws(ImportError) {
         if let outcome {
-            throw ImportEnded(outcome: LegacyImportOutcome(outcome))
+            throw .ended(outcome: LegacyImportOutcome(outcome))
         }
     }
 }

@@ -119,7 +119,7 @@ private extension OrdersToolbarContent {
     /// 建立目前篩選結果的 AI 總結，沒有結果時停用
     var aiSummaryButton: some View {
         Button {
-            send(OrderListIntent.AiSummaryTapped.shared)
+            send(OrderListIntent.AISummaryTapped.shared)
         } label: {
             Label("orders.list.label.aiSummary", systemImage: "sparkles")
         }
@@ -176,7 +176,7 @@ private extension OrdersToolbarContent {
         Color.clear
             .toolbar {
                 OrdersToolbarContent(
-                    viewState: .makeSample(orders: LedgerOrder.sampleOrders, isSelecting: true),
+                    viewState: .makeSample(orders: SampleLedger().orders, isSelecting: true),
                     send: { _ in }
                 )
             }

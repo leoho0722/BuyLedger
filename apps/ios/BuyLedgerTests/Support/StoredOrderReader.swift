@@ -36,8 +36,8 @@ extension StoredOrderReader {
     /// - Returns: 依 store 回傳的順序排列之訂單識別值
     /// - Throws: 訂單讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
     func orderIDs() throws(PersistenceError) -> [String] {
-        try PersistenceError.mapFetch {
-            try context.fetch(FetchDescriptor<OrderRecord>()).map(\.id)
+        try context.mapFetch {
+            try $0.fetch(FetchDescriptor<OrderRecord>()).map(\.id)
         }
     }
 }

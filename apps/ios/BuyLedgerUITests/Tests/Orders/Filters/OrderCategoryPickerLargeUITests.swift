@@ -38,7 +38,7 @@ final class OrderCategoryPickerLargeUITests: BLUITestCase {
         try picker.tapPickerDone()
 
         // Then
-        try OrdersUITestSupport.assertTrigger(
+        try OrdersUITestSupport().assertTrigger(
             label: orders.categoryTriggerLabel(),
             contains: "類別：2 項",
             in: app

@@ -10,7 +10,7 @@
   - 裝置時區只有一個來源 (`DeviceTimeZone`)：畫面的日期與統計一起更新。
   - 資料庫毀損時不自動刪除，也不產生新備份；照片檔案遺失時訂單仍可編輯與儲存；備份 agent 與三份備份規則。
   - CI 的 debug 與 release 建置、Play 內部測試管道。
-- 平台能力 (都在 `:capabilities`，本 change 把 `14` 的暫時綁定逐一換成真的)：`ExchangeRateProvider`、`CurrencyCatalogProvider`、`AiSummaryGenerator`、`PreferenceStorage` (同步鍵值，Android 啟動時預載 DataStore)、`BiometricAuthenticator`、`AppEnvironmentEvents` (`10`)；`CalendarReminderScheduler`、`SystemSettingsOpener` (`11`)；`BackendAiService` (`03-ios-backend-credentials`) 與 `SecureCredentialStorage` (`13`；只保存自填的金鑰)；共用規則 `PhotoNormalizationSpec` (`12`)。要等待的能力是 `suspend` 成員 (`10`)。
+- 平台能力 (都在 `:capabilities`，本 change 把 `14` 的暫時綁定逐一換成真的)：`ExchangeRateProvider`、`CurrencyCatalogProvider`、`AISummaryGenerator`、`PreferenceStorage` (同步鍵值，Android 啟動時預載 DataStore)、`BiometricAuthenticator`、`AppEnvironmentEvents` (`10`)；`CalendarReminderScheduler`、`SystemSettingsOpener` (`11`)；`BackendAIService` (`03-ios-backend-credentials`) 與 `SecureCredentialStorage` (`13`；只保存自填的金鑰)；共用規則 `PhotoNormalizationSpec` (`12`)。要等待的能力是 `suspend` 成員 (`10`)。
 - 共用規則與案例表 (`10`)：`PreferencesCodec` 持有 7 個 key、預設值與模型、月目標的規則，案例表 `shared/fixtures/platform/preferences-cases.json`；匯率與幣別清單的快取、過期判斷、「空結果或失敗不清空快取」與錯誤分類留在 Swift，由 Swift 錄成 `currency-catalog-cases.json` 與 `exchange-rate-cases.json` (`03-ios-backend-credentials` 起是後端的回應格式)，後端請求的重試與錯誤分類錄在 `backend-client-cases.json`，AI 供應商的錯誤分類錄在 `ai-summary-failure-cases.json` (都在 `03-ios-backend-credentials`)，Android 的實作以同一份案例表驗證。
 - 照片 (`12`)：平台端依 `PhotoNormalizationSpec` (最長邊 1600 px、JPEG 品質 0.75) 正規化，寫到照片目錄的 `.staging/`，把路徑以 `PhotosImported` 送進 `OrderEditStore`。Store 的狀態只有照片參照：已存的是雜湊與位元組數，新挑選的是暫存檔的路徑；存檔時由 `:data` 搬到內容定址位置。Store 不檢查已存照片的檔案，檔案遺失或毀損由平台的照片載入程式判斷。沒有存檔就關閉表單時，Store 以 `StagedPhotos.discard` 刪除暫存檔；平台只刪除匯入完成時表單已經關閉、沒有交給 Store 的檔案。
 - 訂單編輯 (`12`)：`OrderEditState.draft` 是目前可以保存的草稿，`OrderEditSeed.Restored(draft)` 從草稿開啟表單。訂單在別處被改過、被刪除，或合併的來源變動時，`OrderEditPhase` 回報 `Conflict`、`Deleted` 或 `SourcesChanged`，不覆蓋別處的修改。
@@ -18,9 +18,9 @@
 - 導覽 (`12`)：目的地詞彙是 `:presentation` 的 `Destination`，Store 以輸出送出目的地，Coordinator 解讀。
 - 憑證 (`03-ios-backend-credentials` 與 `13` 之後的形狀)：
   - 安裝檔不含供應商的金鑰。匯率、幣別清單、模型選單與 AI 摘要的憑證都向後端取得，iOS 的後端請求經過 Swift 的 `BackendClient`。
-  - `BackendAiService` 只有「取得憑證」與「取得選單」兩個成員；取得憑證回傳種類的原文、`SecretText` 與 `expiresAfter`，種類的判讀、到期計算與換新都在 `IssuedAiCredentialSource`。發放的憑證最多 1 小時失效，只放記憶體 (使用者決定 (2026-12-26)，`03-ios-backend-credentials`)。選單的快取 (`AiModelMenuRepository`) 與有效的模型 (`AiModelSelection`) 都在共用程式碼。同時只送一個請求、等待的上限 (5 秒與 20 秒)、逾時後才到的值照樣存起來，也由共用程式碼在 App 壽命的 scope 處理，平台能力只做一次請求或一次讀寫。
+  - `BackendAIService` 只有「取得憑證」與「取得選單」兩個成員；取得憑證回傳種類的原文、`SecretText` 與 `expiresAfter`，種類的判讀、到期計算與換新都在 `IssuedAICredentialSource`。發放的憑證最多 1 小時失效，只放記憶體 (使用者決定 (2026-12-26)，`03-ios-backend-credentials`)。選單的快取 (`AIModelMenuRepository`) 與有效的模型 (`AIModelSelection`) 都在共用程式碼。同時只送一個請求、等待的上限 (5 秒與 20 秒)、逾時後才到的值照樣存起來，也由共用程式碼在 App 壽命的 scope 處理，平台能力只做一次請求或一次讀寫。
   - `SecureCredentialStorage` 只給自填的金鑰用，讀、存、刪都是 `suspend` 成員，結果為「找到 (`SecretText`)／沒有／失敗 (類別)」與「成功／失敗 (類別)」；帳號名稱是供應商的 `id`，共用程式碼不寫死任何供應商。
-  - `AiCredentialResolver` 先讀自填的金鑰，沒有時才向 `IssuedAiCredentialSource` 取得；自填的被供應商拒絕時不換新，也不改用發放的。
+  - `AICredentialResolver` 先讀自填的金鑰，沒有時才向 `IssuedAICredentialSource` 取得；自填的被供應商拒絕時不換新，也不改用發放的。
   - 設定畫面的 Store 只有「自己的／BuyLedger 提供」兩種狀態與儲存、清除的進行中與失敗；輸入中的金鑰留在平台的畫面狀態，儲存時以 `SecretText` 送一次意圖。
   - Android 的自填金鑰存在 Google 的 Block Store (使用者在 2026-12-22 選定)。
 - LKAIKit 的 Kotlin 版已發佈到 Maven Central (使用者在 2026-12-23 提供 0.1.0 至 0.1.2 的接入說明，同日主對話對照 Maven Central 的版本清單、release 說明與 `kotlin/README.md`)：
@@ -144,8 +144,8 @@
 | `OrderDetailStore` | 導覽元素 | `orders/detail/` |
 | `OrderEditStore` | 導覽元素，另外保存草稿 | `orders/edit/` |
 | `OrderMergeStore` | 導覽元素 | `orders/merge/` |
-| `FxStore`、`QuoteStore` | 導覽元素 | `fx/`、`quote/` |
-| `AiSummaryStore` | 導覽元素 (sheet) | `aisummary/` |
+| `FXStore`、`QuoteStore` | 導覽元素 | `fx/`、`quote/` |
+| `AISummaryStore` | 導覽元素 (sheet) | `aisummary/` |
 
 - **四個根畫面的 Store 常駐**：資料可以使用時建立一次，不能再使用時每個分頁先回到第一個畫面再關閉。不能等畫面第一次顯示才建立：訂單分頁的徽章、自動收單、從客戶或分析帶篩選到訂單，以及提醒的結果，都要在使用者還沒開過該分頁時運作。這是 `14`「每個畫面的 Store 屬於它的導覽元素」的例外。
   - 根畫面的輸出由根畫面在 App 位於前景時收取，不寫在各自的畫面裡：畫面被詳情蓋住時也要處理。
@@ -194,7 +194,7 @@
   - 以 `ImageDecoder` 解碼並套用方向，依 `PhotoNormalizationSpec` 的數值縮放與壓縮 (數值不在 Android 重寫)，寫到 `.staging/` 後把路徑送進 Store (`12` 的路徑式介面)；位元組不要求與 iOS 相同。
   - 匯入完成時表單已經關閉的話，由平台刪除自己剛寫的檔案。
 - 照片載入 (`platform/` 的 `OrderPhotoLoader`，名稱與 iOS 相同)：已存的照片從照片目錄以雜湊為檔名讀取，並核對內容的 SHA-256；暫存照片以路徑讀取。檔案不在、雜湊不符或不能解碼時回傳沒有內容，畫面顯示佔位圖，不分原因。解碼在背景執行緒，並依顯示尺寸縮小，不放大原圖。
-- `ExchangeRateProvider`、`CurrencyCatalogProvider`、`BackendAiService`：新的共用模組 `:network` (Ktor，只有 Android target，iOS 繼續用 Swift 的 Service)，依賴 `:capabilities` (介面) 與 `:data` (幣別表)，不依賴 `:presentation`，由 `:bridge` 的 androidMain 依賴並註冊它的能力；`02` 的模組分層表已列出 `:network` (第 3 層，只有 Android)，允許依賴第 0 至 2 層，`checkModuleLayers` 不必修改；模組要加進 `shared/settings.gradle.kts`。由 `:app` 組裝會多出第二個組裝根，所以 `:app` 只交出三樣東西：`AppCheckTokenSource` 的實作、HTTP engine 與後端主機；iOS 的依賴沒有 `:network`。快取、過期、「空結果或失敗不清空快取」與錯誤分類依 `10` 寫在 `shared/CLAUDE.md` 的規則實作，以 `currency-catalog-cases.json`、`exchange-rate-cases.json`、`backend-client-cases.json` 與 `shared/backend-contract/` 的樣本驗證。三份案例表在 `shared/build-logic/` 的 `ParityFixtures.kt` 從 `swiftOnlyFixtures` 移到 `fixturesByModule` 的 `:network` (一份案例表只能由一個共用模組驗證，Swift 的測試照常讀同一份檔案)。失敗時畫面顯示和 iOS 相同的訊息與「尚無可用匯率資料」等空狀態，幣別清單不 hardcode。請求與驗證的做法見「Android 經同一個後端取得匯率、模型選單與 AI 摘要的憑證」。
+- `ExchangeRateProvider`、`CurrencyCatalogProvider`、`BackendAIService`：新的共用模組 `:network` (Ktor，只有 Android target，iOS 繼續用 Swift 的 Service)，依賴 `:capabilities` (介面) 與 `:data` (幣別表)，不依賴 `:presentation`，由 `:bridge` 的 androidMain 依賴並註冊它的能力；`02` 的模組分層表已列出 `:network` (第 3 層，只有 Android)，允許依賴第 0 至 2 層，`checkModuleLayers` 不必修改；模組要加進 `shared/settings.gradle.kts`。由 `:app` 組裝會多出第二個組裝根，所以 `:app` 只交出三樣東西：`AppCheckTokenSource` 的實作、HTTP engine 與後端主機；iOS 的依賴沒有 `:network`。快取、過期、「空結果或失敗不清空快取」與錯誤分類依 `10` 寫在 `shared/CLAUDE.md` 的規則實作，以 `currency-catalog-cases.json`、`exchange-rate-cases.json`、`backend-client-cases.json` 與 `shared/backend-contract/` 的樣本驗證。三份案例表在 `shared/build-logic/` 的 `ParityFixtures.kt` 從 `swiftOnlyFixtures` 移到 `fixturesByModule` 的 `:network` (一份案例表只能由一個共用模組驗證，Swift 的測試照常讀同一份檔案)。失敗時畫面顯示和 iOS 相同的訊息與「尚無可用匯率資料」等空狀態，幣別清單不 hardcode。請求與驗證的做法見「Android 經同一個後端取得匯率、模型選單與 AI 摘要的憑證」。
 - `SecureCredentialStorage` 只有一個實作 (Block Store)，保存自填的金鑰。後端發放的憑證只放記憶體，Android 不另外保存：這是 `03-ios-backend-credentials` 對兩個平台的規則，憑證最多 1 小時失效，存下來只多一個可以讀到它的地方。
 - 自填的金鑰 (Block Store)：
   - 每筆資料的 key 是 `<package name>.user-credentials.` 加上供應商的 `id`，前綴由建構參數傳入，測試用不同的值；存以 `storeBytes`、讀以 `retrieveBytes`、刪以 `deleteBytes`，結果依 `13` 的結果型別回傳；取消時 `CancellationException` 原樣傳遞。
@@ -203,12 +203,12 @@
   - Block Store 的呼叫包在一層可替換的介面後面，JVM 測試以假的實作驗證上述分支。
   - 輸入中的金鑰放在那一層的 ViewModel，旋轉與切換語言時還在，不寫入 `SavedStateHandle` 也不用 `rememberSaveable`，不進保存的畫面狀態；儲存時以 `SecretText` 送一次意圖。
   - 不需要修改 `14` 的 `data_extraction_rules.xml`：Block Store 的資料不在 App 的檔案裡。版本在 apply 時依官方文件決定。
-- `AiSummaryGenerator` (`platform/LkaiSummaryGenerator`)，以 LKAIKit 的 Android 版實作：`generate(request, emitter)` 在呼叫端的 coroutine 收集串流，片段交給 `emitter`，錯誤依 `ai-order-summary` 的分類對應成與 iOS 相同的失敗代碼並回傳，以 iOS 使用的同一份 `ai-summary-failure-cases.json` 驗證；呼叫端取消時收集與 HTTP 請求一起中斷，不回報錯誤；`isAvailable()` 回傳 true。
+- `AISummaryGenerator` (`platform/LKAISummaryGenerator`)，以 LKAIKit 的 Android 版實作：`generate(request, emitter)` 在呼叫端的 coroutine 收集串流，片段交給 `emitter`，錯誤依 `ai-order-summary` 的分類對應成與 iOS 相同的失敗代碼並回傳，以 iOS 使用的同一份 `ai-summary-failure-cases.json` 驗證；呼叫端取消時收集與 HTTP 請求一起中斷，不回報錯誤；`isAvailable()` 回傳 true。
   - 版本目錄釘選 `lkaikit`。App 的 OkHttp engine、`:network` 的 Ktor 和 LKAIKit 帶進來的 `ktor-client-core` 用同一個版本，升級時一起升：Gradle 只會提高 `ktor-client-core`，不會跟著提高 App 寫的 engine。
-  - OkHttp engine 由 `:app` 建立一份，`LkaiSummaryGenerator` 使用它，也經平台綁定交給 `:bridge` 給 `BackendClient` 用；讀取逾時設 60 秒 (預設 10 秒，模型思考較久時會以 `Transport` 失敗)，整體時限仍由共用的 AI 摘要 Store 控制，後端請求的 15 秒由 `BackendClient` 控制。不開啟轉址，也不加會記錄標頭的 interceptor：兩者都可能讓金鑰或 App Check token 外流 (Anthropic 的 access token 在 `Authorization`、API Key 在 `x-api-key`，OpenAI 在 `Authorization`，Gemini 在 `x-goog-api-key`)。測試以 Ktor 的 `MockEngine` 取代。
+  - OkHttp engine 由 `:app` 建立一份，`LKAISummaryGenerator` 使用它，也經平台綁定交給 `:bridge` 給 `BackendClient` 用；讀取逾時設 60 秒 (預設 10 秒，模型思考較久時會以 `Transport` 失敗)，整體時限仍由共用的 AI 摘要 Store 控制，後端請求的 15 秒由 `BackendClient` 控制。不開啟轉址，也不加會記錄標頭的 interceptor：兩者都可能讓金鑰或 App Check token 外流 (Anthropic 的 access token 在 `Authorization`、API Key 在 `x-api-key`，OpenAI 在 `Authorization`，Gemini 在 `x-goog-api-key`)。測試以 Ktor 的 `MockEngine` 取代。
   - 失敗對應和 iOS 在 `03-ios-backend-credentials` 之後的對應相同：`InvalidApiKey` 與 `PermissionDenied` 在畫面上都是驗證失敗，但只有前者會讓共用程式碼換新發放的憑證，`QuotaExceeded` 為額度用完，`RateLimited` 為 429，`ServiceUnavailable` 帶它的狀態碼，`InvalidRequest`、`Refused`、`Transport`、`InvalidResponse` 各自對應；`when` 寫 `else` 對應未知錯誤。`CancellationException` 重新丟出，不當成失敗。
   - log 只記 `LKAIException` 的 `message` (每個種類固定的英文)，不把整個例外交給 `Log`：`Transport` 的 `cause` 是 engine 原本的例外，文字可能含端點網址；`InvalidRequest` 的 `developerMessage`、`Refused` 的 `detail` 與 `InvalidResponse` 的 `reason` 可能引用使用者的內容，也不寫進 log。0.1.2 起的金鑰遮蔽不改變這條規則：它只認得完整的金鑰，服務自己打碼或編碼過的片段認不出來。回傳給共用程式碼的失敗只有代碼，不帶這些文字。
-  - 依 `AiSummaryRequest` 帶的憑證種類建立 client：`access_token` 以 `Authorization: Bearer` 送出，`api_key` 以供應商的 API Key 標頭送出。兩種憑證由 0.1.3 的兩個建立方式分別處理，App 不自己組標頭。
+  - 依 `AISummaryRequest` 帶的憑證種類建立 client：`access_token` 以 `Authorization: Bearer` 送出，`api_key` 以供應商的 API Key 標頭送出。兩種憑證由 0.1.3 的兩個建立方式分別處理，App 不自己組標頭。
   - 供應商和可選擇的模型都和 iOS 相同，目前只有 Anthropic，所以只用 `LKAnthropicClient`；client 只在一處依供應商建立，其餘程式只面對 `LKAIChatClient`。不在 Android 單獨開放 OpenAI 或 Gemini：spec 要求兩個平台的供應商相同，而且新增供應商代表新的外部服務與送出前揭露的內容，要由使用者決定，並在兩個平台一起做。日後新增時要注意：
     - `shouldStoreResponses` 維持預設的 false，這兩家的服務預設會保存回應。
     - 各家接受的 `effort` 不同，不接受時收到 `InvalidRequest`；三家都實測接受的只有 `LOW`。
@@ -246,10 +246,10 @@
 - 後端請求集中在 `:network` 的 `BackendClient`，規則和 iOS 的同名型別相同 (`backend-client-access`)：
   - 以建置設定的主機組出 HTTPS 網址，App Check token 只放在 `X-Firebase-AppCheck` 標頭；取 token 與每個請求各自最多 15 秒。
   - 收到 401 時換新 token 再送一次，其他失敗不重試；先看狀態碼再讀內容。這裡不含 OkHttp 在共用連線失效時自己做的重送。
-  - `ExchangeRateProvider`、`CurrencyCatalogProvider` 與 `BackendAiService` 都經過它，其他程式不組後端網址。
+  - `ExchangeRateProvider`、`CurrencyCatalogProvider` 與 `BackendAIService` 都經過它，其他程式不組後端網址。
   - 測試以 Ktor 的 `MockEngine` 逐列執行 `backend-client-cases.json`，和 Swift 的用戶端讀同一份。日後改重試或分類的規則時，兩個平台的測試會一起失敗。
 - 讀取後端的回應：
-  - kotlinx.serialization 預設遇到不認得的欄位就丟錯，所以要設定忽略 (`ignoreUnknownKeys`)。沒有這個設定時，後端多加一個欄位，已安裝的 App 就讀不到匯率。選單內不認得的供應商照樣交出，由共用模組以 `AiModelMenu.provider(id)` 略過。
+  - kotlinx.serialization 預設遇到不認得的欄位就丟錯，所以要設定忽略 (`ignoreUnknownKeys`)。沒有這個設定時，後端多加一個欄位，已安裝的 App 就讀不到匯率。選單內不認得的供應商照樣交出，由共用模組以 `AIModelMenu.provider(id)` 略過。
   - `shared/backend-contract/` 的每個回應樣本都和 `future/` 的同一份各讀一次，結果要相同，和 iOS 的測試一樣。
   - 匯率先以 `shared/backend-contract/README.md` 定義的寫法檢查整段文字，再把原文交給共用程式碼，Android 不自訂規則。
   - 選填的 `source` 原樣放進 `ExchangeRateProvider` 的結果，匯率頁顯示它；沒有時只顯示更新時間。
@@ -260,7 +260,7 @@
   - 第一次需要 token 時才初始化，`Application.onCreate` 不碰 Firebase；關閉背景自動更新。沒有使用需要後端的功能，也沒有同意收集時，App 不會向 Firebase 送請求。
   - 取消或逾時時立刻返回。`IOException`、Play Integrity 的網路錯誤與逾時歸為傳輸失敗，其他失敗歸為 App 驗證失敗；Play Integrity 的錯誤代碼在 apply 時依官方文件確認。
 - 發放的憑證以 HPKE 封裝，用 Tink 解開：每次取得憑證都產生新的 X25519 金鑰對，私鑰只留在記憶體；演算法與 `info` 依 `01-backend-service` 的契約，和 iOS 用同一份 `sealed-key.json` 驗證。測試先以 Tink 從樣本的私鑰導出公鑰，寫成請求使用的 Base64，和樣本的公鑰相同才算通過：只解開樣本驗不到送出的公鑰是否寫對。解不開時視為回應無法解析。
-- 共用的規則不重寫：憑證種類的判讀、到期與換新 (`IssuedAiCredentialSource`)、選單的快取 (`AiModelMenuRepository`)、有效的模型 (`AiModelSelection`) 都在共用程式碼，Android 只提供平台能力。
+- 共用的規則不重寫：憑證種類的判讀、到期與換新 (`IssuedAICredentialSource`)、選單的快取 (`AIModelMenuRepository`)、有效的模型 (`AIModelSelection`) 都在共用程式碼，Android 只提供平台能力。
 - 通不過驗證的裝置 (不是從 Google Play 安裝，或沒有 Google Play services)：匯率、報價與 AI 摘要顯示驗證失敗；有自填金鑰時 AI 摘要仍可使用；帳本功能不受影響。
 - JVM、instrumented 與 Compose UI 測試都綁記憶體內的替身，不連後端、不初始化 Firebase；連測試環境的實測以 debug build 在模擬器上操作，不進 CI。
 - 未採用：
@@ -301,7 +301,7 @@
 
 - `backend-ai-service`「The backend provides the menu of selectable AI models」要求新平台的 App 在上架前對選單內的每個模型實測。請求由各平台的 App 組成，iOS 通過不代表 Android 也通過：LKAIKit 的 Android 版是另一份實作，版本也不同。
 - 提示與通過條件和 `01-backend-service` 相同：每個模型各用 8 筆範例訂單與 200 個品項的提示執行三次，六次都在 30 秒的上限內完成而且沒有失敗才算通過。
-- 以量完即刪的 instrumented 測試在模擬器執行，使用正式的 `LkaiSummaryGenerator` 與 OkHttp engine。發放的憑證只放在記憶體，所以測試經正式的 `BackendAiService` 向測試環境取得，App 驗證使用模擬器上已經登記的 debug token；憑證與 token 都不寫進檔案、log 與輸出。
+- 以量完即刪的 instrumented 測試在模擬器執行，使用正式的 `LKAISummaryGenerator` 與 OkHttp engine。發放的憑證只放在記憶體，所以測試經正式的 `BackendAIService` 向測試環境取得，App 驗證使用模擬器上已經登記的 debug token；憑證與 token 都不寫進檔案、log 與輸出。
 - 費用算在測試環境使用的 Anthropic Key，以目前的三個模型計算最多約 US$3 (計算值：18 次都用滿 16,000 個輸出 token)。這把 Key 的用量限制不夠時，先請使用者提高。
 - 有模型沒通過時不出 build，由使用者決定做法：從選單移除 (iOS 也不能再選)、調整 Android 請求的思考程度，或放寬 30 秒的上限 (兩個平台一起改)。
 - 決策來源：每個平台都要實測依架構審查的建議 (2026-12-25)，做法由主對話代選。
@@ -512,7 +512,7 @@
 - **守門**：`AndroidVisualTokenScanTest` 故意寫 `13.dp` 或在畫面直接用 Material 3 的 `Button` 時失敗並指出檔案與行；字串的掃描在寫死百分比或兩個變數沒有位置參數時失敗；CI 的截圖比對在參考圖不同時失敗，正體中文正確繪製。
 - **發放的憑證**：從 `sealed-key.json` 的私鑰導出的公鑰和樣本相同，並解出樣本寫明的明文，換私鑰或換 `info` 都失敗；三份憑證樣本與各自的 `future/` 版本讀出種類、內容與 `expiresAfter`；產生一次摘要後，App 資料目錄的所有檔案 (含偏好設定、資料庫與不進備份的目錄) 搜尋不到憑證。
 - **自填的金鑰**：`SecureCredentialStorage` 的 JVM 測試以假的 Block Store 涵蓋加密可用與不可用的 `shouldBackupToCloud`、不可用時讀取回報沒有、存失敗回報類別；有 Google Play services 的模擬器上以 instrumented 測試實際存取與清除，並依官方流程確認解除安裝再重裝後仍在；儲存後偏好設定檔與 App 的其他檔案搜尋不到金鑰值；輸入中的金鑰在行程重建後不存在。
-- **AI 摘要**：`LkaiSummaryGenerator` 的 JVM 測試以 Ktor `MockEngine` 涵蓋串流、每一種 `LKAIException` 的對應與取消，並執行 `ai-summary-failure-cases.json` 的每一列；模擬器連測試環境，以發放的憑證與自填金鑰各產生一次摘要 (截圖寫進紀錄)，`optimized` 也產生一次。
+- **AI 摘要**：`LKAISummaryGenerator` 的 JVM 測試以 Ktor `MockEngine` 涵蓋串流、每一種 `LKAIException` 的對應與取消，並執行 `ai-summary-failure-cases.json` 的每一列；模擬器連測試環境，以發放的憑證與自填金鑰各產生一次摘要 (截圖寫進紀錄)，`optimized` 也產生一次。
 - **模型**：選單內的每個模型都有 Android 的實測紀錄，六次摘要都在 30 秒內完成；沒通過的有使用者的決定。
 - **範圍外**：雙欄版面、資料匯入、App 內備份、還原與匯出、自訂的統計事件、資料遷移狀態頁、後端的程式與契約、Wear OS。
 

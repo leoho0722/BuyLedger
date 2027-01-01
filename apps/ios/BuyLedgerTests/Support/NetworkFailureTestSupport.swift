@@ -10,27 +10,8 @@ import BuyLedgerSharedCapabilities
 @testable import BuyLedger
 
 /// 網路失敗分類的測試案例與比對
-enum NetworkFailureTestSupport {
+struct NetworkFailureTestSupport {
 
-    // MARK: - Properties
-
-    /// 每一種 `APIError` 與共用程式碼應收到的類別
-    static let cases: [Case] = [
-        Case(
-            error: .transport(underlying: TestErrors.makeUnderlyingError(message: "連線失敗")),
-            label: "transport"
-        ),
-        Case(error: .http(statusCode: 503), label: "http(503)"),
-        Case(
-            error: .decoding(underlying: TestErrors.makeUnderlyingError(message: "欄位缺漏")),
-            label: "decoding"
-        ),
-        Case(error: .apiError(code: "unsupported-code"), label: "api(unsupported-code)"),
-        Case(error: .quotaExceeded, label: "quotaExceeded"),
-        Case(error: .invalidKey, label: "invalidKey"),
-        Case(error: .permissionDenied, label: "permissionDenied"),
-        Case(error: .appVerificationFailed(underlying: nil), label: "appVerificationFailed"),
-    ]
 }
 
 // MARK: - Nested Types
@@ -52,11 +33,33 @@ extension NetworkFailureTestSupport {
 
 extension NetworkFailureTestSupport {
 
+    /// 建立每一種 `APIError` 與共用程式碼應收到的類別
+    ///
+    /// - Returns: 給 `@Test(arguments:)` 使用的案例
+    func makeCases() -> [Case] {
+        [
+            Case(
+                error: .transport(underlying: TestErrors().makeUnderlyingError(message: "連線失敗")),
+                label: "transport"
+            ),
+            Case(error: .http(statusCode: 503), label: "http(503)"),
+            Case(
+                error: .decoding(underlying: TestErrors().makeUnderlyingError(message: "欄位缺漏")),
+                label: "decoding"
+            ),
+            Case(error: .apiError(code: "unsupported-code"), label: "api(unsupported-code)"),
+            Case(error: .quotaExceeded, label: "quotaExceeded"),
+            Case(error: .invalidKey, label: "invalidKey"),
+            Case(error: .permissionDenied, label: "permissionDenied"),
+            Case(error: .appVerificationFailed(underlying: nil), label: "appVerificationFailed"),
+        ]
+    }
+
     /// 把共用的失敗類別寫成可以比對的文字
     ///
     /// - Parameter failure: 共用的失敗類別
     /// - Returns: 類別名稱，帶狀態碼或代碼時附在括號內
-    static func label(of failure: any SharedCapabilities.NetworkFailure) -> String {
+    func label(of failure: any SharedCapabilities.NetworkFailure) -> String {
         switch failure.sealedType() {
         case .transport:
             return "transport"

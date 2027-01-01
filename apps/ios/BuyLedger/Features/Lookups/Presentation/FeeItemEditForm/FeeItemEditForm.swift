@@ -177,10 +177,7 @@ extension FeeItemEditForm {
         return rejection.map {
             BLFormProblemNotice(
                 reason: .inputRejected,
-                message: AppLanguage.resolve(
-                    $0.localizedMessage(locale: locale),
-                    locale: locale
-                )
+                message: AppLanguage(locale: locale).resolve($0.localizedMessage(locale: locale))
             )
         }
     }

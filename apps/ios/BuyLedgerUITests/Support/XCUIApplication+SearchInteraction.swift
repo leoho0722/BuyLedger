@@ -39,7 +39,7 @@ extension XCUIApplication {
         line: UInt = #line
     ) throws(UITestError) -> XCUIElement {
         var field: XCUIElement?
-        let hasField = Polling.wait(timeout: 10) {
+        let hasField = Polling().wait(timeout: 10) {
             field = firstHittableSearchField
             return field != nil
         }
@@ -107,7 +107,7 @@ extension XCUIApplication {
             searchField = try hittableSearchField(file: file, line: line)
         }
         try searchField.dismissKeyboardByReturn(in: self, file: file, line: line)
-        let hasDismissed = Polling.wait(timeout: 5) {
+        let hasDismissed = Polling().wait(timeout: 5) {
             !searchField.hasKeyboardFocus && !keyboards.firstMatch.exists
         }
         guard hasDismissed else {

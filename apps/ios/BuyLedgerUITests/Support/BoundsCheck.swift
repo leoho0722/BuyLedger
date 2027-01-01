@@ -8,7 +8,7 @@
 import CoreGraphics
 
 /// 框線檢查：框線須完整落在容器內，且不與任何保留區相交
-enum BoundsCheck {}
+struct BoundsCheck {}
 
 // MARK: - Internal Method
 
@@ -22,7 +22,7 @@ extension BoundsCheck {
     ///   - reservedRegions: 系統列或側邊欄等不可放置控制項的保留區
     ///   - tolerance: 允許的誤差 (point)，用於吸收像素取整與動畫收尾
     /// - Returns: 框線與容器皆有效、框線完整在容器內，且與保留區的重疊不超過誤差時為 `.passed`
-    static func verify(
+    func verify(
         frame: CGRect,
         container: CGRect,
         reservedRegions: [CGRect],
@@ -56,7 +56,7 @@ private extension BoundsCheck {
     ///
     /// - Parameter rect: 待判斷的框線
     /// - Returns: 位置與尺寸皆為有限值且寬高大於零時為 `true`
-    static func isValid(_ rect: CGRect) -> Bool {
+    func isValid(_ rect: CGRect) -> Bool {
         rect.isUsableFrame
     }
 }

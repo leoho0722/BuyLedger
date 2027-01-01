@@ -6,7 +6,7 @@
 //
 
 /// 識別碼檢查：觀測到的識別碼必須與期望完全相同
-enum IdentifierCheck {}
+struct IdentifierCheck {}
 
 // MARK: - Internal Method
 
@@ -18,7 +18,7 @@ extension IdentifierCheck {
     ///   - expected: 期望的識別碼，未選取時為空字串
     ///   - observed: 活體上觀測到的識別碼
     /// - Returns: 兩者相同時為 `.passed`，否則為 `.failed`
-    static func verify(expected: String, observed: String) -> CheckOutcome {
+    func verify(expected: String, observed: String) -> CheckOutcome {
         guard expected == observed else {
             return .failed("識別碼不符 (預期：\(expected)，觀測：\(observed))")
         }

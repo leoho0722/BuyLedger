@@ -11,7 +11,7 @@ import Testing
 @testable import BuyLedger
 
 /// 建立連到假主機的 `BackendClient` 與 HTTP 回應的替身
-enum BackendClientTestSupport {}
+struct BackendClientTestSupport {}
 
 // MARK: - Internal Method
 
@@ -24,14 +24,14 @@ extension BackendClientTestSupport {
     ///   - httpClient: 作答的 HTTP client
     ///   - tokenSource: 取得 App Check token 的來源，預設每次都給出假 token
     /// - Returns: 不會連線的 `BackendClient`
-    static func makeClient(
+    func makeClient(
         host: String? = "backend.example.invalid",
         httpClient: MockHTTPClient,
-        tokenSource: AppCheckTokenSource = AppCheckTestSupport.makeTokenSource()
+        tokenSource: AppCheckTokenSource = AppCheckTestSupport().makeTokenSource()
     ) -> BackendClient {
         let configurationStore = MockAppConfigurationStore()
         if let host {
-            configurationStore.stringResult = [BackendClient.hostConfigurationKey: host]
+            configurationStore.stringResult = [BackendClient.ConfigurationKey.host.rawValue: host]
         }
         return BackendClient(
             httpClient: httpClient,
@@ -47,7 +47,7 @@ extension BackendClientTestSupport {
     ///   - statusCode: HTTP 狀態碼，預設為成功
     /// - Returns: 回應內容與指定的 HTTP 狀態
     /// - Throws: 固定 URL 或 `HTTPURLResponse` 無法建立時由 `#require` 丟出測試斷言錯誤
-    static func makeHTTPResponse(
+    func makeHTTPResponse(
         body: Data,
         statusCode: Int = 200
     ) throws -> (Data, HTTPURLResponse) {
@@ -68,13 +68,13 @@ extension BackendClientTestSupport {
     /// - Parameter response: 要回傳的回應；`nil` 代表傳輸失敗
     /// - Returns: 已設定回應的 HTTP client
     /// - Throws: 回應無法建立時由 `#require` 丟出測試斷言錯誤
-    static func makeHTTPClient(
+    func makeHTTPClient(
         respondingWith response: ParityHTTPResponse?
     ) throws -> MockHTTPClient {
         let httpClient = MockHTTPClient()
         if let response {
             httpClient.dataResult = .success(
-                try Self.makeHTTPResponse(
+                try makeHTTPResponse(
                     body: Data(response.body.utf8),
                     statusCode: response.statusCode
                 )

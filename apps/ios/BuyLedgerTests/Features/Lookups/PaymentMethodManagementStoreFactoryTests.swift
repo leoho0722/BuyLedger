@@ -22,7 +22,7 @@ struct PaymentMethodManagementStoreFactoryTests {
     func make_共用資料庫_送出新增後立即開啟表單() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = PaymentMethodManagementStoreFactory.live(environment: environment).make()
+            let handle = PaymentMethodManagementStoreFactory(environment: environment).make()
             let initial = handle.host.viewState
 
             // When

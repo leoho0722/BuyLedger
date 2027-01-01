@@ -57,7 +57,7 @@ extension LegacyLedgerReader {
     /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying:)`
     func countRecords() async throws(PersistenceError) -> [DatasetEntity: Int] {
         try await database.read { context throws(PersistenceError) in
-            try PersistenceError.mapFetch {
+            try context.mapFetch { context in
                 [
                     .category: try context.fetchCount(FetchDescriptor<CategoryRecord>()),
                     .paymentMethod: try context.fetchCount(FetchDescriptor<PaymentMethodRecord>()),
@@ -94,8 +94,8 @@ private extension LegacyLedgerReader {
             let descriptor = FetchDescriptor<OrderRecord>(
                 predicate: #Predicate { $0.id == id }
             )
-            let records = try PersistenceError.mapFetch {
-                try context.fetch(descriptor)
+            let records = try context.mapFetch {
+                try $0.fetch(descriptor)
             }
             return records
                 .filter { LedgerDifference.Key($0.id) == orderID }

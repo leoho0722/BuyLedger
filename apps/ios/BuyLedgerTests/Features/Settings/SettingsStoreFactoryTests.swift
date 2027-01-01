@@ -61,7 +61,7 @@ struct SettingsStoreFactoryTests {
             SettingsSnapshot(
                 language: .english,
                 defaultCurrency: .jpy,
-                monthlyProfitGoalTWD: .literal("12345.67"),
+                monthlyProfitGoalTWD: Decimal(literal: "12345.67"),
                 isAISummaryEnabled: true,
                 aiSummaryProvider: .anthropic,
                 aiSummaryModel: "claude-haiku-5-5",
@@ -117,7 +117,7 @@ struct SettingsStoreFactoryTests {
         // Given
         let defaultsStore = MockUserDefaultsStore()
         let serviceDefaultsStore = MockUserDefaultsStore()
-        var expected = SettingsSnapshot.default
+        var expected = SettingsSnapshot()
         expected.defaultCurrency = .jpy
         makeService(serviceDefaultsStore).save(expected)
         try await withSettings(defaultsStore: defaultsStore) { environment in
@@ -143,7 +143,7 @@ struct SettingsStoreFactoryTests {
     func close_修改後立刻關閉_完成寫入() async throws {
         // Given
         let defaultsStore = MockUserDefaultsStore()
-        var expected = SettingsSnapshot.default
+        var expected = SettingsSnapshot()
         expected.monthlyProfitGoalTWD = 120_000
         try await withSettings(defaultsStore: defaultsStore) { environment in
             let handle = makeFactory(environment).make(makeRequest())
@@ -262,17 +262,17 @@ struct SettingsStoreFactoryTests {
             try await waitUntil(host) { $0.aiKeySource == .provided }
 
             // When
-            host.send(SettingsIntent.AiKeyEditorOpened.shared)
+            host.send(SettingsIntent.AIKeyEditorOpened.shared)
             host.send(
-                SettingsIntent.AiKeySaveTapped(
+                SettingsIntent.AIKeySaveTapped(
                     key: SharedCapabilities.SecretText(value: " test-own-key ")
                 )
             )
             try await waitUntil(host) { $0.aiKeyEditor == nil }
             let sourceAfterSaving = host.viewState.aiKeySource
             let savedCredentials = await credentialStore.credentials
-            host.send(SettingsIntent.AiKeyEditorOpened.shared)
-            host.send(SettingsIntent.AiKeyClearConfirmed.shared)
+            host.send(SettingsIntent.AIKeyEditorOpened.shared)
+            host.send(SettingsIntent.AIKeyClearConfirmed.shared)
             try await waitUntil(host) { $0.aiKeyEditor == nil }
 
             // Then
@@ -295,7 +295,7 @@ struct SettingsStoreFactoryTests {
         expected.appVersion = "1.7.0"
 
         // When
-        handle.host.send(SettingsIntent.AiSummaryToggled(isEnabled: true))
+        handle.host.send(SettingsIntent.AISummaryToggled(isEnabled: true))
 
         // Then
         #expect(handle.host.viewState == expected)
@@ -435,12 +435,12 @@ private extension SettingsStoreFactoryTests {
         IosPlatformBindings(
             storeFaultReporter: RecordingStoreFaultReporter(),
             network: IosNetworkBindings(
-                exchangeRates: StubExchangeRateProvider(),
-                currencyCatalog: StubCurrencyCatalogProvider(),
-                backendAi: StubBackendAiService()
+                exchangeRates: MockExchangeRateProvider(),
+                currencyCatalog: MockCurrencyCatalogProvider(),
+                backendAI: MockBackendAIService()
             ),
-            aiSummary: IosAiSummaryBindings(
-                generator: StubAiSummaryGenerator(),
+            aiSummary: IosAISummaryBindings(
+                generator: MockAISummaryGenerator(),
                 userCredentials: SharedSecureCredentialStorage(makeStore: { credentialStore })
             ),
             device: IosDeviceBindings(
@@ -449,11 +449,11 @@ private extension SettingsStoreFactoryTests {
                     notificationCenter: NotificationCenter()
                 ),
                 biometrics: SharedBiometricAuthenticator(locale: locale) { biometrics },
-                calendar: StubLedgerCalendarSource(),
-                environmentEvents: StubAppEnvironmentEvents(),
-                calendarReminders: StubCalendarReminderScheduler(),
-                systemSettings: StubSystemSettingsOpener(),
-                telemetry: StubTelemetryCollector()
+                calendar: MockLedgerCalendarSource(),
+                environmentEvents: MockAppEnvironmentEvents(),
+                calendarReminders: MockCalendarReminderScheduler(),
+                systemSettings: MockSystemSettingsOpener(),
+                telemetry: MockTelemetryCollector()
             )
         )
     }
@@ -465,7 +465,7 @@ private extension SettingsStoreFactoryTests {
     func makeFactory(
         _ environment: KotlinReference<SharedEnvironment>
     ) -> SettingsStoreFactory {
-        SettingsStoreFactory.live(environment: environment)
+        SettingsStoreFactory(environment: environment)
     }
 
     /// 建立設定頁的要求

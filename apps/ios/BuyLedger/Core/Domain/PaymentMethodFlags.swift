@@ -12,14 +12,21 @@ struct PaymentMethodFlags: Codable, Equatable, Hashable, Sendable {
 
     // MARK: - Properties
 
-    /// 兩個分類旗標皆關閉的預設值
-    static let none = Self(isCardless: false, isBankTransfer: false)
-
     /// 是否屬於無卡類付款方式
     let isCardless: Bool
 
     /// 是否屬於銀行匯款類付款方式
     let isBankTransfer: Bool
+}
+
+// MARK: - Init
+
+extension PaymentMethodFlags {
+
+    /// 建立兩個分類旗標都關閉的預設值
+    init() {
+        self.init(isCardless: false, isBankTransfer: false)
+    }
 }
 
 // MARK: - Internal Method

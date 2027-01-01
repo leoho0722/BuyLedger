@@ -1,7 +1,7 @@
 package com.leoho.buyledger.shared.bridge
 
-import com.leoho.buyledger.shared.capabilities.AiModelMenuResult
-import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.AIModelMenuResult
+import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.CurrencyRefreshResult
 import com.leoho.buyledger.shared.capabilities.ExchangeRateProvider
@@ -74,16 +74,16 @@ class BackendNetworkBindingsTest {
 
     /** 驗證容器的 AI 憑證與模型選單由後端提供，請求送往設定的主機 */
     @Test
-    fun backendAi_後端的平台綁定_向設定的主機取得選單() = runTest {
+    fun backendAI_後端的平台綁定_向設定的主機取得選單() = runTest {
         // Given
         val engine = makeEngine(body = """{"providers": []}""")
         val environment = makeEnvironment(engine)
 
         // When
-        val result = environment.koin.get<BackendAiService>().fetchModelMenu()
+        val result = environment.koin.get<BackendAIService>().fetchModelMenu()
 
         // Then
-        assertEquals(AiModelMenuResult.Success(emptyList()), result)
+        assertEquals(AIModelMenuResult.Success(emptyList()), result)
         assertEquals(listOf("https://$HOST/v1/ai-models"), engine.requestHistory.map { it.url.toString() })
         environment.close()
     }

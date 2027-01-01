@@ -23,7 +23,7 @@ final class OrderEditFeesUITests: BLUITestCase {
         // When
         try edit.openSourcePicker().selectOption(LookupSeedFixture.shopeeOrderSource)
         try edit.revealFee(named: LookupSeedFixture.platformFeeItem)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.feeValue(named: LookupSeedFixture.platformFeeItem, timeout: 0) == "5.00"
         }
         let platformFee = edit.feeValue(named: LookupSeedFixture.platformFeeItem)
@@ -49,7 +49,7 @@ final class OrderEditFeesUITests: BLUITestCase {
         // When
         try edit.openPaymentPicker().selectOption(LookupSeedFixture.creditCardPaymentMethod)
         try edit.revealFee(named: LookupSeedFixture.paymentProcessingFeeItem)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.feeValue(named: LookupSeedFixture.paymentProcessingFeeItem, timeout: 0) == "2.00"
         }
         let paymentFee = edit.feeValue(named: LookupSeedFixture.paymentProcessingFeeItem)
@@ -88,7 +88,7 @@ final class OrderEditFeesUITests: BLUITestCase {
             containing: LookupSeedFixture.creditCardPaymentMethod
         )
         try edit.revealFeeWithRowsAbove(named: LookupSeedFixture.paymentProcessingFeeItem)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.feeValue(named: LookupSeedFixture.paymentProcessingFeeItem, timeout: 0) == "2.75"
         }
         let paymentFee = edit.feeValue(named: LookupSeedFixture.paymentProcessingFeeItem)
@@ -183,7 +183,7 @@ final class OrderEditFeesUITests: BLUITestCase {
         let hasCardFee = picker.hasOption(LookupSeedFixture.cardFeeItem, timeout: 0)
         try picker.selectOption(LookupSeedFixture.packagingFeeItem)
         try edit.revealFee(named: LookupSeedFixture.packagingFeeItem)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.feeValue(named: LookupSeedFixture.packagingFeeItem, timeout: 0) == "30"
         }
         let packagingFee = edit.feeValue(named: LookupSeedFixture.packagingFeeItem)

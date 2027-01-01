@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.leoho.buyledger.shared.presentation.Destination
-import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryOutput
+import com.leoho.buyledger.shared.presentation.aisummary.AISummaryOutput
 import com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailNotice
 import com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailOutput
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditOutput
@@ -49,10 +49,10 @@ class OrdersCoordinator(
     private var isCollapsePending = false
 
     /** 開啟過的 AI 摘要數量，也是最近一次的編號 */
-    private var lastAiSummaryId = 0L
+    private var lastAISummaryId = 0L
 
     /** 最近一次開啟 AI 摘要的內容；關閉之後為 `null` */
-    private var aiSummaryRequest: AiSummaryOpenRequest? = null
+    private var aiSummaryRequest: AISummaryOpenRequest? = null
 
     /**
      * 改變清單的篩選條件；詳情的訂單不在新的結果裡時收起詳情
@@ -96,8 +96,8 @@ class OrdersCoordinator(
         when (output) {
             is OrderListOutput.Navigate -> navigate(output.destination)
 
-            is OrderListOutput.AiSummaryRequested ->
-                presentAiSummary(AiSummaryOpenRequest(output.prompt, output.providerId, output.chosenModel))
+            is OrderListOutput.AISummaryRequested ->
+                presentAISummary(AISummaryOpenRequest(output.prompt, output.providerId, output.chosenModel))
 
             OrderListOutput.FiltersChanged -> collapseExcludedDetail()
 
@@ -170,12 +170,12 @@ class OrdersCoordinator(
      * @param entryId 送出輸出的那一層
      * @param output AI 摘要的 Store 送出的輸出
      */
-    fun handleAiSummary(entryId: Long, output: AiSummaryOutput) {
+    fun handleAISummary(entryId: Long, output: AISummaryOutput) {
         when (output) {
-            AiSummaryOutput.CloseRequested -> {
+            AISummaryOutput.CloseRequested -> {
                 val closing = backStack.entries.find { it.id == entryId }?.key
                 backStack.remove(entryId)
-                if (closing == AppScreenKey.AiSummary(lastAiSummaryId)) aiSummaryRequest = null
+                if (closing == AppScreenKey.AISummary(lastAISummaryId)) aiSummaryRequest = null
             }
         }
     }
@@ -188,11 +188,11 @@ class OrdersCoordinator(
     /**
      * 取得開啟 AI 摘要的內容；關閉之後不再保留，畫面要在第一次顯示時記住
      *
-     * @param requestId [AppScreenKey.AiSummary] 的編號
+     * @param requestId [AppScreenKey.AISummary] 的編號
      * @return 要送給 AI 的內容；已經關閉或不是最近一次時為 `null`
      */
-    fun aiSummaryRequest(requestId: Long): AiSummaryOpenRequest? =
-        aiSummaryRequest.takeIf { requestId == lastAiSummaryId }
+    fun aiSummaryRequest(requestId: Long): AISummaryOpenRequest? =
+        aiSummaryRequest.takeIf { requestId == lastAISummaryId }
 
     /** 清單的狀態改變；之前在讀取期間要求的確認，讀完之後補做一次 */
     internal fun listStateChanged() {
@@ -212,13 +212,13 @@ class OrdersCoordinator(
      *
      * @param request 要送給 AI 的內容
      */
-    private fun presentAiSummary(request: AiSummaryOpenRequest) {
+    private fun presentAISummary(request: AISummaryOpenRequest) {
         val state = list()?.state?.value ?: return
         if (!isTabSelected()) return
         if (state.isShowingDialog || closedDetailNotice != null || !state.canPresent()) return
-        lastAiSummaryId += 1
+        lastAISummaryId += 1
         aiSummaryRequest = request
-        backStack.push(AppScreenKey.AiSummary(lastAiSummaryId))
+        backStack.push(AppScreenKey.AISummary(lastAISummaryId))
     }
 
     /**
@@ -250,7 +250,7 @@ class OrdersCoordinator(
 
 /** 清單是否正在顯示確認框或通知 */
 private val OrderListState.isShowingDialog: Boolean
-    get() = deleteConfirmation != null || notice != null || isAiSummaryDisabledAlertShown
+    get() = deleteConfirmation != null || notice != null || isAISummaryDisabledAlertShown
 
 /** 詳情顯示的訂單編號；不是訂單詳情時為 `null` */
 private val AppScreenKey.detailOrderId: String?

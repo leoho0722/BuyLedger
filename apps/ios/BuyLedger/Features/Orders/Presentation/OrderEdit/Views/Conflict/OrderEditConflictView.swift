@@ -125,13 +125,17 @@ private extension OrderEditConflictView {
                 entered: .fees([])
             ),
         ],
-        photoLoader: .fixed(),
+        photoLoader: OrderPhotoLoader(photosByHash: [:]),
         send: { _ in }
     )
 }
 
 #Preview("沒有不同的欄位") {
-    OrderEditConflictView(fields: [], photoLoader: .fixed(), send: { _ in })
+    OrderEditConflictView(
+        fields: [],
+        photoLoader: OrderPhotoLoader(photosByHash: [:]),
+        send: { _ in }
+    )
 }
 
 #endif

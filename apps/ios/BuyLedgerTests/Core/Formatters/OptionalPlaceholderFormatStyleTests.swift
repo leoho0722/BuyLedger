@@ -60,11 +60,15 @@ struct OptionalPlaceholderFormatStyleTests {
     ///
     /// - Parameter scenario: App 語言、毛利率與預期文字
     @Test("毛利率在各語言顯示一位小數與百分號", arguments: [
-        MarginCase(language: .english, margin: .literal("0.30382"), expected: "30.4%"),
-        MarginCase(language: .english, margin: .literal("0.4"), expected: "40.0%"),
-        MarginCase(language: .english, margin: .literal("-0.0794"), expected: "-7.9%"),
+        MarginCase(language: .english, margin: Decimal(literal: "0.30382"), expected: "30.4%"),
+        MarginCase(language: .english, margin: Decimal(literal: "0.4"), expected: "40.0%"),
+        MarginCase(language: .english, margin: Decimal(literal: "-0.0794"), expected: "-7.9%"),
         MarginCase(language: .english, margin: nil, expected: "—"),
-        MarginCase(language: .traditionalChinese, margin: .literal("0.30382"), expected: "30.4%"),
+        MarginCase(
+            language: .traditionalChinese,
+            margin: Decimal(literal: "0.30382"),
+            expected: "30.4%"
+        ),
     ])
     func optionalPlaceholder_毛利率與各語言_顯示一位小數百分比(scenario: MarginCase) {
         // Given

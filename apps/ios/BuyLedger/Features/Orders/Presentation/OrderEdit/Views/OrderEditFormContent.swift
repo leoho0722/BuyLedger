@@ -152,7 +152,7 @@ private extension OrderEditFormContent {
         editor: .sample,
         send: { _ in },
         photoService: .previewValue,
-        photoLoader: .fixed(),
+        photoLoader: OrderPhotoLoader(photosByHash: [:]),
         focusedField: $focusedField,
         onPhotoTapped: { _ in }
     )

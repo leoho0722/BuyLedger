@@ -53,12 +53,12 @@ struct OrderFeeEntryEditingTests {
             calculation: .rate,
             rateBase: .foreignCardPayment,
             rounding: .roundUp,
-            value: Decimal.literal("0.05"),
+            value: Decimal(literal: "0.05"),
             origin: .orderSource
         )
 
         // When
-        let replaced = entry.replacingValue(with: Decimal.literal("0.08"))
+        let replaced = entry.replacingValue(with: Decimal(literal: "0.08"))
 
         // Then
         #expect(replaced.name == entry.name)
@@ -66,7 +66,7 @@ struct OrderFeeEntryEditingTests {
         #expect(replaced.rateBase == entry.rateBase)
         #expect(replaced.rounding == entry.rounding)
         #expect(replaced.origin == entry.origin)
-        #expect(replaced.value == Decimal.literal("0.08"))
+        #expect(replaced.value == Decimal(literal: "0.08"))
     }
 
     // spectra-scenario: order-editor-options / A two-decimal percentage is stored exactly / percentage entry
@@ -80,14 +80,14 @@ struct OrderFeeEntryEditingTests {
             name: "刷卡手續費",
             calculation: .rate,
             rateBase: .foreignCardPayment,
-            value: Decimal.literal("0.05")
+            value: Decimal(literal: "0.05")
         )
 
         // When
-        let replaced = entry.replacingValue(withPercentage: Decimal.literal(testCase.percentage))
+        let replaced = entry.replacingValue(withPercentage: Decimal(literal: testCase.percentage))
 
         // Then
-        #expect(replaced.value == Decimal.literal(testCase.expectedRate))
+        #expect(replaced.value == Decimal(literal: testCase.expectedRate))
     }
 
     /// 驗證負的百分比在中點同樣向遠離零的方向捨入，-4.565 捨入為 -4.57，儲存比例為 -0.0457
@@ -98,14 +98,14 @@ struct OrderFeeEntryEditingTests {
             name: "刷卡手續費",
             calculation: .rate,
             rateBase: .foreignCardPayment,
-            value: Decimal.literal("0.05")
+            value: Decimal(literal: "0.05")
         )
 
         // When
-        let replaced = entry.replacingValue(withPercentage: Decimal.literal("-4.565"))
+        let replaced = entry.replacingValue(withPercentage: Decimal(literal: "-4.565"))
 
         // Then
-        #expect(replaced.value == Decimal.literal("-0.0457"))
+        #expect(replaced.value == Decimal(literal: "-0.0457"))
     }
 
     // spectra-scenario: order-editor-options / Viewing a rate field without editing it leaves the draft unchanged
@@ -117,7 +117,7 @@ struct OrderFeeEntryEditingTests {
             name: "刷卡手續費",
             calculation: .rate,
             rateBase: .foreignCardPayment,
-            value: Decimal.literal("0.0456")
+            value: Decimal(literal: "0.0456")
         )
 
         // When
@@ -137,14 +137,14 @@ struct OrderFeeEntryEditingTests {
             name: "刷卡手續費",
             calculation: .rate,
             rateBase: .foreignCardPayment,
-            value: Decimal.literal(testCase.rate)
+            value: Decimal(literal: testCase.rate)
         )
 
         // When
         let percentage = entry.ratePercentage
 
         // Then
-        #expect(percentage == Decimal.literal(testCase.expectedPercentage))
+        #expect(percentage == Decimal(literal: testCase.expectedPercentage))
     }
 
     /// 驗證比例費用的數值限制在 0 至 1，範圍內不變；固定金額負數變成 0，0 以上沒有上限而原樣回傳
@@ -157,14 +157,14 @@ struct OrderFeeEntryEditingTests {
             name: "刷卡手續費",
             calculation: testCase.calculation,
             rateBase: .foreignCardPayment,
-            value: Decimal.literal(testCase.value)
+            value: Decimal(literal: testCase.value)
         )
 
         // When
         let clamped = entry.clampedToValidRange()
 
         // Then
-        #expect(clamped.value == Decimal.literal(testCase.expectedValue))
+        #expect(clamped.value == Decimal(literal: testCase.expectedValue))
         #expect(clamped.calculation == entry.calculation)
         #expect(clamped.name == entry.name)
         #expect(clamped.origin == entry.origin)

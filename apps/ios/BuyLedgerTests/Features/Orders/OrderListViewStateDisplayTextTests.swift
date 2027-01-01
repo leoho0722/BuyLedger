@@ -269,6 +269,35 @@ extension OrderListViewStateDisplayTextTests {
     }
 }
 
+// MARK: - Init
+
+private extension OrderListViewStateDisplayTextTests.FilterSummaryScenario {
+
+    /// 建立一個情境，沒有指定的條件是全部
+    ///
+    /// - Parameters:
+    ///   - language: App 語言
+    ///   - expected: 逐字的摘要
+    ///   - datePeriod: 已套用的日期區間
+    ///   - categories: 已套用的類別
+    ///   - paymentMethod: 已套用的付款方式
+    init(
+        language: AppLanguage,
+        expected: String,
+        datePeriod: OrderDatePeriod = .all,
+        categories: Set<String> = [],
+        paymentMethod: String? = nil
+    ) {
+        self.init(
+            datePeriod: datePeriod,
+            categories: categories,
+            paymentMethod: paymentMethod,
+            language: language,
+            expectedSummary: expected
+        )
+    }
+}
+
 // MARK: - Computed Properties
 
 extension OrderListViewStateDisplayTextTests.NavigationTitleScenario {
@@ -326,7 +355,96 @@ extension OrderListViewStateDisplayTextTests.FilterSummaryScenario {
 
     /// 各種條件的摘要，包含名稱是空字串、和固定詞相同或帶有分隔符號
     static var all: [Self] {
-        singleConditions + combinedConditions + verbatimNames
+        [
+            // 只套用一項條件或都沒有套用
+            Self(language: .traditionalChinese, expected: "全部"),
+            Self(language: .english, expected: "All"),
+            Self(language: .traditionalChinese, expected: "本週", datePeriod: .thisWeek),
+            Self(language: .english, expected: "This Week", datePeriod: .thisWeek),
+            Self(language: .english, expected: "This Month", datePeriod: .thisMonth),
+            Self(language: .english, expected: "Last Month", datePeriod: .lastMonth),
+            Self(language: .english, expected: "美妝", categories: ["美妝"]),
+            Self(language: .english, expected: "信用卡", paymentMethod: "信用卡"),
+            // 套用多項條件，或選取兩個以上的類別
+            Self(
+                language: .english,
+                expected: "美妝 · 信用卡",
+                categories: ["美妝"],
+                paymentMethod: "信用卡"
+            ),
+            Self(
+                language: .traditionalChinese,
+                expected: "本月 · 美妝 · 信用卡",
+                datePeriod: .thisMonth,
+                categories: ["美妝"],
+                paymentMethod: "信用卡"
+            ),
+            Self(
+                language: .english,
+                expected: "This Month · 美妝 · 信用卡",
+                datePeriod: .thisMonth,
+                categories: ["美妝"],
+                paymentMethod: "信用卡"
+            ),
+            Self(
+                language: .traditionalChinese,
+                expected: "上月 · 3C · 信用卡",
+                datePeriod: .lastMonth,
+                categories: ["3C"],
+                paymentMethod: "信用卡"
+            ),
+            Self(
+                language: .traditionalChinese,
+                expected: "本月 · 2 項類別",
+                datePeriod: .thisMonth,
+                categories: ["美妝", "書籍"]
+            ),
+            Self(
+                language: .english,
+                expected: "This Month · 2 Categories",
+                datePeriod: .thisMonth,
+                categories: ["美妝", "書籍"]
+            ),
+            Self(
+                language: .traditionalChinese,
+                expected: "本月 · 3 項類別",
+                datePeriod: .thisMonth,
+                categories: ["美妝", "書籍", "3C"]
+            ),
+            Self(
+                language: .english,
+                expected: "This Month · 3 Categories",
+                datePeriod: .thisMonth,
+                categories: ["美妝", "書籍", "3C"]
+            ),
+            // 主檔名稱原樣保留，包含和介面文字相同、空白或含分隔符號的名稱
+            Self(
+                language: .english,
+                expected: "全部 · 本月",
+                categories: ["全部"],
+                paymentMethod: "本月"
+            ),
+            Self(language: .english, expected: "", categories: [""]),
+            Self(
+                language: .traditionalChinese,
+                expected: " · 現金",
+                categories: [""],
+                paymentMethod: "現金"
+            ),
+            Self(
+                language: .traditionalChinese,
+                expected: "本週 ·  · ",
+                datePeriod: .thisWeek,
+                categories: [""],
+                paymentMethod: ""
+            ),
+            Self(
+                language: .english,
+                expected: "  美妝 \n · Card · Visa",
+                categories: ["  美妝 \n"],
+                paymentMethod: "Card · Visa"
+            ),
+        ]
     }
 }
 
@@ -384,138 +502,5 @@ extension OrderListViewStateDisplayTextTests.CategoryTitleScenario {
                 expectedTitle: "Categories: 3"
             ),
         ]
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrderListViewStateDisplayTextTests.FilterSummaryScenario {
-
-    /// 只套用一項條件或都沒有套用
-    static var singleConditions: [Self] {
-        [
-            make(language: .traditionalChinese, expected: "全部"),
-            make(language: .english, expected: "All"),
-            make(language: .traditionalChinese, expected: "本週", datePeriod: .thisWeek),
-            make(language: .english, expected: "This Week", datePeriod: .thisWeek),
-            make(language: .english, expected: "This Month", datePeriod: .thisMonth),
-            make(language: .english, expected: "Last Month", datePeriod: .lastMonth),
-            make(language: .english, expected: "美妝", categories: ["美妝"]),
-            make(language: .english, expected: "信用卡", paymentMethod: "信用卡"),
-        ]
-    }
-
-    /// 套用多項條件，或選取兩個以上的類別
-    static var combinedConditions: [Self] {
-        [
-            make(
-                language: .english,
-                expected: "美妝 · 信用卡",
-                categories: ["美妝"],
-                paymentMethod: "信用卡"
-            ),
-            make(
-                language: .traditionalChinese,
-                expected: "本月 · 美妝 · 信用卡",
-                datePeriod: .thisMonth,
-                categories: ["美妝"],
-                paymentMethod: "信用卡"
-            ),
-            make(
-                language: .english,
-                expected: "This Month · 美妝 · 信用卡",
-                datePeriod: .thisMonth,
-                categories: ["美妝"],
-                paymentMethod: "信用卡"
-            ),
-            make(
-                language: .traditionalChinese,
-                expected: "上月 · 3C · 信用卡",
-                datePeriod: .lastMonth,
-                categories: ["3C"],
-                paymentMethod: "信用卡"
-            ),
-            make(
-                language: .traditionalChinese,
-                expected: "本月 · 2 項類別",
-                datePeriod: .thisMonth,
-                categories: ["美妝", "書籍"]
-            ),
-            make(
-                language: .english,
-                expected: "This Month · 2 Categories",
-                datePeriod: .thisMonth,
-                categories: ["美妝", "書籍"]
-            ),
-            make(
-                language: .traditionalChinese,
-                expected: "本月 · 3 項類別",
-                datePeriod: .thisMonth,
-                categories: ["美妝", "書籍", "3C"]
-            ),
-            make(
-                language: .english,
-                expected: "This Month · 3 Categories",
-                datePeriod: .thisMonth,
-                categories: ["美妝", "書籍", "3C"]
-            ),
-        ]
-    }
-
-    /// 主檔名稱原樣保留
-    static var verbatimNames: [Self] {
-        [
-            make(
-                language: .english,
-                expected: "全部 · 本月",
-                categories: ["全部"],
-                paymentMethod: "本月"
-            ),
-            make(language: .english, expected: "", categories: [""]),
-            make(
-                language: .traditionalChinese,
-                expected: " · 現金",
-                categories: [""],
-                paymentMethod: "現金"
-            ),
-            make(
-                language: .traditionalChinese,
-                expected: "本週 ·  · ",
-                datePeriod: .thisWeek,
-                categories: [""],
-                paymentMethod: ""
-            ),
-            make(
-                language: .english,
-                expected: "  美妝 \n · Card · Visa",
-                categories: ["  美妝 \n"],
-                paymentMethod: "Card · Visa"
-            ),
-        ]
-    }
-
-    /// 建立一個情境，沒有指定的條件是全部
-    ///
-    /// - Parameters:
-    ///   - language: App 語言
-    ///   - expected: 逐字的摘要
-    ///   - datePeriod: 已套用的日期區間
-    ///   - categories: 已套用的類別
-    ///   - paymentMethod: 已套用的付款方式
-    /// - Returns: 篩選摘要的情境
-    static func make(
-        language: AppLanguage,
-        expected: String,
-        datePeriod: OrderDatePeriod = .all,
-        categories: Set<String> = [],
-        paymentMethod: String? = nil
-    ) -> Self {
-        Self(
-            datePeriod: datePeriod,
-            categories: categories,
-            paymentMethod: paymentMethod,
-            language: language,
-            expectedSummary: expected
-        )
     }
 }

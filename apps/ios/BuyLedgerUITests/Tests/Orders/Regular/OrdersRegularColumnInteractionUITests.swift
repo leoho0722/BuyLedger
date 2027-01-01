@@ -47,7 +47,7 @@ final class OrdersRegularColumnInteractionUITests: BLUITestCase {
             "清單列與詳情摘要必須完整落在 App 視窗內"
         )
         try requireCheckPassed(
-            BoundsCheck.verify(
+            BoundsCheck().verify(
                 frame: rowFrame,
                 container: windowFrame,
                 reservedRegions: [summaryFrame]

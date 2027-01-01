@@ -208,7 +208,7 @@ struct MigrationStateStoreSequenceTests {
             directory: directory.url,
             writerBuild: "200",
             removeFile: { _ in
-                throw MigrationStateStoreTestSupport.WriteFailure()
+                throw MigrationStateStoreTestSupport.WriteError.notWritten
             }
         )
 

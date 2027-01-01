@@ -14,12 +14,12 @@ struct PaymentMethodInfoTests {
 
     /// 驗證以名稱建立無旗標的付款方式時，名稱照填，兩個旗標都是關閉
     @Test
-    func withoutFlags_指定名稱_兩個旗標皆為關閉() {
+    func init_只有名稱_兩個旗標皆為關閉() {
         // Given
         let name = "信用卡"
 
         // When
-        let info = PaymentMethodInfo.withoutFlags(name: name)
+        let info = PaymentMethodInfo(name: name)
 
         // Then
         #expect(info.name == "信用卡")

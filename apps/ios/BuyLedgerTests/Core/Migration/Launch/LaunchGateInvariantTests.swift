@@ -22,7 +22,7 @@ struct LaunchGateInvariantTests {
     @Test("主內容出現後送出任何工作，關卡都不改變", .timeLimit(.hangLimit))
     func send_關卡已經開啟_任何工作都不改變關卡() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let operations = device.makeAssembly(at: MigrationTestDevice.switchTime).makeOperations()
         let gates = LockedValue<[MigrationStatus.LaunchGate]>([])
         let engine = makeEngine(performing: operations, recordingGatesTo: gates)
@@ -31,7 +31,7 @@ struct LaunchGateInvariantTests {
         let gateAfterLaunch = engine.status.gate
         let updateCountAfterLaunch = gates.value.count
         // 退役之後 SwiftData 又有新的訂單，之後的工作也不可以因此匯入或阻擋
-        try device.insert([MigrationTestDevice.makeOrderRecord(id: "A0002")])
+        try device.insert([OrderRecord.fixture(id: "A0002")])
         let requests = makeEveryRequest()
 
         // When

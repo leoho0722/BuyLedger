@@ -39,7 +39,7 @@ internal sealed interface BackendRoute {
     }
 
     /** AI 模型選單 */
-    data object AiModels : BackendRoute {
+    data object AIModels : BackendRoute {
 
         /** 固定的路徑 */
         override val path: String = "ai-models"
@@ -52,7 +52,7 @@ internal sealed interface BackendRoute {
      *
      * @property body 請求內容的 JSON
      */
-    data class AiCredentials(override val body: String) : BackendRoute {
+    data class AICredentials(override val body: String) : BackendRoute {
 
         /** 固定的路徑，供應商寫在請求內容 */
         override val path: String = "ai-credentials"

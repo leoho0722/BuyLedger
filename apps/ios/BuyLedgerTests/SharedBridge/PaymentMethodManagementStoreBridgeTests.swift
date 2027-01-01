@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端經外觀類別使用付款方式管理頁共用 Store 的單元測試
+/// 從 Swift 使用付款方式管理頁共用 Store 的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -28,17 +28,17 @@ struct PaymentMethodManagementStoreBridgeTests {
     func send_新增付款方式_寫入後關閉表單() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makePaymentMethodManagementStore()
-            facade.send(intent: PaymentMethodManagementIntent.AddTapped.shared)
-            facade.send(intent: PaymentMethodManagementIntent.NameChanged(name: " 轉帳 "))
-            facade.send(intent: PaymentMethodManagementIntent.BankTransferChanged(isOn: true))
+            let store = environment.object.makePaymentMethodManagementStore()
+            store.send(intent: PaymentMethodManagementIntent.AddTapped.shared)
+            store.send(intent: PaymentMethodManagementIntent.NameChanged(name: " 轉帳 "))
+            store.send(intent: PaymentMethodManagementIntent.BankTransferChanged(isOn: true))
 
             // When
-            facade.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
-            let saved = try await firstViewState(of: facade) {
+            store.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
+            let saved = try await firstViewState(of: store) {
                 $0.form == nil && !$0.paymentMethods.isEmpty
             }
-            facade.close()
+            store.close()
 
             // Then
             let expected = PaymentMethodInfo(name: "轉帳", isCardless: false, isBankTransfer: true)
@@ -71,22 +71,22 @@ struct PaymentMethodManagementStoreBridgeTests {
                     )
                 )
             }
-            let facade = environment.object.makePaymentMethodManagementStore()
-            facade.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
-            let opened = try await firstViewState(of: facade) { $0.form != nil }
-            facade.send(intent: PaymentMethodManagementIntent.NameChanged(name: "現金"))
-            facade.send(intent: PaymentMethodManagementIntent.BankTransferChanged(isOn: false))
+            let store = environment.object.makePaymentMethodManagementStore()
+            store.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
+            let opened = try await firstViewState(of: store) { $0.form != nil }
+            store.send(intent: PaymentMethodManagementIntent.NameChanged(name: "現金"))
+            store.send(intent: PaymentMethodManagementIntent.BankTransferChanged(isOn: false))
 
             // When
-            facade.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
-            let confirming = try await firstViewState(of: facade) {
+            store.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
+            let confirming = try await firstViewState(of: store) {
                 $0.form?.correctionOrderCount != nil
             }
-            facade.send(intent: PaymentMethodManagementIntent.CorrectionConfirmed.shared)
-            let saved = try await firstViewState(of: facade) {
+            store.send(intent: PaymentMethodManagementIntent.CorrectionConfirmed.shared)
+            let saved = try await firstViewState(of: store) {
                 $0.form == nil && $0.names == ["現金"]
             }
-            facade.close()
+            store.close()
 
             // Then
             let stored = try await orders.fetchOrders()
@@ -133,17 +133,17 @@ struct PaymentMethodManagementStoreBridgeTests {
                     reconciliationStatus: "待對帳"
                 )
             )
-            let facade = environment.object.makePaymentMethodManagementStore()
-            facade.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
-            _ = try await firstViewState(of: facade) { $0.form != nil }
-            facade.send(intent: PaymentMethodManagementIntent.BankTransferChanged(isOn: false))
-            facade.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
-            _ = try await firstViewState(of: facade) { $0.form?.correctionOrderCount != nil }
+            let store = environment.object.makePaymentMethodManagementStore()
+            store.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
+            _ = try await firstViewState(of: store) { $0.form != nil }
+            store.send(intent: PaymentMethodManagementIntent.BankTransferChanged(isOn: false))
+            store.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
+            _ = try await firstViewState(of: store) { $0.form?.correctionOrderCount != nil }
 
             // When
-            facade.send(intent: PaymentMethodManagementIntent.CorrectionCancelled.shared)
-            let declined = PaymentMethodManagementViewState(facade.currentState())
-            facade.close()
+            store.send(intent: PaymentMethodManagementIntent.CorrectionCancelled.shared)
+            let declined = PaymentMethodManagementViewState(store.currentState())
+            store.close()
 
             // Then
             let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
@@ -171,20 +171,20 @@ struct PaymentMethodManagementStoreBridgeTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await putPaymentMethod("轉帳", in: environment)
-            let facade = environment.object.makePaymentMethodManagementStore()
-            facade.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
-            _ = try await firstViewState(of: facade) { $0.form != nil }
+            let store = environment.object.makePaymentMethodManagementStore()
+            store.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
+            _ = try await firstViewState(of: store) { $0.form != nil }
             try await putPaymentMethod("轉帳", isBankTransfer: true, in: environment)
-            facade.send(intent: PaymentMethodManagementIntent.NameChanged(name: "匯款"))
+            store.send(intent: PaymentMethodManagementIntent.NameChanged(name: "匯款"))
 
             // When
-            facade.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
-            let conflicted = try await firstViewState(of: facade) { hasProblem($0) }
-            facade.send(intent: PaymentMethodManagementIntent.LoadLatestTapped.shared)
-            let reloaded = try await firstViewState(of: facade) {
+            store.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
+            let conflicted = try await firstViewState(of: store) { hasProblem($0) }
+            store.send(intent: PaymentMethodManagementIntent.LoadLatestTapped.shared)
+            let reloaded = try await firstViewState(of: store) {
                 $0.form != nil && !hasProblem($0)
             }
-            facade.close()
+            store.close()
 
             // Then
             #expect(
@@ -210,14 +210,14 @@ struct PaymentMethodManagementStoreBridgeTests {
     func send_編輯已刪除的付款方式_顯示通知() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makePaymentMethodManagementStore()
+            let store = environment.object.makePaymentMethodManagementStore()
 
             // When
-            facade.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
-            let notified = try await firstViewState(of: facade) { $0.notice != nil }
-            facade.send(intent: PaymentMethodManagementIntent.NoticeDismissed.shared)
-            let dismissed = PaymentMethodManagementViewState(facade.currentState())
-            facade.close()
+            store.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
+            let notified = try await firstViewState(of: store) { $0.notice != nil }
+            store.send(intent: PaymentMethodManagementIntent.NoticeDismissed.shared)
+            let dismissed = PaymentMethodManagementViewState(store.currentState())
+            store.close()
 
             // Then
             #expect(notified.notice == .removedElsewhere)
@@ -233,24 +233,24 @@ struct PaymentMethodManagementStoreBridgeTests {
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let facade = environment.object.makePaymentMethodManagementStore()
+            let store = environment.object.makePaymentMethodManagementStore()
             var outputCount: Int64?
-            facade.send(intent: PaymentMethodManagementIntent.AddTapped.shared)
-            facade.send(intent: PaymentMethodManagementIntent.NameChanged(name: "關閉前"))
-            for try await count in facade.outputSequence.asAsyncSequence() {
+            store.send(intent: PaymentMethodManagementIntent.AddTapped.shared)
+            store.send(intent: PaymentMethodManagementIntent.NameChanged(name: "關閉前"))
+            for try await count in store.outputSequence.asAsyncSequence() {
                 outputCount = count
                 break
             }
 
             // When
-            facade.close()
-            facade.send(intent: PaymentMethodManagementIntent.NameChanged(name: "關閉後"))
-            facade.close()
+            store.close()
+            store.send(intent: PaymentMethodManagementIntent.NameChanged(name: "關閉後"))
+            store.close()
 
             // Then
-            let viewState = PaymentMethodManagementViewState(facade.currentState())
+            let viewState = PaymentMethodManagementViewState(store.currentState())
             #expect(outputCount == 0)
-            #expect(facade.takeOutputs().isEmpty)
+            #expect(store.takeOutputs().isEmpty)
             #expect(viewState.form?.name == "關閉前")
         }
     }
@@ -300,20 +300,20 @@ private extension PaymentMethodManagementStoreBridgeTests {
     /// 等到狀態符合條件
     ///
     /// - Parameters:
-    ///   - facade: 付款方式管理頁的共用 Store
+    ///   - store: 付款方式管理頁的共用 Store
     ///   - condition: 要等的條件
     /// - Returns: 第一個符合條件的畫面值；串流提前結束時是目前的畫面值
     /// - Throws: 讀取串流失敗時丟出錯誤
     func firstViewState(
-        of facade: SharedPresentation.lookups.paymentmethods.PaymentMethodManagementStoreFacade,
+        of store: SharedPresentation.lookups.paymentmethods.PaymentMethodManagementStore,
         where condition: (_ viewState: PaymentMethodManagementViewState) -> Bool
     ) async throws -> PaymentMethodManagementViewState {
-        for try await state in facade.state.asAsyncSequence() {
+        for try await state in store.state.asAsyncSequence() {
             let viewState = PaymentMethodManagementViewState(state)
             if condition(viewState) {
                 return viewState
             }
         }
-        return PaymentMethodManagementViewState(facade.currentState())
+        return PaymentMethodManagementViewState(store.currentState())
     }
 }

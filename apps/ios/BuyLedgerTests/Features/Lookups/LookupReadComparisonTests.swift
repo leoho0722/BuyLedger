@@ -139,7 +139,7 @@ private extension LookupReadComparisonTests {
             fetchCatalog: {
                 LookupCatalogReadResult(
                     catalog: LookupCatalog(
-                        paymentMethods: paymentMethods.map { .withoutFlags(name: $0) }
+                        paymentMethods: paymentMethods.map { PaymentMethodInfo(name: $0) }
                     ),
                     failedKinds: failedKinds
                 )

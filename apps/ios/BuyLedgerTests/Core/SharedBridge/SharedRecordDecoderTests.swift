@@ -88,13 +88,13 @@ struct SharedRecordDecoderTests {
             try decoder.decode(source) == OrderSourceInfo(
                 name: "蝦皮",
                 fees: [
-                    FeeItemValue(feeItemName: "平台手續費", value: .literal("0.05")),
+                    FeeItemValue(feeItemName: "平台手續費", value: Decimal(literal: "0.05")),
                     FeeItemValue(feeItemName: "金流手續費", value: 10),
                 ],
                 acceptedPaymentMethods: [
                     AcceptedPaymentMethod(
                         paymentMethodName: "無卡",
-                        fees: [FeeItemValue(feeItemName: "分期手續費", value: .literal("0.025"))]
+                        fees: [FeeItemValue(feeItemName: "分期手續費", value: Decimal(literal: "0.025"))]
                     ),
                 ]
             )
@@ -105,7 +105,7 @@ struct SharedRecordDecoderTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .roundUp,
-                defaultValue: .literal("0.05"),
+                defaultValue: Decimal(literal: "0.05"),
                 appliesToNewOrders: true
             )
         )

@@ -26,7 +26,7 @@ struct PlatformCapabilityBridgeTests {
     /// - Throws: 暫存目錄建立、讀取狀態、關閉環境或刪除目錄失敗時丟出錯誤
     @Test("關閉摘要畫面會取消 Swift 端的請求，文字不再改變")
     @MainActor
-    func makeAiSummaryStore_關閉畫面_取消請求() async throws {
+    func makeAISummaryStore_關閉畫面_取消請求() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
         let terminated = Signal()
@@ -39,8 +39,8 @@ struct PlatformCapabilityBridgeTests {
             }
         )
         let bindings = makeBindings(
-            aiSummary: IosAiSummaryBindings(
-                generator: SharedAiSummaryGenerator { service },
+            aiSummary: IosAISummaryBindings(
+                generator: SharedAISummaryGenerator { service },
                 userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
             )
         )
@@ -51,7 +51,7 @@ struct PlatformCapabilityBridgeTests {
             )
         )
         let store = KotlinReference(
-            environment.object.makeAiSummaryStore(
+            environment.object.makeAISummaryStore(
                 prompt: "整理訂單",
                 providerId: "anthropic",
                 chosenModel: "claude-haiku-5-5"
@@ -60,7 +60,7 @@ struct PlatformCapabilityBridgeTests {
         try await waitForSummary("第一段", of: store)
 
         // When
-        store.object.send(intent: SharedPresentation.aisummary.AiSummaryIntent.CloseTapped.shared)
+        store.object.send(intent: SharedPresentation.aisummary.AISummaryIntent.CloseTapped.shared)
         await terminated.wait()
         let outputs = store.object.takeOutputs()
 
@@ -101,9 +101,9 @@ struct PlatformCapabilityBridgeTests {
         )
         let bindings = makeBindings(
             network: IosNetworkBindings(
-                exchangeRates: StubExchangeRateProvider(),
+                exchangeRates: MockExchangeRateProvider(),
                 currencyCatalog: SharedCurrencyCatalogProvider(makeService: { catalog }),
-                backendAi: StubBackendAiService()
+                backendAI: MockBackendAIService()
             ),
             device: IosDeviceBindings(
                 preferences: SharedPreferenceStorage(
@@ -114,10 +114,10 @@ struct PlatformCapabilityBridgeTests {
                     locale: Locale(identifier: "zh-Hant")
                 ) { biometrics },
                 calendar: SharedLedgerCalendarSource { Calendar(identifier: .gregorian) },
-                environmentEvents: StubAppEnvironmentEvents(),
-                calendarReminders: StubCalendarReminderScheduler(),
-                systemSettings: StubSystemSettingsOpener(),
-                telemetry: StubTelemetryCollector()
+                environmentEvents: MockAppEnvironmentEvents(),
+                calendarReminders: MockCalendarReminderScheduler(),
+                systemSettings: MockSystemSettingsOpener(),
+                telemetry: MockTelemetryCollector()
             )
         )
         let environment = KotlinReference(
@@ -176,8 +176,8 @@ struct PlatformCapabilityBridgeTests {
         let preferencesObserved = Signal()
         let environmentObserved = Signal()
         let bindings = makeBindings(
-            aiSummary: IosAiSummaryBindings(
-                generator: StubAiSummaryGenerator(push: { $0.emit(chunk: "推送的片段") }),
+            aiSummary: IosAISummaryBindings(
+                generator: MockAISummaryGenerator(push: { $0.emit(chunk: "推送的片段") }),
                 userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
             ),
             device: IosDeviceBindings(
@@ -185,15 +185,15 @@ struct PlatformCapabilityBridgeTests {
                     emitter.emit()
                     preferencesObserved.send()
                 }),
-                biometrics: StubBiometricAuthenticator(),
-                calendar: StubLedgerCalendarSource(),
-                environmentEvents: StubAppEnvironmentEvents(push: { emitter in
+                biometrics: MockBiometricAuthenticator(),
+                calendar: MockLedgerCalendarSource(),
+                environmentEvents: MockAppEnvironmentEvents(push: { emitter in
                     emitter.emit()
                     environmentObserved.send()
                 }),
-                calendarReminders: StubCalendarReminderScheduler(),
-                systemSettings: StubSystemSettingsOpener(),
-                telemetry: StubTelemetryCollector()
+                calendarReminders: MockCalendarReminderScheduler(),
+                systemSettings: MockSystemSettingsOpener(),
+                telemetry: MockTelemetryCollector()
             )
         )
         let environment = KotlinReference(
@@ -203,7 +203,7 @@ struct PlatformCapabilityBridgeTests {
             )
         )
         let store = KotlinReference(
-            environment.object.makeAiSummaryStore(
+            environment.object.makeAISummaryStore(
                 prompt: "整理訂單",
                 providerId: "anthropic",
                 chosenModel: "claude-haiku-5-5"
@@ -254,22 +254,22 @@ private extension PlatformCapabilityBridgeTests {
     /// - Returns: 只記錄錯誤回報的平台功能
     func makeBindings(
         network: IosNetworkBindings = IosNetworkBindings(
-            exchangeRates: StubExchangeRateProvider(),
-            currencyCatalog: StubCurrencyCatalogProvider(),
-            backendAi: StubBackendAiService()
+            exchangeRates: MockExchangeRateProvider(),
+            currencyCatalog: MockCurrencyCatalogProvider(),
+            backendAI: MockBackendAIService()
         ),
-        aiSummary: IosAiSummaryBindings = IosAiSummaryBindings(
-            generator: StubAiSummaryGenerator(),
+        aiSummary: IosAISummaryBindings = IosAISummaryBindings(
+            generator: MockAISummaryGenerator(),
             userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
         ),
         device: IosDeviceBindings = IosDeviceBindings(
             preferences: InMemoryPreferenceStorage(),
-            biometrics: StubBiometricAuthenticator(),
-            calendar: StubLedgerCalendarSource(),
-            environmentEvents: StubAppEnvironmentEvents(),
-            calendarReminders: StubCalendarReminderScheduler(),
-            systemSettings: StubSystemSettingsOpener(),
-            telemetry: StubTelemetryCollector()
+            biometrics: MockBiometricAuthenticator(),
+            calendar: MockLedgerCalendarSource(),
+            environmentEvents: MockAppEnvironmentEvents(),
+            calendarReminders: MockCalendarReminderScheduler(),
+            systemSettings: MockSystemSettingsOpener(),
+            telemetry: MockTelemetryCollector()
         )
     ) -> IosPlatformBindings {
         IosPlatformBindings(
@@ -289,7 +289,7 @@ private extension PlatformCapabilityBridgeTests {
     @concurrent
     func waitForSummary(
         _ text: String,
-        of store: KotlinReference<SharedPresentation.aisummary.AiSummaryStoreFacade>
+        of store: KotlinReference<SharedPresentation.aisummary.AISummaryStore>
     ) async throws {
         let states = store.object.state.asAsyncSequence()
         for try await state in states where state.summaryText == text {
@@ -305,7 +305,7 @@ private extension PlatformCapabilityBridgeTests {
     /// - Throws: 讀取狀態串流失敗時丟出錯誤
     @concurrent
     func waitForSettings(
-        of store: KotlinReference<SharedPresentation.settings.SettingsStoreFacade>,
+        of store: KotlinReference<SharedPresentation.settings.SettingsStore>,
         until isSatisfied: @Sendable (SharedPresentation.settings.SettingsState) -> Bool
     ) async throws {
         let states = store.object.state.asAsyncSequence()

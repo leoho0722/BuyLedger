@@ -39,7 +39,7 @@ extension CurrencyNameFormatStyle: FormatStyle {
             return value
         }
 
-        let name = CurrencyDisplayName.localizedName(code: value, locale: language.locale)
+        let name = CurrencyDisplayName(locale: language.locale).localizedName(code: value)
         return name.isEmpty ? value : name
     }
 }

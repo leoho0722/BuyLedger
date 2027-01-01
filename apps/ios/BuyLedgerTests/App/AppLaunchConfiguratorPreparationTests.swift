@@ -17,10 +17,11 @@ struct AppLaunchConfiguratorPreparationTests {
     @Test("啟動設定執行完之前不會開始準備")
     func deferPreparation_啟動設定還沒執行完_執行完才開始準備() async {
         // Given
-        let migrationService = FakeMigrationService()
+        let migrationService = MockMigrationService()
         let started = Signal()
         let configured = Signal()
-        let service = AppLaunchConfigurator.deferPreparation(of: migrationService.service) {
+        let configurator = AppLaunchConfigurator(platform: .unset, mode: .standard)
+        let service = configurator.deferPreparation(of: migrationService.service) {
             started.send()
             await configured.wait()
         }
@@ -48,9 +49,10 @@ struct AppLaunchConfiguratorPreparationTests {
     @Test("啟動設定執行完之前仍可送出其他工作")
     func deferPreparation_送出其他工作_立刻送到() {
         // Given
-        let migrationService = FakeMigrationService()
+        let migrationService = MockMigrationService()
         let configured = Signal()
-        let service = AppLaunchConfigurator.deferPreparation(of: migrationService.service) {
+        let configurator = AppLaunchConfigurator(platform: .unset, mode: .standard)
+        let service = configurator.deferPreparation(of: migrationService.service) {
             await configured.wait()
         }
 

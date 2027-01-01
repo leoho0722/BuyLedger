@@ -30,7 +30,7 @@ struct BLFormProblemFeedbackTests {
             window.isHidden = true
             window.rootViewController = nil
         }
-        try #require(await BoundedPolling.wait { formOffset(in: window) != nil })
+        try #require(await BoundedPolling().wait { formOffset(in: window) != nil })
         let offsetBeforeProblem = try #require(formOffset(in: window))
 
         for _ in 0..<2 {
@@ -39,14 +39,14 @@ struct BLFormProblemFeedbackTests {
             model.isLoading = isReplacingForm
             // 等畫面套用沒有原因的狀態；同一輪更新內清除再出現，畫面看到的是沒有改變
             try #require(
-                await BoundedPolling.wait { rowCount(in: window) == (isReplacingForm ? nil : 60) }
+                await BoundedPolling().wait { rowCount(in: window) == (isReplacingForm ? nil : 60) }
             )
             formView(in: window)?.setContentOffset(.zero, animated: false)
             model.notice = BLFormProblemNotice(reason: .reloadFailed, message: "failed")
             model.isLoading = false
 
             // Then
-            let isScrolled = try await BoundedPolling.wait {
+            let isScrolled = try await BoundedPolling().wait {
                 (formOffset(in: window) ?? 0) > offsetBeforeProblem + 1_000
             }
             #expect(isScrolled, "表單沒有捲到說明：\(String(describing: formOffset(in: window)))")
@@ -74,18 +74,18 @@ struct BLFormProblemFeedbackTests {
             window.isHidden = true
             window.rootViewController = nil
         }
-        try #require(await BoundedPolling.wait { formOffset(in: window) != nil })
+        try #require(await BoundedPolling().wait { formOffset(in: window) != nil })
         let offsetBeforeProblem = try #require(formOffset(in: window))
         store.viewStateOnIntent = .makeSample(phase: .loading, name: "四月韓國團")
         host.send(CampaignEditFormIntent.LatestContentRequested.shared)
-        try #require(await BoundedPolling.wait { formOffset(in: window) == nil })
+        try #require(await BoundedPolling().wait { formOffset(in: window) == nil })
 
         // When
         store.viewStateOnIntent = .makeSample(name: "四月韓國團", problem: problem)
         host.send(CampaignEditFormIntent.LatestContentRequested.shared)
 
         // Then
-        let isScrolled = try await BoundedPolling.wait {
+        let isScrolled = try await BoundedPolling().wait {
             (formOffset(in: window) ?? 0) > offsetBeforeProblem + 100
         }
         #expect(isScrolled, "表單沒有捲到說明：\(String(describing: formOffset(in: window)))")

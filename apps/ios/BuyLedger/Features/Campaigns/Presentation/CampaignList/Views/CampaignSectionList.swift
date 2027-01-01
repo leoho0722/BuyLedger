@@ -288,7 +288,8 @@ private extension CampaignSectionList {
 ///
 /// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 帶導覽列的日期區段清單
-@MainActor @ViewBuilder
+@MainActor
+@ViewBuilder
 private func sectionListPreview(_ viewState: CampaignListViewState) -> some View {
     if case .sections(let sections, let dateContext) = viewState.content {
         NavigationStack {

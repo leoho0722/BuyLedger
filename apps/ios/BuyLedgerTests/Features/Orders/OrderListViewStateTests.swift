@@ -97,9 +97,9 @@ struct OrderListViewStateTests {
                 LedgerOrderItem(id: UUID(1), name: "香水", quantity: 1, unitPrice: 400),
                 LedgerOrderItem(id: UUID(2), name: "針織外套", quantity: 2, unitPrice: 100),
             ],
-            itemCost: .literal("600.25"),
+            itemCost: Decimal(literal: "600.25"),
             domesticShipping: 50,
-            chargedAmount: .literal("1000.5"),
+            chargedAmount: Decimal(literal: "1000.5"),
             categories: ["美妝", "服飾"]
         )
         try await OrderListTestLedger(orders: [order]).withLoadedList { handle, _ in
@@ -118,8 +118,8 @@ struct OrderListViewStateTests {
                             categories: ["美妝", "服飾"],
                             trailing: .statusAndProfit(
                                 status: .shipping,
-                                revenue: .literal("1000.5"),
-                                profit: .literal("350.25")
+                                revenue: Decimal(literal: "1000.5"),
+                                profit: Decimal(literal: "350.25")
                             )
                         ),
                         canMerge: true
@@ -532,10 +532,10 @@ struct OrderListViewStateTests {
         let order = LedgerOrder.fixture(id: "O1", date: todayStart)
         try await OrderListTestLedger(orders: [order]).withLoadedList { handle, _ in
             // When
-            handle.host.send(OrderListIntent.AiSummaryTapped.shared)
+            handle.host.send(OrderListIntent.AISummaryTapped.shared)
             await handle.host.waitUntil { $0.isAISummaryDisabledAlertPresented }
             let outputs = handle.host.takeOutputs()
-            handle.host.send(OrderListIntent.AiSummaryAlertDismissed.shared)
+            handle.host.send(OrderListIntent.AISummaryAlertDismissed.shared)
 
             // Then
             #expect(outputs.isEmpty)

@@ -17,7 +17,7 @@ struct MigrationOwnershipScanTests {
 
     /// 只能在組裝的位置建立或取用的元件，以及每一次呼叫所在的檔案
     private static let restrictedCalls = [
-        RestrictedCall(name: "makePlatform", paths: ["App/BuyLedgerApp.swift"]),
+        RestrictedCall(name: "AppLaunchConfigurator", paths: ["App/BuyLedgerApp.swift"]),
         RestrictedCall(name: "makeBootstrap", paths: ["App/AppLaunchConfigurator.swift"]),
         RestrictedCall(name: "prepareLegacyStore", paths: ["App/BuyLedgerApp.swift"]),
         RestrictedCall(name: "makeLegacyStore", paths: ["App/AppLaunchConfigurator.swift"]),

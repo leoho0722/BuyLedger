@@ -121,12 +121,12 @@ struct DesignSystemSourceScanTests {
     ) {
         // Given
         let source = scenario.source
-        let scanner = DesignSystemSourceScanner(sources: .empty)
+        let scanner = DesignSystemSourceScanner(sources: SwiftSourceSnapshot())
 
         // When
         let lineNumbers = scanner.violatingLineNumbers(
             in: source,
-            matching: DesignSystemSourcePatterns.namedHueTokenPattern,
+            matching: .namedHueToken,
             shouldHonorExemptions: true
         )
 
@@ -142,7 +142,7 @@ struct DesignSystemSourceScanTests {
     func sizeClassViolations_規格範例表各列_分類結果符合預期(scenario: DesignSystemSourceScanner.SourceScanCase) {
         // Given
         let source = scenario.source
-        let scanner = DesignSystemSourceScanner(sources: .empty)
+        let scanner = DesignSystemSourceScanner(sources: SwiftSourceSnapshot())
 
         // When
         let lineNumbers = scanner.sizeClassViolations(in: source)
@@ -198,7 +198,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.secondaryColorPattern
+            matching: .secondaryColor
         )
 
         // Then
@@ -220,7 +220,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.accentColorPattern
+            matching: .accentColor
         )
 
         // Then
@@ -242,7 +242,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.namedHueTokenPattern
+            matching: .namedHueToken
         )
 
         // Then
@@ -265,7 +265,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.systemColorAPIPattern,
+            matching: .systemColorAPI,
             excludingFilesNamed: ["Color+Semantic.swift"]
         )
 
@@ -288,7 +288,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.rawConstructionPattern,
+            matching: .rawConstruction,
             excludingFilesNamed: ["Color+Semantic.swift"]
         )
 
@@ -309,7 +309,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.colorSchemeDeclarationPattern,
+            matching: .colorSchemeDeclaration,
             excludingFilesNamed: ["BLCardShadow.swift"]
         )
 
@@ -331,7 +331,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.hexInitializerPattern
+            matching: .hexInitializer
         )
 
         // Then
@@ -392,7 +392,7 @@ struct DesignSystemSourceScanTests {
         #expect(language.map(\.file) == ["Features/Sample/SampleView.swift"])
         #expect(language.map(\.line) == [3])
         #expect(currencyMessage.contains("Features/Sample/SampleView.swift:2"))
-        #expect(currencyMessage.contains("`CurrencyDisplayName.localizedName(code:locale:)`"))
+        #expect(currencyMessage.contains("`CurrencyDisplayName.localizedName(code:)`"))
         #expect(languageMessage.contains("Features/Sample/SampleView.swift:3"))
         #expect(languageMessage.contains("`AppLanguage(locale:)`"))
     }

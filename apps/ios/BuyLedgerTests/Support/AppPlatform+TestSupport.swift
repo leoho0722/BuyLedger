@@ -18,12 +18,13 @@ extension AppPlatform {
     /// 曆法是固定的 UTC 西曆，語系是台灣的正體中文，時鐘停在起點、由測試推進
     static var unset: Self {
         Self(
-            now: UnsetOperation(name: "AppPlatform.now").returning(TestEnvironment.fixedNow),
+            now: UnsetOperation(name: "AppPlatform.now").returning(TestEnvironment().fixedNow),
             fixedTime: nil,
-            calendar: TestEnvironment.fixedCalendar(),
+            calendar: TestEnvironment().fixedCalendar(),
             locale: Locale(identifier: "zh_Hant_TW"),
             makeUUID: UnsetOperation(name: "AppPlatform.makeUUID").returning(UUID(0)),
             clock: ManualClock(),
+            appVersion: "1.0 (1)",
             migrationFileLocations: MigrationFileLocations(
                 rootDirectory: .temporaryDirectory.appending(path: "AppPlatform-unset")
             ),

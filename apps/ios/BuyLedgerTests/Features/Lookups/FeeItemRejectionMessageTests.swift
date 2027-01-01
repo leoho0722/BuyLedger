@@ -25,7 +25,7 @@ struct FeeItemRejectionMessageTests {
 
         // Then
         #expect(resource.key == "orders.lookup.message.feeItemRateRange")
-        #expect(AppLanguage.resolve(resource, locale: locale) == "比例須介於 0% 至 100% 之間")
+        #expect(AppLanguage(locale: locale).resolve(resource) == "比例須介於 0% 至 100% 之間")
     }
 
     /// 驗證英文語系的比例範圍說明，0% 與 100% 依語系帶入位置參數
@@ -41,7 +41,7 @@ struct FeeItemRejectionMessageTests {
         // Then
         #expect(resource.key == "orders.lookup.message.feeItemRateRange")
         #expect(
-            AppLanguage.resolve(resource, locale: locale)
+            AppLanguage(locale: locale).resolve(resource)
                 == "The rate must be between 0% and 100%."
         )
     }
@@ -58,11 +58,11 @@ struct FeeItemRejectionMessageTests {
         // Then
         #expect(resource.key == "orders.lookup.message.feeItemRateInvalid")
         #expect(
-            AppLanguage.resolve(resource, locale: AppLanguage.traditionalChinese.locale)
+            AppLanguage(locale: AppLanguage.traditionalChinese.locale).resolve(resource)
                 == "比例超出可設定的範圍"
         )
         #expect(
-            AppLanguage.resolve(resource, locale: AppLanguage.english.locale)
+            AppLanguage(locale: AppLanguage.english.locale).resolve(resource)
                 == "The rate is outside the allowed range."
         )
     }
@@ -79,9 +79,9 @@ struct FeeItemRejectionMessageTests {
 
         // Then
         #expect(resource.key == "orders.lookup.message.feeItemCalculationLocked")
-        #expect(AppLanguage.resolve(resource, locale: locale) == "無法變更算法，以下訂單來源正在使用此費用項目：蝦皮")
+        #expect(AppLanguage(locale: locale).resolve(resource) == "無法變更算法，以下訂單來源正在使用此費用項目：蝦皮")
         #expect(
-            AppLanguage.resolve(resource, locale: AppLanguage.english.locale)
+            AppLanguage(locale: AppLanguage.english.locale).resolve(resource)
                 == "The calculation cannot be changed while these order sources use this fee item: 蝦皮"
         )
     }

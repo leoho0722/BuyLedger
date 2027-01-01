@@ -21,7 +21,7 @@ import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.openOrders
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.ui.orders.waitForOrderCount
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +63,7 @@ class FirebaseInitializationTest {
 
     /** 驗證合併後的 manifest 沒有 Firebase 的 provider，系統建立行程時不會自動初始化 */
     @Test
-    fun manifest_沒有自動初始化Firebase的provider() {
+    fun manifest_合併之後_沒有自動初始化Firebase的provider() {
         // When
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PROVIDERS)
 
@@ -128,7 +128,7 @@ class FirebaseInitializationTest {
         val network = makeNetworkBindings(context, makeHttpEngine(), unreachableBackend, Dispatchers.IO)
         val process = installation.start(
             overrides = {
-                withFakePlatform().copy(
+                withMockPlatform().copy(
                     network = network.copy(
                         makeCurrencyCatalog = { repository, clock ->
                             RecordingCurrencyCatalog(network.makeCurrencyCatalog(repository, clock), refreshResults)

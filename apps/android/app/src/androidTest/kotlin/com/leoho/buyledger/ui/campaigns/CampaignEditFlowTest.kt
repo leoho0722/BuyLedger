@@ -26,9 +26,9 @@ import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailOutput
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormIntent
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormOutput
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignFormPhase
-import com.leoho.buyledger.testing.FakeCalendarReminders
-import com.leoho.buyledger.testing.FakeSystemSettings
 import com.leoho.buyledger.testing.LedgerFaults
+import com.leoho.buyledger.testing.MockCalendarReminders
+import com.leoho.buyledger.testing.MockSystemSettings
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.ScriptedWriteFault
 import com.leoho.buyledger.testing.SeedFixtures
@@ -409,8 +409,8 @@ class CampaignEditFlowTest {
     @Test
     fun save_行事曆權限被拒_表單關閉後顯示通知() {
         // Given
-        val calendar = FakeCalendarReminders(grantedAccess = CalendarAccess.DENIED, isDetermined = false)
-        val settings = FakeSystemSettings()
+        val calendar = MockCalendarReminders(grantedAccess = CalendarAccess.DENIED, isDetermined = false)
+        val settings = MockSystemSettings()
         val screen = launch(SeedProfile.EMPTY, calendar, settings)
         val title = screen.string(R.string.campaigns_general_label_calendar_access_required)
 
@@ -440,7 +440,7 @@ class CampaignEditFlowTest {
     @Test
     fun save_提醒建立失敗_說明沒有建立而不是權限() {
         // Given
-        val calendar = FakeCalendarReminders(creationFailure = CalendarReminderCreation.Failed)
+        val calendar = MockCalendarReminders(creationFailure = CalendarReminderCreation.Failed)
         val screen = launchNewCampaign(calendar = calendar)
 
         // When
@@ -460,7 +460,7 @@ class CampaignEditFlowTest {
     @Test
     fun save_沒有可以寫入的行事曆_說明原因() {
         // Given
-        val calendar = FakeCalendarReminders(creationFailure = CalendarReminderCreation.NoWritableCalendar)
+        val calendar = MockCalendarReminders(creationFailure = CalendarReminderCreation.NoWritableCalendar)
         val screen = launchNewCampaign(calendar = calendar)
 
         // When
@@ -479,7 +479,7 @@ class CampaignEditFlowTest {
     @Test
     fun save_行事曆已授權_建立提醒並回到詳情() {
         // Given
-        val calendar = FakeCalendarReminders()
+        val calendar = MockCalendarReminders()
         val screen = launch(SeedProfile.CAMPAIGNS_WITH_ORDERS, calendar)
 
         // When
@@ -516,8 +516,8 @@ class CampaignEditFlowTest {
      */
     private fun launch(
         profile: SeedProfile,
-        calendar: CalendarReminderScheduler = FakeCalendarReminders(),
-        systemSettings: SystemSettingsOpener = FakeSystemSettings(),
+        calendar: CalendarReminderScheduler = MockCalendarReminders(),
+        systemSettings: SystemSettingsOpener = MockSystemSettings(),
         faults: LedgerFaults = LedgerFaults(),
     ): ScreenDriver = app.launch(profile, calendar = calendar, systemSettings = systemSettings, faults = faults)
 
@@ -531,7 +531,7 @@ class CampaignEditFlowTest {
      */
     private fun launchNewCampaign(
         profile: SeedProfile = SeedProfile.EMPTY,
-        calendar: CalendarReminderScheduler = FakeCalendarReminders(),
+        calendar: CalendarReminderScheduler = MockCalendarReminders(),
         faults: LedgerFaults = LedgerFaults(),
     ): ScreenDriver = launch(profile, calendar, faults = faults).also { it.openNewCampaign() }
 

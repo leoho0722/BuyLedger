@@ -22,7 +22,7 @@ struct DashboardStoreFactoryTests {
     func make_共用資料庫_初始狀態是載入中() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let factory = DashboardStoreFactory.live(environment: environment)
+            let factory = DashboardStoreFactory(environment: environment)
 
             // When
             let handle = factory.make()
@@ -40,7 +40,7 @@ struct DashboardStoreFactoryTests {
     func send_查看全部訂單_交出對映後的輸出() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = DashboardStoreFactory.live(environment: environment).make()
+            let handle = DashboardStoreFactory(environment: environment).make()
             var outputs: [DashboardViewOutput] = []
 
             // When

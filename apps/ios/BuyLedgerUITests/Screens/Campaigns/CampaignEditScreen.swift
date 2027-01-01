@@ -270,7 +270,7 @@ extension CampaignEditScreen {
     ///   - timeout: 等待文字出現的秒數
     /// - Returns: 原因文字是否在逾時前整個等於預期
     func waitForProblem(_ message: String, timeout: TimeInterval = 10) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             problemMessage.exists && problemMessage.label == message
         }
     }
@@ -333,7 +333,7 @@ private extension CampaignEditScreen {
     func stableFormPositionSignature() -> String? {
         var previous: String?
         var matchingSamples = 0
-        let isStable = Polling.wait(timeout: 3) {
+        let isStable = Polling().wait(timeout: 3) {
             guard let current = app.scrollPositionSignature(in: rootElement) else {
                 previous = nil
                 matchingSamples = 0

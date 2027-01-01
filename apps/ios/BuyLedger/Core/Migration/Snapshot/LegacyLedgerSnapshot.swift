@@ -51,25 +51,32 @@ extension LegacyLedgerSnapshot {
         defer {
             withExtendedLifetime(context) {}
         }
-        var orderDescriptor = FetchDescriptor<OrderRecord>()
-        orderDescriptor.propertiesToFetch = OrderRecord.propertiesToFetchExcludingPhotos
 
-        categories = try Self.fetch(FetchDescriptor<CategoryRecord>(), in: context).map(\.name)
-        paymentMethods = try Self.fetch(FetchDescriptor<PaymentMethodRecord>(), in: context)
+        /// 讀出一種紀錄
+        ///
+        /// - Parameter descriptor: 查詢描述
+        /// - Returns: 符合的紀錄
+        /// - Throws: 讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
+        func fetch<Record: PersistentModel>(
+            _ descriptor: FetchDescriptor<Record>
+        ) throws(PersistenceError) -> [Record] {
+            try context.mapFetch {
+                try $0.fetch(descriptor)
+            }
+        }
+
+        categories = try fetch(FetchDescriptor<CategoryRecord>()).map(\.name)
+        paymentMethods = try fetch(FetchDescriptor<PaymentMethodRecord>())
             .map { LegacyPaymentMethod($0) }
-        orderSources = try Self.fetch(FetchDescriptor<OrderSourceRecord>(), in: context)
+        orderSources = try fetch(FetchDescriptor<OrderSourceRecord>())
             .map { LegacyOrderSource($0) }
-        reconciliationStatuses = try Self.fetch(
-            FetchDescriptor<ReconciliationStatusRecord>(),
-            in: context
-        ).map(\.name)
-        feeItems = try Self.fetch(FetchDescriptor<FeeItemRecord>(), in: context)
-            .map { LegacyFeeItem($0) }
-        campaigns = try Self.fetch(FetchDescriptor<CampaignRecord>(), in: context)
-            .map { LegacyCampaign($0) }
-        reminderLinks = try Self.fetch(FetchDescriptor<CampaignReminderRecord>(), in: context)
+        reconciliationStatuses = try fetch(FetchDescriptor<ReconciliationStatusRecord>())
+            .map(\.name)
+        feeItems = try fetch(FetchDescriptor<FeeItemRecord>()).map { LegacyFeeItem($0) }
+        campaigns = try fetch(FetchDescriptor<CampaignRecord>()).map { LegacyCampaign($0) }
+        reminderLinks = try fetch(FetchDescriptor<CampaignReminderRecord>())
             .map { LegacyReminderLink($0) }
-        orders = try Self.fetch(orderDescriptor, in: context).map { LegacyOrder($0) }
+        orders = try fetch(FetchDescriptor<OrderRecord>().excludingPhotos()).map { LegacyOrder($0) }
     }
 }
 
@@ -141,22 +148,6 @@ private extension LegacyLedgerSnapshot {
                 return lhs.eventIdentifier.precedesInUTF8(rhs.eventIdentifier)
             }
             return lhs.reminderTimestamp < rhs.reminderTimestamp
-        }
-    }
-
-    /// 讀出一種紀錄
-    ///
-    /// - Parameters:
-    ///   - descriptor: 查詢描述
-    ///   - context: 讀取用的 context
-    /// - Returns: 符合的紀錄
-    /// - Throws: 讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
-    static func fetch<Record: PersistentModel>(
-        _ descriptor: FetchDescriptor<Record>,
-        in context: ModelContext
-    ) throws(PersistenceError) -> [Record] {
-        try PersistenceError.mapFetch {
-            try context.fetch(descriptor)
         }
     }
 }

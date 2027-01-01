@@ -53,8 +53,8 @@ extension LegacyLookupReader {
             let descriptor = FetchDescriptor<OrderRecord>(
                 predicate: #Predicate { $0.paymentMethod == paymentMethod }
             )
-            return try PersistenceError.mapFetch {
-                try context.fetchCount(descriptor)
+            return try context.mapFetch {
+                try $0.fetchCount(descriptor)
             }
         }
     }
@@ -122,11 +122,11 @@ private extension LegacyLookupReader {
         by name: KeyPath<Record, String>,
         in context: ModelContext
     ) throws(PersistenceError) -> [Record] {
-        let records = try PersistenceError.mapFetch {
-            try context.fetch(FetchDescriptor<Record>())
+        let records = try context.mapFetch {
+            try $0.fetch(FetchDescriptor<Record>())
         }
         return records.sorted { lhs, rhs in
-            LookupNameOrdering.areInIncreasingOrder(lhs[keyPath: name], rhs[keyPath: name])
+            lhs[keyPath: name].precedesInNameOrder(rhs[keyPath: name])
         }
     }
 

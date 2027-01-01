@@ -49,18 +49,18 @@ internal fun makeHostEnvironment(
  * @param capabilities 全部能力的實作
  * @return 以 [capabilities] 組成、依字元編碼排序名稱、不記錄錯誤的平台功能
  */
-internal fun makeHostBindings(capabilities: TestCapabilities = TestCapabilities()): AndroidPlatformBindings =
+internal fun makeHostBindings(capabilities: MockCapabilities = MockCapabilities()): AndroidPlatformBindings =
     AndroidPlatformBindings(
         nameCollator = NameCollator { lhs, rhs -> lhs.compareTo(rhs) },
         storeFaultReporter = IgnoringFaultReporter(),
         network = AndroidNetworkBindings(
             exchangeRates = capabilities,
             makeCurrencyCatalog = { _, _ -> capabilities },
-            backendAi = capabilities,
+            backendAI = capabilities,
         ),
-        aiSummary = AndroidAiSummaryBindings(
+        aiSummary = AndroidAISummaryBindings(
             generator = capabilities,
-            userCredentials = TestSecureCredentialStorage(),
+            userCredentials = MockSecureCredentialStorage(),
         ),
         device = AndroidDeviceBindings(
             preferences = capabilities,

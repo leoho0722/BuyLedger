@@ -52,15 +52,15 @@ struct ExchangeRateServiceTests {
 
         // Then
         #expect(
-            snapshot == FxRateSnapshot(
+            snapshot == FXRateSnapshot(
                 date: Date(timeIntervalSince1970: 1_766_534_401),
                 base: .twd,
                 rates: [
-                    CurrencyCode(rawValue: "BTC"): .literal("0.000012"),
-                    .jpy: .literal("4.7123"),
-                    .krw: .literal("44.05"),
+                    CurrencyCode(rawValue: "BTC"): Decimal(literal: "0.000012"),
+                    .jpy: Decimal(literal: "4.7123"),
+                    .krw: Decimal(literal: "44.05"),
                     .twd: 1,
-                    .usd: .literal("0.03174"),
+                    .usd: Decimal(literal: "0.03174"),
                 ],
                 source: "ExchangeRate-API"
             )
@@ -85,7 +85,7 @@ struct ExchangeRateServiceTests {
 
         // Then
         #expect(snapshot.source == nil)
-        #expect(snapshot.rates[.jpy] == .literal("4.7123"))
+        #expect(snapshot.rates[.jpy] == Decimal(literal: "4.7123"))
     }
 
     // spectra-scenario: network-error-handling / A decoding failure keeps the decoding error
@@ -99,7 +99,7 @@ struct ExchangeRateServiceTests {
         let body = Data(#"{"base":"TWD","rates":{"JPY":"4.7123"}}"#.utf8)
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
-            try BackendClientTestSupport.makeHTTPResponse(body: body)
+            try BackendClientTestSupport().makeHTTPResponse(body: body)
         )
         let service = makeService(httpClient: httpClient)
         let decoderError = #expect(throws: DecodingError.self) {
@@ -150,7 +150,7 @@ private extension ExchangeRateServiceTests {
     func makeHTTPClient(sample: String) throws -> MockHTTPClient {
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
-            try BackendClientTestSupport.makeHTTPResponse(
+            try BackendClientTestSupport().makeHTTPResponse(
                 body: BackendContractSampleReader().read(sample)
             )
         )
@@ -162,6 +162,6 @@ private extension ExchangeRateServiceTests {
     /// - Parameter httpClient: 替後端作答的 HTTP client
     /// - Returns: 使用測試替身的正式 Service
     func makeService(httpClient: MockHTTPClient) -> ExchangeRateService {
-        ExchangeRateService(backend: BackendClientTestSupport.makeClient(httpClient: httpClient))
+        ExchangeRateService(backend: BackendClientTestSupport().makeClient(httpClient: httpClient))
     }
 }
