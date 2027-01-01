@@ -254,7 +254,8 @@ private extension OrdersCompactListView {
 ///
 /// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 帶導覽列的窄版訂單清單
-@MainActor private func compactListPreview(_ viewState: OrderListViewState) -> some View {
+@MainActor
+private func compactListPreview(_ viewState: OrderListViewState) -> some View {
     NavigationStack {
         OrdersCompactListView(
             selection: ListSelection(read: { nil }, write: { _ in }),

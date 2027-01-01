@@ -391,7 +391,8 @@ private extension OrdersRegularListColumn {
 ///
 /// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 沒有選取訂單的訂單清單欄
-@MainActor private func regularColumnPreview(_ viewState: OrderListViewState) -> some View {
+@MainActor
+private func regularColumnPreview(_ viewState: OrderListViewState) -> some View {
     OrdersRegularListColumn(
         selection: ListSelection(read: { nil }, write: { _ in }),
         host: OrderListStoreFactory.Handle(fixed: viewState).host,

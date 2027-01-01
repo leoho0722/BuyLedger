@@ -260,7 +260,8 @@ private extension OrderMergeCandidateSheet {
 ///
 /// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 不讀取照片檔的合併流程
-@MainActor private func mergePreview(_ viewState: OrderMergeViewState) -> some View {
+@MainActor
+private func mergePreview(_ viewState: OrderMergeViewState) -> some View {
     OrderMergeCandidateSheet(
         host: OrderMergeStoreFactory.Handle(fixed: viewState).host,
         send: { _ in },

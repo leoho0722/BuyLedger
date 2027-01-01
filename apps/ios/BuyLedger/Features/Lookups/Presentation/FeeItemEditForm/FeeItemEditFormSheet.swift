@@ -394,7 +394,8 @@ private extension FeeItemEditFormSheet {
 ///
 /// - Parameter form: 預覽顯示的固定內容
 /// - Returns: 費用項目表單
-@MainActor private func formPreview(_ form: FeeItemEditForm) -> some View {
+@MainActor
+private func formPreview(_ form: FeeItemEditForm) -> some View {
     FeeItemEditFormSheet(
         host: FeeItemManagementStoreFactory.Handle(fixed: .makeSample(form: form)).host,
         presentedForm: form,

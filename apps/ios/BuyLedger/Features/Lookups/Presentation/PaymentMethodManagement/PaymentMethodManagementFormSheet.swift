@@ -220,7 +220,8 @@ private extension PaymentMethodManagementFormSheet {
 ///
 /// - Parameter form: 預覽顯示的固定內容
 /// - Returns: 付款方式的表單
-@MainActor private func formPreview(_ form: PaymentMethodManagementViewState.Form) -> some View {
+@MainActor
+private func formPreview(_ form: PaymentMethodManagementViewState.Form) -> some View {
     PaymentMethodManagementFormSheet(
         host: PaymentMethodManagementStoreFactory.Handle(fixed: .makeSample(form: form)).host,
         presentedForm: form,

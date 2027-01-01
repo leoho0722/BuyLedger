@@ -366,7 +366,8 @@ private extension FXView {
 ///
 /// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 包在導覽堆疊內的匯率工具畫面
-@MainActor private func fxPreview(viewState: FXViewState) -> some View {
+@MainActor
+private func fxPreview(viewState: FXViewState) -> some View {
     NavigationStack {
         FXView(host: FXStoreFactory.Handle(fixed: viewState).host, send: { _ in })
     }

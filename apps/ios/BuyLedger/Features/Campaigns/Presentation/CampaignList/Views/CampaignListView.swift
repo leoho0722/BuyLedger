@@ -235,7 +235,8 @@ private extension CampaignListView {
 ///
 /// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 帶導覽列的開團清單
-@MainActor private func listPreview(_ viewState: CampaignListViewState) -> some View {
+@MainActor
+private func listPreview(_ viewState: CampaignListViewState) -> some View {
     NavigationStack {
         CampaignListView(
             host: CampaignListStoreFactory.Handle(fixed: viewState).host,

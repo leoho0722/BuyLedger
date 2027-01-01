@@ -244,7 +244,8 @@ private extension OrderFilterSheet {
 ///
 /// - Parameter sheet: 預覽顯示的暫存內容
 /// - Returns: 篩選面板
-@MainActor private func filterSheetPreview(_ sheet: OrderFilterSheetContent) -> some View {
+@MainActor
+private func filterSheetPreview(_ sheet: OrderFilterSheetContent) -> some View {
     OrderFilterSheet(
         host: OrderListStoreFactory.Handle(
             fixed: OrderFilterPreviewFixtures().makeViewState(filterSheet: sheet)

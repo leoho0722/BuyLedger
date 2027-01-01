@@ -122,7 +122,8 @@ private extension OrderSourceAddFormSheet {
 ///
 /// - Parameter form: 預覽顯示的固定內容
 /// - Returns: 新增訂單來源的表單
-@MainActor private func formPreview(_ form: LookupAddForm) -> some View {
+@MainActor
+private func formPreview(_ form: LookupAddForm) -> some View {
     OrderSourceAddFormSheet(
         host: OrderSourceManagementStoreFactory.Handle(
             fixed: .makeSample(form: .addition(form))

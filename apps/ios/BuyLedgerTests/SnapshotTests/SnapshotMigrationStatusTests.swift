@@ -78,7 +78,8 @@ struct SnapshotMigrationStatusTests {
     /// 驗證英文在最大輔助字級時，兩個筆數上下排列並完整換行
     ///
     /// - Note: 連續放三列：同一個清單裡，只有部分的列會被截斷
-    @Test func migrationCountRow_英文最大字級_筆數完整換行() {
+    @Test
+    func migrationCountRow_英文最大字級_筆數完整換行() {
         // Given
         let entities: [DatasetEntity] = [.category, .paymentMethod, .reconciliationStatus]
 
@@ -100,7 +101,8 @@ struct SnapshotMigrationStatusTests {
     }
 
     /// 驗證英文在最大輔助字級時，較長的統計內容完整換行
-    @Test func migrationStatisticRow_英文最大字級_內容完整換行() {
+    @Test
+    func migrationStatisticRow_英文最大字級_內容完整換行() {
         // When
         let view = List {
             MigrationStatisticRow(
