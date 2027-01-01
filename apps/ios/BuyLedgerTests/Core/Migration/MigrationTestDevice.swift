@@ -29,6 +29,9 @@ struct MigrationTestDevice {
     /// 每次啟動開啟 SwiftData 的次數
     private let recordedOpenings = LockedValue<[Int]>([])
 
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     /// 放全部檔案的暫存目錄
     private let directory: TemporaryLedgerDirectory
 
@@ -183,7 +186,7 @@ extension MigrationTestDevice {
                     isAvailable: isLegacyStoreAvailable
                 )
             },
-            appVersion: MigrationTestValues().appVersion,
+            appVersion: values.appVersion,
             now: { time },
             makeUUID: { identifiers.next() },
             recordSummary: { [recordedSummaries] summary in
@@ -245,7 +248,7 @@ extension MigrationTestDevice {
         database: (any BuyLedgerDatabaseProtocol)? = nil
     ) async -> MigrationTestLaunch {
         await launch(
-            at: MigrationTestValues().nextDayTime,
+            at: values.nextDayTime,
             isLegacyStoreAvailable: isLegacyStoreAvailable,
             availableCapacity: availableCapacity,
             database: database
