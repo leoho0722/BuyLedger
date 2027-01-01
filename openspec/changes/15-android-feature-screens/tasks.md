@@ -1,6 +1,6 @@
-KMP 遷移第 15 個 change (Phase 5 最後一段)，和 `14` 一起以 `kmp/phase-5-shared` 與 `kmp/phase-5-android` 兩個 PR 合併進 `features/kmp-3.0.0`。feature branch 合併回 `main` 之後，從 `main` 出 Play 內部測試 build，實機確認與正式版發佈之後才 archive，Phase 5 結束。
+KMP 遷移第 15 個 change (Phase 5 最後一段)，和 `14` 一起以 `kmp/phase-5-shared` 與 `kmp/phase-5-android` 兩個 PR 合併進 `features/kmp-3.0.0`。feature branch 合併回 `main` 之後，從 `main` 出 Play 內部測試 build，實機確認之後 archive，Phase 5 結束。正式版的發佈與審核不是 task，archive 不等它。
 
-**task 數超過 15 的理由**：共用的五個部分與五組畫面由不同的人平行撰寫，各有自己的檔案與驗證；平台能力與後端請求各自等不同的前提 (`03-ios-backend-credentials`、`13`、使用者的設定)，合在一起會讓不必等的部分也卡住；選單內模型的實測會用到付費的 API，沒通過時要由使用者決定；使用者的設定、內部測試、正式版與 archive 各有使用者、審查者或 Play Console 的關卡，不能合併。
+**task 數超過 15 的理由**：共用的五個部分與五組畫面由不同的人平行撰寫，各有自己的檔案與驗證；平台能力與後端請求各自等不同的前提 (`03-ios-backend-credentials`、`13`、使用者的設定)，合在一起會讓不必等的部分也卡住；選單內模型的實測會用到付費的 API，沒通過時要由使用者決定；使用者的設定、內部測試與 archive 各有使用者、審查者或 Play Console 的關卡，不能合併。
 
 **先寫與勾選**：第 2 節與第 3 節不需要後端憑證、Firebase 或使用者的設定，可以先在自己的分支撰寫與審查。勾選仍要等 1.1 的條件成立，因為驗證以合併後的程式碼為準。
 
@@ -150,5 +150,5 @@ KMP 遷移第 15 個 change (Phase 5 最後一段)，和 `14` 一起以 `kmp/pha
 - [ ] 7.3 [after: 7.2] (依賴理由：審查最終 diff) 審查本 change 的整體 diff (分工見本檔開頭，含架構審查)，另跑 `/spectra-audit` 檢查憑證、加密與 log。驗證：審查結果與取捨寫進紀錄。
 - [ ] 7.4 [after: 7.3] (依賴理由：審查通過後才動用正式環境) **使用者**：確認 `decisions.md`「和 iOS 不同的地方」中 2026-12-27 之後新增的項目 (之前的已經確認)，並完成 design「使用者要做的事」表中「出 build 前」的三列。主對話先提供每一步的畫面位置。**在等**：使用者操作 Google Play Console、Firebase 與 GitHub。驗證：使用者回覆三項都完成；GitHub 上後端部署流程的正式環境執行成功，job 摘要列出的平台是 iOS 與 Android；使用者依 `apps/backend/README.md` 的部署程序，以已安裝的 iOS App 開一次「更多」分頁的「匯率」並回報更新時間。
 - [ ] 7.5 [after: 7.4] (依賴理由：正式環境接受 Android App 之後，實測才有意義) 依 design「發佈與正式版前的檢查」：`14` 的 4.7 已把兩個 PR 合併進 `features/kmp-3.0.0`，feature branch 也已合併回 `main`；開 PR 之後才做的改動 (7.1 至 7.4 的使用者設定與實測帶來的修正) 從 `main` 切短命分支，經自己的 PR 合併，這一步不 archive；從 `main` 以 `-PrequireBackendSettings=true` 出 Play 內部測試 build (`versionCode` 加 1)，`:app:checkPlayBundle` 通過後以 `:app:uploadCrashlyticsMapping` 上傳同一次建置的 mapping，使用者確認後上傳 AAB 並標 tag。驗證：使用者從內部測試軌安裝後實測匯率、選擇模型與 AI 摘要各一次 (Play Integrity 的第一次實測)；依 `apps/android/README.md` 的步驟確認同意之前沒有收集與上傳、同意之後有使用統計與後端請求的時間、刻意當機後主控台看得到原本的類別與行號；並走完一輪代購流程 (開團、接單、對帳；使用者回報)；開團的提醒在 Google 日曆 App 顯示，時間到時有通知 (使用者回報)；主對話以唯讀指令確認正式環境的 log 有對應的 200；Block Store 沒驗到的範圍寫進紀錄；`git tag --points-at` 列出 tag；不通過時在 `kmp/phase-5-fix-<m>` 修正、`versionCode` 加 1 後重做本 task。
-- [ ] 7.6 [after: 7.5] (依賴理由：正式版用的是已實機確認的 build) 依 design「發佈與正式版前的檢查」發佈正式版：確認 iOS 3.0.0 已上架；使用者完成 design「使用者要做的事」表中「正式版前」的兩列，再把 7.5 確認過的 `versionName` 3.0.0 build 發佈到正式版軌。審核退件時依 7.5 的修正流程重出 build。**在等**：iOS 3.0.0 上架、使用者填寫資料安全表單與廣告識別碼的聲明、提供隱私權政策的網址，並核對花費上限。表單依 `apps/android/README.md` 的逐項說明填寫。驗證：`backend-deployment`「The backend issues credentials only while the workspace of the AI provider is limited」三個條件的核對結果與日期寫進紀錄；正式版發佈日期晚於 iOS 3.0.0 的上架日期，發佈的 `versionCode` 與 7.5 的 tag 相同 (使用者回報)。
-- [ ] 7.7 [after: 7.6] (依賴理由：依固定收尾順序，archive 在最後) 正式版發佈後，在 `main` 切出的短命分支 archive 本 change 並開 PR，由使用者合併，並更新 root `README.md` 的遷移進度。驗證：PR 的 CI 通過並合併；`spectra validate --all` 沒有新的警告；`git branch -r` 沒有 `kmp/` 開頭的分支。
+- 7.6 (發佈正式版) 已移除：發佈由使用者操作、結果由商店審核決定，不作為 task。理由見 `decisions.md`「正式版的發佈不作為 task」。
+- [ ] 7.7 [after: 7.5] (依賴理由：依固定收尾順序，archive 在最後；不等正式版的發佈) 內部測試的 build 經使用者實機確認後，在 `main` 切出的短命分支 archive 本 change 並開 PR，由使用者合併，並更新 root `README.md` 的遷移進度。驗證：PR 的 CI 通過並合併；`spectra validate --all` 沒有新的警告；`git branch -r` 沒有 `kmp/` 開頭的分支。
