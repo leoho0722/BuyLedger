@@ -24,19 +24,19 @@ class SecureCredentialStorageTest {
 
         for ((result, expected) in cases) {
             // When
-            val credential = StubSecureCredentialStorage(onRead = result).readOrNull("anthropic")
+            val credential = MockSecureCredentialStorage(onRead = result).readOrNull("anthropic")
 
             // Then
             assertEquals(expected, credential)
         }
-        assertNull(StubSecureCredentialStorage().readOrNull("anthropic"))
+        assertNull(MockSecureCredentialStorage().readOrNull("anthropic"))
     }
 
     /** 驗證儲存與清除時平台丟出錯誤，都轉成失敗 */
     @Test
     fun saveOrFailure與deleteOrFailure_平台丟出錯誤_轉成失敗() = runTest {
         // Given
-        val store = StubSecureCredentialStorage(onWrite = { error("platform") })
+        val store = MockSecureCredentialStorage(onWrite = { error("platform") })
         val expected = CredentialWriteResult.Failed(CredentialStorageFailure.FAILED)
 
         // When

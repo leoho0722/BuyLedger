@@ -165,7 +165,7 @@ class AICredentialResolverTest {
         service: BackendAIService,
         readOwnKey: (String) -> CredentialReadResult = { CredentialReadResult.Missing },
     ): AICredentialResolver = AICredentialResolver(
-        ownKeys = StubSecureCredentialStorage(onRead = readOwnKey),
+        ownKeys = MockSecureCredentialStorage(onRead = readOwnKey),
         issued = IssuedAICredentialSource(service, backgroundScope, VirtualClock(this)),
     )
 

@@ -170,7 +170,7 @@ apps/ios/
 │   ├── Parity/                   # 公式與帳本 checksum 對照資料的錄製與比對 (資料在 shared/fixtures/)，各主題的輸入與計算在 Subjects/，匯率、幣別清單、AI 憑證、AI 摘要的失敗分類、偏好與 AI 供應商目錄的案例測試在 Platform/，帳本的序列化在 Dataset/
 │   ├── SharedBridge/             # 從 Swift 呼叫共用 Kotlin 模組的測試
 │   ├── StoredContent/            # 在 Keychain、UserDefaults 與 App 容器搜尋文字的工具與它的測試，用來確認憑證沒有寫到裝置上
-│   ├── Mocks/                    # Database、HTTPClient、偏好與設定來源、資料遷移的操作、共用 Store 與各畫面 Store 工廠的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的請求替身，以憑證分辨請求)
+│   ├── Mocks/                    # Database、HTTPClient、偏好與設定來源、資料遷移的操作、共用模組的平台能力、共用 Store 與各畫面 Store 工廠的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的請求替身，以憑證分辨請求)
 │   ├── Fixtures/                 # 測試用固定資料
 │   └── Support/                  # TestEnvironment (固定的時間與曆法)、各依賴未設定時呼叫就失敗的 `.unset` 替身、TestErrors、TestPaths、以主題命名的共用資料 (如 SnapshotTestData)、共用的 <Base>TestSupport，以及持有依賴、會讀寫資料的測試支援 (如 SharedTestLedger)
 ├── BuyLedgerUITests/             # XCUITest

@@ -1,5 +1,5 @@
 //
-//  StubSystemSettingsOpener.swift
+//  MockSystemSettingsOpener.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/25.
@@ -11,7 +11,7 @@ import KotlinRuntime
 @testable import BuyLedger
 
 /// 不開啟任何畫面的系統設定能力
-final class StubSystemSettingsOpener: KotlinBase, SharedCapabilities.SystemSettingsOpener {
+final class MockSystemSettingsOpener: KotlinBase, SharedCapabilities.SystemSettingsOpener {
 
     // MARK: - Internal Method
 

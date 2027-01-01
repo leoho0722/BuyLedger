@@ -1,5 +1,5 @@
 //
-//  StubAppEnvironmentEvents.swift
+//  MockAppEnvironmentEvents.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/25.
@@ -11,7 +11,7 @@ import KotlinRuntime
 @testable import BuyLedger
 
 /// 送出測試指定的事件後返回的環境事件能力
-final class StubAppEnvironmentEvents: KotlinBase, SharedCapabilities.AppEnvironmentEvents {
+final class MockAppEnvironmentEvents: KotlinBase, SharedCapabilities.AppEnvironmentEvents {
 
     // MARK: - Properties
 
@@ -40,7 +40,7 @@ final class StubAppEnvironmentEvents: KotlinBase, SharedCapabilities.AppEnvironm
 
 // MARK: - Nested Types
 
-extension StubAppEnvironmentEvents {
+extension MockAppEnvironmentEvents {
 
     /// 開始觀察時執行的動作
     ///

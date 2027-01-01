@@ -58,9 +58,9 @@ extension SharedLedgerTestSupport {
         timeZoneID: String = "Asia/Taipei",
         firstWeekday: Int32 = 1,
         reporter: any SharedPresentation.StoreFaultReporter = RecordingStoreFaultReporter(),
-        backendAI: any SharedCapabilities.BackendAIService = StubBackendAIService(),
+        backendAI: any SharedCapabilities.BackendAIService = MockBackendAIService(),
         aiSummary: IosAISummaryBindings = IosAISummaryBindings(
-            generator: StubAISummaryGenerator(),
+            generator: MockAISummaryGenerator(),
             userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
         ),
         preferences: any SharedCapabilities.PreferenceStorage = InMemoryPreferenceStorage()
@@ -68,22 +68,22 @@ extension SharedLedgerTestSupport {
         IosPlatformBindings(
             storeFaultReporter: reporter,
             network: IosNetworkBindings(
-                exchangeRates: StubExchangeRateProvider(),
-                currencyCatalog: StubCurrencyCatalogProvider(),
+                exchangeRates: MockExchangeRateProvider(),
+                currencyCatalog: MockCurrencyCatalogProvider(),
                 backendAI: backendAI
             ),
             aiSummary: aiSummary,
             device: IosDeviceBindings(
                 preferences: preferences,
-                biometrics: StubBiometricAuthenticator(),
-                calendar: StubLedgerCalendarSource(
+                biometrics: MockBiometricAuthenticator(),
+                calendar: MockLedgerCalendarSource(
                     timeZoneID: timeZoneID,
                     firstWeekday: firstWeekday
                 ),
-                environmentEvents: StubAppEnvironmentEvents(),
-                calendarReminders: StubCalendarReminderScheduler(),
-                systemSettings: StubSystemSettingsOpener(),
-                telemetry: StubTelemetryCollector()
+                environmentEvents: MockAppEnvironmentEvents(),
+                calendarReminders: MockCalendarReminderScheduler(),
+                systemSettings: MockSystemSettingsOpener(),
+                telemetry: MockTelemetryCollector()
             )
         )
     }

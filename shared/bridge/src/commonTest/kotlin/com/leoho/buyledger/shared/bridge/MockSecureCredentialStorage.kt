@@ -6,7 +6,7 @@ import com.leoho.buyledger.shared.capabilities.SecretText
 import com.leoho.buyledger.shared.capabilities.SecureCredentialStorage
 
 /** 測試組裝用的安全儲存：一直沒有存過金鑰，寫入一律成功但不保留 */
-internal class TestSecureCredentialStorage : SecureCredentialStorage {
+internal class MockSecureCredentialStorage : SecureCredentialStorage {
 
     /**
      * 固定回報沒有存過

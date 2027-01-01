@@ -6,7 +6,7 @@ package com.leoho.buyledger.shared.capabilities
  * @property onRead 讀取的結果，參數是帳號名稱
  * @property onWrite 儲存與清除的結果
  */
-internal class StubSecureCredentialStorage(
+internal class MockSecureCredentialStorage(
     private val onRead: (String) -> CredentialReadResult = { CredentialReadResult.Missing },
     private val onWrite: () -> CredentialWriteResult = { CredentialWriteResult.Succeeded },
 ) : SecureCredentialStorage {

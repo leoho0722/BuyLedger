@@ -697,12 +697,12 @@ private extension AppSessionStoreFactoryTests {
         return IosPlatformBindings(
             storeFaultReporter: RecordingStoreFaultReporter(),
             network: IosNetworkBindings(
-                exchangeRates: StubExchangeRateProvider(),
-                currencyCatalog: StubCurrencyCatalogProvider(),
-                backendAI: StubBackendAIService()
+                exchangeRates: MockExchangeRateProvider(),
+                currencyCatalog: MockCurrencyCatalogProvider(),
+                backendAI: MockBackendAIService()
             ),
             aiSummary: IosAISummaryBindings(
-                generator: StubAISummaryGenerator(),
+                generator: MockAISummaryGenerator(),
                 userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
             ),
             device: IosDeviceBindings(
@@ -711,11 +711,11 @@ private extension AppSessionStoreFactoryTests {
                     notificationCenter: NotificationCenter()
                 ),
                 biometrics: SharedBiometricAuthenticator(locale: locale) { biometrics },
-                calendar: StubLedgerCalendarSource(),
-                environmentEvents: StubAppEnvironmentEvents(),
-                calendarReminders: StubCalendarReminderScheduler(),
-                systemSettings: StubSystemSettingsOpener(),
-                telemetry: StubTelemetryCollector()
+                calendar: MockLedgerCalendarSource(),
+                environmentEvents: MockAppEnvironmentEvents(),
+                calendarReminders: MockCalendarReminderScheduler(),
+                systemSettings: MockSystemSettingsOpener(),
+                telemetry: MockTelemetryCollector()
             )
         )
     }

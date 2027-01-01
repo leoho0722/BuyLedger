@@ -1,5 +1,5 @@
 //
-//  StubBackendAIService.swift
+//  MockBackendAIService.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/26.
@@ -11,7 +11,7 @@ import KotlinRuntime
 @testable import BuyLedger
 
 /// 固定發放同一個假憑證並提供同一份選單的能力，不連網；AI 摘要的替身不檢查憑證
-final class StubBackendAIService: KotlinBase, SharedCapabilities.BackendAIService {
+final class MockBackendAIService: KotlinBase, SharedCapabilities.BackendAIService {
 
     // MARK: - Internal Method
 

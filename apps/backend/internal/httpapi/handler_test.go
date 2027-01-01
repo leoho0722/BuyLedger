@@ -34,12 +34,12 @@ type upstreamFailure struct{ category string }
 func (f upstreamFailure) Error() string    { return "AccessDenied on " + resourceName }
 func (f upstreamFailure) Category() string { return f.category }
 
-type stubVerifier struct {
+type mockVerifier struct {
 	calls int
 	err   error
 }
 
-func (s *stubVerifier) Verify(_ context.Context, token string) (Verification, error) {
+func (s *mockVerifier) Verify(_ context.Context, token string) (Verification, error) {
 	s.calls++
 	switch {
 	case s.err != nil:
@@ -51,14 +51,14 @@ func (s *stubVerifier) Verify(_ context.Context, token string) (Verification, er
 	}
 }
 
-type stubRates struct {
+type mockRates struct {
 	calls      int
 	rates      *ExchangeRates
 	currencies *Currencies
 	err        error
 }
 
-func (s *stubRates) ExchangeRates(context.Context, string) (ExchangeRates, bool, error) {
+func (s *mockRates) ExchangeRates(context.Context, string) (ExchangeRates, bool, error) {
 	s.calls++
 	if s.err != nil || s.rates == nil {
 		return ExchangeRates{}, false, s.err
@@ -66,7 +66,7 @@ func (s *stubRates) ExchangeRates(context.Context, string) (ExchangeRates, bool,
 	return *s.rates, true, nil
 }
 
-func (s *stubRates) Currencies(context.Context) (Currencies, bool, error) {
+func (s *mockRates) Currencies(context.Context) (Currencies, bool, error) {
 	s.calls++
 	if s.err != nil || s.currencies == nil {
 		return Currencies{}, false, s.err
@@ -74,8 +74,8 @@ func (s *stubRates) Currencies(context.Context) (Currencies, bool, error) {
 	return *s.currencies, true, nil
 }
 
-// stubCredentials 回傳固定的 token；remaining 是產生回應時還剩多久，takes 是取得它花掉的時間
-type stubCredentials struct {
+// mockCredentials 回傳固定的 token；remaining 是產生回應時還剩多久，takes 是取得它花掉的時間
+type mockCredentials struct {
 	calls     int
 	remaining time.Duration
 	takes     time.Duration
@@ -83,18 +83,18 @@ type stubCredentials struct {
 	clock     *time.Time
 }
 
-func (s *stubCredentials) Credential(context.Context, string) (Credential, error) {
+func (s *mockCredentials) Credential(context.Context, string) (Credential, error) {
 	s.calls++
 	*s.clock = s.clock.Add(s.takes)
 	return Credential{AccessToken: accessToken, ExpiresAt: s.clock.Add(tick + s.remaining)}, s.err
 }
 
-type stubSealer struct {
+type mockSealer struct {
 	sealed []byte
 	err    error
 }
 
-func (s stubSealer) Seal(provider, credential string) ([]byte, error) {
+func (s mockSealer) Seal(provider, credential string) ([]byte, error) {
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -106,10 +106,10 @@ func (s stubSealer) Seal(provider, credential string) ([]byte, error) {
 
 // fixture 是一組接上替身的 Handler，log 寫進記憶體
 type fixture struct {
-	verifier    *stubVerifier
-	rates       *stubRates
-	credentials *stubCredentials
-	sealer      stubSealer
+	verifier    *mockVerifier
+	rates       *mockRates
+	credentials *mockCredentials
+	sealer      mockSealer
 	log         bytes.Buffer
 	handler     *Handler
 }
@@ -122,16 +122,16 @@ func newFixture(t *testing.T, adjust func(*fixture)) *fixture {
 	}
 	now := startedAt
 	f := &fixture{
-		verifier: &stubVerifier{},
-		rates: &stubRates{
+		verifier: &mockVerifier{},
+		rates: &mockRates{
 			rates: &ExchangeRates{
 				Base: "TWD", UpdatedAt: 1766534401, NextUpdateAt: 1766620801, Source: "ExchangeRate-API",
 				Rates: map[string]string{"BTC": "0.000012", "JPY": "4.7123", "KRW": "44.0500", "TWD": "1", "USD": "0.03174"},
 			},
 			currencies: &Currencies{UpdatedAt: 1766538000, Codes: []string{"AED", "JPY", "TWD", "USD"}},
 		},
-		credentials: &stubCredentials{remaining: 3540 * time.Second, clock: &now},
-		sealer:      stubSealer{sealed: credential.SealedKey},
+		credentials: &mockCredentials{remaining: 3540 * time.Second, clock: &now},
+		sealer:      mockSealer{sealed: credential.SealedKey},
 	}
 	if adjust != nil {
 		adjust(f)

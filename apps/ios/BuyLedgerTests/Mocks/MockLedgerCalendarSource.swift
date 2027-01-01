@@ -1,5 +1,5 @@
 //
-//  StubLedgerCalendarSource.swift
+//  MockLedgerCalendarSource.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/25.
@@ -11,7 +11,7 @@ import KotlinRuntime
 @testable import BuyLedger
 
 /// 固定回報指定時區與每週第一天的曆法能力，沒有指定時是台北時區、週日起始
-final class StubLedgerCalendarSource: KotlinBase, SharedCapabilities.LedgerCalendarSource {
+final class MockLedgerCalendarSource: KotlinBase, SharedCapabilities.LedgerCalendarSource {
 
     // MARK: - Properties
 

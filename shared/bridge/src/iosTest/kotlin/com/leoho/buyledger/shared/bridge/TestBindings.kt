@@ -29,7 +29,7 @@ internal class RecordingStoreFaultReporter : StoreFaultReporter {
  */
 internal fun makeBindings(
     reporter: StoreFaultReporter = RecordingStoreFaultReporter(),
-    capabilities: TestCapabilities = TestCapabilities(),
+    capabilities: MockCapabilities = MockCapabilities(),
 ): IosPlatformBindings = IosPlatformBindings(
     storeFaultReporter = reporter,
     network = IosNetworkBindings(
@@ -39,7 +39,7 @@ internal fun makeBindings(
     ),
     aiSummary = IosAISummaryBindings(
         generator = capabilities,
-        userCredentials = TestSecureCredentialStorage(),
+        userCredentials = MockSecureCredentialStorage(),
     ),
     device = IosDeviceBindings(
         preferences = capabilities,

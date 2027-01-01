@@ -230,7 +230,7 @@ class SharedEntryPointsTest {
     @Test
     fun iosPlatformModule_後端AI能力_取得App傳入的實作() {
         // Given
-        val capabilities = TestCapabilities()
+        val capabilities = MockCapabilities()
         val platformModule = iosPlatformModule(makeBindings(capabilities = capabilities))
 
         // When

@@ -37,7 +37,7 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /** 測試組裝用的全部平台能力：內容固定，觀察型的能力不送出事件而且等到取消才返回 */
-internal class TestCapabilities :
+internal class MockCapabilities :
     ExchangeRateProvider,
     CurrencyCatalogProvider,
     BackendAIService,
@@ -265,12 +265,12 @@ internal class TestCapabilities :
  * @param capabilities 全部能力的實作
  * @return 每個能力都是 [capabilities] 的模組
  */
-internal fun makeCapabilityBindings(capabilities: TestCapabilities = TestCapabilities()): Module = module {
+internal fun makeCapabilityBindings(capabilities: MockCapabilities = MockCapabilities()): Module = module {
     single<ExchangeRateProvider> { capabilities }
     single<CurrencyCatalogProvider> { capabilities }
     single<BackendAIService> { capabilities }
     single<AISummaryGenerator> { capabilities }
-    single<SecureCredentialStorage> { TestSecureCredentialStorage() }
+    single<SecureCredentialStorage> { MockSecureCredentialStorage() }
     single<PreferenceStorage> { capabilities }
     single<BiometricAuthenticator> { capabilities }
     single<LedgerCalendarSource> { capabilities }

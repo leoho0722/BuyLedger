@@ -1,5 +1,5 @@
 //
-//  StubCurrencyCatalogProvider.swift
+//  MockCurrencyCatalogProvider.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/25.
@@ -11,7 +11,7 @@ import KotlinRuntime
 @testable import BuyLedger
 
 /// 固定回傳兩個幣別代碼的幣別清單能力，不連網也不讀資料庫
-final class StubCurrencyCatalogProvider: KotlinBase, SharedCapabilities.CurrencyCatalogProvider {
+final class MockCurrencyCatalogProvider: KotlinBase, SharedCapabilities.CurrencyCatalogProvider {
 
     // MARK: - Internal Method
 

@@ -1,5 +1,5 @@
 //
-//  StubCalendarReminderScheduler.swift
+//  MockCalendarReminderScheduler.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/25.
@@ -11,7 +11,7 @@ import KotlinRuntime
 @testable import BuyLedger
 
 /// 固定回報已授權、建立與移除都成功的行事曆提醒能力
-final class StubCalendarReminderScheduler: KotlinBase,
+final class MockCalendarReminderScheduler: KotlinBase,
     SharedCapabilities.CalendarReminderScheduler {
 
     // MARK: - Internal Method

@@ -1,5 +1,5 @@
 //
-//  StubAISummaryGenerator.swift
+//  MockAISummaryGenerator.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/25.
@@ -11,7 +11,7 @@ import KotlinRuntime
 @testable import BuyLedger
 
 /// 送出測試指定的片段後回報完成的摘要能力，不連網
-final class StubAISummaryGenerator: KotlinBase, SharedCapabilities.AISummaryGenerator {
+final class MockAISummaryGenerator: KotlinBase, SharedCapabilities.AISummaryGenerator {
 
     // MARK: - Properties
 
@@ -54,7 +54,7 @@ final class StubAISummaryGenerator: KotlinBase, SharedCapabilities.AISummaryGene
 
 // MARK: - Nested Types
 
-extension StubAISummaryGenerator {
+extension MockAISummaryGenerator {
 
     /// 產生摘要時執行的動作
     ///
