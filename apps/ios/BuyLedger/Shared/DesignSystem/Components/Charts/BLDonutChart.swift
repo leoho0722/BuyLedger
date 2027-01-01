@@ -105,7 +105,7 @@ private extension BLDonutChart {
 
     /// 圈狀圖標題與數值的置中內容與輔助字級堆疊內容
     var centerContent: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: LKSpacing.spacing2) {
             Text(centerTitle)
                 .blTextStyle(.caption2)
                 .foregroundStyle(.blSecondaryLabel)

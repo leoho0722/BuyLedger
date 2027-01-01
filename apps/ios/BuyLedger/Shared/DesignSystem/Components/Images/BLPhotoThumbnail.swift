@@ -58,10 +58,10 @@ private extension BLPhotoThumbnail {
         // 刪除圖示的視覺尺寸
         let deleteIconSize: CGFloat = 18
         // 按鈕推回角落的位移量，讓置中的圖示和縮圖邊緣保留小間距
-        let deleteButtonInset = (BLHitTarget.minimum - deleteIconSize) / 2 - LKSpacing.spacing4
+        let deleteButtonInset = (LKSize.tapMinIos - deleteIconSize) / 2 - LKSpacing.spacing4
         let button = Button(action: onDelete) {
             Image(systemName: "xmark.circle.fill")
-                .frame(width: BLHitTarget.minimum, height: BLHitTarget.minimum)
+                .frame(width: LKSize.tapMinIos, height: LKSize.tapMinIos)
                 .symbolRenderingMode(.palette)
                 .blTextStyle(.headline)
                 .foregroundStyle(.white, Color.black.opacity(0.55))

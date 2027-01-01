@@ -7,6 +7,7 @@
 
 import Accessibility
 import Charts
+import LeoKit
 import SwiftUI
 
 /// 使用設計系統主色的簡潔長條圖
@@ -129,7 +130,7 @@ private extension BLBarChart {
 
         Chart(Array(data.enumerated()), id: \.offset) { _, item in
             BarMark(x: .value(titles.axisX, item.label), y: .value(titles.axisY, item.value))
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .clipShape(LKShape.xs)
                 .foregroundStyle(.blAccent.gradient)
                 .accessibilityLabel(item.label)
                 .accessibilityValue(item.valueDescription)
