@@ -362,7 +362,7 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 先確認還有沒有 App 直接使用這把 Key：
 
 - **改用後端的 App 不含 Key**，後端換成新的之後不受影響。
-- **3.0.0 (427) 與更早的 iOS App 內建同一把 Key**，停用之後立刻失去匯率與幣別清單。這些版本在 TestFlight 已設為過期，不再用來回退，停用時不必考慮它們。
+- **3.0.0 (427) 與更早的 iOS App 內建同一把 Key**，停用之後立刻失去匯率與幣別清單。這些版本在 TestFlight 已設為過期，停用時不必等它們；之後要重新上傳 2.7.0 時 (見 [`apps/ios/README.md`](../ios/README.md) 的「回退用的 build」)，改填新的 Key。
 
 #### 撤換 ExchangeRate-API Key (尚未演練)
 
@@ -376,11 +376,11 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 2. 重新執行兩個環境的部署。
 3. 兩個 job 都成功，而且各自的摘要都寫明「Key 已寫入這個環境」與「Key 已驗證」之後，才停用舊的 Key。寫的是還沒有驗證時，先不要停用，之後再重新執行一次。先確認「停用舊的 Key 之前」的條件。
 
-還沒有確認 ExchangeRate-API 的後台能不能同時保留兩把 Key。產生新的就會撤銷舊的時，更換後立刻更新兩個環境並重新部署；期間後端仍以已存的匯率回應，直接查詢供應商的舊版 App 會失敗。
+還沒有確認 ExchangeRate-API 的後台能不能同時保留兩把 Key。產生新的就會撤銷舊的時，更換後立刻更新兩個環境並重新部署；期間後端仍以已存的匯率回應。
 
 #### ExchangeRate-API Key 疑似外洩 (尚未演練)
 
-先停用舊的 Key，再依上面的步驟換新，不必等新的通過驗證。期間後端沿用已存的匯率，改用後端的 App 不受影響。內建同一把 Key 的舊版 App 從那時起沒有匯率，要以新的 Key 重新打包才會恢復。
+先停用舊的 Key，再依上面的步驟換新，不必等新的通過驗證。期間後端沿用已存的匯率，改用後端的 App 不受影響。內建同一把 Key 的舊版 App 都已過期，不必處理。
 
 #### AI 摘要的 token 疑似外洩
 

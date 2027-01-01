@@ -220,12 +220,12 @@ App 的設定值透過 `Config.xcconfig` 注入，目前只有一項：
 
 #### 內建 Key 的舊版 App
 
-3.0.0 (427) 與更早的版本內建 ExchangeRate-API 與 Anthropic 的 Key，直接連這兩個供應商。這些版本在 TestFlight 已設為過期，不再用來回退，也不重新打包：
+3.0.0 (427) 與更早的版本內建 ExchangeRate-API 與 Anthropic 的 Key，直接連這兩個供應商。這些版本在 TestFlight 已設為過期，平常不再重新打包；唯一的例外是「[換回之前的 build](#換回之前的-build)」需要的 2.7.0：
 
 - **Anthropic 的 Key 已撤銷**：後端不使用這把。
 - **ExchangeRate-API 的 Key 沿用**：後端用的是同一把，停用它會讓目前的 App 也無法更新匯率。疑似外洩時依 [`apps/backend/README.md`](../backend/README.md) 的「ExchangeRate-API Key 疑似外洩」處理。
 
-這些版本的打包 log (`apps/ios/build/testflight/`) 與 archive (`~/Library/Developer/Xcode/Archives/`) 含有 Key，不要分享。
+這些版本的打包 log (`apps/ios/build/testflight/`) 與 archive (`~/Library/Developer/Xcode/Archives/`) 含有 Key，不要分享，用不到時刪除。
 
 ### 2. Firebase 設定 (GoogleService-Info.plist)
 
@@ -368,7 +368,7 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
   - **打包後、上傳前**：App 的 `Info.plist` 沒有這兩個設定，主機名稱和建置設定相同；App 的檔案沒有 Anthropic 憑證開頭的文字；`archive.log` 沒有這兩個設定的名稱，也沒有 Anthropic 憑證開頭的文字。這時不通過，要連同 archive 與 log 一起刪除。
 - 修改腳本後執行 `apps/ios/scripts/upload-testflight-tests.sh`：它在暫存的 repo 以假的 `xcodebuild` 測試分支、設定、產物與 build 號的檢查，不會打包或上傳。
 - 上傳成功後腳本印出 tag 名稱 `ios-v<版號>-b<build>`，在同一個提交標上並推送。
-- 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag>`；除了 build 號還有其他差異時腳本會拒絕。只續期「[回退用的 build](#回退用的-build)」列出的版本；2.6.0 以下不可以再上傳，裝回後新增的資料之後會被共用資料庫的內容取代。
+- 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag>`；除了 build 號還有其他差異時腳本會拒絕。只續期「[回退用的 build](#回退用的-build)」列出的版本；表內的版本都不能使用時，才以同樣的步驟重新上傳 3.0.0 (428) 或 2.7.0 (425)。2.6.0 以下不可以再上傳，裝回後新增的資料之後會被共用資料庫的內容取代。
 - build 號一律取所有 `ios-v*-b*` tag 中最大的加 1：續期的 build 號只留在 tag，`features/kmp-3.0.0` 的專案檔看不到。上傳時腳本先取得遠端的 tag，build 號沒有大於它們就拒絕；改版號前自己先執行 `git fetch --tags`。
 - 遷移期間在 iPhone 的 TestFlight 關閉 BuyLedger 的自動更新：續期的舊程式碼會有較新的 build 號，開著可能自動換成它。
 - archive 放在 `~/Library/Developer/Xcode/Archives/` (Xcode Organizer 看得到)；每次執行的 `ExportOptions.plist`、log 與匯出的 .ipa 放在 `apps/ios/build/testflight/<版號>-<build>-<時間>/` (已 gitignore)。
@@ -392,7 +392,10 @@ TestFlight 安裝的 App 沒有開發簽章 (`get-task-allow`)，Xcode 的 Devic
 | 3.0.0 (430) | `ios-v3.0.0-b430` | 2026-12-28 | 2027-03-28 |
 | 3.0.0 (431) | `ios-v3.0.0-b431` | 2027-01-02 | 2027-04-02 |
 
-更早的版本都已在 TestFlight 設為過期。3.0.0 (428) 與 2.7.0 是僅有能把資料寫回 SwiftData 的版本，需要時從它們的 tag 重新上傳，才能再安裝；2.7.0 內建的 Anthropic Key 已撤銷，裝回後不能產生 AI 摘要。
+更早的版本都已在 TestFlight 設為過期，也不續期。表內的版本都不能使用，需要把資料寫回 SwiftData 時，才從 tag 重新上傳下列版本：
+
+- **3.0.0 (428)** (`ios-v3.0.0-b428`)：`Config.xcconfig` 和目前相同。
+- **2.7.0 (425)** (`ios-v2.7.0-b425`)：直接連匯率供應商。打包前在 `Config.xcconfig` 暫時加回 `EXCHANGE_RATE_API_KEY`，上傳後立刻移除；沒有加回時打包與上傳仍會成功，但 App 沒有匯率與幣別清單。它用的 Anthropic Key 已撤銷，不能產生 AI 摘要。
 
 表內的版本到期前還要用來回退時，依「[發佈 TestFlight](#6-發佈-testflight)」的續期步驟重新上傳，並更新這張表。
 
@@ -662,9 +665,12 @@ SwiftData 只到停止寫回時為止 (狀態檔的 `legacyDataThrough`)，之�
 3. 再升級時安裝新版本，它會重新執行「切換到共用資料庫」，在 2.7.0 期間的變更都會保留。從第 1 步的 build 直接升級時不會重新切換，只重新記下停止更新與退役的時間。
 
 - 不能裝回比 2.7.0 更早的版本：它們不知道資料庫已經切換，會繼續使用 SwiftData，在那裡新增的資料之後會被共用資料庫覆寫。
-- 帳本從空白開始的裝置 (第一次安裝這個版本，或選了「以空白帳本開始」) 不能換回：之前的 build 只認得匯入完成的標記，會顯示資料無法開啟；在那裡選擇以舊資料繼續，會移開目前的帳本。
+- 帳本從空白開始的裝置 (第一次安裝就是不再更新 SwiftData 的版本，或選了「以空白帳本開始」) 不能換回 3.0.0 (428) 與 2.7.0：它們只認得匯入完成的標記，會顯示資料無法開啟；在那裡選擇以舊資料繼續，會移開目前的帳本。
 
-每次出 build 之前，都要以之前的 build 在模擬器演練換回與再升級：它們不會再改，但要讀得懂之後的版本寫出的檔案，只有實際安裝才驗得到。3.0.0 (428) 與 2.7.0 沒有可以安裝的 build 時，只做第 4 步，以最近一個 build 的資料開始；重新上傳它們之前，再補做其他步驟。
+每次出 build 之前，都要以之前的 build 在模擬器演練換回與再升級：它們不會再改，但要讀得懂之後的版本寫出的檔案，只有實際安裝才驗得到。3.0.0 (428) 與 2.7.0 沒有可以安裝的 build 時，只做第 4 步，重新上傳它們之前再補做其他步驟。只做第 4 步時：
+
+- **起點**：從 SwiftData 切換過，而且狀態檔已有退役時間的資料，例如上次演練留下的複本。全新安裝後建立的資料沒有退役時間，也沒有舊資料可以重新匯入，不能當起點；沒有合適的複本時，從第 1 步做起。
+- **建置**：最近的一個 build 依第 1 步的方式從它的 tag 取出並建置，啟動時同樣不帶 `-BLUITest`。
 
 1. 以 `git worktree add` 取出 2.7.0 最後一個 build 的 tag，複製 `Config.xcconfig` 與 `GoogleService-Info.plist`，先刪除模擬器上的 App，再建置並安裝。啟動時不帶 `-BLUITest`。
 2. 建立含照片、多幣別、合併訂單與各種主檔的資料，等匯入完成並比對一次。
