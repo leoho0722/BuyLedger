@@ -267,7 +267,7 @@
 - 送審、審查結果與上架不是本 change 的 task，archive 不等它們 (使用者決定 (2027-01-01))。送審由使用者在 App Store Connect 操作，之後依下方「iOS 的出版分支」處理；封存之後以治理規格為準。
 - 送審前的後端條件 (`03-ios-backend-credentials` 之後，匯率與 AI 摘要都依賴後端)：
   - 四個後端相關的 change (`01-backend-service` 至 `04-ai-access-tokens`) 都已歸檔，正式環境通過冒煙測試；使用者選擇自訂網域時，那個 change 也已歸檔。
-  - 發放憑證的前提仍然成立：使用者在 Anthropic 逐項核對 `backend-deployment`「The backend issues credentials only while the workspace of the AI provider is limited」的三個條件，日期寫進紀錄；同時確認 AI 摘要的用量記在正式工作區 (`03-ios-backend-credentials` 的實機確認沒有單獨回報這一項)，否則花費上限不會生效。核對的是當下的設定，不沿用較早的紀錄，所以送審當天還要再核對一次，那一次不必記在本 change；任何一項不成立時不送審，並依該需求暫停發放，直到條件恢復。
+  - 發放憑證的前提仍然成立：使用者在 Anthropic 逐項核對 `backend-deployment`「The backend issues credentials only while the workspace of the AI provider is limited」的三個條件，日期寫進紀錄；同時確認 AI 摘要的用量記在正式工作區 (`03-ios-backend-credentials` 的實機確認沒有單獨回報這一項)，否則花費上限不會生效。使用者已在 2026-12-29 與 2027-01-01 核對，都成立。核對的是當下的設定，選單的模型或工作區的設定之後有改動時，送審前重新核對，那一次不必記在本 change；任何一項不成立時不送審，並依該需求暫停發放，直到條件恢復。
   - 正式主機名稱已由使用者決定 (見「正式主機名稱：送審之前詢問使用者 (使用者決定)」)，送審的 build 使用的就是它。
   - 送審的 build 通過 `03-ios-backend-credentials` 加進上傳腳本的四項檢查 (設定、安裝檔與打包 log 沒有供應商的金鑰，主機名稱是正式環境)。
   - ExchangeRate-API 的條款 (`02-backend-deployment` 的「Open Questions」)：使用者決定 (2026-12-27) 不寄信詢問，直接送審；依據與風險見 `04-ai-access-tokens` 的 `decisions.md`「不寄信詢問兩家供應商」。
