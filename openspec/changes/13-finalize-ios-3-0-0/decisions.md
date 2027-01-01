@@ -1190,3 +1190,17 @@ iOS 上看得到的改變：照片讀不出來時，檢視照片的畫面說明�
 - 規格沒有改變：合併的方式、出版分支與封存的先後仍依 `kmp-migration-governance`。
 
 **審查** (PR #99，`opus-xhigh-reviewer`，`high`，不需要架構審查)：必修 1 項，條件的核對表沒有補到 431，5.8 卻寫全部列在 PR #78；已補完上面的核對表並改成指向它。建議 4 項都採用。
+
+### 封存不等合併回 `main` (使用者決定，2027-01-02)
+
+- **決定**：`13` 的 5.10、`14` 的 4.8 與 `15` 的 7.7 只留封存，各自的工作做完就封存，不等 feature branch 合併回 `main`；取代上一節把合併寫成 5.10 前提的做法。封存的 PR 合併進 `features/kmp-3.0.0`，隨 PR #78 進 `main`；feature branch 已經合併時改以 `main` 為基準。
+- **理由**：使用者在合併之前可能還會調整，但那些調整不在這三個 change 當初的規劃內，不該讓已經完成的 change 一直開著。之後的調整另開 change 或 PR。
+- **替代做法**：維持合併後才封存。規格與文件會一直停在進行中，也分不出後來的調整屬於哪個 change，所以不採用。
+- **代價**：封存的 PR 會讓 PR #78 的 CI 重跑，所以 #78 要等這些 PR 合併後再合併。封存只改 Markdown，不在建置輸入內，不必重出 build，凍結仍從 431 的 tag 起算。
+- **規格** (主對話提出，使用者同意)：`kmp-migration-governance`「Each phase closes in a fixed order」改成合併回 `main` 與合併後的工作不作為 task、封存不等它們；凍結期間可以收的封存不再限於其他 change。未上傳的 Android build 改以「建出它的提交已在該階段的基準分支」為封存條件，原本「`main` 有相同的程式」在之後有任何修正時就不成立。
+- **合併後的工作**：PR #78 合併之後由主對話直接進行，不等封存：
+  1. 確認 PR #78 以 merge commit 合併，從最後一個 build tag 到合併前的 feature branch 沒有改到建置輸入。
+  2. 從 build tag 切出 `release/ios-3.0` 並推送，再刪除 `features/kmp-3.0.0`；build tag 是這兩個分支 (`release/ios-3.0` 與 `main`) 的祖先。
+  3. 確認 `main` 觸發的後端部署在測試環境成功；正式環境由使用者決定是否核准。
+  4. 開一個 PR 進 `main`，由使用者合併：移除 root `CLAUDE.md` 的「KMP 遷移期間」一節 (Phase 5 仍適用的規則保留到 `15` 封存)，以及 `ci.yml`、`backend-deploy.yml` 中的 `features/kmp-3.0.0`；`backend-deploy.yml` 的 `paths` 排除 `apps/backend/**/*_test.go`，並同步 `apps/backend/README.md` 的部署觸發條件。
+  5. 使用者在 GitHub 的 `backend-production` 環境移除同名的分支限制。

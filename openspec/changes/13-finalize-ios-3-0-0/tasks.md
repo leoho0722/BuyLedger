@@ -1,4 +1,4 @@
-KMP 遷移第 13 個 change (Phase 6 唯一的 change)，工作分支 `kmp/phase-6-finalize` 從 `features/kmp-3.0.0` 切出。合併後出停止寫回的第一個 TestFlight build 並實機確認；併入 Phase 5 對共用模組與 iOS App 的改動、重出 build 並走完一輪完整代購之後，再把 feature branch 合併回 `main` 並切出 `release/ios-3.0`，最後在 `main` archive。送審與它的結果不是 task，archive 不等它。
+KMP 遷移第 13 個 change (Phase 6 唯一的 change)，工作分支 `kmp/phase-6-finalize` 從 `features/kmp-3.0.0` 切出。合併後出停止寫回的第一個 TestFlight build 並實機確認；併入 Phase 5 對共用模組與 iOS App 的改動、重出 build 並走完一輪完整代購之後，核對上架條件並開合併回 `main` 的 PR，最後 archive。合併回 `main`、合併後的收尾、送審與它的結果都不是 task，archive 不等它們。
 
 **分工**：實作者為主對話；審查者規則同 `01` tasks 開頭，停止寫回、退役標記、啟動判斷與復原加派架構審查。
 
@@ -122,9 +122,7 @@ KMP 遷移第 13 個 change (Phase 6 唯一的 change)，工作分支 `kmp/phase
   - spectra-exclude: api-key-handling / The spending limit is missing before submission | 送審前由人核對供應商後台的設定，沒有可以執行的程式
   - spectra-exclude: api-key-handling / A model group outside the menu became usable | 送審前由人核對供應商後台的設定，沒有可以執行的程式
 - 5.9 (送審結果) 已移除：送審由使用者操作、結果由商店決定，不作為 task。理由見 `decisions.md`「送審不作為 task」，退件修正與 `ios-v3.0.0` 的規則見 `kmp-migration-governance`「Distributed builds come only from the feature branch」，送審與封存的先後見同一份規格的「Each phase closes in a fixed order」。
-- [ ] 5.10 [after: 5.8, 6.6] (依固定收尾順序，archive 在最後；不等送審) 前提：使用者已用 merge commit 合併 5.8 的 PR。依序：
-  - 合併後的收尾：從 build tag 切出 `release/ios-3.0`，刪除 `features/kmp-3.0.0`，並確認 `main` 觸發的後端部署在測試環境成功，正式環境由使用者決定是否核准。讓 spec「Migration work flows through one feature branch and per-phase branches」(MODIFIED) 的合併部分與「Distributed builds come only from the feature branch」(MODIFIED) 的出版分支成立。驗證：`git log origin/main --merges` 有這個 PR；以 5.8 的範圍執行 `git diff <build tag> <merge commit>^2` 沒有差異；`git branch -r` 沒有 `features/kmp-3.0.0` 且有 `release/ios-3.0`；`git merge-base --is-ancestor <build tag> origin/release/ios-3.0` 與 `git merge-base --is-ancestor <build tag> origin/main` 都成功。
-  - 封存：在 `main` 切出的短命分支 archive 本 change；`shadow-dual-write` 的需求全部移除後只剩空的規格檔，`spectra validate --specs` 會失敗，同一個 PR 一併刪除這份規格，並移除 root `CLAUDE.md` 的遷移期間分支硬規則，以及 `ci.yml` 與 `backend-deploy.yml` 中的 `features/kmp-3.0.0`；`backend-deploy.yml` 的 `paths` 一併排除 `apps/backend/**/*_test.go`，只改測試時不必重新部署，並同步 `apps/backend/README.md` 的部署觸發條件；並更新 root `README.md` 的遷移進度，包含階段 6 的名稱「收尾與 App Store 上架」與「3.0.0 上架時才合回 `main`」兩處和流程不符的文字，由使用者合併進 `main` (改到 `backend-deploy.yml` 會再觸發一次部署，正式環境同樣等使用者核准)；使用者在 GitHub 的 `backend-production` 環境移除同名的分支限制。讓 spec「Each phase closes in a fixed order」(MODIFIED) 成立。驗證：PR 的 CI 通過並合併；`grep -rn "features/kmp-3.0.0" .github` 沒有結果；使用者回報分支限制已移除；`spectra validate --all` 沒有新的警告；之後才封存 `14`、`15`。
+- [ ] 5.10 [after: 5.8, 6.6] (依固定收尾順序，archive 在最後；不等合併回 `main` 與送審) 在 `features/kmp-3.0.0` 切出的短命分支 archive 本 change 並開 PR；feature branch 已經合併回 `main` 時改以 `main` 為基準。`shadow-dual-write` 的需求全部移除後只剩空的規格檔，`spectra validate --specs` 會失敗，同一個 PR 一併刪除這份規格；並更新 root `README.md` 的遷移進度，包含階段 6 的名稱「收尾與 App Store 上架」與「3.0.0 上架時才合回 `main`」兩處和流程不符的文字。合併後的工作不是 task (見 `decisions.md`「封存不等合併回 `main`」)。讓 spec「Each phase closes in a fixed order」(MODIFIED) 成立。驗證：封存的產出以 `spectra validate --all` 檢查沒有新的警告；從最後一個 build tag 到這個 PR 沒有改到建置輸入 (5.8 的範圍)；PR 的審查與 CI 通過。之後才封存 `14`、`15`。
 
 ## 6. 使用者確認後加上的項目
 

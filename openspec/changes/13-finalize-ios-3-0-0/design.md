@@ -262,8 +262,9 @@
   3. 使用者實機確認。
   4. 裝置轉移驗證 (見「裝置轉移以備份內容檢查驗證」)。
   5. 核對 3.0.0 上架條件：Phase 0 至 4 與 6 都已合併、畫面只用 LeoKit token、TCA 已移除、使用者在含 Phase 5 共用改動的 build (430 以後) 上走完一輪完整代購、「送審前的後端條件」成立。Android App 的實機確認與上架不是 iOS 3.0.0 的條件，不等它。
-  6. 開 PR (`features/kmp-3.0.0` → `main`，merge commit)，合併後刪除 feature branch，並從 build tag 切出 `release/ios-3.0`。
-  7. archive 本 change：在 `main` 切出的短命分支進行，經 PR 合併進 `main`。
+  6. 開 PR (`features/kmp-3.0.0` → `main`，merge commit)，由使用者決定什麼時候合併。
+  7. archive 本 change：在 feature branch 切出的短命分支進行，經 PR 合併進 feature branch，再隨第 6 步的 PR 進 `main`。feature branch 已經合併回 `main` 時，改以 `main` 為基準。
+- 合併回 `main` 與合併後的工作不是本 change 的 task，archive 不等它們 (使用者決定 (2027-01-02))。合併之後由主對話直接進行：從 build tag 切出 `release/ios-3.0`、刪除 feature branch、確認後端部署，再以一個 PR 移除遷移期間的規則與 CI 設定；逐項的內容見 `decisions.md`「封存不等合併回 `main`」。
 - 送審、審查結果與上架不是本 change 的 task，archive 不等它們 (使用者決定 (2027-01-01))。送審由使用者在 App Store Connect 操作，之後依下方「iOS 的出版分支」處理；封存之後以治理規格為準。
 - 送審前的後端條件 (`03-ios-backend-credentials` 之後，匯率與 AI 摘要都依賴後端)：
   - 四個後端相關的 change (`01-backend-service` 至 `04-ai-access-tokens`) 都已歸檔，正式環境通過冒煙測試；使用者選擇自訂網域時，那個 change 也已歸檔。
@@ -273,11 +274,11 @@
   - ExchangeRate-API 的條款 (`02-backend-deployment` 的「Open Questions」)：使用者決定 (2026-12-27) 不寄信詢問，直接送審；依據與風險見 `04-ai-access-tokens` 的 `decisions.md`「不寄信詢問兩家供應商」。
 - 送審前的隱私權條件：公開的隱私權政策網址已由使用者提供並加進 App；App Store Connect 的「App 隱私權」由使用者依 `apps/ios/README.md` 的對照表填寫；使用者在最後一個 build 上確認設定頁的開關；已經選過的手機不會再出現詢問頁，改以 UI 測試確認。
 - 合併回 `main` 會第一次在 `main` 觸發後端的部署流程：測試環境重新部署，正式環境停在等待使用者核准。後端程式和正式環境上的相同時，核准與否不影響上架。
-- 為什麼 archive 排最後而且在 `main`：本 change 在合併回 `main` 並切出出版分支之前都還沒完成；實機確認或上架條件不成立時還要改 change 的內容。
+- 為什麼 archive 排最後：實機確認或上架條件不成立時還要改 change 的內容。為什麼不等合併回 `main`：什麼時候合併由使用者決定，合併前想再調整的內容也不在原本的規劃內，另開 change 或 PR 處理。
 - 凍結：從停止寫回的第一個 build 標 tag 到 feature branch 合併回 `main` 之間，feature branch 只接受下列三種合併，不接受 `main` 的修正 (等合併回 `main` 之後再處理)，避免多出沒有在 TestFlight 驗過的改動。建置輸入指上傳腳本檢查的檔案 (`BUILD_INPUTS`)，Markdown 除外；改到它就重出 build。凍結期間的 PR 都由使用者同意才合併。
   - 第 3 至 5 步發現的問題：修正經 `kmp/phase-6-fix-<m>` 的 PR，重出 build 並標新的 build tag，凍結從新的 tag 重新起算。
   - 使用者在送審之前決定的改動 (自訂網域、Kotlin 的正式版、Phase 5 對共用模組與 iOS App 的改動)：同樣重出 build，凍結重新起算。
-  - 沒有改到 iOS 建置輸入的改動：Android App (Phase 5 的第二個 PR)、文件、規格、測試、CI，以及其他 change 的封存。不進安裝檔，不必重出 build，凍結仍從最後一個 build 的 tag 起算。沒有這一項時，「四個後端相關的 change 都已歸檔」在凍結之後就無法成立。
+  - 沒有改到 iOS 建置輸入的改動：Android App (Phase 5 的第二個 PR)、文件、規格、測試、CI，以及 change 的封存。不進安裝檔，不必重出 build，凍結仍從最後一個 build 的 tag 起算。沒有這一項時，「四個後端相關的 change 都已歸檔」在凍結之後就無法成立。
 - 發版腳本沿用 `01` 的規則與 `03-ios-backend-credentials` 的四項檢查，只多接受 `release/ios-3.0`：本機分支要和遠端相同，上傳前 build 號要大於所有 build tag，續期回退用的 build (`--renew=<tag>`) 仍可使用。改寫的兩條治理需求都帶上這些內容，封存時才不會蓋掉。`01` 的「`06` 合併後到 `07` 合併前不出 build」在本 change 時已經過去，改寫時不再保留。
 - iOS 的出版分支 (使用者決定 (2026-12-22))：合併回 `main` 之後，iOS 3.0.x 的 build 只從 `release/ios-3.0` 出，不從 `main` 出。`main` 之後會先收進 Android 與下一個版本對 `shared/`、`apps/ios/` 的改動，從 `main` 出修正版會帶著沒在 TestFlight 驗過的內容。
   - 審核通過：在實際上架的 build 的提交標 `ios-v3.0.0`。
@@ -316,7 +317,7 @@
 - **新增選項**：四種主檔寫入失敗時留在新增頁並保留輸入，成功後選取並回到表單；寫入途中返回時照常寫完：成功時只更新選項，失敗時由表單說明，之後選擇頁與表單仍可操作；寫完之前不能儲存、關閉或再新增。
 - **文字與空狀態**：沒有商品的訂單依目前的語言顯示說明；英文的 1 用單數；沒有成本時不畫圓環。
 - **裝置轉移**：依「裝置轉移以備份內容檢查驗證」。
-- **發佈**：TestFlight 上的最後一個 3.0.0 build 使用者實機確認；`main` 含 merge commit；feature branch 已刪除；`release/ios-3.0` 從 build tag 切出；上傳腳本在這兩個分支以外都拒絕打包；archive 的 PR 目標是 `main`。
+- **發佈**：TestFlight 上的最後一個 3.0.0 build 使用者實機確認；合併回 `main` 的 PR 已開，上架條件都成立；上傳腳本在 `features/kmp-3.0.0` 與 `release/ios-3.0` 以外都拒絕打包。
 - **範圍外**：刪除 SwiftData、Android、App 內匯出、後端與發放憑證的規則、自訂網域的後端改動、匯率的自填金鑰。
 
 ## Risks / Trade-offs
@@ -345,6 +346,6 @@
 
 - 停止寫回的第一個 build 上傳後詢問使用者正式主機名稱，有答覆才送審。
 - 使用者先在前一個 build 上手動比對並做 Finder 本機備份，再安裝本 change 的 build。
-- 依「發佈、tag 與分支銜接」：最後一個 build 確認、上架條件核對後合併回 `main` 並切出 `release/ios-3.0`，最後在 `main` archive。之後由使用者送審 App Store，不屬於本 change。
+- 依「發佈、tag 與分支銜接」：最後一個 build 確認、上架條件核對後開合併回 `main` 的 PR，接著 archive。合併、切出 `release/ios-3.0` 與送審 App Store 不屬於本 change。
 - 回退：TestFlight 期間先裝回 3.0.0 (430)，它使用同一個共用資料庫。430 也不能使用時，從 tag 重新上傳 `03-ios-backend-credentials` 的 build 再裝回，它會照「不能確定兩邊相同」把目前的帳本對齊回 SwiftData；App Store 發佈後無法降版，以 Finder 備份處理。本 change 不升共用資料庫的 schema。
 - 從空白開始的帳本不能換回較早的 build：新安裝與在復原畫面選擇「以空白帳本開始」的裝置沒有 `importCompletedAt`，2.7.0 與較早的 3.0.0 build 只認這一個完成標記，會顯示資料無法開啟。在那裡選擇以舊資料繼續，會移開目前的帳本，有 SwiftData 時還會匯入較舊的資料。目前的帳本仍保留在移開的目錄；影響的只有 TestFlight，換回的步驟與這個限制寫在 `apps/ios/README.md`。

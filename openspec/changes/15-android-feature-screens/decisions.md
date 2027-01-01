@@ -1447,10 +1447,9 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 
 ### 還沒勾選的項目
 
-- **1.4**：三項設定都已完成，剩下使用者在主控台確認 Google Analytics 的資料串流、Google 信號與 Crashlytics 的記憶體快照收集。
 - **6.3**：剩下以自填金鑰產生一次摘要，以及清除後回到發放的憑證；使用自填金鑰期間要確認沒有向後端取憑證。金鑰由使用者輸入。少交一個能力時編譯失敗的紀錄在 `14` 的 `decisions.md`「突變檢查」。
 - **7.1 至 7.3**：開 PR 前的文件、測試與審查都已完成。7.1 排在 6.4 至 6.6 之後，這幾項都已勾選，剩下核對文件和目前的程式相符；7.2 與 7.3 要先核對 2026-12-28 之後的改動 (排版、改名與型別調整) 有沒有需要補跑的裝置測試與複查，再一起勾選。
-- **7.4、7.5 與 7.7**：使用者確認新增的差異、release 在模擬器的確認，以及 feature branch 併回 `main` 之後的封存。上傳已移出，見「上傳到 Google Play 不作為 task」。
+- **7.4、7.5 與 7.7**：使用者確認新增的差異、release 在模擬器的確認，以及封存。封存不等 feature branch 合併回 `main`，見 `13` 的 `decisions.md`「封存不等合併回 `main`」。上傳已移出，見「上傳到 Google Play 不作為 task」。
 
 ### 正式版的發佈不作為 task (2027-01-01)
 
@@ -1462,7 +1461,7 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 
 - **Firebase**：使用者同意後，主對話以 Firebase CLI 登記 Android App (顯示名稱 BuyLedger Android)，不必在主控台操作。App ID 存進 GitHub 的 `backend-test`，重新執行後端的部署流程；測試環境的 job 成功，列出的平台是 iOS、Android 與部署測試。正式環境的內容沒有改變，由使用者退回，沒有部署。
 - **本機**：六個 Gradle 屬性由腳本寫入使用者層級的設定檔，過程不顯示值。模擬器的 debug token 由使用者下指令登記，指令從 log 讀取，不顯示內容。
-- **還要使用者在主控台確認**：Android App 有自己的 Google Analytics 資料串流，Google 信號與 Crashlytics 的記憶體快照收集都是關閉。
+- **主控台的設定** (2027-01-02，使用者同意由主對話查看，沒有更動設定)：Android App 有自己的 Google Analytics 資料串流；Google 信號沒有啟用；Crashlytics 的記憶體快照收集是關閉，以 Firebase CLI 的 `crashlytics:heapdumps:status` 查得，也沒有設定儲存空間。1.4 依此勾選。
 
 ### 結果
 

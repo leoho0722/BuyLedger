@@ -1,8 +1,8 @@
-KMP 遷移第 14 個 change (Phase 5 第一段)。和 `15` 一起在 iOS 3.0.0 送審之前合併進 `features/kmp-3.0.0`，分成 `kmp/phase-5-shared` (共用模組與 iOS App) 與 `kmp/phase-5-android` (Android App) 兩個 PR；release 在模擬器確認，feature branch 合併回 `main` 之後 archive。上傳到 Google Play 不是 task。
+KMP 遷移第 14 個 change (Phase 5 第一段)。和 `15` 一起在 iOS 3.0.0 送審之前合併進 `features/kmp-3.0.0`，分成 `kmp/phase-5-shared` (共用模組與 iOS App) 與 `kmp/phase-5-android` (Android App) 兩個 PR；release 在模擬器確認後 archive。合併回 `main` 與上傳到 Google Play 都不是 task，archive 不等它們。
 
 **分工**：實作者為主對話；審查者規則同 `01` tasks 開頭，另加 `fable-arch-reviewer` (或 Herdr 架構審查終端) 審 Store 的持有方式、離開畫面時的輸出與寫入、平台綁定、資料庫毀損的處理與備份 agent。
 
-**task 數超過 15 的理由**：開工檢查、`:bridge` 的 Android 入口與中止備份的實測各有自己的證據；archive 要等 feature branch 合併回 `main`，不能和 release 的確認合併。
+**task 數超過 15 的理由**：開工檢查、`:bridge` 的 Android 入口與中止備份的實測各有自己的證據；archive 要等 `13` 先封存，不能和 release 的確認合併。
 
 **平行組**：
 - 組 A：2.1 (`shared/data/`、`shared/migration/` 的 `LedgerReset.kt`) → 2.2 (`apps/ios/`)、3.3 (`shared/data/` 的裝置測試)；2.3 只改 `shared/bridge/`、`shared/build-logic/` 與 `shared/presentation/` 的 androidMain，可與 2.1、2.2 平行。
@@ -82,4 +82,4 @@ KMP 遷移第 14 個 change (Phase 5 第一段)。和 `15` 一起在 iOS 3.0.0 �
 - [x] 4.7 [after: 4.6] (依賴理由：審查後才能合併) 依 design「發佈與分支銜接」：審查通過後直接提交、推送並開兩個 PR，目標都是 `features/kmp-3.0.0`：先 `kmp/phase-5-shared` (共用模組與 iOS App 的改動、iOS 的 build 號)，再 `kmp/phase-5-android` (Android App，`versionName` 3.0.0、`versionCode` 1)；開之前先併入 feature branch 的最新提交，CI 通過並經使用者同意後合併，這一步不 archive。合併後從 feature branch 建出 release，在模擬器做一次啟動冒煙測試。上傳到 Google Play 不是 task (見 `decisions.md`「上傳到 Google Play 不作為 task」)。驗證：兩個 PR 都已合併；冒煙測試的裝置、提交與結果寫進紀錄；`git ls-files | grep -i "\.jks\|\.keystore"` 沒有結果。冒煙測試不通過時，修正後重做。
   - spectra-exclude: kmp-migration-governance / Uploading the first Android build | 發佈流程的規定，本 change 不上傳，上傳時依 `apps/android/README.md` 的「發佈」確認
   - spectra-exclude: kmp-migration-governance / Looking for signing material in the repository | 儲存庫內容的規定，以 `git ls-files` 確認沒有金鑰庫，密碼只在使用者自己的 Gradle 設定
-- [ ] 4.8 [after: 4.7] (依賴理由：依固定收尾順序，build 確認後才 archive) 4.7 的 build 在模擬器確認 (略過手機上的確認，見 `decisions.md`「略過 Android 實機驗證」)，而且 `main` 已有相同的 Android App 與共用模組的程式之後，在 `main` 切出的短命分支 archive 本 change 並開 PR，由使用者合併，並更新 root `README.md` 的遷移進度。`13` 要先封存，delta 才找得到目標需求。驗證：PR 的 CI 通過並合併；`spectra validate --all` 沒有新的警告。
+- [ ] 4.8 [after: 4.7] (依賴理由：依固定收尾順序，build 確認後才 archive；不等合併回 `main`) 4.7 的 build 在模擬器確認 (略過手機上的確認，見 `decisions.md`「略過 Android 實機驗證」)，而且 `13` 已封存 (delta 才找得到目標需求) 之後，在 `features/kmp-3.0.0` 切出的短命分支 archive 本 change 並開 PR；feature branch 已經合併回 `main` 時改以 `main` 為基準。同一個 PR 更新 root `README.md` 的遷移進度。4.7 之後 `15` 帶來的修正由 `15` 的 7.5 確認，不必重做 4.7。驗證：封存的產出以 `spectra validate --all` 檢查沒有新的警告；PR 的審查與 CI 通過。

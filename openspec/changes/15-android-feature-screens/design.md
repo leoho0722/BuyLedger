@@ -482,8 +482,8 @@
   - `optimized` 的後端與 Firebase 設定預設是空的：自動測試每次都清除資料，會一直換成沒有登記過的 debug token，也違反「測試不初始化 Firebase」。要確認縮減後的 App 能使用後端時，以 `-PoptimizedUsesBackend=true` 建置並手動操作，這時以 App Check 的 debug provider 連測試環境：Play Integrity 只認得由 Google Play 安裝的 App。release 的相依仍不含 debug provider，由 `checkReleaseModules` 一起檢查。
   - 在 7.2 執行，不進 CI：需要模擬器。暫時以 `ignoreFrom` 忽略 DataStore 的 consumer rule，確認測試會失敗，再還原。
 
-- 收尾順序與 `14` 相同：PR (含版號) 合併 → 從審查過的提交建出 release，在模擬器確認 → `main` 有相同的程式之後，在 `main` 切出的短命分支 archive。確認不通過時修正後重做。
-- 上傳到 Google Play 不屬於本 change (使用者決定 (2027-01-02))：要上傳的 build 只從 `main` 出，上傳前使用者先完成 Migration Plan 表中「上傳到 Google Play 前」的設定，正式環境才會接受 Android App 的請求；步驟在 `apps/android/README.md` 的「發佈」。
+- 收尾順序與 `14` 相同：PR (含版號) 合併 → 從審查過的提交建出 release，在模擬器確認 → `14` 封存之後，在 feature branch 切出的短命分支 archive，不等 feature branch 合併回 `main`；已經合併時改以 `main` 為基準。確認不通過時修正後重做。
+- 上傳到 Google Play 不屬於本 change (使用者決定 (2027-01-02))：要上傳的 build 只從 `main` 出，使用者依 Migration Plan 表完成「從 Google Play 安裝測試前」的設定，正式環境才會接受 Android App 的請求；步驟在 `apps/android/README.md` 的「發佈」。
 - 以 `-PrequireBackendSettings=true` 執行 `:app:checkPlayBundle` 檢查 AAB (見「建置設定：後端主機與 Firebase 識別碼」)。同一個提交的 release 在模擬器確認可以啟動、沒有同意時沒有收集與上傳，並走一輪代購流程 (開團、接單、對帳)。需要 Android 手機的項目略過 (使用者決定 (2027-01-01))：Play Integrity 只有從 Google Play 安裝的 build 才驗得到，所以正式環境的匯率與 AI 摘要、使用紀錄的上傳在本 change 沒有實測，清單與影響在 `decisions.md`「略過 Android 實機驗證」。
 - 正式版的發佈不屬於本 change (使用者決定 (2027-01-01))：發佈由使用者在 Play Console 操作，時間取決於審核，archive 不等它。上架順序維持使用者的決定 (2026-12-22)：iOS 先上架 3.0.0，Android 的第一個正式版也是 3.0.0，在 iOS 之後上架。發佈前要做的核對依規格：上架順序與公開發佈前的手機確認見 `kmp-migration-governance`「Each phase closes in a fixed order」，發放憑證的前提見 `api-key-handling`「A release is submitted for review only while the precondition for issued credentials holds」，資料安全表單見 `telemetry-transparency`「The Google Play data safety form matches the telemetry that the app sends」，逐項的填法在 `apps/android/README.md`。
 - 沒驗到的範圍寫進紀錄：Block Store 的雲端還原需要經 Play 發佈的 App、直傳需要重設目標裝置，本 change 只在模擬器驗「解除安裝再重裝」。
@@ -552,12 +552,12 @@
 | 接上 App Check 前 | GitHub | 在 `backend-test` 新增 secret `FIREBASE_ANDROID_APP_ID`，再以一次測試環境的部署套用：合併回 `main` 之前，由 Android App 的 PR 合併時觸發，或在最近一次的部署選 `Deploy Test` 的 Re-run job (只限 30 天內的部署)；合併回 `main` 之後才能從 `main` 手動執行 (手動執行只有預設分支上的流程才有)。正式環境會停在等待核准，這時先拒絕，不要放著：它會擋住之後的部署，也不能重新執行 |
 | 接上 App Check 前 | 本機 | 在 `~/.gradle/gradle.properties` 加上「建置設定：後端主機與 Firebase 識別碼」的六個屬性 |
 | 第一次執行後 | Firebase | 登記模擬器的 debug token |
-| 上傳到 Google Play 前 | Google Play Console | 把 App 連結到 Firebase 專案的 Google Cloud 專案 (操作的帳號要是該專案的擁有者) |
-| 上傳到 Google Play 前 | Firebase | 在 App Check 以 Play Integrity 登記 Android App：填 Play App Signing 憑證的 SHA-256，`PLAY_RECOGNIZED` 與 `LICENSED` 都設為必要 |
-| 上傳到 Google Play 前 | GitHub | 在 `backend-production` 新增 secret `FIREBASE_ANDROID_APP_ID`，再從 `main` 手動執行部署流程並核准正式環境 |
+| 從 Google Play 安裝測試前 | Google Play Console | 把 App 連結到 Firebase 專案的 Google Cloud 專案 (操作的帳號要是該專案的擁有者) |
+| 從 Google Play 安裝測試前 | Firebase | 在 App Check 以 Play Integrity 登記 Android App：填 Play App Signing 憑證的 SHA-256，`PLAY_RECOGNIZED` 與 `LICENSED` 都設為必要 |
+| 從 Google Play 安裝測試前 | GitHub | 在 `backend-production` 新增 secret `FIREBASE_ANDROID_APP_ID`，再從 `main` 手動執行部署流程並核准正式環境 |
 
 Android 的 App ID 是獨立的 secret，不會動到 iOS 的 (`02-backend-deployment`「每個平台的 App ID 各自一個 secret」)。部署流程會先檢查它屬於 Android，job 摘要列出的平台要有 iOS 與 Android。
 
 - 本 change 對共用模組的修改限於 Non-Goals 列出的項目：開團提醒與暫存照片改由共用 Store 處理，iOS 的 Coordinator 不再轉送。iOS 看得出來的改變只有兩項：沒有行事曆權限時關閉提醒或刪除開團會告知，以及近 8 週沒有訂單時熱度圖的朗讀 (見 `decisions.md`)。以 iOS 單元測試與 snapshot 確認；UI 測試只跑受影響的類別 (`CampaignEditUITests` 與 `CampaignEditDateRowUITests`)。
-- release 在模擬器確認並走完一輪代購流程；feature branch 合併回 `main` 之後 archive。
+- release 在模擬器確認並走完一輪代購流程後 archive，不等 feature branch 合併回 `main`。
 - 回退：還沒有上傳任何 build，不需要停用；`:network` 只有 Android 使用，revert 不影響 iOS；共用模組的小改以 revert 該 PR 回退；要讓後端不再接受 Android，刪除該環境的 secret `FIREBASE_ANDROID_APP_ID` 並重新部署，iOS 不受影響。
