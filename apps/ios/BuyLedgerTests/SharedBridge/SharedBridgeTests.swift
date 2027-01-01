@@ -17,6 +17,11 @@ import Testing
 /// Swift 端呼叫共用 Kotlin 程式碼的單元測試；讀寫帳本的入口在 `SharedLedgerBridgeTests`
 struct SharedBridgeTests {
 
+    // MARK: - Properties
+
+    /// 共用模組環境與綁定的建立方式
+    private let sharedSupport = SharedLedgerTestSupport()
+
     // spectra-scenario: kmp-shared-module / Calling the entry function twice
     // spectra-scenario: kmp-shared-module / The test bundle calls the entry function after the app code
     // spectra-scenario: kmp-shared-module / Two tests need different clocks
@@ -36,16 +41,13 @@ struct SharedBridgeTests {
 
         // When
         let results = [
-            configurator.startSharedContainer(bindings: SharedLedgerTestSupport().makeBindings()),
+            configurator.startSharedContainer(bindings: sharedSupport.makeBindings()),
             initKoin(
                 configuration: directory.configuration(clockEpochMillis: 1_000),
-                bindings: SharedLedgerTestSupport().makeBindings()
+                bindings: sharedSupport.makeBindings()
             ),
         ]
-        let environment = SharedLedgerTestSupport().makeEnvironment(
-            in: directory,
-            clockEpochMillis: 2_000
-        )
+        let environment = sharedSupport.makeEnvironment(in: directory, clockEpochMillis: 2_000)
         let appTime = appSharedEnvironment().clock().now().toEpochMilliseconds()
 
         // Then
@@ -66,7 +68,7 @@ struct SharedBridgeTests {
         let environments = [Int64(1_000), 2_000].map { milliseconds in
             makeSharedEnvironment(
                 configuration: directory.configuration(clockEpochMillis: milliseconds),
-                bindings: SharedLedgerTestSupport().makeBindings()
+                bindings: sharedSupport.makeBindings()
             )
         }
 
@@ -89,9 +91,7 @@ struct SharedBridgeTests {
         let directory = try TemporaryLedgerDirectory()
         let reporters = [RecordingStoreFaultReporter(), RecordingStoreFaultReporter()]
         let environments = reporters.map { reporter in
-            KotlinReference(
-                SharedLedgerTestSupport().makeEnvironment(in: directory, reporter: reporter)
-            )
+            KotlinReference(sharedSupport.makeEnvironment(in: directory, reporter: reporter))
         }
 
         // When
@@ -112,7 +112,7 @@ struct SharedBridgeTests {
     func waitForCommits_沒有寫入中的副作用_直接返回() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = KotlinReference(SharedLedgerTestSupport().makeEnvironment(in: directory))
+        let environment = KotlinReference(sharedSupport.makeEnvironment(in: directory))
         var actualError: (any Error)?
 
         // When
@@ -155,7 +155,7 @@ struct SharedBridgeTests {
     func close_獨立環境_之後可以刪除暫存目錄() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
+        let environment = sharedSupport.makeEnvironment(in: directory)
 
         // When
         try await environment.close()
@@ -173,7 +173,7 @@ struct SharedBridgeTests {
     func sharedEnvironment_遷移物件_可以開啟匯入與放棄() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
+        let environment = sharedSupport.makeEnvironment(in: directory)
         let ledger = environment.migrationLedger()
         let session = environment.makeLegacyImportSession()
 
@@ -223,7 +223,7 @@ struct SharedBridgeTests {
     func sharedEnvironment_建立空白帳本_記下兩種開始方式() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
+        let environment = sharedSupport.makeEnvironment(in: directory)
         let ledger = environment.migrationLedger()
 
         // When

@@ -81,8 +81,9 @@ struct AppCheckConfigurationTests {
     @Test
     func entitlements_專案設定的檔案_使用正式環境() throws {
         // Given
+        let iosRoot = TestPaths().iosRoot
         let project = try String(
-            contentsOf: TestPaths().iosRoot.appending(path: "BuyLedger.xcodeproj/project.xcproj"),
+            contentsOf: iosRoot.appending(path: "BuyLedger.xcodeproj/project.xcproj"),
             encoding: .utf8
         )
         let setting = /"CODE_SIGN_ENTITLEMENTS": "([^"]+)"/
@@ -92,7 +93,7 @@ struct AppCheckConfigurationTests {
 
         // Then
         let entitlementsPath = try #require(paths.first)
-        let data = try Data(contentsOf: TestPaths().iosRoot.appending(path: entitlementsPath))
+        let data = try Data(contentsOf: iosRoot.appending(path: entitlementsPath))
         let entitlements = try #require(
             PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
         )

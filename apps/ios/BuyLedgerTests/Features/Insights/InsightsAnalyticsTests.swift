@@ -14,6 +14,11 @@ import Testing
 /// `InsightsAnalytics` 的單元測試，涵蓋成本區塊的標題與色調，以及圖表與成長率的文字
 struct InsightsAnalyticsTests {
 
+    // MARK: - Properties
+
+    /// 分析頁統計內容的建立方式
+    private let support = InsightsTestSupport()
+
     // spectra-scenario: color-system-foundation / Data types describe colors with tones
     // spectra-scenario: color-system-foundation / Data types describe colors with tones / cost segment tones
     /// 驗證四個固定區塊與三項費用帶入表列的標題與語意色調，費用依順序為橘、粉、黃
@@ -125,7 +130,7 @@ struct InsightsAnalyticsTests {
     @Test("成本區塊轉成項目時保留順序並換算金額")
     func costSlices_成本區塊_保留順序並換算金額與色調() {
         // Given
-        let analytics = InsightsTestSupport().makeAnalytics(costSegments: [
+        let analytics = support.makeAnalytics(costSegments: [
             InsightsCostSegment(
                 kind: .itemCost,
                 title: .catalog("orders.detail.label.itemCost"),
@@ -160,7 +165,7 @@ struct InsightsAnalyticsTests {
     @Test("金額讀不懂的成本列出「—」而且沒有數值")
     func costSlices_金額讀不懂_顯示佔位符號而且沒有數值() {
         // Given
-        let analytics = InsightsTestSupport().makeAnalytics(costSegments: [
+        let analytics = support.makeAnalytics(costSegments: [
             InsightsCostSegment(
                 kind: .itemCost,
                 title: .catalog("orders.detail.label.itemCost"),
@@ -181,7 +186,7 @@ struct InsightsAnalyticsTests {
     @Test("走勢段轉成長條時沿用標籤並換算金額")
     func trendBars_走勢段_沿用標籤並轉為數值與金額描述() {
         // Given
-        let analytics = InsightsTestSupport().makeAnalytics(trend: [
+        let analytics = support.makeAnalytics(trend: [
             InsightsTrendBucket(label: "05/13", profit: 1_000),
             InsightsTrendBucket(label: "05/14", profit: -250),
         ])
@@ -199,7 +204,7 @@ struct InsightsAnalyticsTests {
     @Test("獲利讀不懂的期間不畫長條")
     func trendBars_某段獲利讀不懂_不畫該段() {
         // Given
-        let analytics = InsightsTestSupport().makeAnalytics(trend: [
+        let analytics = support.makeAnalytics(trend: [
             InsightsTrendBucket(label: "26/03", profit: nil),
             InsightsTrendBucket(label: "26/04", profit: 830),
         ])
@@ -242,7 +247,7 @@ struct InsightsAnalyticsTests {
     )
     func profitChangeText_各種比較結果_文字與方向一致(scenario: ProfitChangeScenario) {
         // Given
-        let analytics = InsightsTestSupport().makeAnalytics(profitChange: scenario.change)
+        let analytics = support.makeAnalytics(profitChange: scenario.change)
 
         // When
         let text = analytics.profitChangeText(locale: AppLanguage.traditionalChinese.locale)
@@ -297,7 +302,7 @@ private extension InsightsAnalyticsTests {
         costSegments: [SharedPresentation.insights.InsightsCostItem]
     ) -> InsightsAnalytics {
         InsightsAnalytics(
-            InsightsTestSupport().makeSharedAnalytics(costSegments: costSegments),
+            support.makeSharedAnalytics(costSegments: costSegments),
             reader: .failingOnUnreadable
         )
     }

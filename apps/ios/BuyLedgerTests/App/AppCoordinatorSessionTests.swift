@@ -15,6 +15,11 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct AppCoordinatorSessionTests {
 
+    // MARK: - Properties
+
+    /// 主內容可以出現時的共用物件替身
+    private let readyEnvironment = AppCoordinatorTestEnvironment()
+
     // spectra-scenario: shared-presentation-store / The gate is not ready yet
     /// 驗證資料還不能使用時沒有任何常駐分頁的 Store
     ///
@@ -61,23 +66,22 @@ struct AppCoordinatorSessionTests {
     @Test("資料不能使用時關閉所有 Store，恢復後重新建立")
     func session_變成不能使用再恢復_關閉後重新建立() async {
         // Given
-        let environment = AppCoordinatorTestEnvironment()
-        let coordinator = environment.openWindow()
+        let coordinator = readyEnvironment.openWindow()
         coordinator.orders.showDetail(of: "A1")
         coordinator.campaigns.showForm(for: nil)
         coordinator.more.open(.customers)
 
         // When
-        await environment.updateSession { $0.phase = .checking }
-        let closeCounts = residentStoreCloseCounts(of: environment)
-        await environment.updateSession { $0.phase = .ready }
+        await readyEnvironment.updateSession { $0.phase = .checking }
+        let closeCounts = residentStoreCloseCounts(of: readyEnvironment)
+        await readyEnvironment.updateSession { $0.phase = .ready }
 
         // Then
         #expect(closeCounts == [[1], [1], [1], [1]])
-        #expect(environment.stores.orderDetail.closeCounts == [1])
-        #expect(environment.stores.campaignEditForm.closeCounts == [1])
-        #expect(environment.stores.customers.closeCounts == [1])
-        #expect(residentStoreCloseCounts(of: environment) == [[1, 0], [1, 0], [1, 0], [1, 0]])
+        #expect(readyEnvironment.stores.orderDetail.closeCounts == [1])
+        #expect(readyEnvironment.stores.campaignEditForm.closeCounts == [1])
+        #expect(readyEnvironment.stores.customers.closeCounts == [1])
+        #expect(residentStoreCloseCounts(of: readyEnvironment) == [[1, 0], [1, 0], [1, 0], [1, 0]])
         #expect(coordinator.orders.path.isEmpty)
         #expect(coordinator.more.path.isEmpty)
     }
@@ -88,43 +92,41 @@ struct AppCoordinatorSessionTests {
     @Test("資料不能使用時每個視窗都關閉 Store")
     func session_兩個視窗變成不能使用_各自關閉一次() async throws {
         // Given
-        let environment = AppCoordinatorTestEnvironment()
-        let first = environment.openWindow()
-        var second: AppCoordinator? = environment.openWindow()
+        let first = readyEnvironment.openWindow()
+        var second: AppCoordinator? = readyEnvironment.openWindow()
         first.more.open(.settings)
         second?.more.open(.customers)
-        let customers = try #require(environment.stores.customers.stores.first)
+        let customers = try #require(readyEnvironment.stores.customers.stores.first)
         second = nil
         await customers.closed.wait()
 
         // When
-        await environment.updateSession { $0.phase = .checking }
+        await readyEnvironment.updateSession { $0.phase = .checking }
 
         // Then
-        #expect(residentStoreCloseCounts(of: environment) == [[1, 1], [1, 1], [1, 1], [1, 1]])
-        #expect(environment.stores.settings.closeCounts == [1])
-        #expect(environment.stores.customers.closeCounts == [1])
+        #expect(residentStoreCloseCounts(of: readyEnvironment) == [[1, 1], [1, 1], [1, 1], [1, 1]])
+        #expect(readyEnvironment.stores.settings.closeCounts == [1])
+        #expect(readyEnvironment.stores.customers.closeCounts == [1])
     }
 
     /// 驗證資料不能使用時，關閉 Store 補送的目的地不會切換分頁或開啟畫面
     @Test("資料不能使用時不前往任何畫面")
     func navigate_資料不能使用_不前往任何畫面() async throws {
         // Given
-        let environment = AppCoordinatorTestEnvironment()
-        let coordinator = environment.openWindow()
-        let listStore = try #require(environment.stores.orderList.stores.first)
+        let coordinator = readyEnvironment.openWindow()
+        let listStore = try #require(readyEnvironment.stores.orderList.stores.first)
         listStore.emit(.navigate(.campaignForm(campaignID: nil)), .navigate(.settings))
 
         // When
-        await environment.updateSession { $0.phase = .checking }
+        await readyEnvironment.updateSession { $0.phase = .checking }
         coordinator.navigate(to: .settings)
 
         // Then
         #expect(coordinator.selectedTab == .dashboard)
         #expect(coordinator.campaigns.sheet == nil)
         #expect(coordinator.more.path.isEmpty)
-        #expect(environment.stores.campaignEditForm.requests.isEmpty)
-        #expect(environment.stores.settings.requests.isEmpty)
+        #expect(readyEnvironment.stores.campaignEditForm.requests.isEmpty)
+        #expect(readyEnvironment.stores.settings.requests.isEmpty)
     }
 
     // spectra-scenario: swift-export-interop / A window is closed
@@ -132,16 +134,15 @@ struct AppCoordinatorSessionTests {
     @Test("視窗關閉後關閉所有 Store，不開啟還沒取走的目的地")
     func deinit_清單有還沒取走的目的地_關閉所有Store而且不開啟畫面() async throws {
         // Given
-        let environment = AppCoordinatorTestEnvironment()
-        var coordinator: AppCoordinator? = environment.openWindow()
+        var coordinator: AppCoordinator? = readyEnvironment.openWindow()
         let seed = OrderFormSeed(
             SharedPresentation.orderedit.OrderEditSeed.New(campaignName: nil)
         )
         coordinator?.navigate(to: .orderForm(seed))
         coordinator?.campaigns.showDetail(of: "C1")
         coordinator?.more.open(.customers)
-        let list = try #require(environment.stores.orderList.stores.first)
-        let customers = try #require(environment.stores.customers.stores.first)
+        let list = try #require(readyEnvironment.stores.orderList.stores.first)
+        let customers = try #require(readyEnvironment.stores.customers.stores.first)
         list.emit(.navigate(.campaignForm(campaignID: nil)))
 
         // When
@@ -149,11 +150,11 @@ struct AppCoordinatorSessionTests {
         await customers.closed.wait()
 
         // Then
-        #expect(residentStoreCloseCounts(of: environment) == [[1], [1], [1], [1]])
-        #expect(environment.stores.orderEdit.closeCounts == [1])
-        #expect(environment.stores.campaignDetail.closeCounts == [1])
-        #expect(environment.stores.customers.closeCounts == [1])
-        #expect(environment.stores.campaignEditForm.requests.isEmpty)
+        #expect(residentStoreCloseCounts(of: readyEnvironment) == [[1], [1], [1], [1]])
+        #expect(readyEnvironment.stores.orderEdit.closeCounts == [1])
+        #expect(readyEnvironment.stores.campaignDetail.closeCounts == [1])
+        #expect(readyEnvironment.stores.customers.closeCounts == [1])
+        #expect(readyEnvironment.stores.campaignEditForm.requests.isEmpty)
     }
 
     // spectra-scenario: shared-presentation-store / A second window opens after launch
@@ -161,19 +162,18 @@ struct AppCoordinatorSessionTests {
     @Test("第二個視窗沿用啟動狀態，不重新準備也不要求驗證")
     func init_第二個視窗_沿用啟動狀態() {
         // Given
-        let environment = AppCoordinatorTestEnvironment()
-        let first = environment.openWindow()
+        let first = readyEnvironment.openWindow()
 
         // When
-        let second = environment.openWindow()
+        let second = readyEnvironment.openWindow()
 
         // Then
         #expect(first.session === second.session)
         #expect(second.isDataAvailable)
         #expect(!second.session.viewState.showsLockScreen)
-        #expect(environment.sessionStore.handles.count == 1)
-        #expect(environment.sessionStore.intents == [.scenePhaseChanged(.inactive)])
-        #expect(residentStoreCloseCounts(of: environment) == [[0, 0], [0, 0], [0, 0], [0, 0]])
+        #expect(readyEnvironment.sessionStore.handles.count == 1)
+        #expect(readyEnvironment.sessionStore.intents == [.scenePhaseChanged(.inactive)])
+        #expect(residentStoreCloseCounts(of: readyEnvironment) == [[0, 0], [0, 0], [0, 0], [0, 0]])
     }
 
     /// 驗證復原資料庫期間開著兩個視窗，兩邊都停在失敗畫面，不建立任何 Store
@@ -211,21 +211,20 @@ struct AppCoordinatorSessionTests {
     @Test("解鎖一次後兩個視窗都回到一般介面")
     func session_兩個視窗鎖定後解鎖一次_都回到一般介面() async {
         // Given
-        let environment = AppCoordinatorTestEnvironment()
-        let windows = [environment.openWindow(), environment.openWindow()]
+        let windows = [readyEnvironment.openWindow(), readyEnvironment.openWindow()]
         windows[0].orders.showDetail(of: "A1")
-        await environment.updateSession { $0.showsLockScreen = true }
+        await readyEnvironment.updateSession { $0.showsLockScreen = true }
         let lockedWindows = windows.map(\.session.viewState.showsLockScreen)
 
         // When
-        await environment.updateSession { $0.showsLockScreen = false }
+        await readyEnvironment.updateSession { $0.showsLockScreen = false }
 
         // Then
         #expect(lockedWindows == [true, true])
         #expect(windows.map(\.session.viewState.showsLockScreen) == [false, false])
         #expect(windows[0].orders.selectedOrderID == "A1")
-        #expect(environment.stores.orderDetail.closeCounts == [0])
-        #expect(residentStoreCloseCounts(of: environment) == [[0, 0], [0, 0], [0, 0], [0, 0]])
+        #expect(readyEnvironment.stores.orderDetail.closeCounts == [0])
+        #expect(residentStoreCloseCounts(of: readyEnvironment) == [[0, 0], [0, 0], [0, 0], [0, 0]])
     }
 
     // spectra-scenario: shared-presentation-store / Launching with app lock enabled
@@ -251,32 +250,30 @@ struct AppCoordinatorSessionTests {
     @Test("兩個視窗各有自己的表單，關閉一個不影響另一個")
     func receive_兩個視窗開著同一筆訂單的表單時關閉一個_另一個不受影響() throws {
         // Given
-        let environment = AppCoordinatorTestEnvironment()
-        let first = environment.openWindow()
-        let second = environment.openWindow()
+        let first = readyEnvironment.openWindow()
+        let second = readyEnvironment.openWindow()
         let seed = OrderFormSeed(
             SharedPresentation.orderedit.OrderEditSeed.Existing(orderId: "A1")
         )
         first.navigate(to: .orderForm(seed))
         second.navigate(to: .orderForm(seed))
-        let firstForm = try #require(environment.stores.orderEdit.stores.first).handle
+        let firstForm = try #require(readyEnvironment.stores.orderEdit.stores.first).handle
 
         // When
         first.orders.receive(.edit(.closeRequested, from: firstForm.id))
 
         // Then
         #expect(first.orders.sheet == nil)
-        #expect(second.orders.sheet?.id == environment.stores.orderEdit.stores.last?.handle.id)
-        #expect(environment.stores.orderEdit.closeCounts == [1, 0])
+        #expect(second.orders.sheet?.id == readyEnvironment.stores.orderEdit.stores.last?.handle.id)
+        #expect(readyEnvironment.stores.orderEdit.closeCounts == [1, 0])
     }
 
     /// 驗證一個視窗切換分頁與開啟工具，不影響另一個視窗
     @Test("每個視窗有自己的分頁與工具")
     func select_一個視窗切換分頁_不影響另一個視窗() {
         // Given
-        let environment = AppCoordinatorTestEnvironment()
-        let first = environment.openWindow()
-        let second = environment.openWindow()
+        let first = readyEnvironment.openWindow()
+        let second = readyEnvironment.openWindow()
 
         // When
         first.navigate(to: .settings)

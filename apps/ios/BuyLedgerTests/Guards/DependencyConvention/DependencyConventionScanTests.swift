@@ -16,6 +16,9 @@ struct DependencyConventionScanTests {
     /// 直接移除的套件 repository 名稱；它們帶進來的間接套件可能還有別的套件要用，不列
     private static let removedPackages = ["swift-composable-architecture", "swift-dependencies"]
 
+    /// `apps/ios` 目錄的位置
+    private let paths = TestPaths()
+
     // spectra-scenario: analytics-trend-comparison / Views do not read the current date
     // spectra-scenario: app-layer-boundaries / Scanning for the framework
     // spectra-scenario: app-layer-boundaries / Scanning for the dependency package
@@ -51,7 +54,7 @@ struct DependencyConventionScanTests {
     @Test(arguments: Self.removedPackages)
     func projectFile_已移除的套件_沒有引用(package: String) throws {
         // Given
-        let projectURL = TestPaths().iosRoot.appending(path: "BuyLedger.xcodeproj/project.xcproj")
+        let projectURL = paths.iosRoot.appending(path: "BuyLedger.xcodeproj/project.xcproj")
 
         // When
         let project = try String(contentsOf: projectURL, encoding: .utf8)
@@ -70,7 +73,7 @@ struct DependencyConventionScanTests {
     @Test(arguments: Self.removedPackages)
     func packageResolved_已移除的套件_沒有鎖定版本(package: String) throws {
         // Given
-        let resolvedURL = TestPaths().iosRoot.appending(
+        let resolvedURL = paths.iosRoot.appending(
             path: "BuyLedger.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
         )
 

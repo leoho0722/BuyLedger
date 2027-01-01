@@ -16,6 +16,11 @@ import Testing
 /// `BLUITestSeedCategoryFilter` 與大量分類情境的單元測試，涵蓋寫入後讀回的開團、訂單、類別與付款方式
 struct BLUITestSeedCategoryFilterTests {
 
+    // MARK: - Properties
+
+    /// 測試共用的固定時間與曆法
+    private let environment = TestEnvironment()
+
     /// 驗證分類篩選情境寫入後，讀回 3 個開團與 10 筆訂單
     ///
     /// - Throws: 寫入或讀回 store 失敗時重新丟出 SwiftData 的錯誤
@@ -81,7 +86,7 @@ struct BLUITestSeedCategoryFilterTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(.categoryFilter, referenceDate: TestEnvironment().fixedNow)
+        seedData.seed(.categoryFilter, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -100,11 +105,11 @@ struct BLUITestSeedCategoryFilterTests {
     func seed_本月信用卡的美妝與書籍_只有四筆訂單符合() throws {
         // Given
         let seeded = try seedAndReadBack(.categoryFilter)
-        let calendar = TestEnvironment().fixedCalendar()
+        let calendar = environment.fixedCalendar()
 
         // When
         let matchingOrders = seeded.orders.filter { order in
-            calendar.isDate(order.date, equalTo: TestEnvironment().fixedNow, toGranularity: .month)
+            calendar.isDate(order.date, equalTo: environment.fixedNow, toGranularity: .month)
                 && order.paymentMethod == "信用卡"
                 && !Set(order.categories).isDisjoint(with: ["美妝", "書籍"])
         }
@@ -161,7 +166,7 @@ struct BLUITestSeedCategoryFilterTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(.categoryFilterLarge, referenceDate: TestEnvironment().fixedNow)
+        seedData.seed(.categoryFilterLarge, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -259,7 +264,7 @@ private extension BLUITestSeedCategoryFilterTests {
         }
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
-        seedData.seed(profile, referenceDate: TestEnvironment().fixedNow)
+        seedData.seed(profile, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         let context = ModelContext(container)

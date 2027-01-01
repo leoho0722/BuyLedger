@@ -13,6 +13,11 @@ import Testing
 /// `ExchangeRateService` 的單元測試，涵蓋契約樣本的解碼與請求的對象；錯誤分類由案例表涵蓋
 struct ExchangeRateServiceTests {
 
+    // MARK: - Properties
+
+    /// 後端用戶端與測試回應的建立方式
+    private let backendSupport = BackendClientTestSupport()
+
     // spectra-scenario: backend-client-access / Observing the network traffic
     /// 驗證只送出一個請求，對象是後端，不是匯率供應商
     ///
@@ -98,9 +103,7 @@ struct ExchangeRateServiceTests {
         // Given
         let body = Data(#"{"base":"TWD","rates":{"JPY":"4.7123"}}"#.utf8)
         let httpClient = MockHTTPClient()
-        httpClient.dataResult = .success(
-            try BackendClientTestSupport().makeHTTPResponse(body: body)
-        )
+        httpClient.dataResult = .success(try backendSupport.makeHTTPResponse(body: body))
         let service = makeService(httpClient: httpClient)
         let decoderError = #expect(throws: DecodingError.self) {
             try JSONDecoder().decode(TimeOnlyResponse.self, from: body)
@@ -150,9 +153,7 @@ private extension ExchangeRateServiceTests {
     func makeHTTPClient(sample: String) throws -> MockHTTPClient {
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
-            try BackendClientTestSupport().makeHTTPResponse(
-                body: BackendContractSampleReader().read(sample)
-            )
+            try backendSupport.makeHTTPResponse(body: BackendContractSampleReader().read(sample))
         )
         return httpClient
     }
@@ -162,6 +163,6 @@ private extension ExchangeRateServiceTests {
     /// - Parameter httpClient: 替後端作答的 HTTP client
     /// - Returns: 使用測試替身的正式 Service
     func makeService(httpClient: MockHTTPClient) -> ExchangeRateService {
-        ExchangeRateService(backend: BackendClientTestSupport().makeClient(httpClient: httpClient))
+        ExchangeRateService(backend: backendSupport.makeClient(httpClient: httpClient))
     }
 }

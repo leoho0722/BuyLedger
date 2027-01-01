@@ -15,6 +15,11 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct SharedBackendAIProviderTests {
 
+    // MARK: - Properties
+
+    /// 網路失敗類別的說明文字
+    private let failureSupport = NetworkFailureTestSupport()
+
     /// 驗證憑證請求的內容和契約樣本相同
     ///
     /// - Throws: 讀取樣本或取得憑證失敗時丟出錯誤
@@ -162,7 +167,7 @@ struct SharedBackendAIProviderTests {
             Issue.record("請求失敗卻回傳選單")
             return
         }
-        #expect(NetworkFailureTestSupport().label(of: failed.value.failure) == testCase.label)
+        #expect(failureSupport.label(of: failed.value.failure) == testCase.label)
     }
 
     /// 驗證呼叫端取消時丟出取消錯誤，底層因取消丟出的傳輸錯誤不當成失敗結果
@@ -267,7 +272,7 @@ private extension SharedBackendAIProviderTests {
             return "notOffered"
 
         case .failed(let failed):
-            return "failed:\(NetworkFailureTestSupport().label(of: failed.value.failure))"
+            return "failed:\(failureSupport.label(of: failed.value.failure))"
         }
     }
 

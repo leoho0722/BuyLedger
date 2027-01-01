@@ -12,6 +12,11 @@ import XCTest
 @MainActor
 final class RootNavigationRegularColumnsUITests: BLUITestCase {
 
+    // MARK: - Properties
+
+    /// 版面不適用時略過測試的原因
+    private let support = OrdersRegularColumnScopeUITestSupport()
+
     /// 驗證直向叫出的側邊欄覆蓋清單且不推移清單欄
     ///
     /// - Throws: 版面不符、側邊欄並排、元素缺少或位置不符時丟出測試錯誤
@@ -22,10 +27,7 @@ final class RootNavigationRegularColumnsUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let root = RootNavigationScreen(app: app)
         try root.goToOrders()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         let orders = OrdersScreen(app: app)
         let row = orders.orderRow(orderID: OrdersSeedFixture.mergeOrderID)
         if let sidebarFrame = try sidebarColumnFrame(in: app, context: "選取前") {
@@ -87,10 +89,7 @@ final class RootNavigationRegularColumnsUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let root = RootNavigationScreen(app: app)
         try root.goToOrders()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         let orders = OrdersScreen(app: app)
         let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try rotateToPortrait(app)
@@ -125,10 +124,7 @@ final class RootNavigationRegularColumnsUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let root = RootNavigationScreen(app: app)
         try root.goToOrders()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         let orders = OrdersScreen(app: app)
         let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try root.goToDashboard()

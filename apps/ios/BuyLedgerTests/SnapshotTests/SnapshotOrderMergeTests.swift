@@ -161,14 +161,13 @@ private extension SnapshotOrderMergeTests {
     ///
     /// - Returns: 依日期由新到舊排列的區段
     func makeCandidateSections() -> [OrderMergeSection] {
-        let yesterday = TestEnvironment().fixedNow.addingTimeInterval(-86_400)
+        let today = TestEnvironment().fixedNow
+        let yesterday = today.addingTimeInterval(-86_400)
         return [
             OrderMergeSection(
-                id: TestEnvironment().fixedNow,
+                id: today,
                 title: .today,
-                candidates: [
-                    makeCandidate(id: "merge-0002", date: TestEnvironment().fixedNow),
-                ],
+                candidates: [makeCandidate(id: "merge-0002", date: today)],
                 filterNotice: nil
             ),
             OrderMergeSection(

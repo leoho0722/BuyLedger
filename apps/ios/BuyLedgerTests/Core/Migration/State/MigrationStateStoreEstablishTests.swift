@@ -24,6 +24,9 @@ struct MigrationStateStoreEstablishTests {
         TimeCase(switchedAt: nil, landedAt: nil, expected: .swiftData)
     ]
 
+    /// 狀態檔的固定內容
+    private let support = MigrationStateStoreTestSupport()
+
     // spectra-scenario: legacy-store-import / The state file is missing after a switch
     /// 驗證切換後沒有狀態檔時，推斷為以共用資料庫為主
     ///
@@ -184,7 +187,7 @@ struct MigrationStateStoreEstablishTests {
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
         let fileURL = directory.stateFileURL
-        let original = Data(MigrationStateStoreTestSupport().sharedStateJSON.utf8)
+        let original = Data(support.sharedStateJSON.utf8)
         try original.write(to: fileURL)
         let store = directory.makeStore()
 
@@ -300,7 +303,7 @@ struct MigrationStateStoreEstablishTests {
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
         let fileURL = directory.stateFileURL
-        let original = Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8)
+        let original = Data(support.swiftDataStateJSON.utf8)
         try original.write(to: fileURL)
         let store = directory.makeStore()
 

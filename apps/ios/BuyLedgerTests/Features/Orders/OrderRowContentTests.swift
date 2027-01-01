@@ -15,6 +15,9 @@ struct OrderRowContentTests {
 
     // MARK: - Properties
 
+    /// 測試共用的固定時間與曆法
+    private let environment = TestEnvironment()
+
     /// 收款 1,000 元、成本 650 元，有兩項商品與兩個類別的訂單
     private let order = LedgerOrder.fixture(
         id: "A1",
@@ -43,7 +46,7 @@ struct OrderRowContentTests {
         #expect(
             content == OrderRowContent(
                 customerName: "林小明",
-                date: TestEnvironment().fixedNow,
+                date: environment.fixedNow,
                 itemSummary: "香水 x1\n針織外套 x2",
                 categories: ["美妝", "服飾"],
                 trailing: .statusAndProfit(status: .shipping, revenue: 1_000, profit: 350)
@@ -63,7 +66,7 @@ struct OrderRowContentTests {
         #expect(
             content == OrderRowContent(
                 customerName: "林小明",
-                date: TestEnvironment().fixedNow,
+                date: environment.fixedNow,
                 itemSummary: "香水 x1\n針織外套 x2",
                 categories: ["美妝", "服飾"],
                 trailing: .chargedAmount(1_000)

@@ -18,6 +18,11 @@ import UIKit
 @MainActor
 struct SnapshotOrdersTests {
 
+    // MARK: - Properties
+
+    /// 測試共用的固定時間與曆法
+    private let environment = TestEnvironment()
+
     // spectra-scenario: order-category-filter / Dedicated category trigger is not rendered on iOS Compact
     /// 驗證 iPhone 寬度的訂單清單載入全部範例訂單後，畫面符合基準圖
     // spectra-scenario: leokit-adoption / A component that other screens still use
@@ -45,7 +50,7 @@ struct SnapshotOrdersTests {
                 tier: .vip
             ),
             status: .shipping,
-            date: TestEnvironment().fixedNow,
+            date: environment.fixedNow,
             items: [LedgerOrderItem(id: UUID(1), name: "示範商品", quantity: 1, unitPrice: 1_000)],
             itemCost: 600,
             chargedAmount: 1_000,
@@ -70,7 +75,7 @@ struct SnapshotOrdersTests {
         let order = LedgerOrder.fixture(
             id: "BL-KEY-0001",
             status: .merged,
-            date: TestEnvironment().fixedNow,
+            date: environment.fixedNow,
             categories: ["orders.list.label.merged"]
         )
 
@@ -90,7 +95,7 @@ struct SnapshotOrdersTests {
     @Test
     func ordersCompactView_同日三筆與他日一筆_符合基準圖() {
         // Given
-        let now = TestEnvironment().fixedNow
+        let now = environment.fixedNow
         let yesterday = now.addingTimeInterval(-24 * 60 * 60)
         let viewState = OrderListViewState.makeSample(
             orders: [
@@ -162,7 +167,7 @@ struct SnapshotOrdersTests {
         let contents = categories.map { names in
             OrderRowContent(
                 LedgerOrder.fixture(
-                    date: TestEnvironment().fixedNow,
+                    date: environment.fixedNow,
                     items: [
                         LedgerOrderItem(id: UUID(1), name: "示範商品", quantity: 1, unitPrice: 1_000),
                     ],
@@ -199,7 +204,7 @@ struct SnapshotOrdersTests {
             orders: makeStatusOrders(
                 firstAmount: variant.isLargestText ? 12_345_678_901 : 12_800
             ),
-            now: TestEnvironment().fixedNow
+            now: environment.fixedNow
         )
 
         // When
@@ -226,7 +231,7 @@ struct SnapshotOrdersTests {
         // Given
         let viewState = OrderListViewState.makeSample(
             orders: makeStatusOrders(),
-            now: TestEnvironment().fixedNow,
+            now: environment.fixedNow,
             isSelecting: true,
             selectedOrderIDs: ["BL-STATUS-0001"]
         )
@@ -320,8 +325,8 @@ struct SnapshotOrdersTests {
         let view = OrdersView(language: .traditionalChinese)
             .environment(coordinator)
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.calendar, TestEnvironment().fixedCalendar())
-            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
+            .environment(\.calendar, environment.fixedCalendar())
+            .environment(\.timeZone, environment.fixedCalendar().timeZone)
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.verticalSizeClass, .regular)
             .frame(width: 393, height: 852)
@@ -406,7 +411,7 @@ private extension SnapshotOrdersTests {
     /// - Parameter firstAmount: 第一筆訂單的收款金額
     /// - Returns: 部分到貨、已交付、已取消與出貨中各一筆，已取消的一筆虧損
     func makeStatusOrders(firstAmount: Decimal = 12_800) -> [LedgerOrder] {
-        let now = TestEnvironment().fixedNow
+        let now = environment.fixedNow
         let yesterday = now.addingTimeInterval(-24 * 60 * 60)
         let examples: [(id: String, status: OrderStatus, date: Date, chargedAmount: Decimal)] = [
             ("BL-STATUS-0001", .partiallyArrived, now, firstAmount),
@@ -462,7 +467,7 @@ private extension SnapshotOrdersTests {
         orderID: LedgerOrder.ID,
         detail: OrderDetailContent
     ) -> OrdersCoordinator {
-        let order = LedgerOrder.fixture(id: orderID, date: TestEnvironment().fixedNow)
+        let order = LedgerOrder.fixture(id: orderID, date: environment.fixedNow)
         let listViewState = OrderListViewState.makeSample(orders: [order])
         let detailViewState = OrderDetailViewState.makeSample(content: .loaded(detail))
         var factories = OrdersStoreFactories.previewValue
@@ -494,7 +499,7 @@ private extension SnapshotOrdersTests {
             displayID: "BL-ORDERS-BASEL",
             customerName: "林書宇",
             status: .shipping,
-            date: TestEnvironment().fixedNow,
+            date: environment.fixedNow,
             currencyCode: "JPY",
             orderSource: "蝦皮",
             categories: ["美妝"],

@@ -23,6 +23,9 @@ struct BLUITestSeedDataTests {
         $0 != .empty
     }
 
+    /// 測試共用的固定時間與曆法
+    private let environment = TestEnvironment()
+
     // spectra-scenario: ui-test-launch-harness / Seeded master data names are user data
     /// 驗證每個種子組合寫入的主檔名稱、訂單來源設定與訂單引用的主檔欄位，都不符合本地化 key 的格式
     ///
@@ -39,7 +42,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(profile, referenceDate: TestEnvironment().fixedNow)
+        seedData.seed(profile, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -75,7 +78,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(.lookupsOnly, referenceDate: TestEnvironment().fixedNow)
+        seedData.seed(.lookupsOnly, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -106,7 +109,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(profile, referenceDate: TestEnvironment().fixedNow)
+        seedData.seed(profile, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -140,7 +143,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(profile, referenceDate: TestEnvironment().fixedNow)
+        seedData.seed(profile, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -246,7 +249,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(.lookupsOnly, referenceDate: TestEnvironment().fixedNow)
+        seedData.seed(.lookupsOnly, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -298,7 +301,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(configuration.seedProfile, referenceDate: TestEnvironment().fixedNow)
+        seedData.seed(configuration.seedProfile, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then

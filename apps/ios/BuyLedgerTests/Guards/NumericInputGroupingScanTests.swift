@@ -11,13 +11,18 @@ import Testing
 /// 數值輸入欄守門規則的單元測試，涵蓋正式原始碼停用千分位分隔符的掃描
 struct NumericInputGroupingScanTests {
 
+    // MARK: - Properties
+
+    /// `apps/ios` 目錄的位置
+    private let paths = TestPaths()
+
     /// 驗證掃描能找到正式原始碼中的 `format: .number` 用法，找不到時表示掃描樣式已失效
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
     @Test
     func numberFormatOccurrences_正式原始碼_找到數值輸入欄位() throws {
         // Given
-        let root = TestPaths().iosRoot.appending(path: "BuyLedger")
+        let root = paths.iosRoot.appending(path: "BuyLedger")
 
         // When
         let occurrences = try numberFormatOccurrences(under: root)
@@ -35,7 +40,7 @@ struct NumericInputGroupingScanTests {
     @Test
     func numberFormatOccurrences_數值輸入欄位_皆停用千分位分隔符() throws {
         // Given
-        let root = TestPaths().iosRoot.appending(path: "BuyLedger")
+        let root = paths.iosRoot.appending(path: "BuyLedger")
 
         // When
         let occurrences = try numberFormatOccurrences(under: root)

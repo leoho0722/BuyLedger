@@ -16,6 +16,11 @@ import Testing
 @MainActor
 struct SnapshotOrderFilterEmptyStatesTests {
 
+    // MARK: - Properties
+
+    /// 測試共用的固定時間與曆法
+    private let environment = TestEnvironment()
+
     /// 驗證寬版清單欄在主檔與訂單都沒有付款方式與類別時，不顯示付款方式 Menu 與類別觸發鈕，畫面符合基準圖
     ///
     /// - Note: 只拍清單欄，三欄組合由 `OrdersRegularColumnScopeUITests` 守
@@ -27,7 +32,7 @@ struct SnapshotOrderFilterEmptyStatesTests {
             id: "BL-ORDERS-OPTIONLESS-001",
             customer: LedgerCustomer(name: "", initials: "", tier: .regular),
             status: .purchased,
-            date: TestEnvironment().fixedNow,
+            date: environment.fixedNow,
             categories: [],
             paymentMethod: ""
         )
@@ -43,8 +48,8 @@ struct SnapshotOrderFilterEmptyStatesTests {
             )
         }
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.calendar, TestEnvironment().fixedCalendar())
-            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
+            .environment(\.calendar, environment.fixedCalendar())
+            .environment(\.timeZone, environment.fixedCalendar().timeZone)
             .environment(\.horizontalSizeClass, .regular)
             .environment(\.verticalSizeClass, .regular)
             .frame(width: 320, height: 768)
@@ -77,8 +82,8 @@ struct SnapshotOrderFilterEmptyStatesTests {
             send: { _ in }
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.calendar, TestEnvironment().fixedCalendar())
-            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
+            .environment(\.calendar, environment.fixedCalendar())
+            .environment(\.timeZone, environment.fixedCalendar().timeZone)
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.verticalSizeClass, .regular)
             .frame(width: 393, height: 852)
@@ -108,8 +113,8 @@ struct SnapshotOrderFilterEmptyStatesTests {
             send: { _ in }
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.calendar, TestEnvironment().fixedCalendar())
-            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
+            .environment(\.calendar, environment.fixedCalendar())
+            .environment(\.timeZone, environment.fixedCalendar().timeZone)
             .environment(\.horizontalSizeClass, .regular)
             .environment(\.verticalSizeClass, .regular)
             .frame(width: 540, height: 620)

@@ -19,6 +19,11 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct OrderEditStoreFactoryTests {
 
+    // MARK: - Properties
+
+    /// 測試訂單與表單必填欄位的內容
+    private let support = OrderEditStoreTestSupport()
+
     /// 驗證填好必填欄位後才可以儲存，寫入完成後交出新訂單的編號，預先選好的開團一併存檔
     ///
     /// - Throws: 建立資料庫、讀取訂單或關閉資料庫失敗時丟出錯誤，沒有新增訂單時由 `#require` 丟出
@@ -30,7 +35,7 @@ struct OrderEditStoreFactoryTests {
             let ledger = OrderEditTestLedger(environment: environment)
             let handle = await ledger.openForm(seed)
             let opened = handle.host.viewState
-            OrderEditStoreTestSupport().fillRequiredFields(of: handle.host)
+            support.fillRequiredFields(of: handle.host)
             let filled = handle.host.viewState
 
             // When
@@ -66,7 +71,7 @@ struct OrderEditStoreFactoryTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
-            try await access.putOrder(OrderEditStoreTestSupport().makeOrder())
+            try await access.putOrder(support.makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await ledger.openForm(seed)
             let opened = handle.host.viewState
@@ -83,7 +88,7 @@ struct OrderEditStoreFactoryTests {
             #expect(opened.editor?.flags.isDirty == false)
             #expect(isDirty == true)
             #expect(outputs == [.orderUpdated(orderID: "A0001")])
-            #expect(orders == [OrderEditStoreTestSupport().makeOrder(notes: "新的備註")])
+            #expect(orders == [support.makeOrder(notes: "新的備註")])
             #expect(handle.close().isEmpty)
         }
     }
@@ -97,7 +102,7 @@ struct OrderEditStoreFactoryTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
-            let primary = OrderEditStoreTestSupport().makeOrder(chargedAmount: 1_000)
+            let primary = support.makeOrder(chargedAmount: 1_000)
             let secondary = LedgerOrder.fixture(
                 id: "A0002",
                 customer: primary.customer,
@@ -178,7 +183,7 @@ struct OrderEditStoreFactoryTests {
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
             let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
-            OrderEditStoreTestSupport().fillRequiredFields(of: handle.host)
+            support.fillRequiredFields(of: handle.host)
 
             // When
             handle.host.send(Intent.SaveTapped.shared)

@@ -18,6 +18,11 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct MigrationStatusModelTests {
 
+    // MARK: - Properties
+
+    /// 觀察內容改變的等待方式
+    private let observationSupport = ObservationTestSupport()
+
     /// 驗證開始接收後要求重新讀出內容一次，並依序顯示引擎的每個狀態
     @Test("開始接收後要求內容一次並顯示每個狀態")
     func observe_引擎的狀態改變_要求內容並顯示每個狀態() async {
@@ -30,9 +35,9 @@ struct MigrationStatusModelTests {
         // When
         let observation = Task { await model.observe() }
         engine.update(gate: .ready, mode: .importing)
-        await ObservationTestSupport().wait { model.viewState == importing }
+        await observationSupport.wait { model.viewState == importing }
         engine.update(gate: .ready, mode: .sharedPrimary)
-        await ObservationTestSupport().wait { model.viewState == switched }
+        await observationSupport.wait { model.viewState == switched }
         observation.cancel()
         await observation.value
 
@@ -62,13 +67,13 @@ struct MigrationStatusModelTests {
         // When
         let initialReason = model.viewState.blockReason
         let observation = Task { await model.observe() }
-        await ObservationTestSupport().wait { model.viewState.report != nil }
+        await observationSupport.wait { model.viewState.report != nil }
         let receivedReason = model.viewState.blockReason
         engine.update(
             gate: .blocked(LaunchBlock(reason: laterReason)),
             mode: .needsAttention(.repeatedFailures)
         )
-        await ObservationTestSupport().wait { model.viewState.blockReason == laterReason }
+        await observationSupport.wait { model.viewState.blockReason == laterReason }
         observation.cancel()
         await observation.value
 
@@ -91,14 +96,14 @@ struct MigrationStatusModelTests {
             Task { await model.observe() }
         }
         for model in models {
-            await ObservationTestSupport().wait { model.viewState.mode == .importing }
+            await observationSupport.wait { model.viewState.mode == .importing }
         }
 
         // When
         observations[1].cancel()
         await observations[1].value
         engine.update(gate: .ready, mode: .sharedPrimary)
-        await ObservationTestSupport().wait { models[0].viewState.mode == .sharedPrimary }
+        await observationSupport.wait { models[0].viewState.mode == .sharedPrimary }
 
         // Then
         #expect(models[1].viewState.mode == .importing)

@@ -17,6 +17,9 @@ struct InsightsViewStateTests {
 
     // MARK: - Properties
 
+    /// 分析頁統計內容的建立方式
+    private let support = InsightsTestSupport()
+
     /// 收下讀不懂的欄位紀錄
     private let faults = EventLog()
 
@@ -89,7 +92,7 @@ struct InsightsViewStateTests {
         // Given
         let state = SharedPresentation.insights.InsightsState(
             selectedRange: .THIRTY_DAYS,
-            content: InsightsTestSupport().makeSharedAnalytics(range: .TWELVE_MONTHS)
+            content: support.makeSharedAnalytics(range: .TWELVE_MONTHS)
         )
 
         // When
@@ -209,7 +212,7 @@ struct InsightsViewStateTests {
         // Given
         let state = SharedPresentation.insights.InsightsState(
             selectedRange: .TWELVE_MONTHS,
-            content: InsightsTestSupport().makeSharedAnalytics(profitChange: nil)
+            content: support.makeSharedAnalytics(profitChange: nil)
         )
 
         // When
@@ -285,7 +288,7 @@ private extension InsightsViewStateTests {
             SharedPresentation.insights.InsightsContent.Empty.shared
 
         case .analytics:
-            InsightsTestSupport().makeSharedAnalytics()
+            support.makeSharedAnalytics()
         }
     }
 
@@ -304,7 +307,7 @@ private extension InsightsViewStateTests {
     ///
     /// - Returns: 過去 6 個月的統計
     func makeSharedAnalytics() -> SharedPresentation.insights.InsightsContent.Analytics {
-        InsightsTestSupport().makeSharedAnalytics(
+        support.makeSharedAnalytics(
             range: .SIX_MONTHS,
             trend: [
                 SharedPresentation.insights.InsightsTrendItem(label: "2026/03", profit: "-120.5"),
@@ -365,7 +368,7 @@ private extension InsightsViewStateTests {
     func makeUnreadableAnalytics(
         amount: String
     ) -> SharedPresentation.insights.InsightsContent.Analytics {
-        InsightsTestSupport().makeSharedAnalytics(
+        support.makeSharedAnalytics(
             trend: [
                 SharedPresentation.insights.InsightsTrendItem(label: "26/04", profit: amount),
             ],
