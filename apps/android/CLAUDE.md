@@ -97,7 +97,7 @@
 - **畫面、sheet 與對話框關閉自己時用 `TabBackStack.remove(id)`，不用 `pop()`**：關閉的通知可能重複，`pop()` 會多移除下層的畫面。
   - 使用那一層所屬分頁的返回堆疊，不用目前選取的分頁：編號只在一個分頁內不重複，關閉之前可能已經切換分頁。
 - **輸入欄一律用 `BLTextField`、`BLNumberField` 或 `BLSearchField`**，不用 `LKTextField`，也不把 Store 的文字直接綁到輸入元件的 `value`：狀態比輸入晚一步送達時會換回舊的文字，注音的組字會中斷。
-- **輸入中的自填金鑰只放 `AiKeyInputModel`，不用 `rememberSaveable` 或 `SavedStateHandle`**：保存的畫面狀態由系統寫到 App 以外的地方，行程結束後仍留著。由 `SourceRulesTest` 掃描 `ui/settings/AiKey*.kt`；掃描看不到共用元件，所以 `BLTextField` 的 `isSecret` 欄位在重建 Activity 時也只保存鍵盤與游標，不保存文字。
+- **輸入中的自填金鑰只放 `AIKeyInputModel`，不用 `rememberSaveable` 或 `SavedStateHandle`**：保存的畫面狀態由系統寫到 App 以外的地方，行程結束後仍留著。由 `SourceRulesTest` 掃描 `ui/settings/AIKey*.kt`；掃描看不到共用元件，所以 `BLTextField` 的 `isSecret` 欄位在重建 Activity 時也只保存鍵盤與游標，不保存文字。
 - **選單、對話框與 sheet 只用 `ui/designsystem/` 的元件**，畫面不直接用 `LKMenu`、`LKDialog`、`LKSheet` 或 Material 的視窗，由 `SourceRulesTest` 掃描：設計系統的元件顯示期間會登記 `TrackPresentation`，寫入失敗的通知才會等它們關閉，不會疊在上面。設計系統新增開啟視窗的元件時也要登記；升級 LeoKit 後有新的開啟視窗的元件時，加進 `SourceRules` 的清單。
   - sheet 或對話框的內容有捲動或頁碼時，在視窗外以 `rememberSaveableStateHolder()` 建立保存狀態，內容以 `WindowContent` 包住：視窗有自己的保存狀態，鎖定 App 時會一起消失，解鎖後就回到最上方。沒有開啟視窗時仍留在畫面上的元件，關閉時要呼叫 `clearWindowContent()`，否則在鎖定期間關閉後，下次開啟會停在舊的位置。
   - 返回堆疊上的表單、sheet 與對話框不必登記，寫入失敗的通知由 `isPresentingItem` 得知它們開著。

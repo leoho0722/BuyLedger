@@ -26,7 +26,7 @@ struct PlatformCapabilityBridgeTests {
     /// - Throws: 暫存目錄建立、讀取狀態、關閉環境或刪除目錄失敗時丟出錯誤
     @Test("關閉摘要畫面會取消 Swift 端的請求，文字不再改變")
     @MainActor
-    func makeAiSummaryStore_關閉畫面_取消請求() async throws {
+    func makeAISummaryStore_關閉畫面_取消請求() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
         let terminated = Signal()
@@ -39,8 +39,8 @@ struct PlatformCapabilityBridgeTests {
             }
         )
         let bindings = makeBindings(
-            aiSummary: IosAiSummaryBindings(
-                generator: SharedAiSummaryGenerator { service },
+            aiSummary: IosAISummaryBindings(
+                generator: SharedAISummaryGenerator { service },
                 userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
             )
         )
@@ -51,7 +51,7 @@ struct PlatformCapabilityBridgeTests {
             )
         )
         let store = KotlinReference(
-            environment.object.makeAiSummaryStore(
+            environment.object.makeAISummaryStore(
                 prompt: "整理訂單",
                 providerId: "anthropic",
                 chosenModel: "claude-haiku-5-5"
@@ -60,7 +60,7 @@ struct PlatformCapabilityBridgeTests {
         try await waitForSummary("第一段", of: store)
 
         // When
-        store.object.send(intent: SharedPresentation.aisummary.AiSummaryIntent.CloseTapped.shared)
+        store.object.send(intent: SharedPresentation.aisummary.AISummaryIntent.CloseTapped.shared)
         await terminated.wait()
         let outputs = store.object.takeOutputs()
 
@@ -103,7 +103,7 @@ struct PlatformCapabilityBridgeTests {
             network: IosNetworkBindings(
                 exchangeRates: StubExchangeRateProvider(),
                 currencyCatalog: SharedCurrencyCatalogProvider(makeService: { catalog }),
-                backendAi: StubBackendAiService()
+                backendAI: StubBackendAIService()
             ),
             device: IosDeviceBindings(
                 preferences: SharedPreferenceStorage(
@@ -176,8 +176,8 @@ struct PlatformCapabilityBridgeTests {
         let preferencesObserved = Signal()
         let environmentObserved = Signal()
         let bindings = makeBindings(
-            aiSummary: IosAiSummaryBindings(
-                generator: StubAiSummaryGenerator(push: { $0.emit(chunk: "推送的片段") }),
+            aiSummary: IosAISummaryBindings(
+                generator: StubAISummaryGenerator(push: { $0.emit(chunk: "推送的片段") }),
                 userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
             ),
             device: IosDeviceBindings(
@@ -203,7 +203,7 @@ struct PlatformCapabilityBridgeTests {
             )
         )
         let store = KotlinReference(
-            environment.object.makeAiSummaryStore(
+            environment.object.makeAISummaryStore(
                 prompt: "整理訂單",
                 providerId: "anthropic",
                 chosenModel: "claude-haiku-5-5"
@@ -256,10 +256,10 @@ private extension PlatformCapabilityBridgeTests {
         network: IosNetworkBindings = IosNetworkBindings(
             exchangeRates: StubExchangeRateProvider(),
             currencyCatalog: StubCurrencyCatalogProvider(),
-            backendAi: StubBackendAiService()
+            backendAI: StubBackendAIService()
         ),
-        aiSummary: IosAiSummaryBindings = IosAiSummaryBindings(
-            generator: StubAiSummaryGenerator(),
+        aiSummary: IosAISummaryBindings = IosAISummaryBindings(
+            generator: StubAISummaryGenerator(),
             userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
         ),
         device: IosDeviceBindings = IosDeviceBindings(
@@ -289,7 +289,7 @@ private extension PlatformCapabilityBridgeTests {
     @concurrent
     func waitForSummary(
         _ text: String,
-        of store: KotlinReference<SharedPresentation.aisummary.AiSummaryStore>
+        of store: KotlinReference<SharedPresentation.aisummary.AISummaryStore>
     ) async throws {
         let states = store.object.state.asAsyncSequence()
         for try await state in states where state.summaryText == text {

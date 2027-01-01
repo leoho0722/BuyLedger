@@ -33,7 +33,7 @@ extension AISummaryStoreFactory {
             make: { request in
                 SharedStoreHandle(
                     source: Source(
-                        environment.object.makeAiSummaryStore(
+                        environment.object.makeAISummaryStore(
                             prompt: request.prompt,
                             providerId: request.providerID,
                             chosenModel: request.chosenModel
@@ -50,7 +50,7 @@ private extension AISummaryStoreFactory.Source {
     /// 把共用 Store 的成員接成宿主的入口
     ///
     /// - Parameter store: AI 摘要的共用 Store
-    init(_ store: SharedPresentation.aisummary.AiSummaryStore) {
+    init(_ store: SharedPresentation.aisummary.AISummaryStore) {
         self.init(
             state: store.state,
             outputSequence: store.outputSequence,
@@ -87,14 +87,14 @@ extension AISummaryStoreFactory {
     /// AI 摘要的 handle 型別
     typealias Handle = SharedStoreHandle<
         AISummaryViewState,
-        any SharedPresentation.aisummary.AiSummaryIntent,
+        any SharedPresentation.aisummary.AISummaryIntent,
         AISummaryViewOutput
     >
 
     /// AI 摘要宿主的 Store 入口型別
     typealias Source = SharedStoreSource<
         AISummaryViewState,
-        any SharedPresentation.aisummary.AiSummaryIntent,
+        any SharedPresentation.aisummary.AISummaryIntent,
         AISummaryViewOutput
     >
 

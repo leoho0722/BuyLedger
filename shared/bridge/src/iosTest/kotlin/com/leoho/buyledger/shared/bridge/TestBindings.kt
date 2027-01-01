@@ -35,9 +35,9 @@ internal fun makeBindings(
     network = IosNetworkBindings(
         exchangeRates = capabilities,
         currencyCatalog = capabilities,
-        backendAi = capabilities,
+        backendAI = capabilities,
     ),
-    aiSummary = IosAiSummaryBindings(
+    aiSummary = IosAISummaryBindings(
         generator = capabilities,
         userCredentials = TestSecureCredentialStorage(),
     ),

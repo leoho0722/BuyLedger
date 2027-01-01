@@ -156,7 +156,7 @@
 | M3 | 還原後沒有遺失照片 | (已取代 (2026-12-27)：還原提示移除) 也記成處理過 | 之後不見的照片不會被當成這次還原造成的 | 只在顯示過才記 | 實作者選定，主對話採用 |
 | M4 | 還原提示的紀錄寫不進去 | (已取代 (2026-12-27)：還原提示移除) 使用者仍可繼續，下次啟動再說明 | 不擋住介面 | 停在提示頁 | 實作者選定，主對話採用 |
 | M5 | 還沒確認要不要提示 | 以列舉區分「檢查中」 | 避免先閃出一般介面 | 用可為 `null` 的布林值：看不出意思 | 實作者選定，主對話採用 |
-| M6 | 匯率超出範圍 | 有匯率而算不出金額時就是超出範圍 | 條件只有一個，不用改共用模組 | 由 `FxContent` 多提供一個欄位 | 實作者選定，主對話採用 |
+| M6 | 匯率超出範圍 | 有匯率而算不出金額時就是超出範圍 | 條件只有一個，不用改共用模組 | 由 `FXContent` 多提供一個欄位 | 實作者選定，主對話採用 |
 | M7 | 報價的卡片 | 用 `LKCard` 加卡內標題 | 接近 iOS 的卡片 | 用表單的區塊 | 實作者選定，主對話採用 |
 | M8 | 成本明細的文字顏色 | 名稱用次要色，金額用主要色 | 共用元件固定如此 | 另寫一種列：和 iOS 相同，但多一個元件 | 實作者選定，主對話採用 |
 | M9 | 收起鍵盤 | 開啟選擇器時收起；刪除費用時只在那一列有焦點才收起 | 不打斷其他欄位的輸入 | 一律收起 | 實作者選定，主對話採用 |
@@ -326,7 +326,7 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 合併 PR #70 與 #71 之後，在 `7cfdd9871` 上重新核對 (2026-12-28)。
 
 - **規格**：現行的 90 份與還沒封存的 change 新增的 2 份都有判定，沒有空白列 (`spec-inventory.md`)。新增的是後端的 5 份、`leokit-adoption`、`primary-store-switch` 與 `shared-presentation-store`；`order-campaign-filter` 已經刪除。沒有找到要補的實作。
-- **共用 Store**：`:bridge` commonMain 的 19 個建立函式和 design「Store 與輸出的歸屬」的 19 列相同：`AiSummary`、`AppSession`、`CampaignDetail`、`CampaignEditForm`、`CampaignList`、`Customers`、`Dashboard`、`FeeItemManagement`、`Fx`、`Insights`、`LookupManagement`、`OrderDetail`、`OrderEdit`、`OrderList`、`OrderMerge`、`OrderSourceManagement`、`PaymentMethodManagement`、`Quote`、`Settings`。
+- **共用 Store**：`:bridge` commonMain 的 19 個建立函式和 design「Store 與輸出的歸屬」的 19 列相同：`AISummary`、`AppSession`、`CampaignDetail`、`CampaignEditForm`、`CampaignList`、`Customers`、`Dashboard`、`FeeItemManagement`、`FX`、`Insights`、`LookupManagement`、`OrderDetail`、`OrderEdit`、`OrderList`、`OrderMerge`、`OrderSourceManagement`、`PaymentMethodManagement`、`Quote`、`Settings`。
 - **iOS 的 UI 測試**：以腳本比對，92 個類別的 356 項都在對照表內，表內也沒有已經刪除的測試：307 項對到 Android 測試，49 項寫明不適用的理由 (`ui-test-mapping.md`)。
 - **`spectra validate`**：通過。只有「封存時找不到目標需求」的提醒，目標在還沒封存的 `13` 與 `14`。
 - **`spectra analyze`**：沒有 Critical，10 個 Warning。3 個「需求沒有對應的 task」是 `telemetry-transparency` 的 Android 需求，5.5 以「三個 Android 需求」合寫，工具找不到完整的名稱；其餘 7 個是目標規格由還沒封存的 `13` 與 `14` 新增，或 `android-backup-and-transfer` 的 Purpose 寫在 `14`。
@@ -503,7 +503,7 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 
 ### AI 摘要的憑證與模型選單 (5.2，2026-12-26)
 
-`BackendAiService` 的介面由 `03-ios-backend-credentials` 的 3.1 建立。Android 先依 03 的 design 與 `04-ai-access-tokens` 分支上的契約寫好介面與實作，把形狀交給後端的工作階段；3.1 直接沿用這份介面，只在檔尾加上把平台丟出的錯誤轉成失敗的 `issueCredentialOrFailure`，所以 Android 的實作不必調整。3.1 的檔案 (提交 `51dc23f2`) 已原樣放進這個分支，`:capabilities` 的 Android host 測試通過；決定何時重新取得憑證的 `IssuedAiCredentialSource` 由 03 審查。`BackendAiService` 已經接進容器，換掉暫時的實作等 03 的 3.3。
+`BackendAIService` 的介面由 `03-ios-backend-credentials` 的 3.1 建立。Android 先依 03 的 design 與 `04-ai-access-tokens` 分支上的契約寫好介面與實作，把形狀交給後端的工作階段；3.1 直接沿用這份介面，只在檔尾加上把平台丟出的錯誤轉成失敗的 `issueCredentialOrFailure`，所以 Android 的實作不必調整。3.1 的檔案 (提交 `51dc23f2`) 已原樣放進這個分支，`:capabilities` 的 Android host 測試通過；決定何時重新取得憑證的 `IssuedAICredentialSource` 由 03 審查。`BackendAIService` 已經接進容器，換掉暫時的實作等 03 的 3.3。
 
 | 項目 | 決定 | 理由 | 替代做法 | 決策來源 |
 | --- | --- | --- | --- | --- |
@@ -512,8 +512,8 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 | 回應的 `provider` | 不讀取 | 解開內容時已經以請求的供應商當作 `info`，換成別的供應商就解不開 | 讀出來再比較一次：檢查同一件事 | 主對話代選 |
 | 不認得的憑證種類 | 照樣解開並交出原文，由共用程式碼判斷 | 種類的判讀只寫一次，兩個平台不會不同 | 在這裡直接回報不再提供：兩個平台各寫一次 | 主對話代選，依 03 的 design |
 | 哪個狀態碼才看錯誤代碼 | 只有 400；其他狀態碼帶著 `unsupported_provider` 時仍是依狀態碼分類的失敗 | 契約把這個代碼列在 400，而且規定先看狀態碼；5xx 是可以重試的錯誤，不可以顯示成不再提供 | 任何失敗都看代碼：後端目前只在 400 使用它，結果相同，但契約沒有這樣承諾 | 審查建議，主對話採用；iOS 端已請後端的工作階段用相同的判斷 |
-| `BackendAiService` 放在哪一組平台綁定 | 兩個平台都放網路這一組 (`AndroidNetworkBindings.backendAi`、iOS 由 03 的 3.2 加上 `IosNetworkBindings.backendAi`) | Android 的三個後端能力來自同一個 `BackendServices`，一次交出，App 不必改呼叫方式 | 放進 AI 摘要那一組：`makeBackendNetworkBindings` 交不出去，App 要再建立一份後端的用戶端 | 架構審查建議，主對話採用，後端的工作階段同意 |
-| 不支援的供應商由誰略過 | 平台交出回應中的全部供應商，由共用模組以 `AiModelMenu.provider(id)` 略過 | 規則決定設定頁列出什麼，只寫一次兩個平台才會相同 | 每個平台各自過濾：新增供應商時要改幾處說不準 | 架構審查建議，主對話採用，後端的工作階段同意 |
+| `BackendAIService` 放在哪一組平台綁定 | 兩個平台都放網路這一組 (`AndroidNetworkBindings.backendAI`、iOS 由 03 的 3.2 加上 `IosNetworkBindings.backendAI`) | Android 的三個後端能力來自同一個 `BackendServices`，一次交出，App 不必改呼叫方式 | 放進 AI 摘要那一組：`makeBackendNetworkBindings` 交不出去，App 要再建立一份後端的用戶端 | 架構審查建議，主對話採用，後端的工作階段同意 |
+| 不支援的供應商由誰略過 | 平台交出回應中的全部供應商，由共用模組以 `AIModelMenu.provider(id)` 略過 | 規則決定設定頁列出什麼，只寫一次兩個平台才會相同 | 每個平台各自過濾：新增供應商時要改幾處說不準 | 架構審查建議，主對話採用，後端的工作階段同意 |
 | 回應分類的案例表 | 新增 `backend-ai-service-cases.json` (28 列)，Android 以它取代測試裡的表；iOS 的比對由 03 的 3.2 加上，在那之前以案例數檢查有沒有少列 | 只有一份表，哪一邊改了分類，另一邊的測試才會失敗；每個 token 都得到 401 的結果放一列，重試的次數仍只由 `backend-client-cases.json` 驗證 | 把分類移進共用程式碼：要改 03 已採用的介面 | 架構審查建議，主對話採用，後端的工作階段同意 |
 
 已經驗證的部分：`:network` 37 個測試與 `:bridge` 74 個測試 0 失敗，`checkKDoc` 通過 (逐列的回應移到案例表後，測試數比原本少)。三份憑證樣本與選單的樣本都和 `future/` 的同一份得到相同的結果，送出的內容和 `ai-credentials-request.json` 相同，結果轉成文字時看不到憑證。每次只改一處的反向檢查都如預期失敗：
@@ -557,7 +557,7 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 | `unsupported_provider` 沒有限定狀態碼 400 | 已限定，加上 503 的案例 |
 | `apps/android/README.md` 的技術棧沒有 LKAIKit | 已加上 |
 | `shared/README.md` 與 `shared/CLAUDE.md` 的匯率說明仍是舊的 | 等 03 的 2.4 合併時一起改：那個 change 會改寫同一段 |
-| 加進憑證種類之前，不可以先把 `IssuedAiCredentialSource` 接到產生器 | 記為 6.3 的順序：先加種類，再接來源；依種類建立用戶端時不寫 `else`，漏掉一種時編譯不會通過 |
+| 加進憑證種類之前，不可以先把 `IssuedAICredentialSource` 接到產生器 | 記為 6.3 的順序：先加種類，再接來源；依種類建立用戶端時不寫 `else`，漏掉一種時編譯不會通過 |
 
 同一位審查者複查這些修正，沒有必修，也沒有新的發現。清除自填金鑰的 iOS UI 測試改為比對完整的說明 (含同步裝置)，合併前要在模擬器執行。契約說明與 03 的規格內文只寫代碼、沒寫狀態碼 400，已請後端的工作階段在下次修改時補上。
 
@@ -630,7 +630,7 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 | 認不得的供應商 | 回報 `Unclassified` | 和 iOS 相同；共用模組已移除 `UnknownFailure` | 另外加一種失敗：使用者看到的說明相同 | 主對話代選 |
 | 讀取內建金鑰的能力 | Android 的綁定、佔位的實作與測試替身都刪除 | Android 從來沒有內建金鑰，憑證改由後端發放後也不再有人讀取；`platform/unavailable/` 因此沒有檔案，目錄一併移除 | 等 `03` 的 5.1 刪除介面時再處理：會留下一段沒有作用的程式 | 主對話代選 |
 | 後端不再提供時 | 顯示「目前無法使用總結功能。」，不顯示重試 | 和 iOS 相同，重試不會成功 | 保留重試 | 依 `03` 的 design |
-| 失敗分類的測試 | 改用 iOS 錄製的案例表 (`AiSummaryFailureCaseTableTest`)，刪除原本自己列的 9 種 | 案例表包含原本的 9 種，另外多出憑證過期、用量上限與內容不是 JSON 等情況，兩個平台對照同一份 | 兩份都留：改分類時要改兩處 | 主對話代選 |
+| 失敗分類的測試 | 改用 iOS 錄製的案例表 (`AISummaryFailureCaseTableTest`)，刪除原本自己列的 9 種 | 案例表包含原本的 9 種，另外多出憑證過期、用量上限與內容不是 JSON 等情況，兩個平台對照同一份 | 兩份都留：改分類時要改兩處 | 主對話代選 |
 
 審查 (2026-12-27，沒有參與實作的 `opus-xhigh-reviewer`，每項發現由另一位審查者確認)：9 項都採用。會讓編譯或檢查失敗的是摘要流程測試少一個 import、案例表沒有登記為測試的輸入；其餘是 README 沒寫新的案例表與 AI 摘要的現況、產生器的測試沒有檢查請求的網址、替身與綁定的 KDoc 仍是舊說明、放大字級的 Preview 沒有用標準的參數，以及一行過長。
 
@@ -709,7 +709,7 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 
 | 項目 | 決定 | 理由 | 替代做法 | 決策來源 |
 | --- | --- | --- | --- | --- |
-| 輸入中的金鑰放在哪裡 | 只放在設定頁的 `AiKeyInputModel` (`ViewModel`)，儲存時才以 `SecretText` 交給共用 Store；sheet 關閉就清空 | 旋轉後還在，行程結束後就沒有，也不進共用 Store 的狀態 | `rememberSaveable`：會寫進系統保存的畫面狀態；`remember`：旋轉就不見 | 主對話代選 |
+| 輸入中的金鑰放在哪裡 | 只放在設定頁的 `AIKeyInputModel` (`ViewModel`)，儲存時才以 `SecretText` 交給共用 Store；sheet 關閉就清空 | 旋轉後還在，行程結束後就沒有，也不進共用 Store 的狀態 | `rememberSaveable`：會寫進系統保存的畫面狀態；`remember`：旋轉就不見 | 主對話代選 |
 | 有輸入時能不能下滑關閉 | 不能，要按取消；取消時不再確認 | 和 iOS 相同：避免誤觸後要重新貼上，明確按取消時不多問一次 | 取消時也確認：金鑰可以再貼一次，多一步沒有幫助 | 主對話代選 |
 | 保存位置的說明 | 寫明存在 Google Play 服務、換新裝置可以還原，儲存時有螢幕鎖才加入雲端備份 | 和 iOS 的 iCloud 鑰匙圈不同，不會同步到其他使用中的裝置，不能沿用 iOS 的文字；螢幕鎖決定備份有沒有端對端加密，使用者看得懂 | 兩個平台用同一段文字：其中一邊會不正確 | 主對話代選 |
 | 儲存之後才設定或移除螢幕鎖 | 不重新判斷，下次儲存時才更新是否備份 | Block Store 只在儲存時接受這個設定。殘留風險：移除螢幕鎖之後，官方文件沒有寫已標記的內容會停止同步還是照常上傳 | 每次讀到金鑰時重新查加密狀態並重存：讀取會多一次寫入，而且移除螢幕鎖到下次開 App 之間仍有空窗 | 主對話代選 |
@@ -1021,7 +1021,7 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 
 | 建議 | 處理 |
 | --- | --- |
-| `BackendAiService` 放進哪一組平台綁定，要先和 03 定案 | 放網路這一組，見「AI 摘要的憑證與模型選單」 |
+| `BackendAIService` 放進哪一組平台綁定，要先和 03 定案 | 放網路這一組，見「AI 摘要的憑證與模型選單」 |
 | 略過不支援供應商的規則寫在平台，介面的說明和 03 的計畫不一致 | 改由共用程式碼略過 |
 | 取得憑證的結果分類沒有共用案例表 | 新增 `backend-ai-service-cases.json` |
 | 文件寫的三條後端規則沒有檢查 | `SourceRules` 加三條：Ktor 與 OkHttp 只能出現在三個檔案、不使用攔截器與記錄請求的外掛、App 不使用 `BackendServices`；`src/main` 以外的來源集只能有列出的檔案；Tink 只由 `:network` 依賴 |
@@ -1031,7 +1031,7 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 
 | 暫時的改動 | 失敗的檢查 |
 | --- | --- |
-| 不限定狀態碼 400 就判讀 `unsupported_provider`；把 `credential_unavailable` 當成不再提供 | `BackendAiServiceCasesParityTest` |
+| 不限定狀態碼 400 就判讀 `unsupported_provider`；把 `credential_unavailable` 當成不再提供 | `BackendAIServiceCasesParityTest` |
 | engine 改用 Ktor 3.6.2 | `checkReleaseModules`：列出每個版本的函式庫 |
 | 產生摘要之後關閉 engine | 同一個 engine 連續使用的測試 |
 | engine 加上 network interceptor；其他檔案匯入 `BackendServices` 與 `HttpClient`；`src/release` 多一個檔案 | `SourceRulesTest` |
@@ -1147,7 +1147,7 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 | --- | --- | --- |
 | 等待 App Check token 超過 15 秒時，Android 沒有留下紀錄，iOS 有 | `BackendClient` 逾時時寫一則「取得 App Check token 逾時」，不含 token 與網址；畫面關閉而取消時不寫 | 請求沒有送出，後端的紀錄也查不到。替代是由 `DeviceAppCheckTokenSource` 自己計時：時限會有兩份 |
 | 正式的 HTTP engine 不跟隨轉址、讀取逾時 60 秒，兩項都沒有測試 (6.3 要求) | `BackendHttpEngineTest` 對本機的假伺服器送出請求：五種轉址都不會送往新的位置，讀取逾時是 60 秒 | 替代是在 `SourceRules` 禁止 `followRedirects`：升級 Ktor 後預設改變時擋不住 |
-| `shared/README.md` 的 Android 範例缺少必填的 `allowsCustomAiModels`，照抄不能編譯；網路能力的說明沒提 AI 憑證與模型選單 | 已補上 | |
+| `shared/README.md` 的 Android 範例缺少必填的 `allowsCustomAIModels`，照抄不能編譯；網路能力的說明沒提 AI 憑證與模型選單 | 已補上 | |
 
 「帶憑證或使用者內容的請求不跟隨轉址」原本只寫在 iOS 的規則檔，已寫進 `shared/CLAUDE.md` 與 `apps/android/CLAUDE.md`。
 
@@ -1476,7 +1476,7 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 
 ### 選單內每個模型的實測 (6.4)
 
-以 debug build 在 Android 17 模擬器，經正式的 `BackendAiService` 取得憑證執行，共 18 次，全部完成、沒有失敗。每格依序是三次的「第一段文字秒數／完成秒數／字數」：
+以 debug build 在 Android 17 模擬器，經正式的 `BackendAIService` 取得憑證執行，共 18 次，全部完成、沒有失敗。每格依序是三次的「第一段文字秒數／完成秒數／字數」：
 
 | 模型 | 8 筆範例訂單 (12 項、14 件) | 200 個品項 (500 件) | 最慢 |
 | --- | --- | --- | --- |

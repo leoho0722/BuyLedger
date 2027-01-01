@@ -19,7 +19,7 @@ public sealed interface OrderListOutput {
      * @property providerId 供應商代碼
      * @property chosenModel 使用者選擇的模型；`null` 代表跟隨預設
      */
-    public data class AiSummaryRequested(
+    public data class AISummaryRequested(
         val prompt: String,
         val providerId: String,
         val chosenModel: String?,

@@ -9,7 +9,7 @@ import com.leoho.buyledger.shared.capabilities.cachedCodesOrEmpty
 import com.leoho.buyledger.shared.capabilities.fetchLatestOrFailure
 import com.leoho.buyledger.shared.coremodel.CanonicalDecimal
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
-import com.leoho.buyledger.shared.coremodel.FxRateSnapshot
+import com.leoho.buyledger.shared.coremodel.FXRateSnapshot
 import com.leoho.buyledger.shared.coremodel.LookupNameOrdering
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.presentation.Effect
@@ -37,7 +37,7 @@ internal val initialCurrencyCodes: List<String> = listOf("TWD", "KRW", "JPY", "U
 internal fun <I : Any> loadExchangeRates(
     key: EffectKey,
     provider: ExchangeRateProvider,
-    onLoaded: (snapshot: FxRateSnapshot, source: String?) -> I,
+    onLoaded: (snapshot: FXRateSnapshot, source: String?) -> I,
     onFailed: (NetworkFailure) -> I,
 ): Effect<I> = Effect.Run<I>(
     key = key,
@@ -102,7 +102,7 @@ internal fun mergedCurrencyCodes(
  *
  * @return 不含讀不懂的匯率，那些幣別當作沒有匯率
  */
-private fun ExchangeRateTable.toSnapshot(): FxRateSnapshot = FxRateSnapshot(
+private fun ExchangeRateTable.toSnapshot(): FXRateSnapshot = FXRateSnapshot(
     date = Instant.fromEpochMilliseconds(timestampEpochMillis),
     base = CurrencyCode(baseCurrencyCode),
     rates = rates

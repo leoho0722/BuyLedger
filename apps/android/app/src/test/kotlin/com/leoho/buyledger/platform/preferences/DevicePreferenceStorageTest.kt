@@ -1,6 +1,6 @@
 package com.leoho.buyledger.platform.preferences
 
-import com.leoho.buyledger.shared.capabilities.AiSummaryProviderOption
+import com.leoho.buyledger.shared.capabilities.AISummaryProviderOption
 import com.leoho.buyledger.shared.capabilities.PreferenceChangeEmitter
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
@@ -103,12 +103,12 @@ class DevicePreferenceStorageTest {
         val repository = makeRepository(secondLaunch)
 
         // When
-        val updated = repository.update { it.copy(isAiSummaryEnabled = true) }
+        val updated = repository.update { it.copy(isAISummaryEnabled = true) }
         val saved = secondLaunch.awaitSaved { it[PreferencesCodec.AI_SUMMARY_ENABLED_KEY] == true }
         secondLaunch.close()
 
         // Then
-        assertEquals(Preferences.defaults.copy(isAiSummaryEnabled = true), updated)
+        assertEquals(Preferences.defaults.copy(isAISummaryEnabled = true), updated)
         assertEquals(savedValues + (PreferencesCodec.AI_SUMMARY_ENABLED_KEY to true), saved)
     }
 
@@ -181,7 +181,7 @@ class DevicePreferenceStorageTest {
             PreferencesCodec.DEFAULT_CURRENCY_KEY to "JPY",
             PreferencesCodec.MONTHLY_PROFIT_GOAL_KEY to 120_000.0,
             PreferencesCodec.AI_SUMMARY_ENABLED_KEY to false,
-            PreferencesCodec.AI_SUMMARY_PROVIDER_KEY to AiSummaryProviderOption.ANTHROPIC.id,
+            PreferencesCodec.AI_SUMMARY_PROVIDER_KEY to AISummaryProviderOption.ANTHROPIC.id,
             PreferencesCodec.AI_SUMMARY_MODEL_KEY to "claude-haiku-5-5",
             PreferencesCodec.APP_LOCK_KEY to true,
         )

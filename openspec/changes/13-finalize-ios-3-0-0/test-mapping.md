@@ -1097,7 +1097,7 @@
 | `init_共用模組的偏好_欄位逐一對映`、`init_共用模組的預設偏好_和預設快照相同` | 行為不再存在 | 設定不再轉成 Swift 的快照交給父層。保存與讀出的內容由 Kotlin `PreferencesCodecTest.read_偏好案例表_讀寫結果和現行設定服務相同`、`read_沒有任何值_回傳預設偏好` 驗證 |
 | `init_月度目標格式錯誤_使用預設目標並只記欄位名稱` | 接手 | Kotlin `PreferencesCodecTest.read_月目標無法寫成十進位字串_使用預設值` |
 | `init_供應商讀不懂_供應商與模型都使用預設值` | 接手 | Kotlin `PreferencesCodecTest.read_偏好案例表_讀寫結果和現行設定服務相同` |
-| `init_沒有選過模型_使用內建的預設模型` | 接手 | `SettingsServiceTests.load_已存供應商與模型的各種組合_依規則還原供應商與模型` 的 `neverWritten`，與 Kotlin `AiModelSelectionTest.modelInUse_保存的內容與選單的每種組合_使用對應的模型` |
+| `init_沒有選過模型_使用內建的預設模型` | 接手 | `SettingsServiceTests.load_已存供應商與模型的各種組合_依規則還原供應商與模型` 的 `neverWritten`，與 Kotlin `AIModelSelectionTest.modelInUse_保存的內容與選單的每種組合_使用對應的模型` |
 
 ### `SettingsViewStateTests`
 

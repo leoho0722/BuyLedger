@@ -346,7 +346,7 @@ extension OrdersCoordinator {
             handle.deliverOutputs { receive(.merge($0, from: handle.id)) }
 
         case .aiSummary(let handle):
-            handle.host.send(SharedPresentation.aisummary.AiSummaryIntent.CloseTapped.shared)
+            handle.host.send(SharedPresentation.aisummary.AISummaryIntent.CloseTapped.shared)
             handle.deliverOutputs { receive(.aiSummary($0, from: handle.id)) }
 
         case nil:

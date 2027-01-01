@@ -12,8 +12,8 @@ import com.leoho.buyledger.shared.data.LedgerQueries
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreFaultReporter
 import com.leoho.buyledger.shared.presentation.StoreRuntime
-import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure
-import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryPhase
+import com.leoho.buyledger.shared.presentation.aisummary.AISummaryFailure
+import com.leoho.buyledger.shared.presentation.aisummary.AISummaryPhase
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignAutoCloseSchedule
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailContent
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignFormPhase
@@ -36,7 +36,7 @@ import com.leoho.buyledger.shared.presentation.quote.QuoteRateStatus
 import com.leoho.buyledger.shared.presentation.session.AppSessionIntent
 import com.leoho.buyledger.shared.presentation.session.LaunchPhase
 import com.leoho.buyledger.shared.presentation.session.SessionScenePhase
-import com.leoho.buyledger.shared.presentation.settings.AiModelOptions
+import com.leoho.buyledger.shared.presentation.settings.AIModelOptions
 import com.leoho.buyledger.shared.presentation.settings.SettingsIntent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -115,12 +115,12 @@ class StoreBindingsTest {
 
     /** 驗證共用模組加上平台能力就能建立匯率頁的 Store，而且讀得到平台提供的幣別清單 */
     @Test
-    fun buildFxStore_測試容器_讀到平台的幣別清單() = runTest {
+    fun buildFXStore_測試容器_讀到平台的幣別清單() = runTest {
         // Given
         val koin = makeKoin(testScheduler)
 
         // When
-        val store = koin.buildFxStore()
+        val store = koin.buildFXStore()
         val content = store.state.first { !it.content.isLoading && it.content.availableCurrencyCodes.size == 2 }.content
 
         // Then
@@ -153,16 +153,16 @@ class StoreBindingsTest {
 
     /** 驗證共用模組加上平台能力就能建立 AI 摘要的 Store，並經後端的能力取得憑證 */
     @Test
-    fun buildAiSummaryStore_後端不再提供_顯示不再提供() = runTest {
+    fun buildAISummaryStore_後端不再提供_顯示不再提供() = runTest {
         // Given
         val koin = makeKoin(testScheduler, overrides = listOf(makeVirtualTimeEnvironment(testScheduler)))
 
         // When
-        val store = koin.buildAiSummaryStore(prompt = "摘要", providerId = "anthropic", chosenModel = null)
-        val phase = store.state.first { it.phase != AiSummaryPhase.Streaming }.phase
+        val store = koin.buildAISummaryStore(prompt = "摘要", providerId = "anthropic", chosenModel = null)
+        val phase = store.state.first { it.phase != AISummaryPhase.Streaming }.phase
 
         // Then
-        assertEquals(AiSummaryPhase.Failed(AiSummaryFailure.NotOffered), phase)
+        assertEquals(AISummaryPhase.Failed(AISummaryFailure.NotOffered), phase)
         store.close()
         koin.get<CoroutineScope>(environmentScope).cancel()
     }
@@ -190,20 +190,20 @@ class StoreBindingsTest {
     /** 驗證設定頁的 Store 經後端的能力取得模型選單，並照設定決定能不能自行輸入模型 */
     @Test
     fun buildSettingsStore_畫面出現_讀到後端的模型選單() = runTest {
-        for (allowsCustomAiModels in listOf(true, false)) {
+        for (allowsCustomAIModels in listOf(true, false)) {
             // Given
-            val configuration = makeConfiguration().copy(allowsCustomAiModels = allowsCustomAiModels)
+            val configuration = makeConfiguration().copy(allowsCustomAIModels = allowsCustomAIModels)
             val environment = makeVirtualTimeEnvironment(testScheduler)
             val koin = makeKoin(testScheduler, configuration, overrides = listOf(environment))
             val store = koin.buildSettingsStore(appVersion = "3.0.0 (1)", legacyData = LegacyDataState.ABSENT)
 
             // When
             store.send(SettingsIntent.ScreenAppeared)
-            val state = store.state.first { it.aiModelOptions != AiModelOptions.Loading }
+            val state = store.state.first { it.aiModelOptions != AIModelOptions.Loading }
 
             // Then
             assertEquals("example-model", state.aiModel.id)
-            assertEquals(allowsCustomAiModels, state.allowsCustomAiModel)
+            assertEquals(allowsCustomAIModels, state.allowsCustomAIModel)
             store.close()
             koin.get<CoroutineScope>(environmentScope).cancel()
         }

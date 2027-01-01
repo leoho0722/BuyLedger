@@ -87,7 +87,7 @@ extension AppLaunchConfigurator {
             databaseDirectory: locations.sharedDatabaseDirectory.path,
             photosDirectory: locations.photosDirectory.path,
             clockEpochMillis: platform.fixedTime.map { EpochMilliseconds($0).value },
-            allowsCustomAiModels: allowsCustomAIModels
+            allowsCustomAIModels: allowsCustomAIModels
         )
     }
 

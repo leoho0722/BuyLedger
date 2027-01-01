@@ -59,7 +59,7 @@ class BackendClientTest {
         val client = makeBackendClient(engine, tokens)
 
         // When
-        client.load(BackendRoute.AiCredentials(body = """{"provider":"anthropic"}""")) { it }
+        client.load(BackendRoute.AICredentials(body = """{"provider":"anthropic"}""")) { it }
         client.load(BackendRoute.ExchangeRates("TWD")) { it }
 
         // Then

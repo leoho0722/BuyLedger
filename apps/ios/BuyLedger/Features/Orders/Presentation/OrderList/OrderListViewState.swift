@@ -143,7 +143,7 @@ extension OrderListViewState {
             categoryPicker: state.categoryPicker.map { OrderCategoryPickerContent($0) },
             deleteConfirmation: state.deleteConfirmation.map { OrderListDeleteConfirmation($0) },
             notice: state.notice.map { OrderListNotice($0) },
-            isAISummaryDisabledAlertPresented: state.isAiSummaryDisabledAlertShown
+            isAISummaryDisabledAlertPresented: state.isAISummaryDisabledAlertShown
         )
     }
 }

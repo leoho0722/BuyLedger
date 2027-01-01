@@ -110,7 +110,7 @@ struct BLUITestConfigurationTests {
                 "-BLUITestLanguage", "english",
                 "-BLUITestDefaultCurrency", "JPY",
                 "-BLUITestMonthlyGoal", "50000",
-                "-BLUITestAiSummary",
+                "-BLUITestAISummary",
                 "-BLUITestAppLockEnabled",
             ]
         )

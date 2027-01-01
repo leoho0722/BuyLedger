@@ -14,8 +14,8 @@ import com.leoho.buyledger.shared.migration.LegacyImportSession
 import com.leoho.buyledger.shared.migration.MigrationLedger
 import com.leoho.buyledger.shared.migration.PrimarySwitchJournal
 import com.leoho.buyledger.shared.presentation.StoreRuntime
-import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryStore
-import com.leoho.buyledger.shared.presentation.aisummary.wrapAiSummaryStore
+import com.leoho.buyledger.shared.presentation.aisummary.AISummaryStore
+import com.leoho.buyledger.shared.presentation.aisummary.wrapAISummaryStore
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailStore
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormStore
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignListStore
@@ -26,8 +26,8 @@ import com.leoho.buyledger.shared.presentation.customers.CustomersStore
 import com.leoho.buyledger.shared.presentation.customers.wrapCustomersStore
 import com.leoho.buyledger.shared.presentation.dashboard.DashboardStore
 import com.leoho.buyledger.shared.presentation.dashboard.wrapDashboardStore
-import com.leoho.buyledger.shared.presentation.fx.FxStore
-import com.leoho.buyledger.shared.presentation.fx.wrapFxStore
+import com.leoho.buyledger.shared.presentation.fx.FXStore
+import com.leoho.buyledger.shared.presentation.fx.wrapFXStore
 import com.leoho.buyledger.shared.presentation.insights.InsightsStore
 import com.leoho.buyledger.shared.presentation.insights.wrapInsightsStore
 import com.leoho.buyledger.shared.presentation.lookups.feeitems.FeeItemManagementStore
@@ -105,13 +105,13 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * @param prompt 已組好的摘要指令
      * @param providerId 供應商代碼
      * @param chosenModel 使用者選擇的模型；`null` 代表跟隨預設
-     * @return 每次呼叫都是新的 [AiSummaryStore]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [AISummaryStore]，用完要呼叫它的 `close()`
      */
-    public fun makeAiSummaryStore(
+    public fun makeAISummaryStore(
         prompt: String,
         providerId: String,
         chosenModel: String?,
-    ): AiSummaryStore = wrapAiSummaryStore(koin.buildAiSummaryStore(prompt, providerId, chosenModel))
+    ): AISummaryStore = wrapAISummaryStore(koin.buildAISummaryStore(prompt, providerId, chosenModel))
 
     /**
      * 以保存的設定建立設定頁的 Store；在主執行緒呼叫
@@ -140,9 +140,9 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
     /**
      * 建立匯率頁的 Store 並立刻開始讀取匯率與幣別清單；在主執行緒呼叫
      *
-     * @return 每次呼叫都是新的 [FxStore]，用完要呼叫它的 `close()`
+     * @return 每次呼叫都是新的 [FXStore]，用完要呼叫它的 `close()`
      */
-    public fun makeFxStore(): FxStore = wrapFxStore(koin.buildFxStore())
+    public fun makeFXStore(): FXStore = wrapFXStore(koin.buildFXStore())
 
     /**
      * 建立報價的 Store 並立刻開始讀取主檔、匯率與幣別清單；在主執行緒呼叫

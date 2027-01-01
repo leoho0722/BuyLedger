@@ -45,7 +45,7 @@ struct PlatformBindingsAssemblyTests {
         platform.exchangeRateService = ExchangeRateService(
             fetchLatest: { base throws(APIError) in
                 calls.append("fetchLatest:\(base.rawValue)")
-                return FxRateSnapshot(
+                return FXRateSnapshot(
                     date: Date(timeIntervalSince1970: 0),
                     base: base,
                     rates: [:],
@@ -108,7 +108,7 @@ struct PlatformBindingsAssemblyTests {
     ///
     /// - Throws: 能力呼叫失敗時丟出錯誤
     @Test("AI 憑證與模型選單呼叫交給組裝的後端用戶端")
-    func makeBackendAiProvider_指定用戶端_呼叫指定的用戶端() async throws {
+    func makeBackendAIProvider_指定用戶端_呼叫指定的用戶端() async throws {
         // Given
         let paths = EventLog()
         var platform = AppPlatform.unset
@@ -118,7 +118,7 @@ struct PlatformBindingsAssemblyTests {
                 throw .http(statusCode: 503)
             }
         )
-        let provider = makeAssembly(platform: platform).makeBackendAiProvider()
+        let provider = makeAssembly(platform: platform).makeBackendAIProvider()
 
         // When
         _ = try await provider.issueCredential(providerId: "anthropic")
@@ -132,7 +132,7 @@ struct PlatformBindingsAssemblyTests {
     ///
     /// - Throws: 能力呼叫失敗時丟出錯誤
     @Test("AI 摘要呼叫交給組裝的服務")
-    func makeAiSummaryGenerator_指定服務_呼叫指定的服務() async throws {
+    func makeAISummaryGenerator_指定服務_呼叫指定的服務() async throws {
         // Given
         let credentials = LockedValue<[AISummaryCredential]>([])
         var platform = AppPlatform.unset
@@ -145,17 +145,17 @@ struct PlatformBindingsAssemblyTests {
                 }
             }
         )
-        let generator = makeAssembly(platform: platform).makeAiSummaryGenerator()
+        let generator = makeAssembly(platform: platform).makeAISummaryGenerator()
         let secret = SharedCapabilities.SecretText(value: "fake-credential")
-        let emitter = RecordingAiSummaryEmitter()
+        let emitter = RecordingAISummaryEmitter()
 
         // When
         _ = try await generator.generate(
-            request: SharedCapabilities.AiSummaryRequest(
+            request: SharedCapabilities.AISummaryRequest(
                 prompt: "整理訂單",
                 providerId: "anthropic",
                 model: "claude-haiku-5-5",
-                credential: SharedCapabilities.AiCredential(
+                credential: SharedCapabilities.AICredential(
                     type: .ACCESS_TOKEN,
                     secret: secret
                 )
@@ -185,7 +185,7 @@ struct PlatformBindingsAssemblyTests {
         storage.object.setBoolean(key: "settings.useAiSummary", value: true)
         storage.object.setDouble(key: "settings.monthlyProfitGoalTwd", value: 5)
         let currency = storage.object.string(key: "settings.defaultCurrency")
-        let isAiEnabled = storage.object.boolean(key: "settings.useAiSummary")
+        let isAIEnabled = storage.object.boolean(key: "settings.useAiSummary")
         let goal = storage.object.double(key: "settings.monthlyProfitGoalTwd")
         let hasLanguage = storage.object.hasValue(key: "settings.language")
         let task = Task {
@@ -198,7 +198,7 @@ struct PlatformBindingsAssemblyTests {
         // Then
         #expect(initial != nil)
         #expect(currency == "USD")
-        #expect(isAiEnabled)
+        #expect(isAIEnabled)
         #expect(goal == 5)
         #expect(!hasLanguage)
     }

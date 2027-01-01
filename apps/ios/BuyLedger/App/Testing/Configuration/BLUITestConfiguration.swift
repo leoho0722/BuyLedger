@@ -56,7 +56,7 @@ struct BLUITestConfiguration: Equatable, Sendable {
     /// 是否使用 AI 商品明細替身
     let shouldUseAISummary: Bool
 
-    /// 啟動時是否已經存過自填的 AI 摘要金鑰 (`-BLUITestOwnAiKey`)
+    /// 啟動時是否已經存過自填的 AI 摘要金鑰 (`-BLUITestOwnAIKey`)
     let hasOwnAIKey: Bool
 
     /// 是否在啟動時開啟 App 鎖定 (`-BLUITestAppLockEnabled`)
@@ -110,8 +110,8 @@ struct BLUITestConfiguration: Equatable, Sendable {
         shouldFailOrderDeletion = arguments.contains("-BLUITestOrderDeleteFailure")
         defaultCurrencyCode = parser.parseCurrencyCode()
         monthlyProfitGoalTWD = parser.parseMonthlyProfitGoal()
-        shouldUseAISummary = arguments.contains("-BLUITestAiSummary")
-        hasOwnAIKey = arguments.contains("-BLUITestOwnAiKey")
+        shouldUseAISummary = arguments.contains("-BLUITestAISummary")
+        hasOwnAIKey = arguments.contains("-BLUITestOwnAIKey")
         isAppLockEnabled = arguments.contains("-BLUITestAppLockEnabled")
         shouldShowTelemetryConsent = arguments.contains("-BLUITestOnboarding")
         shouldShowOpenedAddress = arguments.contains("-BLUITestShowOpenedAddress")

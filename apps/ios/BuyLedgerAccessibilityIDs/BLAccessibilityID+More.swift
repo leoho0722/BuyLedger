@@ -91,7 +91,7 @@ extension BLAccessibilityID {
     }
 
     /// 匯率工具
-    enum Fx {
+    enum FX {
 
         /// 匯率工具的根 accessibility identifier
         static let root = "fx.root"

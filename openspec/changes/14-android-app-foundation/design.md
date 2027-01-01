@@ -8,7 +8,7 @@
   - 設定：位置與時間由 `SharedConfiguration(databaseDirectory, photosDirectory, clockEpochMillis)` 傳入，`clockEpochMillis` 只在測試使用。
   - 資料庫：`:data` 有 `AndroidDriverFactory(context)`，以 `LedgerStorageLocation` 的絕對路徑開檔，設定 WAL、外鍵與 `synchronous = FULL`，`onCorruption` 不刪檔，讀取版本的連線也帶不做事的 `DatabaseErrorHandler`；這些只在 Android 執行，電腦上的測試用 JDBC (`05`)。連線由 `DatabaseHandle` 擁有：`openExisting` 不建檔，回報 `Opened`、`Missing`、`NewerSchema`、`Unreadable` 或 `AlreadyOpen`；`create` 與 `moveDirectory` 標註 `@LedgerLifecycleApi`，opt-in 後才可用；`moveDirectory` 關閉連線後把整個資料庫目錄改名，不開啟舊的資料庫，目標已存在或來源不在時不改名，所以可以重做；`quickCheck()` 檢查完整性。本 change 加上 `ContentLost`、`Unreadable` 的原因 (`UnreadableReason`) 與分得出「毀損」和「沒有檢查完」的 `checkIntegrity()`。
   - 帳本寫入：`LedgerWriter` 由 `:bridge` 的 `dataModule` 註冊，兩個平台共用同一個定義，帳本的寫入都經過它；平台只提供 `DriverFactory`。
-  - 平台能力 (`:capabilities`)：`ExchangeRateProvider`、`CurrencyCatalogProvider`、`AiSummaryGenerator`、`PreferenceStorage`、`BiometricAuthenticator`、`LedgerCalendarSource`、`AppEnvironmentEvents` (`10`)；`CalendarReminderScheduler`、`SystemSettingsOpener` (`11`)；`AppLaunchPreparer` 與共用的 `PhotoNormalizationSpec` (`12`)；`BackendAiService` (`03-ios-backend-credentials`) 與 `SecureCredentialStorage` (`13`；只保存自填的金鑰，後端發放的憑證只放記憶體)；`NameCollator` 在 `:core-model`。要等待的能力是 `suspend` 成員 (`10`)。
+  - 平台能力 (`:capabilities`)：`ExchangeRateProvider`、`CurrencyCatalogProvider`、`AISummaryGenerator`、`PreferenceStorage`、`BiometricAuthenticator`、`LedgerCalendarSource`、`AppEnvironmentEvents` (`10`)；`CalendarReminderScheduler`、`SystemSettingsOpener` (`11`)；`AppLaunchPreparer` 與共用的 `PhotoNormalizationSpec` (`12`)；`BackendAIService` (`03-ios-backend-credentials`) 與 `SecureCredentialStorage` (`13`；只保存自填的金鑰，後端發放的憑證只放記憶體)；`NameCollator` 在 `:core-model`。要等待的能力是 `suspend` 成員 (`10`)。
   - Store 的執行環境 (`:presentation`)：`StoreRuntime(mainDispatcher, computeDispatcher, isMainThread, faultReporter)` 整個 App 一份，`mainDispatcher` 一定要先排隊再執行；`StoreFaultReporter` 由平台實作，記錄錯誤的種類與不含使用者資料的 `detail`。兩個平台各有自己的建立函式：iOS 的在 iosMain，androidMain 的由本 change 加上。
   - 啟動與 App 鎖：`AppSessionStore` (套件 `presentation.session`) 整個行程一份，處理啟動階段、App 鎖與「畫面關閉後寫入失敗」的通知 (`12`)。平台實作的 `AppLaunchPreparer` 是建立它的參數，不是 Koin 綁定；結果帶平台中立的 `LegacyDataState`，Android 固定回報 `ABSENT`。
   - Store：同步處理意圖，輸出留在 Store 的佇列，由宿主以 `takeOutputs()` 取走 (沒有人取走時保留，各只回傳一次)，壽命等於導覽元素，以畫面為粒度 (`09`)。`close()` 取消 `Effect.Run` 並丟棄還沒取走的輸出；`Effect.Commit` 在 `StoreRuntime` 的範圍執行，不會被取消，關閉後才失敗時 `StoreRuntime.lateFailureCount` 加 1。目的地詞彙是 `:presentation` 的 `Destination` (`12`)，它不可序列化。
@@ -100,8 +100,8 @@
 | `AppEnvironmentEvents` | 時區改變時回報一次環境變化 | 加上回到前景、跨日與校時 |
 | `BiometricAuthenticator` | `isAvailable()` 為 false，種類是 `UNAVAILABLE` | `BiometricPrompt` |
 | `ExchangeRateProvider`、`CurrencyCatalogProvider` | 回報不可用 (畫面顯示既有的空狀態) | `:network` |
-| `AiSummaryGenerator` | `isAvailable()` 為 false (入口隱藏) | LKAIKit |
-| `BackendAiService` (發放的憑證與模型選單) | 回報不可用的失敗 | `:network` |
+| `AISummaryGenerator` | `isAvailable()` 為 false (入口隱藏) | LKAIKit |
+| `BackendAIService` (發放的憑證與模型選單) | 回報不可用的失敗 | `:network` |
 | `SecureCredentialStorage` (自填的金鑰) | 讀取回傳沒有，存與刪回報不可用的失敗 | Block Store |
 | `CalendarReminderScheduler` | 權限固定是 `RESTRICTED`，建立回報 `Failed`，移除回報失敗 (本 change 沒有開團畫面) | `CalendarContract` |
 | `SystemSettingsOpener` | 不做事 | 開啟 App 的系統設定 |
@@ -137,7 +137,7 @@
 - Route 與 Screen 分開：`XxxRoute` 取得 `StoreViewModel`、收集狀態與輸出，輸出交給 Coordinator；`XxxScreen` 只吃狀態與送意圖的函式，Preview 與截圖測試只用 Screen。Route 的參數只有這個畫面用到的物件，不收整組 `AppDependencies`；由根畫面的 `BuyLedgerApp.kt` 取出再傳入。
 - 收集：`collectAsStateWithLifecycle()` 收 `state`；`LaunchedEffect` 搭配 `repeatOnLifecycle(STARTED)` 收 `outputSequence`，每收到一個值就呼叫 `takeOutputs()`；意圖以 `store.send(intent)` 送出。輸出留在 Store 直到被取走，畫面在背景時送出的輸出在回到前景後依序各送達一次。
 - **文字輸入**：輸入欄是 App 的 `BLTextField`、`BLNumberField` 與 `BLSearchField`，欄位自己保存文字、游標與組字，每一次改變都立刻以完整的文字送出意圖，離開畫面時不會少掉最後一次輸入。Store 的文字只有在別處改變，或 Store 調整過輸入時才取代欄位的內容：欄位記得自己送出過的值，晚一步送達的舊狀態不會蓋掉組字。以注音輸入法在模擬器確認組字、刪除與選字後才定案 (task 3.2)。
-- 行程終止：Store 從資料庫重建，尚未送出的表單輸入不保存；唯一的例外是訂單編輯，由 `15` 把共用 Store 提供的草稿存進 `SavedStateHandle` 並還原 (使用者決定)。輸入中的金鑰只放在那一層 ViewModel 的記憶體 (`AiKeyInputModel`)，旋轉後還在，行程終止後就消失；不用 `rememberSaveable` 或 `SavedStateHandle`，避免金鑰進入保存的狀態。
+- 行程終止：Store 從資料庫重建，尚未送出的表單輸入不保存；唯一的例外是訂單編輯，由 `15` 把共用 Store 提供的草稿存進 `SavedStateHandle` 並還原 (使用者決定)。輸入中的金鑰只放在那一層 ViewModel 的記憶體 (`AIKeyInputModel`)，旋轉後還在，行程終止後就消失；不用 `rememberSaveable` 或 `SavedStateHandle`，避免金鑰進入保存的狀態。
 - 驗證：androidTest 以測試專用的目的地與測試專用的 reducer (`Store` 的建構式是公開的；同一個 Store 類型、不同參數的兩個 entry，加上第二個分頁與一個可以控制何時完成的 `Effect.Commit`) 驗證上述規則，不為驗證先做 `15` 的畫面。
 - 未採用：
   - 以 `rememberSaveable` 保存共用 Store 的草稿 (保不到 Store 裡的狀態)。

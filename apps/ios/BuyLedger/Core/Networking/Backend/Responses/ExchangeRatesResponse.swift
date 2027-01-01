@@ -55,7 +55,7 @@ extension ExchangeRatesResponse {
     /// - Parameter requestedBase: 請求的基準幣別
     /// - Returns: 同一份內容的快照
     /// - Throws: 回應的基準幣別和請求的不同，或公布時間超出合理範圍時丟出 `.decoding(underlying:)`
-    func snapshot(requestedBase: CurrencyCode) throws(APIError) -> FxRateSnapshot {
+    func snapshot(requestedBase: CurrencyCode) throws(APIError) -> FXRateSnapshot {
         guard base == requestedBase.rawValue else {
             throw contentError(at: .base, reason: "回應的基準幣別和請求的不同")
         }
@@ -64,7 +64,7 @@ extension ExchangeRatesResponse {
         guard (Date.distantPast...Date.distantFuture).contains(date) else {
             throw contentError(at: .updatedAt, reason: "匯率的公布時間超出合理範圍")
         }
-        return FxRateSnapshot(
+        return FXRateSnapshot(
             date: date,
             base: requestedBase,
             rates: Dictionary(

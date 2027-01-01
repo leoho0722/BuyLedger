@@ -1,8 +1,8 @@
 package com.leoho.buyledger.shared.presentation.settings
 
-import com.leoho.buyledger.shared.capabilities.AiModelMenuLookup
-import com.leoho.buyledger.shared.capabilities.AiModelMenuRepository
-import com.leoho.buyledger.shared.capabilities.AiModelSelection
+import com.leoho.buyledger.shared.capabilities.AIModelMenuLookup
+import com.leoho.buyledger.shared.capabilities.AIModelMenuRepository
+import com.leoho.buyledger.shared.capabilities.AIModelSelection
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
@@ -82,8 +82,8 @@ internal class SettingsReducer(
     private val authenticator: BiometricAuthenticator,
     private val currencyCatalog: CurrencyCatalogProvider,
     private val nameCollator: NameCollator,
-    private val menus: AiModelMenuRepository,
-    private val selection: AiModelSelection,
+    private val menus: AIModelMenuRepository,
+    private val selection: AIModelSelection,
     private val userCredentials: SecureCredentialStorage,
     private val appVersion: String,
     private val legacyData: LegacyDataState,
@@ -104,8 +104,8 @@ internal class SettingsReducer(
         appVersion = appVersion,
         showsMigrationStatusEntry = legacyData != LegacyDataState.ABSENT,
         aiModelMenu = menus.current(),
-        isAiModelMenuLoading = true,
-        allowsCustomAiModel = selection.allowsCustomModels,
+        isAIModelMenuLoading = true,
+        allowsCustomAIModel = selection.allowsCustomModels,
         aiKeySource = null,
         aiKeyEditor = null,
     )
@@ -127,10 +127,10 @@ internal class SettingsReducer(
         )
 
         SettingsIntent.ScreenAppeared -> Next(
-            state.copy(isAiModelMenuLoading = true),
+            state.copy(isAIModelMenuLoading = true),
             effects = listOf(
                 readCurrencyCodes(),
-                readAiKeySource(state),
+                readAIKeySource(state),
                 loadModelMenu(state) { menus.obtain(Duration.INFINITE) },
             ),
         )
@@ -148,36 +148,36 @@ internal class SettingsReducer(
 
         is SettingsIntent.LanguageSelected -> save(state) { it.copy(language = intent.language) }
 
-        is SettingsIntent.AiSummaryToggled -> save(state) { it.copy(isAiSummaryEnabled = intent.isEnabled) }
+        is SettingsIntent.AISummaryToggled -> save(state) { it.copy(isAISummaryEnabled = intent.isEnabled) }
 
-        is SettingsIntent.AiSummaryModelSelected -> selectModel(state, intent.model)
+        is SettingsIntent.AISummaryModelSelected -> selectModel(state, intent.model)
 
-        SettingsIntent.AiModelMenuRetryTapped -> Next(
-            state.copy(isAiModelMenuLoading = true),
+        SettingsIntent.AIModelMenuRetryTapped -> Next(
+            state.copy(isAIModelMenuLoading = true),
             effects = listOf(loadModelMenu(state) { menus.refresh() }),
         )
 
-        is AiModelMenuLoaded -> Next(state.copy(aiModelMenu = intent.menu, isAiModelMenuLoading = false))
+        is AIModelMenuLoaded -> Next(state.copy(aiModelMenu = intent.menu, isAIModelMenuLoading = false))
 
-        is AiKeySourceLoaded -> Next(state.copy(aiKeySource = intent.source))
+        is AIKeySourceLoaded -> Next(state.copy(aiKeySource = intent.source))
 
         // 已經開啟時不重設，寫入中的標記才不會被清掉
-        SettingsIntent.AiKeyEditorOpened ->
-            Next(if (state.aiKeyEditor == null) state.copy(aiKeyEditor = AiKeyEditor()) else state)
+        SettingsIntent.AIKeyEditorOpened ->
+            Next(if (state.aiKeyEditor == null) state.copy(aiKeyEditor = AIKeyEditor()) else state)
 
-        SettingsIntent.AiKeyEditorDismissed ->
-            if (state.isWritingAiKey) Next(state) else Next(state.copy(aiKeyEditor = null))
+        SettingsIntent.AIKeyEditorDismissed ->
+            if (state.isWritingAIKey) Next(state) else Next(state.copy(aiKeyEditor = null))
 
-        is SettingsIntent.AiKeySaveTapped -> saveAiKey(state, intent.key)
+        is SettingsIntent.AIKeySaveTapped -> saveAIKey(state, intent.key)
 
-        SettingsIntent.AiKeyClearTapped -> confirmAiKeyClear(state, isConfirming = true)
+        SettingsIntent.AIKeyClearTapped -> confirmAIKeyClear(state, isConfirming = true)
 
-        SettingsIntent.AiKeyClearCancelled -> confirmAiKeyClear(state, isConfirming = false)
+        SettingsIntent.AIKeyClearCancelled -> confirmAIKeyClear(state, isConfirming = false)
 
-        SettingsIntent.AiKeyClearConfirmed ->
-            writeAiKey(state, AiKeyOperation.CLEAR) { userCredentials.deleteOrFailure(it) }
+        SettingsIntent.AIKeyClearConfirmed ->
+            writeAIKey(state, AIKeyOperation.CLEAR) { userCredentials.deleteOrFailure(it) }
 
-        is AiKeyWriteFinished -> finishAiKeyWrite(state, intent)
+        is AIKeyWriteFinished -> finishAIKeyWrite(state, intent)
 
         is SettingsIntent.DefaultCurrencySelected -> save(state) { it.copy(defaultCurrencyCode = intent.code) }
 
@@ -224,15 +224,15 @@ internal class SettingsReducer(
      * @param load 取得的方式
      * @return 取得的副作用
      */
-    private fun loadModelMenu(state: SettingsState, load: suspend () -> AiModelMenuLookup): Effect<SettingsIntent> =
+    private fun loadModelMenu(state: SettingsState, load: suspend () -> AIModelMenuLookup): Effect<SettingsIntent> =
         Effect.Run<SettingsIntent>(
             key = SettingsEffectKey.LOAD_AI_MODEL_MENU,
             cancelInFlight = true,
-            failureIntent = AiModelMenuLoaded(state.aiModelMenu),
+            failureIntent = AIModelMenuLoaded(state.aiModelMenu),
         ) {
             val lookup = load()
             lookup.failure?.let { reportLoadFailure("${it::class.simpleName}") }
-            emit(AiModelMenuLoaded(lookup.menu))
+            emit(AIModelMenuLoaded(lookup.menu))
         }
 
     /**
@@ -253,7 +253,7 @@ internal class SettingsReducer(
      * @param state 目前的狀態
      * @return 讀取的副作用
      */
-    private fun readAiKeySource(state: SettingsState): Effect<SettingsIntent> {
+    private fun readAIKeySource(state: SettingsState): Effect<SettingsIntent> {
         val account = state.provider.credentialAccount
         return Effect.Run<SettingsIntent>(
             key = SettingsEffectKey.LOAD_AI_KEY_SOURCE,
@@ -261,7 +261,7 @@ internal class SettingsReducer(
             failureIntent = null,
         ) {
             val key = userCredentials.readOrNull(account)
-            emit(AiKeySourceLoaded(if (key == null) AiKeySource.PROVIDED else AiKeySource.OWN))
+            emit(AIKeySourceLoaded(if (key == null) AIKeySource.PROVIDED else AIKeySource.OWN))
         }
     }
 
@@ -274,12 +274,12 @@ internal class SettingsReducer(
      * @param isConfirming 是否顯示確認
      * @return 更新後的狀態；輸入畫面沒有開啟，或寫入進行中時不開始確認
      */
-    private fun confirmAiKeyClear(
+    private fun confirmAIKeyClear(
         state: SettingsState,
         isConfirming: Boolean,
     ): Next<SettingsState, SettingsIntent, SettingsOutput> {
         val editor = state.aiKeyEditor ?: return Next(state)
-        if (state.isWritingAiKey) {
+        if (state.isWritingAIKey) {
             return Next(state)
         }
         return Next(state.copy(aiKeyEditor = editor.copy(isConfirmingClear = isConfirming)))
@@ -292,12 +292,12 @@ internal class SettingsReducer(
      * @param key 輸入的內容
      * @return 進行中的狀態與寫入的副作用；去除前後空白後沒有內容時狀態不變
      */
-    private fun saveAiKey(state: SettingsState, key: SecretText): Next<SettingsState, SettingsIntent, SettingsOutput> {
+    private fun saveAIKey(state: SettingsState, key: SecretText): Next<SettingsState, SettingsIntent, SettingsOutput> {
         val trimmed = key.reveal().trimmedWhitespace()
         if (trimmed.isEmpty()) {
             return Next(state)
         }
-        return writeAiKey(state, AiKeyOperation.SAVE) { userCredentials.saveOrFailure(it, SecretText(trimmed)) }
+        return writeAIKey(state, AIKeyOperation.SAVE) { userCredentials.saveOrFailure(it, SecretText(trimmed)) }
     }
 
     /**
@@ -308,31 +308,31 @@ internal class SettingsReducer(
      * @param write 以帳號名稱執行寫入
      * @return 進行中的狀態與寫入的副作用；輸入畫面沒有開啟，或已經有寫入進行中時狀態不變
      */
-    private fun writeAiKey(
+    private fun writeAIKey(
         state: SettingsState,
-        operation: AiKeyOperation,
+        operation: AIKeyOperation,
         write: suspend (account: String) -> CredentialWriteResult,
     ): Next<SettingsState, SettingsIntent, SettingsOutput> {
-        if (state.aiKeyEditor == null || state.isWritingAiKey) {
+        if (state.aiKeyEditor == null || state.isWritingAIKey) {
             return Next(state)
         }
         val account = state.provider.credentialAccount
         val effect = Effect.Commit<SettingsIntent>(
             key = SettingsEffectKey.WRITE_AI_KEY,
-            failureIntent = AiKeyWriteFinished(
+            failureIntent = AIKeyWriteFinished(
                 operation,
                 CredentialWriteResult.Failed(CredentialStorageFailure.FAILED),
             ),
         ) {
             val result = write(account)
-            val intent = AiKeyWriteFinished(operation, result)
+            val intent = AIKeyWriteFinished(operation, result)
             when (result) {
                 CredentialWriteResult.Succeeded -> CommitResult.Completed(intent)
                 is CredentialWriteResult.Failed -> CommitResult.Failed(intent, result.reason.name)
             }
         }
         return Next(
-            state.copy(aiKeyEditor = AiKeyEditor(operation = operation)),
+            state.copy(aiKeyEditor = AIKeyEditor(operation = operation)),
             effects = listOf(effect),
         )
     }
@@ -344,22 +344,22 @@ internal class SettingsReducer(
      * @param finished 結束的動作與結果
      * @return 成功時關閉輸入畫面並更新來源，失敗時保持開啟並說明
      */
-    private fun finishAiKeyWrite(
+    private fun finishAIKeyWrite(
         state: SettingsState,
-        finished: AiKeyWriteFinished,
+        finished: AIKeyWriteFinished,
     ): Next<SettingsState, SettingsIntent, SettingsOutput> = when (val result = finished.result) {
         CredentialWriteResult.Succeeded -> {
             val source = when (finished.operation) {
-                AiKeyOperation.SAVE -> AiKeySource.OWN
-                AiKeyOperation.CLEAR -> AiKeySource.PROVIDED
+                AIKeyOperation.SAVE -> AIKeySource.OWN
+                AIKeyOperation.CLEAR -> AIKeySource.PROVIDED
             }
             // 寫入之前開始的讀取可能帶著舊的來源，重新讀取時會取消它
-            Next(state.copy(aiKeySource = source, aiKeyEditor = null), effects = listOf(readAiKeySource(state)))
+            Next(state.copy(aiKeySource = source, aiKeyEditor = null), effects = listOf(readAIKeySource(state)))
         }
 
         is CredentialWriteResult.Failed -> Next(
             state.copy(
-                aiKeyEditor = AiKeyEditor(failure = AiKeyFailure(finished.operation, result.reason)),
+                aiKeyEditor = AIKeyEditor(failure = AIKeyFailure(finished.operation, result.reason)),
             ),
         )
     }

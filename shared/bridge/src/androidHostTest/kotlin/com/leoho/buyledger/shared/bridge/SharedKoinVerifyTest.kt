@@ -1,13 +1,13 @@
 package com.leoho.buyledger.shared.bridge
 
-import com.leoho.buyledger.shared.capabilities.AiCredentialResolver
-import com.leoho.buyledger.shared.capabilities.AiModelMenuRepository
-import com.leoho.buyledger.shared.capabilities.AiModelSelection
+import com.leoho.buyledger.shared.capabilities.AICredentialResolver
+import com.leoho.buyledger.shared.capabilities.AIModelMenuRepository
+import com.leoho.buyledger.shared.capabilities.AIModelSelection
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventBus
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
-import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
-import com.leoho.buyledger.shared.capabilities.IssuedAiCredentialSource
+import com.leoho.buyledger.shared.capabilities.IssuedAICredentialSource
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
 import com.leoho.buyledger.shared.capabilities.PreferenceStorage
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
@@ -68,10 +68,10 @@ class SharedKoinVerifyTest {
                 definition<LedgerQueries>(LedgerQuerySource::class),
                 definition<PreferencesRepository>(PreferenceStorage::class),
                 definition<AppEnvironmentEventBus>(AppEnvironmentEvents::class),
-                definition<IssuedAiCredentialSource>(BackendAiService::class),
-                definition<AiCredentialResolver>(SecureCredentialStorage::class),
-                definition<AiModelMenuRepository>(BackendAiService::class, PreferenceStorage::class),
-                definition<AiModelSelection>(Boolean::class),
+                definition<IssuedAICredentialSource>(BackendAIService::class),
+                definition<AICredentialResolver>(SecureCredentialStorage::class),
+                definition<AIModelMenuRepository>(BackendAIService::class, PreferenceStorage::class),
+                definition<AIModelSelection>(Boolean::class),
                 definition<CampaignReminderQueue>(
                     StoreRuntime::class,
                     CalendarReminderScheduler::class,
@@ -122,9 +122,9 @@ class SharedKoinVerifyTest {
         val ledgerQueryLoader: LedgerQueryLoader,
         val preferencesRepository: PreferencesRepository,
         val environmentEventBus: AppEnvironmentEventBus,
-        val credentialResolver: AiCredentialResolver,
-        val modelMenus: AiModelMenuRepository,
-        val modelSelection: AiModelSelection,
+        val credentialResolver: AICredentialResolver,
+        val modelMenus: AIModelMenuRepository,
+        val modelSelection: AIModelSelection,
         val autoCloseSchedule: CampaignAutoCloseSchedule,
         val reminderQueue: CampaignReminderQueue,
     )

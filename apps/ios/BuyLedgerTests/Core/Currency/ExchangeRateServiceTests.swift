@@ -52,7 +52,7 @@ struct ExchangeRateServiceTests {
 
         // Then
         #expect(
-            snapshot == FxRateSnapshot(
+            snapshot == FXRateSnapshot(
                 date: Date(timeIntervalSince1970: 1_766_534_401),
                 base: .twd,
                 rates: [

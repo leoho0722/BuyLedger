@@ -53,7 +53,7 @@ final class SettingsAIModelUITests: BLUITestCase {
     /// 驗證選擇 Haiku 之後離開設定頁再回來仍是 Haiku，開啟 AI 摘要時也用它產生
     ///
     /// - Throws: 必要的 UI 操作失敗或畫面未就緒時丟出測試錯誤
-    func testAiSummaryModelSelected_選擇Haiku_重新進入仍保留且摘要使用它() throws {
+    func testAISummaryModelSelected_選擇Haiku_重新進入仍保留且摘要使用它() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders, shouldUseAISummary: true))
         let settings = try SettingsScreen(app: app).open()
@@ -110,7 +110,7 @@ final class SettingsAIModelUITests: BLUITestCase {
     /// 驗證第一次無法取得選單時點重試，取得後說明消失，模型列改以選單的名稱顯示
     ///
     /// - Throws: 設定頁未就緒、說明沒有出現或重試無法點擊時丟出測試錯誤
-    func testAiModelMenuRetryTapped_第二次取得選單_改以選單的名稱顯示() throws {
+    func testAIModelMenuRetryTapped_第二次取得選單_改以選單的名稱顯示() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty, loadFailure: .aiModelsFirstReadOnly))
         let settings = try SettingsScreen(app: app).open()

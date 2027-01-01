@@ -213,7 +213,7 @@ private extension RootNavigationEnglishResidueUITests {
 
         try CustomersScreen(app: app).open()
         texts.formUnion(try collectDestinationTexts(in: app, screen: "客戶", layout: layout))
-        try FxScreen(app: app).open()
+        try FXScreen(app: app).open()
         texts.formUnion(try collectDestinationTexts(in: app, screen: "匯率", layout: layout))
         try QuoteScreen(app: app).open()
         texts.formUnion(try collectDestinationTexts(in: app, screen: "報價", layout: layout))

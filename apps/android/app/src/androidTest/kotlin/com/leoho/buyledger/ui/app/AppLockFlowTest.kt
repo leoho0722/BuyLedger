@@ -222,7 +222,7 @@ class AppLockFlowTest {
     private fun openSheet(screen: ScreenDriver, coordinator: AppCoordinator) {
         screen.onMain {
             coordinator.select(AppTab.ORDERS)
-            coordinator.orders.handleList(OrderListOutput.AiSummaryRequested("內容", "anthropic", "claude-haiku-5-5"))
+            coordinator.orders.handleList(OrderListOutput.AISummaryRequested("內容", "anthropic", "claude-haiku-5-5"))
         }
         screen.waitForText(R.string.ai_summary_message_current_lists_product)
     }

@@ -1,7 +1,7 @@
 package com.leoho.buyledger.shared.presentation.settings
 
-import com.leoho.buyledger.shared.capabilities.AiModelMenuRepository
-import com.leoho.buyledger.shared.capabilities.AiModelSelection
+import com.leoho.buyledger.shared.capabilities.AIModelMenuRepository
+import com.leoho.buyledger.shared.capabilities.AIModelSelection
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.LegacyDataState
@@ -32,8 +32,8 @@ public fun makeSettingsStore(
     authenticator: BiometricAuthenticator,
     currencyCatalog: CurrencyCatalogProvider,
     nameCollator: NameCollator,
-    menus: AiModelMenuRepository,
-    selection: AiModelSelection,
+    menus: AIModelMenuRepository,
+    selection: AIModelSelection,
     userCredentials: SecureCredentialStorage,
     appVersion: String,
     legacyData: LegacyDataState,

@@ -18,8 +18,8 @@ class BackendUrlsTest {
             BackendRoute.ExchangeRates("TWD"),
             BackendRoute.ExchangeRates("A/?#"),
             BackendRoute.Currencies,
-            BackendRoute.AiModels,
-            BackendRoute.AiCredentials(body = "{}"),
+            BackendRoute.AIModels,
+            BackendRoute.AICredentials(body = "{}"),
         ).map(urls::url)
 
         // Then

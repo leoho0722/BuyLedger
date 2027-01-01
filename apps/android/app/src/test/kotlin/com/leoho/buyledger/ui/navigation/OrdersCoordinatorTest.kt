@@ -1,7 +1,7 @@
 package com.leoho.buyledger.ui.navigation
 
 import com.leoho.buyledger.shared.presentation.Destination
-import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryOutput
+import com.leoho.buyledger.shared.presentation.aisummary.AISummaryOutput
 import com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailOutput
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditOutput
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
@@ -116,7 +116,7 @@ class OrdersCoordinatorTest {
         isTabSelected = false
 
         // When
-        coordinator.handleList(OrderListOutput.AiSummaryRequested("內容", PROVIDER, MODEL))
+        coordinator.handleList(OrderListOutput.AISummaryRequested("內容", PROVIDER, MODEL))
 
         // Then
         assertEquals(emptyList(), screens)
@@ -235,17 +235,17 @@ class OrdersCoordinatorTest {
 
     /** 驗證 AI 摘要的內容只放在記憶體，關閉之後清除，再次開啟是另一個編號 */
     @Test
-    fun handleAiSummary_關閉後再開啟_內容屬於最近一次() {
+    fun handleAISummary_關閉後再開啟_內容屬於最近一次() {
         // Given
-        coordinator.handleList(OrderListOutput.AiSummaryRequested("第一次", PROVIDER, MODEL))
-        val first = assertNotNull(screens.single() as? AppScreenKey.AiSummary)
+        coordinator.handleList(OrderListOutput.AISummaryRequested("第一次", PROVIDER, MODEL))
+        val first = assertNotNull(screens.single() as? AppScreenKey.AISummary)
         val firstRequest = coordinator.aiSummaryRequest(first.requestId)
 
         // When
-        coordinator.handleAiSummary(backStack.entries.last().id, AiSummaryOutput.CloseRequested)
+        coordinator.handleAISummary(backStack.entries.last().id, AISummaryOutput.CloseRequested)
         val afterClosing = coordinator.aiSummaryRequest(first.requestId)
-        coordinator.handleList(OrderListOutput.AiSummaryRequested("第二次", PROVIDER, MODEL))
-        val second = assertNotNull(screens.single() as? AppScreenKey.AiSummary)
+        coordinator.handleList(OrderListOutput.AISummaryRequested("第二次", PROVIDER, MODEL))
+        val second = assertNotNull(screens.single() as? AppScreenKey.AISummary)
 
         // Then
         assertEquals("第一次", firstRequest?.prompt)
@@ -257,7 +257,7 @@ class OrdersCoordinatorTest {
     /** 驗證準備內容的期間出現確認框、篩選面板或表單時，不開啟 AI 摘要 */
     @Test
     fun handleList_準備好AI摘要時已有其他視窗_不開啟() {
-        val request = OrderListOutput.AiSummaryRequested("內容", PROVIDER, MODEL)
+        val request = OrderListOutput.AISummaryRequested("內容", PROVIDER, MODEL)
         val blockedStates = listOf(
             orderListState(deleteConfirmation = OrderListDeleteConfirmation("A", "王小明")),
             orderListState(filterSheet = makeFilterSheet()),

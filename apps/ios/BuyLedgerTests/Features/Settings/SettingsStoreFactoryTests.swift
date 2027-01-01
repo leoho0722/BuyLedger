@@ -262,17 +262,17 @@ struct SettingsStoreFactoryTests {
             try await waitUntil(host) { $0.aiKeySource == .provided }
 
             // When
-            host.send(SettingsIntent.AiKeyEditorOpened.shared)
+            host.send(SettingsIntent.AIKeyEditorOpened.shared)
             host.send(
-                SettingsIntent.AiKeySaveTapped(
+                SettingsIntent.AIKeySaveTapped(
                     key: SharedCapabilities.SecretText(value: " test-own-key ")
                 )
             )
             try await waitUntil(host) { $0.aiKeyEditor == nil }
             let sourceAfterSaving = host.viewState.aiKeySource
             let savedCredentials = await credentialStore.credentials
-            host.send(SettingsIntent.AiKeyEditorOpened.shared)
-            host.send(SettingsIntent.AiKeyClearConfirmed.shared)
+            host.send(SettingsIntent.AIKeyEditorOpened.shared)
+            host.send(SettingsIntent.AIKeyClearConfirmed.shared)
             try await waitUntil(host) { $0.aiKeyEditor == nil }
 
             // Then
@@ -295,7 +295,7 @@ struct SettingsStoreFactoryTests {
         expected.appVersion = "1.7.0"
 
         // When
-        handle.host.send(SettingsIntent.AiSummaryToggled(isEnabled: true))
+        handle.host.send(SettingsIntent.AISummaryToggled(isEnabled: true))
 
         // Then
         #expect(handle.host.viewState == expected)
@@ -437,10 +437,10 @@ private extension SettingsStoreFactoryTests {
             network: IosNetworkBindings(
                 exchangeRates: StubExchangeRateProvider(),
                 currencyCatalog: StubCurrencyCatalogProvider(),
-                backendAi: StubBackendAiService()
+                backendAI: StubBackendAIService()
             ),
-            aiSummary: IosAiSummaryBindings(
-                generator: StubAiSummaryGenerator(),
+            aiSummary: IosAISummaryBindings(
+                generator: StubAISummaryGenerator(),
                 userCredentials: SharedSecureCredentialStorage(makeStore: { credentialStore })
             ),
             device: IosDeviceBindings(

@@ -190,7 +190,7 @@ internal fun OrderListState.summarizing(
     val data = inputs.data ?: return Next(this)
     val isListed = listedRows(data, data.moment)
     val listed = data.orders.filterIndexed { index, _ -> isListed[index] }
-    return Next(this, listOf(prepareAiSummary(preferences, listed, selectedCategories, nameCollator)))
+    return Next(this, listOf(prepareAISummary(preferences, listed, selectedCategories, nameCollator)))
 }
 
 /**

@@ -2,23 +2,23 @@ package com.leoho.buyledger.testing
 
 import com.leoho.buyledger.platform.backend.BackendSettings
 import com.leoho.buyledger.platform.backend.FirebaseSettings
-import com.leoho.buyledger.shared.bridge.AndroidAiSummaryBindings
+import com.leoho.buyledger.shared.bridge.AndroidAISummaryBindings
 import com.leoho.buyledger.shared.bridge.AndroidDeviceBindings
 import com.leoho.buyledger.shared.bridge.AndroidNetworkBindings
 import com.leoho.buyledger.shared.bridge.AndroidPlatformBindings
-import com.leoho.buyledger.shared.capabilities.AiCredential
-import com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult
-import com.leoho.buyledger.shared.capabilities.AiCredentialType
-import com.leoho.buyledger.shared.capabilities.AiMenuModel
-import com.leoho.buyledger.shared.capabilities.AiMenuProvider
-import com.leoho.buyledger.shared.capabilities.AiModelMenuResult
-import com.leoho.buyledger.shared.capabilities.AiSummaryEmitter
-import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
-import com.leoho.buyledger.shared.capabilities.AiSummaryProviderOption
-import com.leoho.buyledger.shared.capabilities.AiSummaryRequest
-import com.leoho.buyledger.shared.capabilities.AiSummaryResult
+import com.leoho.buyledger.shared.capabilities.AICredential
+import com.leoho.buyledger.shared.capabilities.AICredentialIssueResult
+import com.leoho.buyledger.shared.capabilities.AICredentialType
+import com.leoho.buyledger.shared.capabilities.AIMenuModel
+import com.leoho.buyledger.shared.capabilities.AIMenuProvider
+import com.leoho.buyledger.shared.capabilities.AIModelMenuResult
+import com.leoho.buyledger.shared.capabilities.AISummaryEmitter
+import com.leoho.buyledger.shared.capabilities.AISummaryGenerator
+import com.leoho.buyledger.shared.capabilities.AISummaryProviderOption
+import com.leoho.buyledger.shared.capabilities.AISummaryRequest
+import com.leoho.buyledger.shared.capabilities.AISummaryResult
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
-import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.BiometryKind
@@ -35,7 +35,7 @@ import com.leoho.buyledger.shared.capabilities.ExchangeRate
 import com.leoho.buyledger.shared.capabilities.ExchangeRateProvider
 import com.leoho.buyledger.shared.capabilities.ExchangeRateResult
 import com.leoho.buyledger.shared.capabilities.ExchangeRateTable
-import com.leoho.buyledger.shared.capabilities.IssuedAiCredential
+import com.leoho.buyledger.shared.capabilities.IssuedAICredential
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
 import com.leoho.buyledger.shared.capabilities.PreferenceChangeEmitter
 import com.leoho.buyledger.shared.capabilities.PreferenceStorage
@@ -66,7 +66,7 @@ import kotlin.time.Instant
  * @param biometric 本機驗證
  * @param calendar 行事曆提醒
  * @param aiSummary AI 摘要
- * @param backendAi 後端發放的憑證與模型選單
+ * @param backendAI 後端發放的憑證與模型選單
  * @param userCredentials 使用者自填的金鑰
  * @param preferences 偏好設定
  * @param systemSettings 開啟系統設定
@@ -78,8 +78,8 @@ fun AndroidPlatformBindings.withFakePlatform(
     currencies: CurrencyCatalogProvider = FakeCurrencyCatalog(),
     biometric: BiometricAuthenticator = FakeBiometricAuthenticator(),
     calendar: CalendarReminderScheduler = FakeCalendarReminders(),
-    aiSummary: AiSummaryGenerator = FakeAiSummaryGenerator(),
-    backendAi: BackendAiService = FakeBackendAi(),
+    aiSummary: AISummaryGenerator = FakeAISummaryGenerator(),
+    backendAI: BackendAIService = FakeBackendAI(),
     userCredentials: SecureCredentialStorage = FakeUserCredentials(),
     preferences: PreferenceStorage = FakePreferences(),
     systemSettings: SystemSettingsOpener = FakeSystemSettings(),
@@ -90,9 +90,9 @@ fun AndroidPlatformBindings.withFakePlatform(
     network = AndroidNetworkBindings(
         exchangeRates = rates,
         makeCurrencyCatalog = { _, _ -> currencies },
-        backendAi = backendAi,
+        backendAI = backendAI,
     ),
-    aiSummary = AndroidAiSummaryBindings(
+    aiSummary = AndroidAISummaryBindings(
         generator = aiSummary,
         userCredentials = userCredentials,
     ),
@@ -353,18 +353,18 @@ class FakeCalendarReminders(
  * @property result 全部送出之後的結果，可以在途中改變
  * @property gate 送出第一段之前等待的關卡
  */
-class FakeAiSummaryGenerator(
+class FakeAISummaryGenerator(
     private val chunks: List<String> = defaultChunks,
-    @Volatile var result: AiSummaryResult = AiSummaryResult.Completed,
+    @Volatile var result: AISummaryResult = AISummaryResult.Completed,
     private val gate: TestGate = TestGate(),
-) : AiSummaryGenerator {
+) : AISummaryGenerator {
 
     /** 依序記下每次的請求 */
-    val requests: List<AiSummaryRequest>
+    val requests: List<AISummaryRequest>
         get() = received.toList()
 
     /** 每次的請求 */
-    private val received = CopyOnWriteArrayList<AiSummaryRequest>()
+    private val received = CopyOnWriteArrayList<AISummaryRequest>()
 
     /**
      * 等關卡放行，再送出全部段落
@@ -373,7 +373,7 @@ class FakeAiSummaryGenerator(
      * @param emitter 接收段落的物件
      * @return 送完當下的 [result]
      */
-    override suspend fun generate(request: AiSummaryRequest, emitter: AiSummaryEmitter): AiSummaryResult {
+    override suspend fun generate(request: AISummaryRequest, emitter: AISummaryEmitter): AISummaryResult {
         received += request
         gate.await()
         chunks.forEach(emitter::emit)
@@ -584,8 +584,8 @@ class FakeUserCredentials : SecureCredentialStorage {
 }
 
 /** 替身後端發放的憑證，不是真正的 token */
-val issuedAiCredential: AiCredential =
-    AiCredential(AiCredentialType.ACCESS_TOKEN, SecretText("ui-test-stub-token"))
+val issuedAICredential: AICredential =
+    AICredential(AICredentialType.ACCESS_TOKEN, SecretText("ui-test-stub-token"))
 
 /**
  * 每一個供應商都取得固定的憑證，模型選單有三個模型
@@ -593,8 +593,8 @@ val issuedAiCredential: AiCredential =
  * @property isMenuReachable 是否取得到模型選單，可以在途中改變
  * @property menuGate 每次回覆模型選單之前等待的關卡
  */
-class FakeBackendAi(@Volatile var isMenuReachable: Boolean = true, private val menuGate: TestGate = TestGate()) :
-    BackendAiService {
+class FakeBackendAI(@Volatile var isMenuReachable: Boolean = true, private val menuGate: TestGate = TestGate()) :
+    BackendAIService {
 
     /**
      * 發放固定的憑證
@@ -602,9 +602,9 @@ class FakeBackendAi(@Volatile var isMenuReachable: Boolean = true, private val m
      * @param providerId 不使用
      * @return 一小時內可以使用的文字，不是真正的憑證
      */
-    override suspend fun issueCredential(providerId: String): AiCredentialIssueResult {
-        val secret = issuedAiCredential.secret
-        return AiCredentialIssueResult.Issued(IssuedAiCredential("access_token", secret, expiresAfterSeconds = 3_600))
+    override suspend fun issueCredential(providerId: String): AICredentialIssueResult {
+        val secret = issuedAICredential.secret
+        return AICredentialIssueResult.Issued(IssuedAICredential("access_token", secret, expiresAfterSeconds = 3_600))
     }
 
     /**
@@ -612,24 +612,24 @@ class FakeBackendAi(@Volatile var isMenuReachable: Boolean = true, private val m
      *
      * @return 只有 Anthropic，內容和 iOS 的 UI 測試相同；[isMenuReachable] 是 `false` 時連不上後端
      */
-    override suspend fun fetchModelMenu(): AiModelMenuResult {
+    override suspend fun fetchModelMenu(): AIModelMenuResult {
         menuGate.await()
-        return if (isMenuReachable) menu else AiModelMenuResult.Failed(NetworkFailure.Transport)
+        return if (isMenuReachable) menu else AIModelMenuResult.Failed(NetworkFailure.Transport)
     }
 
     /** 固定的模型選單 */
     private companion object {
 
         /** Anthropic 的三個模型，預設是 Sonnet */
-        val menu = AiModelMenuResult.Success(
+        val menu = AIModelMenuResult.Success(
             listOf(
-                AiMenuProvider(
-                    id = AiSummaryProviderOption.ANTHROPIC.id,
+                AIMenuProvider(
+                    id = AISummaryProviderOption.ANTHROPIC.id,
                     defaultModel = "claude-sonnet-5-6",
                     models = listOf(
-                        AiMenuModel("claude-haiku-5-5", "Claude Haiku 5.5"),
-                        AiMenuModel("claude-sonnet-5-6", "Claude Sonnet 5.6"),
-                        AiMenuModel("claude-opus-5-6", "Claude Opus 5.6"),
+                        AIMenuModel("claude-haiku-5-5", "Claude Haiku 5.5"),
+                        AIMenuModel("claude-sonnet-5-6", "Claude Sonnet 5.6"),
+                        AIMenuModel("claude-opus-5-6", "Claude Opus 5.6"),
                     ),
                 ),
             ),

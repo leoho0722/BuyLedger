@@ -2,15 +2,15 @@
 
 package com.leoho.buyledger.shared.presentation.settings
 
-import com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult
-import com.leoho.buyledger.shared.capabilities.AiMenuModel
-import com.leoho.buyledger.shared.capabilities.AiMenuProvider
-import com.leoho.buyledger.shared.capabilities.AiModelMenu
-import com.leoho.buyledger.shared.capabilities.AiModelMenuRepository
-import com.leoho.buyledger.shared.capabilities.AiModelMenuResult
-import com.leoho.buyledger.shared.capabilities.AiModelSelection
+import com.leoho.buyledger.shared.capabilities.AICredentialIssueResult
+import com.leoho.buyledger.shared.capabilities.AIMenuModel
+import com.leoho.buyledger.shared.capabilities.AIMenuProvider
+import com.leoho.buyledger.shared.capabilities.AIModelMenu
+import com.leoho.buyledger.shared.capabilities.AIModelMenuRepository
+import com.leoho.buyledger.shared.capabilities.AIModelMenuResult
+import com.leoho.buyledger.shared.capabilities.AIModelSelection
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
-import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.CredentialWriteResult
@@ -65,14 +65,14 @@ class SettingsStoreTest {
     private val backend = FakeMenuService()
 
     /** 後端的模型選單，預設是 Sonnet */
-    private val menu = AiModelMenu(
+    private val menu = AIModelMenu(
         listOf(
-            AiMenuProvider(
+            AIMenuProvider(
                 "anthropic",
                 defaultModel = "claude-sonnet-5-6",
                 models = listOf(
-                    AiMenuModel("claude-sonnet-5-6", "Claude Sonnet 5.6"),
-                    AiMenuModel("claude-haiku-5-5", "Claude Haiku 5.5"),
+                    AIMenuModel("claude-sonnet-5-6", "Claude Sonnet 5.6"),
+                    AIMenuModel("claude-haiku-5-5", "Claude Haiku 5.5"),
                 ),
             ),
         ),
@@ -92,7 +92,7 @@ class SettingsStoreTest {
         language = PreferredLanguage.ENGLISH,
         defaultCurrencyCode = "USD",
         monthlyProfitGoalTwd = "120000",
-        isAiSummaryEnabled = true,
+        isAISummaryEnabled = true,
         aiSummaryProviderId = "anthropic",
         aiSummaryModel = "claude-haiku-5-5",
         isAppLockEnabled = false,
@@ -115,7 +115,7 @@ class SettingsStoreTest {
                 language = PreferredLanguage.TRADITIONAL_CHINESE,
                 defaultCurrencyCode = "TWD",
                 monthlyProfitGoalTwd = "80000",
-                isAiSummaryEnabled = false,
+                isAISummaryEnabled = false,
                 aiSummaryProviderId = "anthropic",
                 aiSummaryModel = null,
                 isAppLockEnabled = false,
@@ -127,13 +127,13 @@ class SettingsStoreTest {
             appVersion = "3.0.0 (430)",
             showsMigrationStatusEntry = true,
             aiModelMenu = null,
-            isAiModelMenuLoading = true,
-            allowsCustomAiModel = false,
+            isAIModelMenuLoading = true,
+            allowsCustomAIModel = false,
             aiKeySource = null,
             aiKeyEditor = null,
         )
         assertEquals(expected, state)
-        assertEquals(AiMenuModel("claude-sonnet-5-6", "claude-sonnet-5-6"), state.aiModel)
+        assertEquals(AIMenuModel("claude-sonnet-5-6", "claude-sonnet-5-6"), state.aiModel)
     }
 
     // spectra-scenario: app-settings / The first frame uses the persisted language / state at construction
@@ -247,10 +247,10 @@ class SettingsStoreTest {
         receive(CurrencyCodesLoaded(listOf("USD", "TWD", "EUR"))) {
             copy(availableCurrencyCodes = listOf("EUR", "TWD", "USD"))
         }
-        receive(AiKeySourceLoaded(AiKeySource.PROVIDED)) {
-            copy(aiKeySource = AiKeySource.PROVIDED)
+        receive(AIKeySourceLoaded(AIKeySource.PROVIDED)) {
+            copy(aiKeySource = AIKeySource.PROVIDED)
         }
-        receive(AiModelMenuLoaded(menu)) { copy(aiModelMenu = menu, isAiModelMenuLoading = false) }
+        receive(AIModelMenuLoaded(menu)) { copy(aiModelMenu = menu, isAIModelMenuLoading = false) }
         assertEquals(2, catalog.requestCount)
     }
 
@@ -273,10 +273,10 @@ class SettingsStoreTest {
     @Test
     fun send_開啟AI摘要_保存整份設定() = testSettings {
         // Given
-        val expected = Preferences.defaults.copy(isAiSummaryEnabled = true)
+        val expected = Preferences.defaults.copy(isAISummaryEnabled = true)
 
         // When
-        sendEdit(SettingsIntent.AiSummaryToggled(true), expected)
+        sendEdit(SettingsIntent.AISummaryToggled(true), expected)
 
         // Then
         assertSavedOnce(expected)
@@ -290,7 +290,7 @@ class SettingsStoreTest {
         val expected = Preferences.defaults.copy(aiSummaryModel = "claude-haiku-5-5")
 
         // When
-        val state = sendEdit(SettingsIntent.AiSummaryModelSelected("claude-haiku-5-5"), expected)
+        val state = sendEdit(SettingsIntent.AISummaryModelSelected("claude-haiku-5-5"), expected)
 
         // Then
         assertSavedOnce(expected)
@@ -302,13 +302,13 @@ class SettingsStoreTest {
     @Test
     fun send_選擇選單的預設模型_保存成跟隨預設() = testSettings {
         // Given
-        val haikuMenu = AiModelMenu(menu.providers.map { it.copy(defaultModel = "claude-haiku-5-5") })
-        backend.respond = { AiModelMenuResult.Success(haikuMenu.providers) }
+        val haikuMenu = AIModelMenu(menu.providers.map { it.copy(defaultModel = "claude-haiku-5-5") })
+        backend.respond = { AIModelMenuResult.Success(haikuMenu.providers) }
         appear(loaded = haikuMenu)
 
         // When
         val chosen = sendEdit(
-            SettingsIntent.AiSummaryModelSelected("claude-sonnet-5-6"),
+            SettingsIntent.AISummaryModelSelected("claude-sonnet-5-6"),
             Preferences.defaults.copy(aiSummaryModel = "claude-sonnet-5-6"),
         )
 
@@ -317,7 +317,7 @@ class SettingsStoreTest {
         assertEquals("claude-sonnet-5-6", chosen.aiModel.id)
 
         // When
-        val followed = sendEdit(SettingsIntent.AiSummaryModelSelected("claude-haiku-5-5"), Preferences.defaults)
+        val followed = sendEdit(SettingsIntent.AISummaryModelSelected("claude-haiku-5-5"), Preferences.defaults)
 
         // Then
         assertEquals("", storage.values[PreferencesCodec.AI_SUMMARY_MODEL_KEY])
@@ -332,8 +332,8 @@ class SettingsStoreTest {
         val state = appear(loaded = menu)
 
         // Then
-        assertEquals(AiModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
-        assertEquals(AiMenuModel("claude-haiku-5-5", "Claude Haiku 5.5"), state.aiModel)
+        assertEquals(AIModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
+        assertEquals(AIMenuModel("claude-haiku-5-5", "Claude Haiku 5.5"), state.aiModel)
     }
 
     // spectra-scenario: ai-order-summary / A user's own key with a model of the menu
@@ -342,23 +342,23 @@ class SettingsStoreTest {
     fun send_選過模型後儲存自己的金鑰_模型與選單不變() = testSettings(saved = customized) {
         // Given
         val before = appear(loaded = menu)
-        send(SettingsIntent.AiKeyEditorOpened) { copy(aiKeyEditor = AiKeyEditor()) }
+        send(SettingsIntent.AIKeyEditorOpened) { copy(aiKeyEditor = AIKeyEditor()) }
 
         // When
-        send(SettingsIntent.AiKeySaveTapped(SecretText("own-key-for-test"))) {
-            copy(aiKeyEditor = AiKeyEditor(operation = AiKeyOperation.SAVE))
+        send(SettingsIntent.AIKeySaveTapped(SecretText("own-key-for-test"))) {
+            copy(aiKeyEditor = AIKeyEditor(operation = AIKeyOperation.SAVE))
         }
         lateinit var saved: SettingsState
-        receive(AiKeyWriteFinished(AiKeyOperation.SAVE, CredentialWriteResult.Succeeded)) {
-            saved = copy(aiKeySource = AiKeySource.OWN, aiKeyEditor = null)
+        receive(AIKeyWriteFinished(AIKeyOperation.SAVE, CredentialWriteResult.Succeeded)) {
+            saved = copy(aiKeySource = AIKeySource.OWN, aiKeyEditor = null)
             saved
         }
-        receive(AiKeySourceLoaded(AiKeySource.OWN))
+        receive(AIKeySourceLoaded(AIKeySource.OWN))
 
         // Then
-        assertEquals(AiModelOptions.Available(menu.providers.single().models), saved.aiModelOptions)
+        assertEquals(AIModelOptions.Available(menu.providers.single().models), saved.aiModelOptions)
         assertEquals(before.aiModelOptions, saved.aiModelOptions)
-        assertEquals(AiMenuModel("claude-haiku-5-5", "Claude Haiku 5.5"), saved.aiModel)
+        assertEquals(AIMenuModel("claude-haiku-5-5", "Claude Haiku 5.5"), saved.aiModel)
         assertEquals(1, backend.requestCount)
     }
 
@@ -367,28 +367,28 @@ class SettingsStoreTest {
     @Test
     fun send_從未收到選單_沒有可選擇的模型並可以重試() = testSettings {
         // Given
-        backend.respond = { AiModelMenuResult.Failed(NetworkFailure.Transport) }
+        backend.respond = { AIModelMenuResult.Failed(NetworkFailure.Transport) }
 
         // When
         val failed = appear(loaded = null, faultCode = "Transport")
 
         // Then
-        assertEquals(AiModelOptions.Unavailable, failed.aiModelOptions)
+        assertEquals(AIModelOptions.Unavailable, failed.aiModelOptions)
         assertEquals("claude-sonnet-5-6", failed.aiModel.id)
 
         // When
         backend.respond = {
             delay(3.seconds)
-            AiModelMenuResult.Success(menu.providers)
+            AIModelMenuResult.Success(menu.providers)
         }
-        send(SettingsIntent.AiModelMenuRetryTapped) {
-            copy(isAiModelMenuLoading = true).also { assertEquals(AiModelOptions.Loading, it.aiModelOptions) }
+        send(SettingsIntent.AIModelMenuRetryTapped) {
+            copy(isAIModelMenuLoading = true).also { assertEquals(AIModelOptions.Loading, it.aiModelOptions) }
         }
         testScope.testScheduler.advanceTimeBy(4.seconds)
 
         // Then
         val loaded = receiveModelMenu(menu)
-        assertEquals(AiModelOptions.Available(menu.providers.single().models), loaded.aiModelOptions)
+        assertEquals(AIModelOptions.Available(menu.providers.single().models), loaded.aiModelOptions)
     }
 
     // spectra-scenario: ai-order-summary / The menu cannot be refreshed
@@ -398,15 +398,15 @@ class SettingsStoreTest {
         // Given
         val received = appear(loaded = menu)
         testScope.testScheduler.advanceTimeBy(48.hours)
-        backend.respond = { AiModelMenuResult.Failed(NetworkFailure.Http(statusCode = 503)) }
+        backend.respond = { AIModelMenuResult.Failed(NetworkFailure.Http(statusCode = 503)) }
 
         // When
         val state = appear(loaded = menu, faultCode = "Http")
 
         // Then
-        val updating = received.copy(isAiModelMenuLoading = true)
-        assertEquals(AiModelOptions.Available(menu.providers.single().models), updating.aiModelOptions)
-        assertEquals(AiModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
+        val updating = received.copy(isAIModelMenuLoading = true)
+        assertEquals(AIModelOptions.Available(menu.providers.single().models), updating.aiModelOptions)
+        assertEquals(AIModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
         assertEquals(2, backend.requestCount)
     }
 
@@ -415,43 +415,43 @@ class SettingsStoreTest {
     @Test
     fun send_選單有不支援的供應商_只列出支援的模型() = testSettings {
         // Given
-        val other = AiMenuProvider("other", "example-model", listOf(AiMenuModel("example-model", "Example")))
-        val mixed = AiModelMenu(listOf(other) + menu.providers)
-        val unsupported = AiModelMenu(listOf(other))
+        val other = AIMenuProvider("other", "example-model", listOf(AIMenuModel("example-model", "Example")))
+        val mixed = AIModelMenu(listOf(other) + menu.providers)
+        val unsupported = AIModelMenu(listOf(other))
 
         // When
-        backend.respond = { AiModelMenuResult.Success(mixed.providers) }
+        backend.respond = { AIModelMenuResult.Success(mixed.providers) }
         val state = appear(loaded = mixed)
 
         // Then
-        assertEquals(AiModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
+        assertEquals(AIModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
 
         // When
         testScope.testScheduler.advanceTimeBy(25.hours)
-        backend.respond = { AiModelMenuResult.Success(unsupported.providers) }
+        backend.respond = { AIModelMenuResult.Success(unsupported.providers) }
         val lastState = appear(loaded = unsupported)
 
         // Then
-        assertEquals(AiModelOptions.Unavailable, lastState.aiModelOptions)
+        assertEquals(AIModelOptions.Unavailable, lastState.aiModelOptions)
     }
 
     /** 驗證剛收到的選單沒有支援的供應商時，重試不沿用它，而是重新向後端取得 */
     @Test
     fun send_剛收到的選單沒有支援的供應商_重試時重新取得() = testSettings {
         // Given
-        val unsupported = AiModelMenu(
-            listOf(AiMenuProvider("other", "example-model", listOf(AiMenuModel("example-model", "Example")))),
+        val unsupported = AIModelMenu(
+            listOf(AIMenuProvider("other", "example-model", listOf(AIMenuModel("example-model", "Example")))),
         )
-        backend.respond = { AiModelMenuResult.Success(unsupported.providers) }
+        backend.respond = { AIModelMenuResult.Success(unsupported.providers) }
         appear(loaded = unsupported)
-        backend.respond = { AiModelMenuResult.Success(menu.providers) }
+        backend.respond = { AIModelMenuResult.Success(menu.providers) }
 
         // When
-        send(SettingsIntent.AiModelMenuRetryTapped) { copy(isAiModelMenuLoading = true) }
+        send(SettingsIntent.AIModelMenuRetryTapped) { copy(isAIModelMenuLoading = true) }
 
         // Then
         val state = receiveModelMenu(menu)
-        assertEquals(AiModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
+        assertEquals(AIModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
         assertEquals(2, backend.requestCount)
     }
 
@@ -468,7 +468,7 @@ class SettingsStoreTest {
                 val state = appear(loaded = menu)
 
                 // Then
-                assertEquals(allowsCustomModels, state.allowsCustomAiModel)
+                assertEquals(allowsCustomModels, state.allowsCustomAIModel)
                 assertEquals(model, state.aiModel.id)
                 assertEquals("example-model", PreferencesCodec(storage).read().aiSummaryModel)
             }
@@ -564,10 +564,10 @@ class SettingsStoreTest {
     fun send_寫入丟出例外_回報錯誤並改回保存的值() = testSettings {
         // Given
         storage.failingWriteCount = 1
-        val expected = Preferences.defaults.copy(isAiSummaryEnabled = true)
+        val expected = Preferences.defaults.copy(isAISummaryEnabled = true)
 
         // When
-        send(SettingsIntent.AiSummaryToggled(true)) { copy(preferences = expected, pendingWriteCount = 1) }
+        send(SettingsIntent.AISummaryToggled(true)) { copy(preferences = expected, pendingWriteCount = 1) }
 
         // Then
         expectFault(StoreFaultKind.EFFECT_FAILED)
@@ -926,7 +926,7 @@ class SettingsStoreTest {
                     nameCollator = collator,
                     userCredentials = userCredentials,
                     menus = makeMenus(),
-                    selection = AiModelSelection(allowsCustomModels),
+                    selection = AIModelSelection(allowsCustomModels),
                     appVersion = "3.0.0 (430)",
                     legacyData = legacyData,
                 )
@@ -953,7 +953,7 @@ class SettingsStoreTest {
         nameCollator = collator,
         userCredentials = userCredentials,
         menus = makeMenus(),
-        selection = AiModelSelection(allowsCustomModels = false),
+        selection = AIModelSelection(allowsCustomModels = false),
         appVersion = "3.0.0 (430)",
         legacyData = legacyData,
     )
@@ -961,13 +961,13 @@ class SettingsStoreTest {
     /**
      * 建立使用 [backend] 的模型選單，時間是測試的虛擬時間
      *
-     * @return 還沒收到選單的 [AiModelMenuRepository]
+     * @return 還沒收到選單的 [AIModelMenuRepository]
      */
-    private fun TestScope.makeMenus(): AiModelMenuRepository {
+    private fun TestScope.makeMenus(): AIModelMenuRepository {
         val clock = object : Clock {
             override fun now(): Instant = Instant.fromEpochMilliseconds(currentTime)
         }
-        return AiModelMenuRepository(backend, FakePreferenceStorage(), backgroundScope, clock)
+        return AIModelMenuRepository(backend, FakePreferenceStorage(), backgroundScope, clock)
     }
 
     /**
@@ -978,13 +978,13 @@ class SettingsStoreTest {
      * @return 取得選單之後的狀態
      */
     private fun StoreTester<SettingsState, SettingsIntent, SettingsOutput>.appear(
-        loaded: AiModelMenu?,
+        loaded: AIModelMenu?,
         faultCode: String? = null,
     ): SettingsState {
         catalog.succeed(emptyList())
-        send(SettingsIntent.ScreenAppeared) { copy(isAiModelMenuLoading = true) }
+        send(SettingsIntent.ScreenAppeared) { copy(isAIModelMenuLoading = true) }
         receive(CurrencyCodesLoaded(emptyList()))
-        receive(AiKeySourceLoaded(AiKeySource.PROVIDED)) { copy(aiKeySource = AiKeySource.PROVIDED) }
+        receive(AIKeySourceLoaded(AIKeySource.PROVIDED)) { copy(aiKeySource = AIKeySource.PROVIDED) }
         val state = receiveModelMenu(loaded)
         if (faultCode != null) {
             expectFault(StoreFaultKind.LOAD_FAILED, detail = "RecordingReducer：LOAD_AI_MODEL_MENU，$faultCode")
@@ -999,11 +999,11 @@ class SettingsStoreTest {
      * @return 取得選單之後的狀態
      */
     private fun StoreTester<SettingsState, SettingsIntent, SettingsOutput>.receiveModelMenu(
-        menu: AiModelMenu?,
+        menu: AIModelMenu?,
     ): SettingsState {
         lateinit var state: SettingsState
-        receive(AiModelMenuLoaded(menu)) {
-            state = copy(aiModelMenu = menu, isAiModelMenuLoading = false)
+        receive(AIModelMenuLoaded(menu)) {
+            state = copy(aiModelMenu = menu, isAIModelMenuLoading = false)
             state
         }
         return state
@@ -1063,10 +1063,10 @@ class SettingsStoreTest {
     }
 
     /** 依 [respond] 提供模型選單的後端 */
-    private inner class FakeMenuService : BackendAiService {
+    private inner class FakeMenuService : BackendAIService {
 
         /** 收到選單請求時的回應 */
-        var respond: suspend () -> AiModelMenuResult = { AiModelMenuResult.Success(menu.providers) }
+        var respond: suspend () -> AIModelMenuResult = { AIModelMenuResult.Success(menu.providers) }
 
         /** 收到選單請求的次數 */
         var requestCount = 0
@@ -1077,7 +1077,7 @@ class SettingsStoreTest {
          *
          * @return [respond] 的結果
          */
-        override suspend fun fetchModelMenu(): AiModelMenuResult {
+        override suspend fun fetchModelMenu(): AIModelMenuResult {
             requestCount += 1
             return respond()
         }
@@ -1089,6 +1089,6 @@ class SettingsStoreTest {
          * @return 不會返回
          * @throws IllegalStateException 被呼叫時
          */
-        override suspend fun issueCredential(providerId: String): AiCredentialIssueResult = error("測試沒有準備憑證")
+        override suspend fun issueCredential(providerId: String): AICredentialIssueResult = error("測試沒有準備憑證")
     }
 }

@@ -196,7 +196,7 @@ private extension OrdersAlertModifier {
             coordinator.sendToDetail(OrderDetailIntent.DeleteConfirmed.shared)
 
         case .aiSummaryDisabled:
-            coordinator.sendToList(OrderListIntent.AiSettingsTapped.shared)
+            coordinator.sendToList(OrderListIntent.AISettingsTapped.shared)
         }
     }
 
@@ -212,7 +212,7 @@ private extension OrdersAlertModifier {
             coordinator.sendToDetail(OrderDetailIntent.DeleteCancelled.shared)
 
         case .aiSummaryDisabled:
-            coordinator.sendToList(OrderListIntent.AiSummaryAlertDismissed.shared)
+            coordinator.sendToList(OrderListIntent.AISummaryAlertDismissed.shared)
         }
     }
 }

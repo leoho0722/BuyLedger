@@ -146,7 +146,7 @@ private extension ExchangeRateService {
                         )
                     )
                 }
-                return FxRateSnapshot(
+                return FXRateSnapshot(
                     date: configuration.referenceDate,
                     base: base,
                     rates: rates.mapValues { $0 / baseRate },

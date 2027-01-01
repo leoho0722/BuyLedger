@@ -157,21 +157,21 @@ internal class OrderListReducer(
 
         OrderListIntent.NoticeDismissed -> Next(state.copy(notice = null))
 
-        OrderListIntent.AiSummaryTapped -> state.summarizing(preferences, nameCollator)
+        OrderListIntent.AISummaryTapped -> state.summarizing(preferences, nameCollator)
 
-        is AiSummaryPrepared -> Next(
+        is AISummaryPrepared -> Next(
             state,
             outputs = listOf(
-                OrderListOutput.AiSummaryRequested(intent.prompt, intent.providerId, intent.chosenModel),
+                OrderListOutput.AISummaryRequested(intent.prompt, intent.providerId, intent.chosenModel),
             ),
         )
 
-        AiSummaryUnavailable -> Next(state.copy(isAiSummaryDisabledAlertShown = true))
+        AISummaryUnavailable -> Next(state.copy(isAISummaryDisabledAlertShown = true))
 
-        OrderListIntent.AiSummaryAlertDismissed -> Next(state.copy(isAiSummaryDisabledAlertShown = false))
+        OrderListIntent.AISummaryAlertDismissed -> Next(state.copy(isAISummaryDisabledAlertShown = false))
 
-        OrderListIntent.AiSettingsTapped -> Next(
-            state.copy(isAiSummaryDisabledAlertShown = false),
+        OrderListIntent.AISettingsTapped -> Next(
+            state.copy(isAISummaryDisabledAlertShown = false),
             outputs = listOf(OrderListOutput.Navigate(Destination.Settings)),
         )
 

@@ -4,8 +4,8 @@ import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
 import com.leoho.buyledger.shared.coremodel.CanonicalDecimal
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
+import com.leoho.buyledger.shared.coremodel.FXRateSnapshot
 import com.leoho.buyledger.shared.coremodel.FeeItemInfo
-import com.leoho.buyledger.shared.coremodel.FxRateSnapshot
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
 import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
@@ -42,7 +42,7 @@ internal data class QuoteDraft(
     val orderSources: List<OrderSourceInfo> = emptyList(),
     val feeItems: List<FeeItemInfo>? = null,
     val needsCatalogReload: Boolean = false,
-    val snapshot: FxRateSnapshot? = null,
+    val snapshot: FXRateSnapshot? = null,
     val isLoadingRates: Boolean = false,
     val rateFailure: NetworkFailure? = null,
     val presentedPicker: QuotePicker? = null,

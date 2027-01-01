@@ -132,7 +132,7 @@ struct SharedStoreListTests {
     @Test("沒有輸出的 Store 收尾時只關閉一次")
     func finish_沒有輸出的Store_關閉一次而且沒有事件() {
         // Given
-        let factory = MockFxStoreFactory()
+        let factory = MockFXStoreFactory()
         let handle = factory.makeHandle()
         let entry = SharedStoreEntry<String>(handle)
 

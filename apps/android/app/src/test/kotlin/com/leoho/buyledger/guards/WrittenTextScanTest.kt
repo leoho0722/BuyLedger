@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 private const val FORMAT_DIRECTORY = "format"
 
 /** 中文不會顯示在畫面上的檔案，與理由 */
-private val allowedFiles = mapOf("AiSummaryOpenRequest.kt" to "只在除錯時使用的 toString")
+private val allowedFiles = mapOf("AISummaryOpenRequest.kt" to "只在除錯時使用的 toString")
 
 /** 最外層的宣告，第一組是名稱 */
 private val topLevelDeclaration = Regex(

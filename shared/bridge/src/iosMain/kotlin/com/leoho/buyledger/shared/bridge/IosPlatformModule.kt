@@ -1,8 +1,8 @@
 package com.leoho.buyledger.shared.bridge
 
-import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
+import com.leoho.buyledger.shared.capabilities.AISummaryGenerator
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
-import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
@@ -36,8 +36,8 @@ internal fun iosPlatformModule(bindings: IosPlatformBindings): Module = module {
     single<StoreFaultReporter> { bindings.storeFaultReporter }
     single<ExchangeRateProvider> { bindings.network.exchangeRates }
     single<CurrencyCatalogProvider> { bindings.network.currencyCatalog }
-    single<BackendAiService> { bindings.network.backendAi }
-    single<AiSummaryGenerator> { bindings.aiSummary.generator }
+    single<BackendAIService> { bindings.network.backendAI }
+    single<AISummaryGenerator> { bindings.aiSummary.generator }
     single<SecureCredentialStorage> { bindings.aiSummary.userCredentials }
     single<PreferenceStorage> { bindings.device.preferences }
     single<BiometricAuthenticator> { bindings.device.biometrics }

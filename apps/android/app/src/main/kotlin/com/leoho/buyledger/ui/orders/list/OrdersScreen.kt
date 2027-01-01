@@ -171,7 +171,7 @@ private fun ListActions(state: OrderListState, onIntent: (OrderListIntent) -> Un
         items = listOf(
             LKMenuItem.Action(
                 label = stringResource(R.string.orders_list_label_ai_summary),
-                onSelect = { onIntent(OrderListIntent.AiSummaryTapped) },
+                onSelect = { onIntent(OrderListIntent.AISummaryTapped) },
                 icon = BLIcons.Sparkles,
                 isEnabled = state.sections.isNotEmpty(),
             ),
@@ -656,7 +656,7 @@ internal fun previewOrderListState(
     categoryPicker = null,
     deleteConfirmation = null,
     notice = null,
-    isAiSummaryDisabledAlertShown = false,
+    isAISummaryDisabledAlertShown = false,
     isFilterResultPending = false,
 )
 

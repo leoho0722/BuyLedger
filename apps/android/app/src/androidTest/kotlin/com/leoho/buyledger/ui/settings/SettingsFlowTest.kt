@@ -72,7 +72,7 @@ class SettingsFlowTest {
 
     /** 驗證切換 AI 摘要的開關後，離開設定頁再回來仍是新的值 */
     @Test
-    fun toggleAiSummary_離開設定頁再回來_保留新的值() {
+    fun toggleAISummary_離開設定頁再回來_保留新的值() {
         // Given
         val screen = launchSettings()
         settingToggle(screen, R.string.settings_preference_label_enable_ai_summary).assertIsOff()

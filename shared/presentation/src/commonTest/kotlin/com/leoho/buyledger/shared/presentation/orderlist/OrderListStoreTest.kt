@@ -3,7 +3,7 @@
 package com.leoho.buyledger.shared.presentation.orderlist
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
-import com.leoho.buyledger.shared.capabilities.AiSummaryProviderOption
+import com.leoho.buyledger.shared.capabilities.AISummaryProviderOption
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventBus
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
@@ -1174,13 +1174,13 @@ class OrderListStoreTest {
             receive(DataDerived(requireNotNull(currentData)))
 
             // When
-            send(OrderListIntent.AiSummaryTapped)
-            val provider = AiSummaryProviderOption.defaultOption
+            send(OrderListIntent.AISummaryTapped)
+            val provider = AISummaryProviderOption.defaultOption
             val prompt = summaryPrompt(orders.take(1), setOf("美妝"), listCollator)
-            receive(AiSummaryPrepared(prompt, provider.id, chosenModel = null))
+            receive(AISummaryPrepared(prompt, provider.id, chosenModel = null))
 
             // Then
-            expectOutputs(OrderListOutput.AiSummaryRequested(prompt, provider.id, chosenModel = null))
+            expectOutputs(OrderListOutput.AISummaryRequested(prompt, provider.id, chosenModel = null))
         }
     }
 
@@ -1191,7 +1191,7 @@ class OrderListStoreTest {
      */
     @Test
     fun send_選了其他模型_摘要使用該模型(): TestResult {
-        val provider = AiSummaryProviderOption.defaultOption
+        val provider = AISummaryProviderOption.defaultOption
         val model = "claude-haiku-5-5"
         preferenceStorage.values[PreferencesCodec.AI_SUMMARY_ENABLED_KEY] = true
         preferenceStorage.values[PreferencesCodec.AI_SUMMARY_PROVIDER_KEY] = provider.id
@@ -1202,12 +1202,12 @@ class OrderListStoreTest {
             loadOrders(orders)
 
             // When
-            send(OrderListIntent.AiSummaryTapped)
+            send(OrderListIntent.AISummaryTapped)
 
             // Then
             val prompt = summaryPrompt(orders, emptySet(), listCollator)
-            receive(AiSummaryPrepared(prompt, provider.id, model))
-            expectOutputs(OrderListOutput.AiSummaryRequested(prompt, provider.id, model))
+            receive(AISummaryPrepared(prompt, provider.id, model))
+            expectOutputs(OrderListOutput.AISummaryRequested(prompt, provider.id, model))
         }
     }
 
@@ -1217,11 +1217,11 @@ class OrderListStoreTest {
     fun send_摘要未啟用_提示並可前往設定() = testList {
         // Given
         loadOrders(listOf(makeListOrder("A")))
-        send(OrderListIntent.AiSummaryTapped)
-        receive(AiSummaryUnavailable) { copy(isAiSummaryDisabledAlertShown = true) }
+        send(OrderListIntent.AISummaryTapped)
+        receive(AISummaryUnavailable) { copy(isAISummaryDisabledAlertShown = true) }
 
         // When
-        send(OrderListIntent.AiSettingsTapped) { copy(isAiSummaryDisabledAlertShown = false) }
+        send(OrderListIntent.AISettingsTapped) { copy(isAISummaryDisabledAlertShown = false) }
 
         // Then
         expectOutputs(OrderListOutput.Navigate(Destination.Settings))

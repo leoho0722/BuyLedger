@@ -151,7 +151,7 @@ internal fun orderListState(
     categoryPicker = null,
     deleteConfirmation = deleteConfirmation,
     notice = null,
-    isAiSummaryDisabledAlertShown = false,
+    isAISummaryDisabledAlertShown = false,
     isFilterResultPending = isFilterResultPending,
 )
 

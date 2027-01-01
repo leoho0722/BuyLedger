@@ -17,7 +17,7 @@ extension ExchangeRateService {
     static var unset: Self {
         Self(
             fetchLatest: UnsetOperation(name: "ExchangeRateService.fetchLatest").returning(
-                FxRateSnapshot(
+                FXRateSnapshot(
                     date: Date(timeIntervalSince1970: 0),
                     base: .twd,
                     rates: [:],

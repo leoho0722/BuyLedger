@@ -183,13 +183,13 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 | `testFocusFieldFromLeft_零值費用比例輸入_取代原值並恢復兩位小數` | `BLNumberFieldTest.type_聚焦後輸入_取代原值而且失焦後保留` | 案例包含固定兩位小數的比例欄輸入 5，離開後顯示 5.00；報價的比例費用使用相同的小數位數 |
 | `testFocusFieldFromLeft_本金輸入小數_失焦後保留小數值` | `BLNumberFieldTest.blur_輸入小數_失焦後保留小數`<br>`NumberFieldDraftTest.edit_整數小數與讀不懂的文字_送出數值並在離開後套用格式` | 元件測試的欄位和報價本金一樣最多兩位小數，JVM 案例包含 22.8 |
 
-### `FxInputFocusUITests`
+### `FXInputFocusUITests`
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testFocusAmountFromLeft_輸入5_取代預設金額` | `FxFlowTest.rotate_收起鍵盤後_鍵盤保持收起而且內容保留`<br>`FxFlowTest.type_輸入兩次相同金額_結果只算一次`<br>`BLNumberFieldTest.type_聚焦後輸入_取代原值而且失焦後保留` |  |
+| `testFocusAmountFromLeft_輸入5_取代預設金額` | `FXFlowTest.rotate_收起鍵盤後_鍵盤保持收起而且內容保留`<br>`FXFlowTest.type_輸入兩次相同金額_結果只算一次`<br>`BLNumberFieldTest.type_聚焦後輸入_取代原值而且失焦後保留` |  |
 | `testFocusAmountFromLeft_只聚焦不輸入_收鍵盤後還原預設金額` | `BLNumberFieldTest.focus_沒有輸入就失焦_先清空再還原原值` | 規則在共用元件 BLNumberField，匯率金額使用同一個元件；提示「輸入金額」不提供給朗讀，所以沒有斷言 |
-| `testQuickAmountTapped_未聚焦時點按鈕_金額欄顯示該金額` | `FxFlowTest.click_快捷金額_欄位顯示該金額` |  |
+| `testQuickAmountTapped_未聚焦時點按鈕_金額欄顯示該金額` | `FXFlowTest.click_快捷金額_欄位顯示該金額` |  |
 
 ### `SettingsInputFocusUITests`
 
@@ -287,25 +287,25 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
 | `testEntrySelected_寬版同工具重開保留_不同工具替換` | 不適用 | 只適用 iPad 入口與工具並排的寬版 (窄版會略過)，Android 第一版不做雙欄 (design 的不做項目、decisions「只有 iOS 有的畫面」)，工具開著時看不到入口列。 |
-| `testEntrySelected_收合版原生返回_清空目前工具` | `AppNavigationFlowTest.backButton_分頁裡開著工具_回到第一個畫面`<br>`AppNavigationFlowTest.goBack_分頁裡開著工具_先回到第一個畫面再離開App`<br>`SettingsFlowTest.toggleAiSummary_離開設定頁再回來_保留新的值` | 前兩個驗證返回後堆疊只剩更多的入口清單，第三個在返回後再從入口清單點進設定。 |
+| `testEntrySelected_收合版原生返回_清空目前工具` | `AppNavigationFlowTest.backButton_分頁裡開著工具_回到第一個畫面`<br>`AppNavigationFlowTest.goBack_分頁裡開著工具_先回到第一個畫面再離開App`<br>`SettingsFlowTest.toggleAISummary_離開設定頁再回來_保留新的值` | 前兩個驗證返回後堆疊只剩更多的入口清單，第三個在返回後再從入口清單點進設定。 |
 
 ### `SettingsPreferenceUITests`
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testAiSummaryToggled_切換後離開再返回_保留新的值` | `SettingsFlowTest.toggleAiSummary_離開設定頁再回來_保留新的值` |  |
+| `testAISummaryToggled_切換後離開再返回_保留新的值` | `SettingsFlowTest.toggleAISummary_離開設定頁再回來_保留新的值` |  |
 | `testOpenPrivacyPolicy_正體中文與英文_開到對應的段落` | `SettingsFlowTest.openPrivacyPolicy_正體中文與英文_開到對應的段落` |  |
-| `testAiKeySaveTapped_輸入後儲存_顯示使用自己的而且不顯示內容` | `AiKeySheetTest.save_輸入金鑰後儲存_改用自己的金鑰而且不再顯示內容`<br>`AiKeySheetTest.type_只有空白_不能儲存` |  |
-| `testAiKeyClearConfirmed_取消後再確認_改回BuyLedger提供` | `AiKeySheetTest.clear_確認清除_金鑰移除而且改用提供的服務` | Android 確認詢問當下金鑰還在，沒有操作取消 |
+| `testAIKeySaveTapped_輸入後儲存_顯示使用自己的而且不顯示內容` | `AIKeySheetTest.save_輸入金鑰後儲存_改用自己的金鑰而且不再顯示內容`<br>`AIKeySheetTest.type_只有空白_不能儲存` |  |
+| `testAIKeyClearConfirmed_取消後再確認_改回BuyLedger提供` | `AIKeySheetTest.clear_確認清除_金鑰移除而且改用提供的服務` | Android 確認詢問當下金鑰還在，沒有操作取消 |
 
 ### `SettingsAIModelUITests`
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testOpenAIModelPicker_有選單_列出三個模型的名稱` | `AiModelFlowTest.selectModel_選擇Haiku_重新開啟後保留而且摘要使用它`<br>`AiModelPickerTest.open_不能自行輸入_只有選單的模型` |  |
-| `testAiSummaryModelSelected_選擇Haiku_重新進入仍保留且摘要使用它` | `AiModelFlowTest.selectModel_選擇Haiku_重新開啟後保留而且摘要使用它` |  |
-| `testOpenAIModelPicker_從未取得選單_顯示目前的模型且不列出選項` | `AiModelFlowTest.retry_從未取得選單_取得之後可以選擇`<br>`AiModelPickerTest.open_沒有模型而且不能自行輸入_說明無法取得` | Android 沒有取得選單時，模型那一列不能點，在同一頁說明無法取得並提供重試，不進入選擇畫面 |
-| `testAiModelMenuRetryTapped_第二次取得選單_改以選單的名稱顯示` | `AiModelFlowTest.retry_從未取得選單_取得之後可以選擇` |  |
+| `testOpenAIModelPicker_有選單_列出三個模型的名稱` | `AIModelFlowTest.selectModel_選擇Haiku_重新開啟後保留而且摘要使用它`<br>`AIModelPickerTest.open_不能自行輸入_只有選單的模型` |  |
+| `testAISummaryModelSelected_選擇Haiku_重新進入仍保留且摘要使用它` | `AIModelFlowTest.selectModel_選擇Haiku_重新開啟後保留而且摘要使用它` |  |
+| `testOpenAIModelPicker_從未取得選單_顯示目前的模型且不列出選項` | `AIModelFlowTest.retry_從未取得選單_取得之後可以選擇`<br>`AIModelPickerTest.open_沒有模型而且不能自行輸入_說明無法取得` | Android 沒有取得選單時，模型那一列不能點，在同一頁說明無法取得並提供重試，不進入選擇畫面 |
+| `testAIModelMenuRetryTapped_第二次取得選單_改以選單的名稱顯示` | `AIModelFlowTest.retry_從未取得選單_取得之後可以選擇` |  |
 
 ### `LookupManagementUITests`
 
@@ -339,7 +339,7 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testTabSelected_匯率延遲讀取中切分頁後切回_讀取完成後顯示失敗訊息且可重試` | `FxFlowTest.selectTab_讀取中切走再切回_顯示失敗而且可以重試` |  |
+| `testTabSelected_匯率延遲讀取中切分頁後切回_讀取完成後顯示失敗訊息且可重試` | `FXFlowTest.selectTab_讀取中切走再切回_顯示失敗而且可以重試` |  |
 | `testTabSelected_報價延遲讀取中切分頁後切回_讀取完成後顯示失敗訊息且可重試` | `QuoteFlowTest.selectTab_讀取中切走再切回_顯示失敗而且可以重試` |  |
 
 ### `QuoteUITests`
@@ -352,15 +352,15 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 | `testRotateToLandscape_收鍵盤後轉向_鍵盤保持收起` | `QuoteFlowTest.rotate_收起鍵盤後_鍵盤保持收起而且內容保留` |  |
 | `testDismissSheetBySwipe_幣別選擇器不選就關閉_還能開啟其他選擇器` | `QuoteFlowTest.openPicker_幣別沒有選取就關閉_幣別不變而且可以開其他選擇器` |  |
 
-### `FxUITests`
+### `FXUITests`
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testTypeAmount_選美元後輸入金額_依固定匯率換算` | `FxFlowTest.type_選美元後輸入金額_依固定匯率換算` |  |
-| `testTypeAmount_重複輸入相同金額_換算結果只計一次` | `FxFlowTest.type_輸入兩次相同金額_結果只算一次` |  |
-| `testAmount_轉向後續輸入_金額寫回同一欄` | `FxFlowTest.rotate_輸入金額後_焦點與內容保留而且可以續打` |  |
-| `testRotateToLandscape_收鍵盤後轉向_鍵盤保持收起` | `FxFlowTest.rotate_收起鍵盤後_鍵盤保持收起而且內容保留` |  |
-| `testDismissSheetBySwipe_幣別選擇器不選就關閉_還能再開啟` | `FxFlowTest.openCurrencyPicker_沒有選取就關閉_可以再開啟` |  |
+| `testTypeAmount_選美元後輸入金額_依固定匯率換算` | `FXFlowTest.type_選美元後輸入金額_依固定匯率換算` |  |
+| `testTypeAmount_重複輸入相同金額_換算結果只計一次` | `FXFlowTest.type_輸入兩次相同金額_結果只算一次` |  |
+| `testAmount_轉向後續輸入_金額寫回同一欄` | `FXFlowTest.rotate_輸入金額後_焦點與內容保留而且可以續打` |  |
+| `testRotateToLandscape_收鍵盤後轉向_鍵盤保持收起` | `FXFlowTest.rotate_收起鍵盤後_鍵盤保持收起而且內容保留` |  |
+| `testDismissSheetBySwipe_幣別選擇器不選就關閉_還能再開啟` | `FXFlowTest.openCurrencyPicker_沒有選取就關閉_可以再開啟` |  |
 
 ### `SettingsGoalInputUITests`
 
@@ -386,12 +386,12 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 | `testOptionLabel_報價頁英文_顯示代碼` | `BLOptionPickerTest.optionLabel_幣別選項_中文顯示名稱而且英文顯示代碼`<br>`QuoteFlowTest.selectCurrency_選美元_關閉選擇器而且來源幣別是美元` | 英文的列標題由元件測試驗證；沒有測試在 App 語言切成英文後開啟正式的 CurrencyPicker，入口測試使用裝置的語言。 |
 | `testSearch_報價頁英文輸入代碼_只保留新台幣列` | `BLOptionPickerTest.search_輸入幣別代碼或名稱_只留下符合的列`<br>`QuoteFlowTest.selectCurrency_選美元_關閉選擇器而且來源幣別是美元` | 報價頁的測試沒有在畫面上搜尋；英文的代碼搜尋由元件測試驗證。 |
 | `testSearch_報價頁英文輸入名稱_只保留新台幣列` | `BLOptionPickerTest.search_輸入幣別代碼或名稱_只留下符合的列`<br>`CurrencySearchTermsTest.currencySearchTerms_英文_包含完整的名稱`<br>`CurrencyPickerTest.search_輸入部分名稱_只列出符合的幣別`<br>`QuoteFlowTest.selectCurrency_選美元_關閉選擇器而且來源幣別是美元` | 報價頁的測試沒有在畫面上搜尋；英文的名稱搜尋由元件測試與 JVM 測試驗證。 |
-| `testOptionLabel_匯率頁正體中文_顯示名稱` | `BLOptionPickerTest.optionLabel_幣別選項_中文顯示名稱而且英文顯示代碼`<br>`FxFlowTest.type_選美元後輸入金額_依固定匯率換算` | 列標題的文字由元件測試驗證，匯率頁的測試確認入口開啟共用的 CurrencyPicker 並列出依語言命名的幣別。 |
-| `testSearch_匯率頁正體中文輸入代碼_只保留新台幣列` | `BLOptionPickerTest.search_輸入幣別代碼或名稱_只留下符合的列`<br>`CurrencySearchTermsTest.currencySearchTerms_正體中文_包含代碼與中文名稱`<br>`FxFlowTest.type_選美元後輸入金額_依固定匯率換算` | 匯率頁的測試沒有在畫面上搜尋；搜尋由四個入口共用的 CurrencyPicker 提供，呼叫端不能關閉，由元件測試驗證。 |
-| `testSearch_匯率頁正體中文輸入名稱_只保留新台幣列` | `BLOptionPickerTest.search_輸入幣別代碼或名稱_只留下符合的列`<br>`CurrencyPickerTest.search_輸入部分名稱_只列出符合的幣別`<br>`CurrencySearchTermsTest.currencySearchTerms_正體中文_包含代碼與中文名稱`<br>`FxFlowTest.type_選美元後輸入金額_依固定匯率換算` | 匯率頁的測試沒有在畫面上搜尋；搜尋由共用的 CurrencyPicker 提供，由元件測試驗證。 |
-| `testOptionLabel_匯率頁英文_顯示代碼` | `BLOptionPickerTest.optionLabel_幣別選項_中文顯示名稱而且英文顯示代碼`<br>`FxFlowTest.type_選美元後輸入金額_依固定匯率換算` | 英文的列標題由元件測試驗證；沒有測試在 App 語言切成英文後開啟正式的 CurrencyPicker，入口測試使用裝置的語言。 |
-| `testSearch_匯率頁英文輸入代碼_只保留新台幣列` | `BLOptionPickerTest.search_輸入幣別代碼或名稱_只留下符合的列`<br>`FxFlowTest.type_選美元後輸入金額_依固定匯率換算` | 匯率頁的測試沒有在畫面上搜尋；英文的代碼搜尋由元件測試驗證。 |
-| `testSearch_匯率頁英文輸入名稱_只保留新台幣列` | `BLOptionPickerTest.search_輸入幣別代碼或名稱_只留下符合的列`<br>`CurrencySearchTermsTest.currencySearchTerms_英文_包含完整的名稱`<br>`CurrencyPickerTest.search_輸入部分名稱_只列出符合的幣別`<br>`FxFlowTest.type_選美元後輸入金額_依固定匯率換算` | 匯率頁的測試沒有在畫面上搜尋；英文的名稱搜尋由元件測試與 JVM 測試驗證。 |
+| `testOptionLabel_匯率頁正體中文_顯示名稱` | `BLOptionPickerTest.optionLabel_幣別選項_中文顯示名稱而且英文顯示代碼`<br>`FXFlowTest.type_選美元後輸入金額_依固定匯率換算` | 列標題的文字由元件測試驗證，匯率頁的測試確認入口開啟共用的 CurrencyPicker 並列出依語言命名的幣別。 |
+| `testSearch_匯率頁正體中文輸入代碼_只保留新台幣列` | `BLOptionPickerTest.search_輸入幣別代碼或名稱_只留下符合的列`<br>`CurrencySearchTermsTest.currencySearchTerms_正體中文_包含代碼與中文名稱`<br>`FXFlowTest.type_選美元後輸入金額_依固定匯率換算` | 匯率頁的測試沒有在畫面上搜尋；搜尋由四個入口共用的 CurrencyPicker 提供，呼叫端不能關閉，由元件測試驗證。 |
+| `testSearch_匯率頁正體中文輸入名稱_只保留新台幣列` | `BLOptionPickerTest.search_輸入幣別代碼或名稱_只留下符合的列`<br>`CurrencyPickerTest.search_輸入部分名稱_只列出符合的幣別`<br>`CurrencySearchTermsTest.currencySearchTerms_正體中文_包含代碼與中文名稱`<br>`FXFlowTest.type_選美元後輸入金額_依固定匯率換算` | 匯率頁的測試沒有在畫面上搜尋；搜尋由共用的 CurrencyPicker 提供，由元件測試驗證。 |
+| `testOptionLabel_匯率頁英文_顯示代碼` | `BLOptionPickerTest.optionLabel_幣別選項_中文顯示名稱而且英文顯示代碼`<br>`FXFlowTest.type_選美元後輸入金額_依固定匯率換算` | 英文的列標題由元件測試驗證；沒有測試在 App 語言切成英文後開啟正式的 CurrencyPicker，入口測試使用裝置的語言。 |
+| `testSearch_匯率頁英文輸入代碼_只保留新台幣列` | `BLOptionPickerTest.search_輸入幣別代碼或名稱_只留下符合的列`<br>`FXFlowTest.type_選美元後輸入金額_依固定匯率換算` | 匯率頁的測試沒有在畫面上搜尋；英文的代碼搜尋由元件測試驗證。 |
+| `testSearch_匯率頁英文輸入名稱_只保留新台幣列` | `BLOptionPickerTest.search_輸入幣別代碼或名稱_只留下符合的列`<br>`CurrencySearchTermsTest.currencySearchTerms_英文_包含完整的名稱`<br>`CurrencyPickerTest.search_輸入部分名稱_只列出符合的幣別`<br>`FXFlowTest.type_選美元後輸入金額_依固定匯率換算` | 匯率頁的測試沒有在畫面上搜尋；英文的名稱搜尋由元件測試與 JVM 測試驗證。 |
 | `testOptionLabel_訂單編輯正體中文_顯示名稱` | `BLOptionPickerTest.optionLabel_幣別選項_中文顯示名稱而且英文顯示代碼`<br>`OrderEditCreateTest.selectCurrency_搜尋後選取_訂單幣別改變` | 列標題的文字由元件測試驗證，訂單表單的測試確認入口開啟共用的 CurrencyPicker 並列出依語言命名的幣別。 |
 | `testSearch_訂單編輯正體中文輸入代碼_只保留新台幣列` | `BLOptionPickerTest.search_輸入幣別代碼或名稱_只留下符合的列`<br>`CurrencySearchTermsTest.currencySearchTerms_正體中文_包含代碼與中文名稱`<br>`OrderEditCreateTest.selectCurrency_搜尋後選取_訂單幣別改變` | 代碼搜尋由元件測試驗證，訂單表單的測試在畫面上以名稱搜尋。 |
 | `testSearch_訂單編輯正體中文輸入名稱_只保留新台幣列` | `BLOptionPickerTest.search_輸入幣別代碼或名稱_只留下符合的列`<br>`CurrencyPickerTest.search_輸入部分名稱_只列出符合的幣別`<br>`CurrencySearchTermsTest.currencySearchTerms_正體中文_包含代碼與中文名稱`<br>`OrderEditCreateTest.selectCurrency_搜尋後選取_訂單幣別改變` |  |
@@ -589,9 +589,9 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testAiSummaryTapped_AI未開啟_顯示提示且可關閉` | `AiSummaryFlowTest.open_AI未開啟_顯示提示而且可以關閉` | 以 grep 計算，Orders/Detail 與 Orders/Edit 實際共 32 個 func test (任務寫約 37 個)，已全部列出 |
-| `testAiSummaryTapped_AI已開啟_顯示摘要且可關閉` | `AiSummaryFlowTest.open_AI已開啟_顯示摘要而且可以關閉` |  |
-| `testAiSummaryTapped_儲存再清除自己的金鑰_依序使用自己的與發放的憑證` | `AiSummaryFlowTest.open_清除自己的金鑰前後_依序使用自己的與發放的憑證` |  |
+| `testAISummaryTapped_AI未開啟_顯示提示且可關閉` | `AISummaryFlowTest.open_AI未開啟_顯示提示而且可以關閉` | 以 grep 計算，Orders/Detail 與 Orders/Edit 實際共 32 個 func test (任務寫約 37 個)，已全部列出 |
+| `testAISummaryTapped_AI已開啟_顯示摘要且可關閉` | `AISummaryFlowTest.open_AI已開啟_顯示摘要而且可以關閉` |  |
+| `testAISummaryTapped_儲存再清除自己的金鑰_依序使用自己的與發放的憑證` | `AISummaryFlowTest.open_清除自己的金鑰前後_依序使用自己的與發放的憑證` |  |
 
 ### `OrderDetailUITests`
 

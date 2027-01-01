@@ -85,9 +85,9 @@ final class MockAppStoreFactories {
 
     /// 匯率
     let fx = MockScreenStores(
-        FxStoreFactory.Handle.self,
+        FXStoreFactory.Handle.self,
         request: Void.self,
-        initialViewState: FxViewState.sample
+        initialViewState: FXViewState.sample
     )
 
     /// 客戶
@@ -182,7 +182,7 @@ extension MockAppStoreFactories {
                 make: { self.insights.makeHandle(for: ()) }
             ),
             more: MoreStoreFactories(
-                fx: FxStoreFactory(
+                fx: FXStoreFactory(
                     make: { self.fx.makeHandle(for: ()) }
                 ),
                 customers: CustomersStoreFactory(

@@ -142,7 +142,7 @@ struct AISummaryStoreFactoryTests {
             var outputs: [AISummaryViewOutput] = []
 
             // When
-            handle.host.send(SharedPresentation.aisummary.AiSummaryIntent.CloseTapped.shared)
+            handle.host.send(SharedPresentation.aisummary.AISummaryIntent.CloseTapped.shared)
             handle.deliverOutputs {
                 outputs.append($0)
             }
@@ -160,7 +160,7 @@ struct AISummaryStoreFactoryTests {
         let handle = AISummaryStoreFactory.previewValue.make(makeRequest())
 
         // When
-        handle.host.send(SharedPresentation.aisummary.AiSummaryIntent.CloseTapped.shared)
+        handle.host.send(SharedPresentation.aisummary.AISummaryIntent.CloseTapped.shared)
 
         // Then
         #expect(handle.host.viewState == AISummaryViewState.sample)
@@ -201,8 +201,8 @@ private extension AISummaryStoreFactoryTests {
             makeSharedEnvironment(
                 configuration: directory.configuration(),
                 bindings: SharedLedgerTestSupport().makeBindings(
-                    aiSummary: IosAiSummaryBindings(
-                        generator: SharedAiSummaryGenerator { service },
+                    aiSummary: IosAISummaryBindings(
+                        generator: SharedAISummaryGenerator { service },
                         userCredentials: SharedSecureCredentialStorage(makeStore: { ownKeys })
                     )
                 )
@@ -222,7 +222,7 @@ private extension AISummaryStoreFactoryTests {
         _ text: String,
         on host: SharedStoreHost<
             AISummaryViewState,
-            any SharedPresentation.aisummary.AiSummaryIntent,
+            any SharedPresentation.aisummary.AISummaryIntent,
             AISummaryViewOutput
         >
     ) async {

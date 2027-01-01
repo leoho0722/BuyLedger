@@ -232,7 +232,7 @@ class AppCoordinatorTest {
         // Given
         val coordinator = makeCoordinator()
         coordinator.select(AppTab.MORE)
-        coordinator.navigation.selectedBackStack.push(AppScreenKey.AiSummary(requestId = 1))
+        coordinator.navigation.selectedBackStack.push(AppScreenKey.AISummary(requestId = 1))
         repeat(2) { session.addLateFailure() }
         settle(5.seconds)
         val whileSheetIsOpen = coordinator.shownLateFailureCount

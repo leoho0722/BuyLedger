@@ -1,7 +1,7 @@
 package com.leoho.buyledger.shared.presentation.quote
 
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
-import com.leoho.buyledger.shared.coremodel.FxRateSnapshot
+import com.leoho.buyledger.shared.coremodel.FXRateSnapshot
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 
 /** 報價頁處理的意圖；副作用回報用的意圖是 `internal`，Swift 看不到也送不出 */
@@ -105,7 +105,7 @@ internal data class CurrencyCodesReceived(val codes: List<String>) : QuoteIntent
  *
  * @property snapshot 換算金額用的匯率
  */
-internal data class RatesReceived(val snapshot: FxRateSnapshot) : QuoteIntent
+internal data class RatesReceived(val snapshot: FXRateSnapshot) : QuoteIntent
 
 /**
  * 讀取匯率失敗

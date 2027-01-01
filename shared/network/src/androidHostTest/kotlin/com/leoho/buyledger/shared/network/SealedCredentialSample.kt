@@ -27,7 +27,7 @@ internal class SealedCredentialSample(
      *
      * @return 解得開憑證樣本的金鑰對
      */
-    fun keyPair(): AiCredentialKeyPair = AiCredentialKeyPair(Base64.decode(privateKey))
+    fun keyPair(): AICredentialKeyPair = AICredentialKeyPair(Base64.decode(privateKey))
 
     /** 讀取樣本檔 */
     companion object {

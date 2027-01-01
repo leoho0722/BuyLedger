@@ -51,7 +51,7 @@ public sealed interface CredentialWriteResult {
 /**
  * 平台保存使用者自填金鑰的安全儲存；後端發放的憑證只放記憶體，不使用它
  *
- * 帳號名稱一律用 [AiSummaryProviderOption.credentialAccount]，寫入與讀取的地方才會找到同一把
+ * 帳號名稱一律用 [AISummaryProviderOption.credentialAccount]，寫入與讀取的地方才會找到同一把
  *
  * 內容改變時不會通知，其他裝置也可能同步過來，所以每次使用前都要重新讀取，不可快取
  *

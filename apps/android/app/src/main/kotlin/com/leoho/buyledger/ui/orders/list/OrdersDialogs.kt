@@ -35,7 +35,7 @@ internal sealed interface OrdersDialog {
     data class DetailDeletion(val customerName: String) : OrdersDialog
 
     /** AI 摘要還沒啟用 */
-    data object AiSummaryDisabled : OrdersDialog
+    data object AISummaryDisabled : OrdersDialog
 
     /**
      * 目前的詳情要告知使用者的事
@@ -76,7 +76,7 @@ internal fun ordersDialog(
     list.deleteConfirmation?.let { return OrdersDialog.ListDeletion(it.customerName) }
     val order = (detail?.content as? OrderDetailContent.Loaded)?.detail
     if (order != null && detail.isConfirmingDeletion) return OrdersDialog.DetailDeletion(order.customerName)
-    if (list.isAiSummaryDisabledAlertShown) return OrdersDialog.AiSummaryDisabled
+    if (list.isAISummaryDisabledAlertShown) return OrdersDialog.AISummaryDisabled
     // 關閉中的詳情把通知交給清單顯示
     if (detail != null && !detail.isClosing) detail.notice?.let { return OrdersDialog.DetailNotice(it) }
     closedDetailNotice?.let { return OrdersDialog.ClosedDetailNotice(it) }
@@ -117,13 +117,13 @@ internal fun OrdersDialogs(
             onCancel = { onDetailIntent(OrderDetailIntent.DeleteCancelled) },
         )
 
-        OrdersDialog.AiSummaryDisabled -> BLNoticeDialog(
+        OrdersDialog.AISummaryDisabled -> BLNoticeDialog(
             title = stringResource(R.string.orders_general_label_ai_item_summary),
             message = stringResource(R.string.orders_general_message_enable_ai_item),
-            onDismiss = { onListIntent(OrderListIntent.AiSummaryAlertDismissed) },
+            onDismiss = { onListIntent(OrderListIntent.AISummaryAlertDismissed) },
             dismissLabel = stringResource(R.string.common_action_label_close),
             action = BLDialogAction(stringResource(R.string.orders_general_label_open_settings2)) {
-                onListIntent(OrderListIntent.AiSettingsTapped)
+                onListIntent(OrderListIntent.AISettingsTapped)
             },
         )
 

@@ -200,7 +200,7 @@ struct OrderListStoreFactoryTests {
         // Given
         try await OrderListTestLedger(orders: []).withLoadedList { handle, _ in
             // When
-            handle.host.send(OrderListIntent.AiSettingsTapped.shared)
+            handle.host.send(OrderListIntent.AISettingsTapped.shared)
 
             // Then
             #expect(handle.host.takeOutputs() == [.navigate(.settings)])

@@ -123,7 +123,7 @@ internal fun parseScreen(text: String): AppScreenKey {
     return when (parts.first()) {
         "customers" -> AppScreenKey.Customers
         "settings" -> AppScreenKey.Settings
-        "aboveSettings" -> AppScreenKey.AiSummary(requestId = 1)
+        "aboveSettings" -> AppScreenKey.AISummary(requestId = 1)
         "orderDetail" -> AppScreenKey.OrderDetail(parts[1])
         "orderForm" -> AppScreenKey.OrderForm(parseOpening(parts.drop(1)))
         "orderMerge" -> AppScreenKey.OrderMerge(parts[1])

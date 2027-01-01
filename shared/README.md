@@ -159,12 +159,12 @@ iOS 還沒有區分這兩種：`:migration` 的 `OpenLedgerResult.Unreadable` �
 | 檔案 | 內容 | Swift 測試 | Kotlin 端 |
 | --- | --- | --- | --- |
 | `preferences-cases.json` | 偏好設定的讀取、預設值與寫入格式 | `SettingsServiceCaseTests` | `:capabilities` 驗證 |
-| `ai-summary-provider-catalog.json` | AI 摘要的供應商與內建的預設模型 | `AiSummaryProviderCatalogTests` | `:capabilities` 驗證 |
+| `ai-summary-provider-catalog.json` | AI 摘要的供應商與內建的預設模型 | `AISummaryProviderCatalogTests` | `:capabilities` 驗證 |
 | `exchange-rate-cases.json` | 匯率回應的解析與錯誤分類 | `SharedExchangeRateProviderCaseTests` | `:network` 驗證 |
 | `currency-catalog-cases.json` | 幣別清單的快取與更新 | `SharedCurrencyCatalogProviderCaseTests` | `:network` 驗證 |
 | `backend-client-cases.json` | 呼叫後端時使用的 App Check token、重試與錯誤分類 | `BackendClientCaseTests` | `:network` 驗證 |
-| `backend-ai-service-cases.json` | AI 憑證的解封、模型選單的解析與錯誤分類 | `SharedBackendAiProviderCaseTests` | `:network` 驗證 |
-| `ai-summary-failure-cases.json` | AI 供應商回應的片段與錯誤分類 | `SharedAiSummaryGeneratorCaseTests` | `apps/android` 的 `AiSummaryFailureCaseTableTest` 驗證 |
+| `backend-ai-service-cases.json` | AI 憑證的解封、模型選單的解析與錯誤分類 | `SharedBackendAIProviderCaseTests` | `:network` 驗證 |
+| `ai-summary-failure-cases.json` | AI 供應商回應的片段與錯誤分類 | `SharedAISummaryGeneratorCaseTests` | `apps/android` 的 `AISummaryFailureCaseTableTest` 驗證 |
 | `formatting-cases.json` | 金額、百分比、數字、日期與名稱的顯示格式 | `FormattingCaseTests` | `apps/android` 的 `FormattingCaseTableTest` 驗證 |
 | `navigation-cases.json` | 導覽的規則：每個操作之後的分頁、返回堆疊與呈現項目 | 依規則人工維護，不重錄 | `apps/android` 的 `AppCoordinatorTest` 驗證 |
 
@@ -193,12 +193,12 @@ let configuration = SharedConfiguration(
     databaseDirectory: databaseDirectory.path,
     photosDirectory: photosDirectory.path,
     clockEpochMillis: nil,                                     // 測試可以固定現在的時間
-    allowsCustomAiModels: false                                // 只有 Debug 可以自行輸入 AI 摘要的模型
+    allowsCustomAIModels: false                                // 只有 Debug 可以自行輸入 AI 摘要的模型
 )
 let bindings = IosPlatformBindings(                            // App 實作的平台功能，App 內由 `PlatformBindingsAssembly` 組成
     storeFaultReporter: SharedStoreFaultReporter(),
     network: IosNetworkBindings(…),                            // 匯率、幣別清單，以及後端發放的 AI 憑證與模型選單
-    aiSummary: IosAiSummaryBindings(…),                        // AI 摘要，以及保存使用者自己的金鑰
+    aiSummary: IosAISummaryBindings(…),                        // AI 摘要，以及保存使用者自己的金鑰
     device: IosDeviceBindings(…)                               // 偏好、驗證、曆法與環境事件
 )
 let result = initKoin(                                         // App 啟動時呼叫一次
@@ -233,13 +233,13 @@ val configuration = SharedConfiguration(
     databaseDirectory = databaseDirectory.path,
     photosDirectory = photosDirectory.path,
     clockEpochMillis = null,                                   // 測試可以固定現在的時間
-    allowsCustomAiModels = false,                              // 只有 Debug 可以自行輸入 AI 摘要的模型
+    allowsCustomAIModels = false,                              // 只有 Debug 可以自行輸入 AI 摘要的模型
 )
 val bindings = AndroidPlatformBindings(                        // App 實作的平台功能，App 內由 `makePlatformBindings` 組成
     nameCollator = nameCollator,                               // 名稱的排序
     storeFaultReporter = storeFaultReporter,
     network = makeBackendNetworkBindings(…),                   // 匯率、幣別清單、AI 憑證與模型選單；App 只交出 engine、主機與 App Check token
-    aiSummary = AndroidAiSummaryBindings(…),                   // AI 摘要，以及保存使用者自己的金鑰
+    aiSummary = AndroidAISummaryBindings(…),                   // AI 摘要，以及保存使用者自己的金鑰
     device = AndroidDeviceBindings(…),                         // 偏好、驗證、曆法與環境事件
 )
 startSharedKoin(context, configuration, bindings)              // 行程啟動時呼叫一次

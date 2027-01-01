@@ -699,10 +699,10 @@ private extension AppSessionStoreFactoryTests {
             network: IosNetworkBindings(
                 exchangeRates: StubExchangeRateProvider(),
                 currencyCatalog: StubCurrencyCatalogProvider(),
-                backendAi: StubBackendAiService()
+                backendAI: StubBackendAIService()
             ),
-            aiSummary: IosAiSummaryBindings(
-                generator: StubAiSummaryGenerator(),
+            aiSummary: IosAISummaryBindings(
+                generator: StubAISummaryGenerator(),
                 userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
             ),
             device: IosDeviceBindings(

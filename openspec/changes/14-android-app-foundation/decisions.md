@@ -10,7 +10,7 @@
 
 ### 已經可以確認的項目 (1.1)
 
-- Store 清單：`:bridge` 的 `Koin.build<X>Store` 有 19 個，和 design 相同：AiSummary、AppSession、CampaignDetail、CampaignEditForm、CampaignList、Customers、Dashboard、FeeItemManagement、Fx、Insights、LookupManagement、OrderDetail、OrderEdit、OrderList、OrderMerge、OrderSourceManagement、PaymentMethodManagement、Quote、Settings。
+- Store 清單：`:bridge` 的 `Koin.build<X>Store` 有 19 個，和 design 相同：AISummary、AppSession、CampaignDetail、CampaignEditForm、CampaignList、Customers、Dashboard、FeeItemManagement、FX、Insights、LookupManagement、OrderDetail、OrderEdit、OrderList、OrderMerge、OrderSourceManagement、PaymentMethodManagement、Quote、Settings。
 - `05` 之後的 SQL：沒有新增 `.sqm`；`.sq` 新增的是單筆查詢、`INSERT OR IGNORE`、`total_changes()` 與子查詢計數，都是 SQLite 3.30 就有的語法。dialect 仍是 `sqlite-3-30-dialect`，沒有放寬。
 
 ### LeoKit 的版本與主題對應 (1.2)
@@ -36,7 +36,7 @@
 
 ### 平台綁定和 design 不同的地方 (2.3)
 
-發放的憑證、自填金鑰的保存與後端服務還沒有綁定：`BackendAiService` 要等 `03`、保存自填金鑰的 `SecureCredentialStorage` 要等 `13` 的 4.1 提供介面，在那之前 AI 摘要沿用內建金鑰的讀取方式，Android 沒有內建金鑰，所以回報沒有設定金鑰。`15` 接上後端時一起換掉。
+發放的憑證、自填金鑰的保存與後端服務還沒有綁定：`BackendAIService` 要等 `03`、保存自填金鑰的 `SecureCredentialStorage` 要等 `13` 的 4.1 提供介面，在那之前 AI 摘要沿用內建金鑰的讀取方式，Android 沒有內建金鑰，所以回報沒有設定金鑰。`15` 接上後端時一起換掉。
 
 ### 函式庫的版本 (3.1)
 

@@ -216,7 +216,7 @@ struct OrdersCoordinatorPromptTests {
 
         // Then
         #expect(
-            store.hasReceived([SharedPresentation.aisummary.AiSummaryIntent.CloseTapped.shared])
+            store.hasReceived([SharedPresentation.aisummary.AISummaryIntent.CloseTapped.shared])
         )
         #expect(coordinator.sheet == nil)
         #expect(store.closeCount == 1)

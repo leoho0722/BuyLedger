@@ -221,8 +221,8 @@ extension AccessibilityIdentifierScanCases {
                             """#
                     ),
                     file(
-                        "BLAccessibilityID+Fx.swift",
-                        type: "Fx",
+                        "BLAccessibilityID+FX.swift",
+                        type: "FX",
                         body: #"static let root = "fx.root""#
                     ),
                 ],
@@ -543,8 +543,8 @@ extension AccessibilityIdentifierScanCases {
                             """#
                     ),
                     file(
-                        "BLAccessibilityID+Fx.swift",
-                        type: "Fx",
+                        "BLAccessibilityID+FX.swift",
+                        type: "FX",
                         body: #"static let root = "fx.root""#
                     ),
                     file(
@@ -1832,11 +1832,11 @@ private extension AccessibilityIdentifierScanCases {
                 expectedRules: [.shape, .firstSegment]
             ),
             ViolationCase(
-                name: "Fx 的第一段寫成 fX",
+                name: "FX 的第一段寫成 fX",
                 namespaceFiles: orders() + [
                     file(
-                        "BLAccessibilityID+Fx.swift",
-                        type: "Fx",
+                        "BLAccessibilityID+FX.swift",
+                        type: "FX",
                         body: #"static let root = "fX.root""#
                     ),
                 ],

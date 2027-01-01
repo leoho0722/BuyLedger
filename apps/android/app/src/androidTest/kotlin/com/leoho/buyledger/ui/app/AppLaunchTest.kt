@@ -60,7 +60,7 @@ class AppLaunchTest {
     @Test
     fun rotate_啟動準備期間_沿用同一個Store而且不重做() {
         // Given
-        val process = installation.start(overrides = { withFakePlatform() }, holdsIo = true)
+        val process = installation.start(overrides = { withFakePlatform() }, holdsIO = true)
         val screen = launch()
         val session = process.dependencies.session
         val phases = mutableListOf<SessionScenePhase>()

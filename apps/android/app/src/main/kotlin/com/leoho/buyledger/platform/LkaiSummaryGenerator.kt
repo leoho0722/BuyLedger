@@ -1,12 +1,12 @@
 package com.leoho.buyledger.platform
 
-import com.leoho.buyledger.shared.capabilities.AiCredential
-import com.leoho.buyledger.shared.capabilities.AiCredentialType
-import com.leoho.buyledger.shared.capabilities.AiSummaryEmitter
-import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
-import com.leoho.buyledger.shared.capabilities.AiSummaryProviderOption
-import com.leoho.buyledger.shared.capabilities.AiSummaryRequest
-import com.leoho.buyledger.shared.capabilities.AiSummaryResult
+import com.leoho.buyledger.shared.capabilities.AICredential
+import com.leoho.buyledger.shared.capabilities.AICredentialType
+import com.leoho.buyledger.shared.capabilities.AISummaryEmitter
+import com.leoho.buyledger.shared.capabilities.AISummaryGenerator
+import com.leoho.buyledger.shared.capabilities.AISummaryProviderOption
+import com.leoho.buyledger.shared.capabilities.AISummaryRequest
+import com.leoho.buyledger.shared.capabilities.AISummaryResult
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
 import io.github.leoho0722.lkaikit.LKAIChatClient
 import io.github.leoho0722.lkaikit.LKAIChatRequest
@@ -28,7 +28,7 @@ private const val MAX_OUTPUT_TOKENS = 16_000
  * @property logWarning 記錄失敗的種類，不含憑證、指令與模型的回覆
  */
 internal class LkaiSummaryGenerator(private val engine: HttpClientEngine, private val logWarning: (String) -> Unit) :
-    AiSummaryGenerator {
+    AISummaryGenerator {
 
     /**
      * 產生摘要，文字片段經 [emitter] 送出；被取消時請求一起中止
@@ -37,11 +37,11 @@ internal class LkaiSummaryGenerator(private val engine: HttpClientEngine, privat
      * @param emitter 接收片段的物件
      * @return 整體結果
      */
-    override suspend fun generate(request: AiSummaryRequest, emitter: AiSummaryEmitter): AiSummaryResult {
+    override suspend fun generate(request: AISummaryRequest, emitter: AISummaryEmitter): AISummaryResult {
         val client = makeClient(request)
         if (client == null) {
             logWarning("AI 摘要無法啟動：認不得的供應商 ${request.providerId}")
-            return AiSummaryResult.Failed(NetworkFailure.Unclassified)
+            return AISummaryResult.Failed(NetworkFailure.Unclassified)
         }
         val chatRequest = LKAIChatRequest(
             model = request.model,
@@ -50,11 +50,11 @@ internal class LkaiSummaryGenerator(private val engine: HttpClientEngine, privat
         )
         return try {
             client.stream(chatRequest).collect { handle(it, emitter) }
-            AiSummaryResult.Completed
+            AISummaryResult.Completed
         } catch (error: LKAIException) {
             // `message` 是每個種類固定的說明；其他欄位與 `cause` 可能引用使用者的內容或網址，不記錄
             logWarning("AI 摘要串流失敗：${error.message}")
-            AiSummaryResult.Failed(networkFailure(error))
+            AISummaryResult.Failed(networkFailure(error))
         }
     }
 
@@ -71,8 +71,8 @@ internal class LkaiSummaryGenerator(private val engine: HttpClientEngine, privat
      * @param request 摘要請求
      * @return 供應商的用戶端；認不得供應商時為 `null`
      */
-    private fun makeClient(request: AiSummaryRequest): LKAIChatClient? = when (request.providerId) {
-        AiSummaryProviderOption.ANTHROPIC.id -> makeAnthropicClient(request.credential)
+    private fun makeClient(request: AISummaryRequest): LKAIChatClient? = when (request.providerId) {
+        AISummaryProviderOption.ANTHROPIC.id -> makeAnthropicClient(request.credential)
         else -> null
     }
 
@@ -82,11 +82,11 @@ internal class LkaiSummaryGenerator(private val engine: HttpClientEngine, privat
      * @param credential 憑證，種類決定放進哪一個標頭
      * @return Anthropic 的用戶端
      */
-    private fun makeAnthropicClient(credential: AiCredential): LKAIChatClient {
+    private fun makeAnthropicClient(credential: AICredential): LKAIChatClient {
         val secret = credential.secret.reveal()
         return when (credential.type) {
-            AiCredentialType.ACCESS_TOKEN -> LKAnthropicClient.withAccessToken(accessToken = secret, engine = engine)
-            AiCredentialType.API_KEY -> LKAnthropicClient(apiKey = secret, engine = engine)
+            AICredentialType.ACCESS_TOKEN -> LKAnthropicClient.withAccessToken(accessToken = secret, engine = engine)
+            AICredentialType.API_KEY -> LKAnthropicClient(apiKey = secret, engine = engine)
         }
     }
 
@@ -96,7 +96,7 @@ internal class LkaiSummaryGenerator(private val engine: HttpClientEngine, privat
      * @param event LKAIKit 交出的事件，種類可能增加，認不得時略過
      * @param emitter 接收片段的物件
      */
-    private fun handle(event: LKAIChatStreamEvent, emitter: AiSummaryEmitter) {
+    private fun handle(event: LKAIChatStreamEvent, emitter: AISummaryEmitter) {
         when (event) {
             is LKAIChatStreamEvent.TextDelta -> if (event.text.isNotEmpty()) emitter.emit(event.text)
 

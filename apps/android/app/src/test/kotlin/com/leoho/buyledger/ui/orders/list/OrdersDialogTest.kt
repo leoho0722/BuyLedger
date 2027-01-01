@@ -22,7 +22,7 @@ class OrdersDialogTest {
     private val busyList = makeList(
         deleteConfirmation = OrderListDeleteConfirmation(orderId = "BL-2604-017", customerName = "Mika 周"),
         notice = OrderListNotice.DELETE_FAILED,
-        isAiSummaryDisabledAlertShown = true,
+        isAISummaryDisabledAlertShown = true,
     )
 
     /** 要確認刪除，也有通知的詳情 */
@@ -34,7 +34,7 @@ class OrdersDialogTest {
         // Given
         val closedNotice = OrderDetailNotice.REMOVED_ELSEWHERE
         val notice = OrderListNotice.DELETE_FAILED
-        val alertingList = makeList(notice = notice, isAiSummaryDisabledAlertShown = true)
+        val alertingList = makeList(notice = notice, isAISummaryDisabledAlertShown = true)
         val notifyingDetail = makeDetail(notice = OrderDetailNotice.CHANGED_ELSEWHERE)
 
         // When
@@ -52,7 +52,7 @@ class OrdersDialogTest {
         val expected = listOf(
             OrdersDialog.ListDeletion("Mika 周"),
             OrdersDialog.DetailDeletion(previewOrderDetail.customerName),
-            OrdersDialog.AiSummaryDisabled,
+            OrdersDialog.AISummaryDisabled,
             OrdersDialog.DetailNotice(OrderDetailNotice.CHANGED_ELSEWHERE),
             OrdersDialog.ClosedDetailNotice(closedNotice),
             OrdersDialog.ListNotice(notice),
@@ -115,14 +115,14 @@ class OrdersDialogTest {
      * @param filterSheet 篩選面板
      * @param deleteConfirmation 要確認刪除的訂單
      * @param notice 要告知使用者的事
-     * @param isAiSummaryDisabledAlertShown 是否提示 AI 摘要還沒啟用
+     * @param isAISummaryDisabledAlertShown 是否提示 AI 摘要還沒啟用
      * @return 已經讀完、沒有訂單的清單
      */
     private fun makeList(
         filterSheet: OrderListFilterSheet? = null,
         deleteConfirmation: OrderListDeleteConfirmation? = null,
         notice: OrderListNotice? = null,
-        isAiSummaryDisabledAlertShown: Boolean = false,
+        isAISummaryDisabledAlertShown: Boolean = false,
     ): OrderListState = OrderListState(
         searchText = "",
         statusFilter = null,
@@ -141,7 +141,7 @@ class OrdersDialogTest {
         categoryPicker = null,
         deleteConfirmation = deleteConfirmation,
         notice = notice,
-        isAiSummaryDisabledAlertShown = isAiSummaryDisabledAlertShown,
+        isAISummaryDisabledAlertShown = isAISummaryDisabledAlertShown,
         isFilterResultPending = false,
     )
 

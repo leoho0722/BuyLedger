@@ -3,8 +3,8 @@ package com.leoho.buyledger.testing
 import android.os.Bundle
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import com.leoho.buyledger.R
-import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
-import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.AISummaryGenerator
+import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.capabilities.SecureCredentialStorage
 import com.leoho.buyledger.shared.capabilities.SystemSettingsOpener
@@ -39,7 +39,7 @@ class SeededAppRule(private val composeRule: ComposeTestRule, name: String) : Ex
      * @param biometric 本機驗證
      * @param calendar 行事曆提醒
      * @param aiSummary AI 摘要
-     * @param backendAi 後端發放的憑證與模型選單
+     * @param backendAI 後端發放的憑證與模型選單
      * @param userCredentials 自填金鑰
      * @param systemSettings 開啟系統設定
      * @param faults 帳本的讀取與寫入要發生的失敗
@@ -51,8 +51,8 @@ class SeededAppRule(private val composeRule: ComposeTestRule, name: String) : Ex
         preferences: Map<String, Any> = emptyMap(),
         biometric: FakeBiometricAuthenticator = FakeBiometricAuthenticator(),
         calendar: CalendarReminderScheduler = FakeCalendarReminders(),
-        aiSummary: AiSummaryGenerator = FakeAiSummaryGenerator(),
-        backendAi: BackendAiService = FakeBackendAi(),
+        aiSummary: AISummaryGenerator = FakeAISummaryGenerator(),
+        backendAI: BackendAIService = FakeBackendAI(),
         userCredentials: SecureCredentialStorage = FakeUserCredentials(),
         systemSettings: SystemSettingsOpener = FakeSystemSettings(),
         faults: LedgerFaults = LedgerFaults(),
@@ -67,7 +67,7 @@ class SeededAppRule(private val composeRule: ComposeTestRule, name: String) : Ex
                         biometric = biometric,
                         calendar = calendar,
                         aiSummary = aiSummary,
-                        backendAi = backendAi,
+                        backendAI = backendAI,
                         userCredentials = userCredentials,
                         preferences = storage,
                         systemSettings = systemSettings,

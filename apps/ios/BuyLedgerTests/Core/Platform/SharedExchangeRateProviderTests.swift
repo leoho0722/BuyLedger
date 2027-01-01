@@ -25,7 +25,7 @@ struct SharedExchangeRateProviderTests {
         let provider = SharedExchangeRateProvider {
             ExchangeRateService(fetchLatest: { base throws(APIError) in
                 requested.withValue { $0.append(base) }
-                return FxRateSnapshot(
+                return FXRateSnapshot(
                     date: Date(timeIntervalSince1970: 1_700_000_000.5),
                     base: base,
                     rates: [

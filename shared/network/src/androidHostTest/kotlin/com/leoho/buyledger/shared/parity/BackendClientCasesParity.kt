@@ -67,7 +67,7 @@ internal object BackendClientCasesParity :
      */
     private fun route(route: Route): BackendRoute = when (route) {
         Route.EXCHANGE_RATES -> BackendRoute.ExchangeRates("TWD")
-        Route.AI_CREDENTIALS -> BackendRoute.AiCredentials(body = "{}")
+        Route.AI_CREDENTIALS -> BackendRoute.AICredentials(body = "{}")
     }
 
     /**

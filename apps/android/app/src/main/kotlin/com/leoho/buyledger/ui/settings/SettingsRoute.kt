@@ -30,7 +30,7 @@ fun SettingsRoute(
     OnScreenAppeared { model.store.send(SettingsIntent.ScreenAppeared) }
     SettingsScreen(
         state = state,
-        keyInput = viewModel { AiKeyInputModel() },
+        keyInput = viewModel { AIKeyInputModel() },
         onIntent = model.store::send,
         onBack = onBack,
     )

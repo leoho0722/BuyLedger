@@ -58,7 +58,7 @@ import kotlin.time.Instant
  * @param directories App 自己的檔案所在的位置
  * @param overrides 決定平台功能使用替身或正式的實作，見 [TestInstallation.start]
  * @param faults 帳本的讀取與寫入要發生的失敗
- * @param holdsIo 是否一開始就暫停讀寫 App 自己的檔案
+ * @param holdsIO 是否一開始就暫停讀寫 App 自己的檔案
  * @property now App 看到的現在時間，不會前進
  * @param timeZone 一開始的時區
  */
@@ -67,7 +67,7 @@ class TestProcess(
     directories: AppDirectories,
     overrides: AndroidPlatformBindings.(ActivityBridge) -> AndroidPlatformBindings,
     faults: LedgerFaults,
-    holdsIo: Boolean,
+    holdsIO: Boolean,
     val now: Instant,
     timeZone: ZoneId,
 ) {
@@ -112,7 +112,7 @@ class TestProcess(
         context = context,
         // 和正式版相同，不能自行輸入 AI 摘要的模型
         configuration = paths
-            .toSharedConfiguration(allowsCustomAiModels = false)
+            .toSharedConfiguration(allowsCustomAIModels = false)
             .copy(clockEpochMillis = now.toEpochMilliseconds()),
         bindings = bindings,
     )
@@ -133,7 +133,7 @@ class TestProcess(
     val dependencies: AppDependencies
 
     init {
-        if (holdsIo) ioGate.hold()
+        if (holdsIO) ioGate.hold()
         environment.replaceLedgerAccess(faults.applyTo(environment.ledgerAccess()))
         dependencies = AppDependencies(
             context = context,

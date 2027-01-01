@@ -361,7 +361,7 @@ private extension XCTestCase {
     func moreDetailRoots(in app: XCUIApplication) -> [(identifier: String, element: XCUIElement)] {
         // 「更多」工具詳情欄的根 identifier，依工具順序排列
         let detailRoots: [String] = [
-            BLAccessibilityID.Fx.root,
+            BLAccessibilityID.FX.root,
             BLAccessibilityID.Quote.root,
             BLAccessibilityID.Settings.root,
             BLAccessibilityID.Customers.listRoot,

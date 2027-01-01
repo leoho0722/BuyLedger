@@ -56,9 +56,9 @@ internal fun makeHostBindings(capabilities: TestCapabilities = TestCapabilities(
         network = AndroidNetworkBindings(
             exchangeRates = capabilities,
             makeCurrencyCatalog = { _, _ -> capabilities },
-            backendAi = capabilities,
+            backendAI = capabilities,
         ),
-        aiSummary = AndroidAiSummaryBindings(
+        aiSummary = AndroidAISummaryBindings(
             generator = capabilities,
             userCredentials = TestSecureCredentialStorage(),
         ),

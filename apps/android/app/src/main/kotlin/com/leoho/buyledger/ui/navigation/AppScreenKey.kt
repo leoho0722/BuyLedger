@@ -61,7 +61,7 @@ sealed interface AppScreenKey : ScreenKey {
      * @property requestId [OrdersCoordinator.aiSummaryRequest] 使用的編號
      */
     @Serializable
-    data class AiSummary(val requestId: Long) : AppScreenKey {
+    data class AISummary(val requestId: Long) : AppScreenKey {
 
         /** 從訂單清單開啟的 sheet */
         override val presentation: ScreenPresentation

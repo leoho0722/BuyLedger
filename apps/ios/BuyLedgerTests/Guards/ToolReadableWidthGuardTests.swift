@@ -23,7 +23,7 @@ struct ToolReadableWidthGuardTests {
                 modifier: ".blReadableScrollContent(.text)"
             ),
             Expectation(
-                path: "BuyLedger/Features/FX/Presentation/Root/FxView.swift",
+                path: "BuyLedger/Features/FX/Presentation/Root/FXView.swift",
                 modifier: ".blReadableScrollContent(.form)"
             ),
             Expectation(

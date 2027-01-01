@@ -25,7 +25,7 @@
   - 比率 (毛利率、成長率) 是最後結果，用 `ratio`，捨入到小數 10 位。除法的結果還要再捨入時用 `quotient`：先捨入到小數 10 位再捨入一次，剛好一半的值會多進一位。
   - `quotient` 往零截斷到 50 位有效數字，只當中間值。交給 Swift 或保存的數值最多有效數字 38 位、小數 128 位，超過時 `CanonicalDecimal` 寫得出來、讀不回來：先捨入到需要的位數，不捨入時以 `truncatedToCanonicalDigits` 往零捨去，和 Swift `Decimal` 截斷的方向相同；相乘的結果超過時也一樣。
   - `truncatedToCanonicalDigits` 在整數部分超過 38 位時回傳 `null`，由呼叫端當成沒有結果或計算失敗處理，不以 0 代替。
-  - 外幣換算只用 `FxRateSnapshot.twdAmount`，它的結果已經捨去到這個位數，呼叫端不自己相除或再捨去。
+  - 外幣換算只用 `FXRateSnapshot.twdAmount`，它的結果已經捨去到這個位數，呼叫端不自己相除或再捨去。
   - `Double` 只用於進度條與走勢圖的比例，不參與金額計算。
 - **去掉頭尾空白用 `trimmedWhitespace()`**，不用 `trim()`：兩者包含的字元不同，去掉的空白會和 Swift 不一樣。
 - **比對與分組名稱用 `nameKey`**，不直接用 `==`：同一個字可能有兩種 Unicode 寫法，Swift 視為相同，Kotlin 的 `==` 視為不同。編號不用。
@@ -115,15 +115,15 @@
 
 ## 平台能力 (`:capabilities`)
 
-- **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與憑證選擇在 `AiSummaryReducer` 與 `AiCredentialResolver`，後端憑證的保留、期限與換新在 `IssuedAiCredentialSource`，模型選單的保存與更新在 `AiModelMenuRepository`，實際使用的模型由 `AiModelSelection` 決定。
+- **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與憑證選擇在 `AISummaryReducer` 與 `AICredentialResolver`，後端憑證的保留、期限與換新在 `IssuedAICredentialSource`，模型選單的保存與更新在 `AIModelMenuRepository`，實際使用的模型由 `AIModelSelection` 決定。
   - 平台實作一定得帶規則時 (下面的後端請求、AI 憑證與模型選單、AI 摘要的失敗分類、匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
 
     | 介面 | 形狀 | 平台負責 |
     | --- | --- | --- |
     | `ExchangeRateProvider` | `suspend` | 請求、解析與錯誤分類 |
     | `CurrencyCatalogProvider` | `suspend` | 請求、快取、過期判斷與錯誤分類 |
-    | `AiSummaryGenerator` | `suspend` 加 `emit` | 憑證依種類放進對應的標頭、串流與錯誤分類，不設時間上限 |
-    | `BackendAiService` | `suspend` | 向後端取得一次憑證或模型選單、每次產生新的金鑰對並解開內容；保存、到期與換新由共用程式碼決定 |
+    | `AISummaryGenerator` | `suspend` 加 `emit` | 憑證依種類放進對應的標頭、串流與錯誤分類，不設時間上限 |
+    | `BackendAIService` | `suspend` | 向後端取得一次憑證或模型選單、每次產生新的金鑰對並解開內容；保存、到期與換新由共用程式碼決定 |
     | `SecureCredentialStorage` | `suspend` | 依帳號名稱讀寫使用者自填的金鑰，失敗分類並寫紀錄 |
     | `PreferenceStorage` | 同步，變更通知用 `suspend` 加 `emit` | 依鍵讀寫原始值 |
     | `BiometricAuthenticator` | 同步查詢，驗證用 `suspend` | 系統驗證畫面 |
@@ -142,10 +142,10 @@
 - **Store 呼叫會等待的能力時用 `…OrFailure`、`…OrEmpty` 或轉成串流的擴充函式**，不直接呼叫介面的成員：平台丟出的錯誤要先轉成失敗結果。匯率與幣別清單轉成 `NetworkFailure.Unclassified`，不借用 `Api` 的代碼，否則畫面會把不存在的代碼顯示給使用者。
 - **平台能力只經 `IosPlatformBindings` 與 `AndroidPlatformBindings` 交給共用模組**，兩者的分組相同，新的能力兩邊都加：每個能力是一個沒有預設值的參數，少給一個就不能編譯。
 - **能力介面不用 `Store` 後綴**，它留給 `:presentation` 的畫面；例外是 `:data` 的 `PhotoStore`。
-- **金鑰以 `SecretText` 傳遞，不放進狀態、輸出、例外訊息與紀錄**。意圖只有一個例外：儲存自填金鑰的 `SettingsIntent.AiKeySaveTapped`，處理後不保留。
-- **憑證一律經 `AiCredentialResolver` 取得：使用者自己的金鑰優先，沒有或讀不到才用後端發放的**。自己的金鑰不送到 BuyLedger 的後端。
+- **金鑰以 `SecretText` 傳遞，不放進狀態、輸出、例外訊息與紀錄**。意圖只有一個例外：儲存自填金鑰的 `SettingsIntent.AIKeySaveTapped`，處理後不保留。
+- **憑證一律經 `AICredentialResolver` 取得：使用者自己的金鑰優先，沒有或讀不到才用後端發放的**。自己的金鑰不送到 BuyLedger 的後端。
   - 供應商拒絕自己的金鑰，或沒有給它權限時，回報 `OwnKeyRejected`，不改用發放的憑證、不重送，也不刪除已存的金鑰：使用者會以為仍在使用自己的額度，而且只有他們能更換。
-- **後端發放的 AI 憑證只經 `IssuedAiCredentialSource` 取得，整個 App 共用一份**：各自建立時，同時開始的兩個摘要會各取一次憑證。
+- **後端發放的 AI 憑證只經 `IssuedAICredentialSource` 取得，整個 App 共用一份**：各自建立時，同時開始的兩個摘要會各取一次憑證。
   - 憑證只放在記憶體，不寫進檔案、Keychain 或偏好設定。
   - 供應商回報驗證失敗時才呼叫 `replace`，每個摘要一次；回報沒有權限時不呼叫，換新也不會成功。
   - 換到的憑證又被拒絕時呼叫 `discard`，不再換新：留著它，下一次摘要會先用一次已知無效的憑證。
@@ -153,11 +153,11 @@
 - **Android 讀取後端的回應只經 `:network` 的 `BackendResponseDecoder`，不另外建立 `Json`**：kotlinx.serialization 預設遇到不認得的欄位就失敗，後端多加一個欄位，已安裝的 App 就讀不到內容。讀不懂時回傳 `null`，不把例外往外傳，它的訊息會引用回應的內容。
   - 請求只經 `BackendClient` 送出，不另外建立 `HttpClient`：App Check、逾時、重試與錯誤分類都在它裡面。網址只由 `BackendUrls.forHost` 組成；主機不能使用時沒有網址，也就不會送出請求。
   - `:app` 只經 `makeBackendNetworkBindings` 交出 HTTP engine、主機與 `AppCheckTokenSource`，不自己組裝 `BackendServices`，組裝才只有 `:bridge` 一處。
-  - 每次取得 AI 憑證都以 `AiCredentialKeyPair.generate()` 產生新的金鑰對，不保存也不重複使用。
-- **AI 摘要的模型只經 `AiModelSelection` 決定**：`Preferences.aiSummaryModel` 是使用者的選擇，`null` 代表跟隨預設，不是實際使用的模型。
-  - 選擇模型時保存 `AiModelSelection.choice(…)` 的結果：直接保存預設模型的代碼，之後後端換了預設也不會跟著換。
+  - 每次取得 AI 憑證都以 `AICredentialKeyPair.generate()` 產生新的金鑰對，不保存也不重複使用。
+- **AI 摘要的模型只經 `AIModelSelection` 決定**：`Preferences.aiSummaryModel` 是使用者的選擇，`null` 代表跟隨預設，不是實際使用的模型。
+  - 選擇模型時保存 `AIModelSelection.choice(…)` 的結果：直接保存預設模型的代碼，之後後端換了預設也不會跟著換。
   - 選單沒有保存的模型時改用預設，不改寫保存的值：後端重新開放時選擇就會恢復。
-  - 整個 App 共用一份 `AiModelMenuRepository`，`scope` 傳入壽命和 App 相同的範圍：畫面關閉或等待逾時之後才收到的選單仍會保存。
+  - 整個 App 共用一份 `AIModelMenuRepository`，`scope` 傳入壽命和 App 相同的範圍：畫面關閉或等待逾時之後才收到的選單仍會保存。
 - **後端請求 (`backend-client-cases.json`)**：
   - 每個請求附上 App Check token；AI 憑證用 limited-use token，其他路由用一般的 token。
   - 只有回應 401 時換新 token 再送一次，其他結果都不重試；第二次仍是 401 時是 `AppVerificationFailed`。
@@ -166,7 +166,7 @@
   - 帶憑證或使用者內容的請求都不跟隨轉址，AI 摘要也一樣：跟隨時標頭與內容會送往新的主機。
 - **AI 憑證與模型選單 (`backend-ai-service-cases.json`)**：
   - 憑證只有狀態碼 400 而且錯誤代碼是 `unsupported_provider` 時是 `NotOffered`；401 依上面的規則，其他非 2xx 都是 `Http`，讀不懂或解不開是 `Decoding`。
-  - 模型選單由平台交出回應中的全部供應商，包含這個版本不支援的：共用程式碼照樣保存，讀取時以 `AiModelMenu.provider(id)` 找，App 更新後不必重新取得就能使用。
+  - 模型選單由平台交出回應中的全部供應商，包含這個版本不支援的：共用程式碼照樣保存，讀取時以 `AIModelMenu.provider(id)` 找，App 更新後不必重新取得就能使用。
   - 憑證的種類不認得時照樣解開並交出原文，由共用程式碼決定能不能使用。
 - **AI 摘要的失敗分類 (`ai-summary-failure-cases.json`)**：
   - 憑證無效是 `InvalidKey`，沒有權限是 `PermissionDenied`，不可合併：共用程式碼只在前者換新憑證，後端暫停發放時供應商回報的是後者，換新也不會成功。
@@ -181,7 +181,7 @@
   - 只有拿到非空的清單才替換快取並更新時間：空清單、請求失敗與寫入失敗都保留原本的內容。讀不到快取時不送請求。
   - 缺少 `codes` 算讀不懂，不當成空清單；讀取快取時依名稱規則排序，不論有沒有過期。
 - **匯率與幣別清單的失敗只有四種**：連線失敗是 `Transport`、無法完成 App 驗證是 `AppVerificationFailed`、狀態碼不是 2xx 是 `Http`、內容讀不懂是 `Decoding`。後端的錯誤代碼不交給畫面。
-- **案例表由平台交給共用模組的實作執行** (iOS 是 `SharedExchangeRateProvider`、`SharedCurrencyCatalogProvider`、`SharedBackendAiProvider` 與 `SharedAiSummaryGenerator`)，不是它們底下的 Service：轉成共用失敗類別的那一段寫錯時，案例表才會失敗。
+- **案例表由平台交給共用模組的實作執行** (iOS 是 `SharedExchangeRateProvider`、`SharedCurrencyCatalogProvider`、`SharedBackendAIProvider` 與 `SharedAISummaryGenerator`)，不是它們底下的 Service：轉成共用失敗類別的那一段寫錯時，案例表才會失敗。
 
 ## 對 Swift 公開的介面
 
@@ -257,6 +257,14 @@
 - **Kotlin 的排版由 ktlint 決定，範圍是整個版本庫**：改完 Kotlin 後在 `shared/` 執行 `./gradlew ktlintFormat`，不手動調整它換行的位置，CI 以 `ktlintCheck` 擋下違規。
   - 規則只在根目錄的 `.editorconfig` 開關，並以註解寫明理由；單一檔案的例外用 `@file:Suppress("ktlint:standard:<規則>")`。
   - `=` 後面的運算式本體不以註解開頭：ktlint 會把註解移到簽名的同一行，改寫在運算式裡面。
+
+## 命名
+
+- **兩個字母的縮寫全部大寫，三個字母以上只大寫第一個**，例如 `AISummaryStore`、`FXStore`、`HttpBackendAIService`；在小寫開頭的名稱最前面時全部小寫，例如 `aiSummary`。這是 Kotlin 官方的規範，和 Android 的風格指南不同，照它寫才和 Swift 端的名稱一致。
+  - Swift Export 產生 `sealedType()` 的 case 時只把第一個字母轉成小寫，所以 `AISummaryRequested` 在 Swift 寫成 `.aISummaryRequested`。
+  - `Id` 不算縮寫，寫成 `orderId`；套件名稱全部小寫相連，例如 `aisummary`、`orderdetail`。
+  - 對照檔的測試類別由檔名產生，檔名用到新的兩個字母縮寫時，加進 `ParityFixtureSource` 的 `twoLetterAcronyms`。
+  - 保存設定用的鍵 `settings.useAiSummary` 不可以跟著改，改了會讀不到使用者原本的設定。
 
 ## KDoc
 

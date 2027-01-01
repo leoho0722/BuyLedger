@@ -169,7 +169,7 @@ class AndroidEntryPointsTest {
             databaseDirectory = directory.path,
             photosDirectory = File(directory, "OrderPhotos").path,
             clockEpochMillis = clockEpochMillis,
-            allowsCustomAiModels = false,
+            allowsCustomAIModels = false,
         )
     }
 

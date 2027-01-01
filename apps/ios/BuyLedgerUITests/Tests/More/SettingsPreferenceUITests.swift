@@ -14,7 +14,7 @@ final class SettingsPreferenceUITests: BLUITestCase {
     /// 驗證切換 AI 摘要的開關後值改變，離開設定頁再回來仍是新值
     ///
     /// - Throws: 設定頁未就緒、開關沒有值或點擊後沒有改變時丟出測試錯誤
-    func testAiSummaryToggled_切換後離開再返回_保留新的值() throws {
+    func testAISummaryToggled_切換後離開再返回_保留新的值() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
         let settings = try SettingsScreen(app: app).open()
@@ -56,7 +56,7 @@ final class SettingsPreferenceUITests: BLUITestCase {
     /// 驗證只有空白時不能儲存；儲存自己的金鑰後列上顯示使用自己的，再開啟時輸入欄是空的
     ///
     /// - Throws: 設定頁或 sheet 未就緒、無法輸入或點擊時丟出測試錯誤
-    func testAiKeySaveTapped_輸入後儲存_顯示使用自己的而且不顯示內容() throws {
+    func testAIKeySaveTapped_輸入後儲存_顯示使用自己的而且不顯示內容() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
         let settings = try SettingsScreen(app: app).open()
@@ -87,7 +87,7 @@ final class SettingsPreferenceUITests: BLUITestCase {
     /// 驗證清除前先說明會從哪些裝置移除，取消時仍使用自己的金鑰，確認後改回由 BuyLedger 提供
     ///
     /// - Throws: 設定頁或 sheet 未就緒、確認對話框沒有出現時丟出測試錯誤
-    func testAiKeyClearConfirmed_取消後再確認_改回BuyLedger提供() throws {
+    func testAIKeyClearConfirmed_取消後再確認_改回BuyLedger提供() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty, hasOwnAIKey: true))
         let settings = try SettingsScreen(app: app).open()

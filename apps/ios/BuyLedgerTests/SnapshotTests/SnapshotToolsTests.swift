@@ -13,7 +13,7 @@ import UIKit
 
 @testable import BuyLedger
 
-/// `QuoteView` 與 `FxView` 的快照測試，涵蓋試算報價與匯率工具畫面
+/// `QuoteView` 與 `FXView` 的快照測試，涵蓋試算報價與匯率工具畫面
 ///
 /// - Note: 以固定的值建立畫面，不建立共用 Store
 @MainActor
@@ -173,7 +173,7 @@ struct SnapshotToolsTests {
     @Test
     func fxView_匯率載入失敗_顯示錯誤橫幅與重試鍵() {
         // Given
-        let viewState = FxViewState(
+        let viewState = FXViewState(
             amount: 150_000,
             fromCurrencyCode: "KRW",
             rate: nil,
@@ -184,7 +184,7 @@ struct SnapshotToolsTests {
             rateDate: nil,
             rateSource: nil,
             listedRates: ["KRW", "JPY", "USD", "CNY"].map {
-                FxRateRow(currencyCode: $0, rate: nil)
+                FXRateRow(currencyCode: $0, rate: nil)
             },
             availableCurrencyCodes: ["KRW"],
             isCurrencyPickerPresented: false
@@ -281,8 +281,8 @@ private extension SnapshotToolsTests {
     ///
     /// - Parameter viewState: 畫面顯示的固定內容
     /// - Returns: 匯率工具畫面
-    func fxView(_ viewState: FxViewState) -> FxView {
-        FxView(host: FxStoreFactory.Handle(fixed: viewState).host, send: { _ in })
+    func fxView(_ viewState: FXViewState) -> FXView {
+        FXView(host: FXStoreFactory.Handle(fixed: viewState).host, send: { _ in })
     }
 
     /// 匯率已載入、含一筆沒有匯率幣別的匯率工具內容
@@ -298,8 +298,8 @@ private extension SnapshotToolsTests {
         currencyCode: String = "KRW",
         rate: Decimal = Decimal(literal: "0.0228"),
         source: String? = "Example Rates"
-    ) -> FxViewState {
-        FxViewState(
+    ) -> FXViewState {
+        FXViewState(
             amount: amount,
             fromCurrencyCode: currencyCode,
             rate: rate,
@@ -310,10 +310,10 @@ private extension SnapshotToolsTests {
             rateDate: Date(timeIntervalSince1970: 0),
             rateSource: source,
             listedRates: [
-                FxRateRow(currencyCode: "KRW", rate: Decimal(literal: "0.0228")),
-                FxRateRow(currencyCode: "JPY", rate: Decimal(literal: "0.2105")),
-                FxRateRow(currencyCode: "USD", rate: Decimal(literal: "32.45")),
-                FxRateRow(currencyCode: "CNY", rate: nil),
+                FXRateRow(currencyCode: "KRW", rate: Decimal(literal: "0.0228")),
+                FXRateRow(currencyCode: "JPY", rate: Decimal(literal: "0.2105")),
+                FXRateRow(currencyCode: "USD", rate: Decimal(literal: "32.45")),
+                FXRateRow(currencyCode: "CNY", rate: nil),
             ],
             availableCurrencyCodes: [currencyCode],
             isCurrencyPickerPresented: false

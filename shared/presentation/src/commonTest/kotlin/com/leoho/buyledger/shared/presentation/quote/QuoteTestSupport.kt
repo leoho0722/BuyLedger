@@ -4,12 +4,12 @@ import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.ExchangeRateProvider
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
+import com.leoho.buyledger.shared.coremodel.FXRateSnapshot
 import com.leoho.buyledger.shared.coremodel.FeeCalculation
 import com.leoho.buyledger.shared.coremodel.FeeEntryOrigin
 import com.leoho.buyledger.shared.coremodel.FeeItemInfo
 import com.leoho.buyledger.shared.coremodel.FeeRateBase
 import com.leoho.buyledger.shared.coremodel.FeeRounding
-import com.leoho.buyledger.shared.coremodel.FxRateSnapshot
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
 import com.leoho.buyledger.shared.data.LedgerQuerySource
@@ -124,7 +124,7 @@ internal fun makeQuoteDraft(
     internationalShippingTwd: String = "0",
     targetMarginPercent: String = "0",
     feeEntries: List<OrderFeeEntry> = emptyList(),
-    snapshot: FxRateSnapshot? = null,
+    snapshot: FXRateSnapshot? = null,
 ) = QuoteDraft(
     fromCurrency = CurrencyCode(fromCurrencyCode),
     amounts = mapOf(

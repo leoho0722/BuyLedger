@@ -1,17 +1,17 @@
 package com.leoho.buyledger.shared.bridge
 
-import com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult
-import com.leoho.buyledger.shared.capabilities.AiMenuModel
-import com.leoho.buyledger.shared.capabilities.AiMenuProvider
-import com.leoho.buyledger.shared.capabilities.AiModelMenuResult
-import com.leoho.buyledger.shared.capabilities.AiSummaryEmitter
-import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
-import com.leoho.buyledger.shared.capabilities.AiSummaryRequest
-import com.leoho.buyledger.shared.capabilities.AiSummaryResult
+import com.leoho.buyledger.shared.capabilities.AICredentialIssueResult
+import com.leoho.buyledger.shared.capabilities.AIMenuModel
+import com.leoho.buyledger.shared.capabilities.AIMenuProvider
+import com.leoho.buyledger.shared.capabilities.AIModelMenuResult
+import com.leoho.buyledger.shared.capabilities.AISummaryEmitter
+import com.leoho.buyledger.shared.capabilities.AISummaryGenerator
+import com.leoho.buyledger.shared.capabilities.AISummaryRequest
+import com.leoho.buyledger.shared.capabilities.AISummaryResult
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
-import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.BiometryKind
@@ -40,8 +40,8 @@ import org.koin.dsl.module
 internal class TestCapabilities :
     ExchangeRateProvider,
     CurrencyCatalogProvider,
-    BackendAiService,
-    AiSummaryGenerator,
+    BackendAIService,
+    AISummaryGenerator,
     PreferenceStorage,
     BiometricAuthenticator,
     LedgerCalendarSource,
@@ -82,18 +82,18 @@ internal class TestCapabilities :
      * 固定回報後端不再提供
      *
      * @param providerId 不使用
-     * @return [AiCredentialIssueResult.NotOffered]
+     * @return [AICredentialIssueResult.NotOffered]
      */
-    override suspend fun issueCredential(providerId: String): AiCredentialIssueResult =
-        AiCredentialIssueResult.NotOffered
+    override suspend fun issueCredential(providerId: String): AICredentialIssueResult =
+        AICredentialIssueResult.NotOffered
 
     /**
      * 固定回傳只有一個模型的選單
      *
      * @return 供應商是 `anthropic` 的選單
      */
-    override suspend fun fetchModelMenu(): AiModelMenuResult = AiModelMenuResult.Success(
-        listOf(AiMenuProvider("anthropic", "example-model", listOf(AiMenuModel("example-model", "Example")))),
+    override suspend fun fetchModelMenu(): AIModelMenuResult = AIModelMenuResult.Success(
+        listOf(AIMenuProvider("anthropic", "example-model", listOf(AIMenuModel("example-model", "Example")))),
     )
 
     /**
@@ -101,10 +101,10 @@ internal class TestCapabilities :
      *
      * @param request 摘要請求
      * @param emitter 不使用
-     * @return [AiSummaryResult.Completed]
+     * @return [AISummaryResult.Completed]
      */
-    override suspend fun generate(request: AiSummaryRequest, emitter: AiSummaryEmitter): AiSummaryResult =
-        AiSummaryResult.Completed
+    override suspend fun generate(request: AISummaryRequest, emitter: AISummaryEmitter): AISummaryResult =
+        AISummaryResult.Completed
 
     /**
      * 摘要與本機驗證都可以使用
@@ -268,8 +268,8 @@ internal class TestCapabilities :
 internal fun makeCapabilityBindings(capabilities: TestCapabilities = TestCapabilities()): Module = module {
     single<ExchangeRateProvider> { capabilities }
     single<CurrencyCatalogProvider> { capabilities }
-    single<BackendAiService> { capabilities }
-    single<AiSummaryGenerator> { capabilities }
+    single<BackendAIService> { capabilities }
+    single<AISummaryGenerator> { capabilities }
     single<SecureCredentialStorage> { TestSecureCredentialStorage() }
     single<PreferenceStorage> { capabilities }
     single<BiometricAuthenticator> { capabilities }

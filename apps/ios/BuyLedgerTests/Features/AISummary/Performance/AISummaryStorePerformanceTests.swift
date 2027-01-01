@@ -36,8 +36,8 @@ final class AISummaryStorePerformanceTests: XCTestCase {
             makeSharedEnvironment(
                 configuration: directory.configuration(),
                 bindings: SharedLedgerTestSupport().makeBindings(
-                    aiSummary: IosAiSummaryBindings(
-                        generator: SharedAiSummaryGenerator { service },
+                    aiSummary: IosAISummaryBindings(
+                        generator: SharedAISummaryGenerator { service },
                         userCredentials: SharedSecureCredentialStorage(
                             makeStore: { MockCredentialStore() }
                         )
@@ -117,7 +117,7 @@ private extension AISummaryStorePerformanceTests {
         /// - Parameter state: 共用模組的 AI 摘要狀態
         /// - Returns: 畫面要顯示的值
         func makeViewState(
-            from state: SharedPresentation.aisummary.AiSummaryState
+            from state: SharedPresentation.aisummary.AISummaryState
         ) -> AISummaryViewState {
             let start = clock.now
             let viewState = AISummaryViewState(state)
@@ -151,7 +151,7 @@ private extension AISummaryStorePerformanceTests {
         environment: KotlinReference<SharedEnvironment>,
         mapping: TimedMapping
     ) -> AISummaryStoreFactory.Handle {
-        let store = environment.object.makeAiSummaryStore(
+        let store = environment.object.makeAISummaryStore(
             prompt: "整理訂單",
             providerId: "anthropic",
             chosenModel: "claude-haiku-5-5"

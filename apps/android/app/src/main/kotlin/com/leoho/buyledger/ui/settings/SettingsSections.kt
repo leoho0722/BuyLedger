@@ -9,8 +9,8 @@ import androidx.compose.ui.semantics.semantics
 import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
-import com.leoho.buyledger.shared.presentation.settings.AiKeySource
-import com.leoho.buyledger.shared.presentation.settings.AiModelOptions
+import com.leoho.buyledger.shared.presentation.settings.AIKeySource
+import com.leoho.buyledger.shared.presentation.settings.AIModelOptions
 import com.leoho.buyledger.shared.presentation.settings.SettingsIntent
 import com.leoho.buyledger.shared.presentation.settings.SettingsState
 import com.leoho.buyledger.ui.components.privacyPolicyOpener
@@ -56,7 +56,7 @@ internal fun LanguageSection(language: PreferredLanguage, onSelect: (PreferredLa
  * @param onEditKey 使用者要輸入或清除自己的金鑰
  */
 @Composable
-internal fun AiSummarySection(
+internal fun AISummarySection(
     state: SettingsState,
     onIntent: (SettingsIntent) -> Unit,
     onChooseModel: () -> Unit,
@@ -71,15 +71,15 @@ internal fun AiSummarySection(
     ) {
         BLToggleRow(
             label = stringResource(R.string.settings_preference_label_enable_ai_summary),
-            isOn = state.preferences.isAiSummaryEnabled,
-            onChange = { onIntent(SettingsIntent.AiSummaryToggled(it)) },
+            isOn = state.preferences.isAISummaryEnabled,
+            onChange = { onIntent(SettingsIntent.AISummaryToggled(it)) },
         )
-        AiModelRow(state, onChooseModel)
-        if (state.aiModelOptions == AiModelOptions.Unavailable) {
+        AIModelRow(state, onChooseModel)
+        if (state.aiModelOptions == AIModelOptions.Unavailable) {
             BLFormMessage(
                 text = stringResource(R.string.settings_preference_message_ai_models_unavailable),
                 actionLabel = stringResource(R.string.common_action_button_retry),
-                onAction = { onIntent(SettingsIntent.AiModelMenuRetryTapped) },
+                onAction = { onIntent(SettingsIntent.AIModelMenuRetryTapped) },
             )
         }
         BLNavigationRow(
@@ -97,14 +97,14 @@ internal fun AiSummarySection(
  * @param onChoose 使用者要選擇另一個模型
  */
 @Composable
-private fun AiModelRow(state: SettingsState, onChoose: () -> Unit) {
+private fun AIModelRow(state: SettingsState, onChoose: () -> Unit) {
     val label = stringResource(R.string.orders_general_label_model)
     val options = state.aiModelOptions
     when {
-        options is AiModelOptions.Available || state.allowsCustomAiModel ->
+        options is AIModelOptions.Available || state.allowsCustomAIModel ->
             BLNavigationRow(label = label, onClick = onChoose, value = state.aiModel.name)
 
-        else -> BLValueRow(label, state.aiModel.name, isLoading = options == AiModelOptions.Loading)
+        else -> BLValueRow(label, state.aiModel.name, isLoading = options == AIModelOptions.Loading)
     }
 }
 
@@ -211,10 +211,10 @@ private val PreferredLanguage.nameId: Int
 
 /** 目前使用誰的金鑰 */
 @get:StringRes
-private val AiKeySource.labelId: Int
+private val AIKeySource.labelId: Int
     get() = when (this) {
-        AiKeySource.OWN -> R.string.settings_preference_label_own_ai_key
-        AiKeySource.PROVIDED -> R.string.settings_preference_label_provided_ai_key
+        AIKeySource.OWN -> R.string.settings_preference_label_own_ai_key
+        AIKeySource.PROVIDED -> R.string.settings_preference_label_provided_ai_key
     }
 
 /** 開關與解鎖按鈕的文字，說明會用哪一種方式解鎖；裝置沒有生物辨識時不指名 */

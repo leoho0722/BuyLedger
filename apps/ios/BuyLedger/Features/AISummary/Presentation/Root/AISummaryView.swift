@@ -25,7 +25,7 @@ struct AISummaryView: View {
     let viewState: AISummaryViewState
 
     /// 把使用者的操作交給 AI 摘要的共用 Store
-    let send: @MainActor (_ intent: any SharedPresentation.aisummary.AiSummaryIntent) -> Void
+    let send: @MainActor (_ intent: any SharedPresentation.aisummary.AISummaryIntent) -> Void
 
     // MARK: - Body
 
@@ -92,7 +92,7 @@ private extension AISummaryView {
             } actions: {
                 if canRetry {
                     Button("common.action.button.retry") {
-                        send(SharedPresentation.aisummary.AiSummaryIntent.RetryRequested.shared)
+                        send(SharedPresentation.aisummary.AISummaryIntent.RetryRequested.shared)
                     }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier(BLAccessibilityID.AISummary.retryButton)
@@ -184,7 +184,7 @@ private extension AISummaryView {
     var closeToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button {
-                send(SharedPresentation.aisummary.AiSummaryIntent.CloseTapped.shared)
+                send(SharedPresentation.aisummary.AISummaryIntent.CloseTapped.shared)
             } label: {
                 Image(systemName: "xmark")
             }

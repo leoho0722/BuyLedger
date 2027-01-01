@@ -21,7 +21,7 @@ extension AISummaryViewOutput {
     /// 由共用模組的輸出建立
     ///
     /// - Parameter output: 共用模組的輸出
-    init(_ output: any SharedPresentation.aisummary.AiSummaryOutput) {
+    init(_ output: any SharedPresentation.aisummary.AISummaryOutput) {
         switch output.sealedType() {
         case .closeRequested:
             self = .closeRequested

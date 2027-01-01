@@ -532,10 +532,10 @@ struct OrderListViewStateTests {
         let order = LedgerOrder.fixture(id: "O1", date: todayStart)
         try await OrderListTestLedger(orders: [order]).withLoadedList { handle, _ in
             // When
-            handle.host.send(OrderListIntent.AiSummaryTapped.shared)
+            handle.host.send(OrderListIntent.AISummaryTapped.shared)
             await handle.host.waitUntil { $0.isAISummaryDisabledAlertPresented }
             let outputs = handle.host.takeOutputs()
-            handle.host.send(OrderListIntent.AiSummaryAlertDismissed.shared)
+            handle.host.send(OrderListIntent.AISummaryAlertDismissed.shared)
 
             // Then
             #expect(outputs.isEmpty)

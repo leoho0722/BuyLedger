@@ -48,7 +48,7 @@ extension ExchangeRateService {
     /// `fetchLatest` 的函式型別
     typealias FetchLatest = @Sendable (
         _ base: CurrencyCode
-    ) async throws(APIError) -> FxRateSnapshot
+    ) async throws(APIError) -> FXRateSnapshot
 }
 
 // MARK: - Computed Properties
@@ -64,7 +64,7 @@ extension ExchangeRateService {
             "ExchangeRateService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(
-            fetchLatest: { _ in FxRateSnapshot.sample }
+            fetchLatest: { _ in FXRateSnapshot.sample }
         )
     }
 }

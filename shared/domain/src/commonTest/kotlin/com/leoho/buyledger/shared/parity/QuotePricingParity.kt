@@ -5,7 +5,7 @@ package com.leoho.buyledger.shared.parity
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.ionspin.kotlin.bignum.decimal.RoundingMode
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
-import com.leoho.buyledger.shared.coremodel.FxRateSnapshot
+import com.leoho.buyledger.shared.coremodel.FXRateSnapshot
 import com.leoho.buyledger.shared.domain.OrderSummary.CostLine
 import com.leoho.buyledger.shared.domain.QuoteInput
 import com.leoho.buyledger.shared.domain.QuotePricing
@@ -93,7 +93,7 @@ internal object QuotePricingParity :
          */
         fun toQuoteInput() = QuoteInput(
             fromCurrency = CurrencyCode(fromCurrency),
-            rateSnapshot = rateSnapshot?.toFxRateSnapshot(),
+            rateSnapshot = rateSnapshot?.toFXRateSnapshot(),
             itemPrice = itemPrice,
             foreignDomesticShipping = foreignDomesticShipping,
             domesticShippingTwd = domesticShippingTwd,
@@ -112,11 +112,11 @@ internal object QuotePricingParity :
     @Serializable
     class RateSnapshot(private val base: String, private val rates: Map<String, BigDecimal>) {
         /**
-         * 轉成 [FxRateSnapshot]，日期固定為紀元起點
+         * 轉成 [FXRateSnapshot]，日期固定為紀元起點
          *
          * @return 匯率快照，幣別代碼轉成 [CurrencyCode]，匯率的值不變
          */
-        fun toFxRateSnapshot() = FxRateSnapshot(
+        fun toFXRateSnapshot() = FXRateSnapshot(
             date = Instant.fromEpochMilliseconds(0),
             base = CurrencyCode(base),
             rates = rates.mapKeys { CurrencyCode(it.key) },

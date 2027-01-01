@@ -28,7 +28,7 @@ import com.leoho.buyledger.shared.presentation.toOptions
  * @property categoryPicker 類別選擇器；沒有開啟時為 `null`
  * @property deleteConfirmation 等待使用者確認刪除的訂單；沒有時為 `null`
  * @property notice 要告知使用者的事；沒有時為 `null`。畫面上有其他表單時，平台等表單關閉再顯示
- * @property isAiSummaryDisabledAlertShown 是否提示 AI 摘要還沒啟用
+ * @property isAISummaryDisabledAlertShown 是否提示 AI 摘要還沒啟用
  * @property inputs 推導畫面內容用的原始資料與進行中的工作，不給平台讀
  */
 @ConsistentCopyVisibility
@@ -51,7 +51,7 @@ public data class OrderListState internal constructor(
     val categoryPicker: OrderListCategoryPicker? = null,
     val deleteConfirmation: OrderListDeleteConfirmation? = null,
     val notice: OrderListNotice? = null,
-    val isAiSummaryDisabledAlertShown: Boolean = false,
+    val isAISummaryDisabledAlertShown: Boolean = false,
     internal val inputs: OrderListInputs = OrderListInputs(),
 ) {
 
@@ -75,7 +75,7 @@ public data class OrderListState internal constructor(
      * @param categoryPicker 類別選擇器
      * @param deleteConfirmation 等待使用者確認刪除的訂單
      * @param notice 要告知使用者的事
-     * @param isAiSummaryDisabledAlertShown 是否提示 AI 摘要還沒啟用
+     * @param isAISummaryDisabledAlertShown 是否提示 AI 摘要還沒啟用
      * @param isFilterResultPending 條件已經改變，但列還沒跟上帳本
      */
     public constructor(
@@ -96,7 +96,7 @@ public data class OrderListState internal constructor(
         categoryPicker: OrderListCategoryPicker?,
         deleteConfirmation: OrderListDeleteConfirmation?,
         notice: OrderListNotice?,
-        isAiSummaryDisabledAlertShown: Boolean,
+        isAISummaryDisabledAlertShown: Boolean,
         isFilterResultPending: Boolean,
     ) : this(
         searchText = searchText,
@@ -116,7 +116,7 @@ public data class OrderListState internal constructor(
         categoryPicker = categoryPicker,
         deleteConfirmation = deleteConfirmation,
         notice = notice,
-        isAiSummaryDisabledAlertShown = isAiSummaryDisabledAlertShown,
+        isAISummaryDisabledAlertShown = isAISummaryDisabledAlertShown,
         inputs = OrderListInputs(isFilterResultPending = isFilterResultPending),
     )
 

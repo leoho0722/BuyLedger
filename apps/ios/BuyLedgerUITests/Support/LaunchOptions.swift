@@ -289,10 +289,10 @@ extension LaunchOptions {
             arguments += ["-BLUITestMonthlyGoal", String(monthlyProfitGoalTWD)]
         }
         if shouldUseAISummary {
-            arguments.append("-BLUITestAiSummary")
+            arguments.append("-BLUITestAISummary")
         }
         if hasOwnAIKey {
-            arguments.append("-BLUITestOwnAiKey")
+            arguments.append("-BLUITestOwnAIKey")
         }
         if isAppLockEnabled {
             arguments.append("-BLUITestAppLockEnabled")

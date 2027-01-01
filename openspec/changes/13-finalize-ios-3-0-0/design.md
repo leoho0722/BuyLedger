@@ -9,7 +9,7 @@
   - 切換沒有完成時不顯示任何帳本畫面，改為 `blocked(switchAborted)` 與使用者可按的重試 (`09`)。`LaunchDecision` 以 SwiftData 進入的分支只剩測試模擬 2.7.0 的落地時使用。
   - 遷移狀態檔 `Application Support/BuyLedger-migration-state.json` (`06`) 已預留 `writeBackStoppedAt`、`legacyStoreRetiredAt`、`legacyDataThrough`，由單一擁有者以欄位級更新改寫，寫回序號在另一個小檔；`MigrationMeta` 是鍵值表，`05` 已列出本 change 使用的五個鍵。`LedgerReset` 的 `moveAside` 會連同 `OrderPhotos/` 搬走整個 `BuyLedger-shared/`，只在根畫面之前的阻擋流程使用；`:data` 的開啟分成「只開既有」與「建立」。
   - 冷備份 (`06`)：匯入前的原始備份 (`original-`) 永不覆寫，之後的落地與對齊備份 (`landing-`、`alignment-`) 保留最新兩份；遷移期間不排除在裝置備份之外 (使用者決定 (2026-12-22))。
-  - 金鑰：安裝檔與建置設定不含供應商的金鑰。匯率與幣別清單只向 BuyLedger 後端查；AI 摘要的憑證由後端發放，是最多 1 小時的 access token，`AiCredentialResolver` 向 `IssuedAiCredentialSource` 取得，只放在記憶體，關閉 App 後就消失。`AiSummaryProviderOption` 只有 `id` 與內建的預設模型，可選擇的模型來自後端的選單。憑證以 `SecretText` 傳遞，帶著種類 (`access_token` 或 `api_key`)，只放進副作用內建立的請求。解析結果的來源是列舉，目前只有「後端發放」；App 還沒有任何保存憑證的安全儲存。
+  - 金鑰：安裝檔與建置設定不含供應商的金鑰。匯率與幣別清單只向 BuyLedger 後端查；AI 摘要的憑證由後端發放，是最多 1 小時的 access token，`AICredentialResolver` 向 `IssuedAICredentialSource` 取得，只放在記憶體，關閉 App 後就消失。`AISummaryProviderOption` 只有 `id` 與內建的預設模型，可選擇的模型來自後端的選單。憑證以 `SecretText` 傳遞，帶著種類 (`access_token` 或 `api_key`)，只放進副作用內建立的請求。解析結果的來源是列舉，目前只有「後端發放」；App 還沒有任何保存憑證的安全儲存。
   - UI 測試模式以記憶體內的替身取代後端、App Check、發放的憑證與模型選單。
 - 3.0.0 是第一次上架 App Store：2.x 只發佈到 TestFlight，使用者只有開發者本人，其裝置在 `08` 已切換。SwiftData 的 schema 範圍是 V16 至 V19，依 `schema-migration-plan` 在 3.0.0 之後才移除。
 - `api-key-handling` 把「後端發放憑證給 App」記錄為已評估並接受的風險，前提是 `backend-deployment`「The backend issues credentials only while the workspace of the AI provider is limited」的三個條件成立；條件不成立時由開發者暫停發放，不必出新版 (`03-ios-backend-credentials`、`04-ai-access-tokens`)。AI 摘要目前沒有讓使用者自填金鑰的入口。
@@ -159,20 +159,20 @@
 
 ### 憑證收斂成 AI 摘要的能力，以供應商為鍵
 
-- 以 `03-ios-backend-credentials` 為底：`IssuedAiCredentialSource` (取得、換新與在記憶體內保留發放的憑證)、解析結果的來源與帶種類的 `AiSummaryRequest` 都已存在。發放的憑證只放記憶體，所以 App 還沒有安全儲存；本 change 建立它，只給自填的金鑰用，另在來源加上「自填」，並加上「自填優先」的規則。
+- 以 `03-ios-backend-credentials` 為底：`IssuedAICredentialSource` (取得、換新與在記憶體內保留發放的憑證)、解析結果的來源與帶種類的 `AISummaryRequest` 都已存在。發放的憑證只放記憶體，所以 App 還沒有安全儲存；本 change 建立它，只給自填的金鑰用，另在來源加上「自填」，並加上「自填優先」的規則。
 - 保存自填金鑰的 `SecureCredentialStorage` (`:capabilities`)：以帳號名稱讀、存、刪，都是 `suspend` 成員；讀取的結果分成找到 (`SecretText`)、沒有、失敗 (類別)，存與刪分成成功與失敗 (類別)。
-  - account 是供應商的 `id` (`AiSummaryProviderOption`)，共用程式碼不寫死任何供應商。
-  - `IosAiSummaryBindings` 加上 `userCredentials`，Koin 只有這一個綁定，不需要具名限定詞。
+  - account 是供應商的 `id` (`AISummaryProviderOption`)，共用程式碼不寫死任何供應商。
+  - `IosAISummaryBindings` 加上 `userCredentials`，Koin 只有這一個綁定，不需要具名限定詞。
   - 失敗只有兩類：這台裝置不能使用安全儲存 (再試也不會成功) 與這次沒有成功 (可以再試)。紀錄由平台的實作寫，內容只有動作與系統的錯誤碼；共用程式碼只看類別。
 - iOS 分成兩層：`KeychainCredentialStore` (`Core/Storage/`) 只讀寫 Keychain，`SharedSecureCredentialStorage` (`Core/Platform/`) 把它轉成共用模組的介面、對應失敗類別並寫紀錄。`KeychainCredentialStore` 的 service 是 `<bundle id>.user-credentials`，由建構參數傳入 (測試用不同的值)；accessibility 是 `kSecAttrAccessibleAfterFirstUnlock`；經 iCloud 鑰匙圈同步。只有一種保存方式，不做成列舉。
   - 自填項目的讀取與刪除查詢帶 `kSecAttrSynchronizableAny`；只用 `kSecReturnData` 與 `kSecReturnAttributes` 取值，不用 persistent reference；錯誤碼對應成失敗類別。依 Apple 文件，更新或刪除可同步的項目會影響所有裝置上的副本。金鑰經 iCloud 鑰匙圈 (端對端加密) 同步到同一個 Apple 帳號、有開 iCloud 鑰匙圈的裝置，換新 iPhone 後也還在；使用者關閉 iCloud 鑰匙圈時只留在本機。
-- `AiCredentialResolver`：
-  - `resolve(provider)` 先讀自填的金鑰，有就直接使用，不向後端取憑證；沒有才交給 `IssuedAiCredentialSource`。結果的來源多一種「自填」，種類是 `api_key` (以供應商的 API Key 標頭送出)，還沒處理它的地方無法編譯。
+- `AICredentialResolver`：
+  - `resolve(provider)` 先讀自填的金鑰，有就直接使用，不向後端取憑證；沒有才交給 `IssuedAICredentialSource`。結果的來源多一種「自填」，種類是 `api_key` (以供應商的 API Key 標頭送出)，還沒處理它的地方無法編譯。
   - 讀取自填金鑰失敗時視為沒有，改用發放的憑證；失敗由平台的實作記錄 (不含金鑰)。
 - 供應商拒絕憑證時依來源處理：發放的依 `03-ios-backend-credentials` (無效時換新並重做一次，沒有權限時不換新)；自填的不論無效或沒有權限，都直接顯示驗證失敗，訊息寫明是使用者自己的金鑰、可到「更多」分頁的「設定」更換或清除，已存的金鑰保留，不改用發放的憑證。
-- AI 摘要：`AiSummaryStore` 在副作用內以 `resolve` 取得憑證放進 `AiSummaryRequest` (`10` 的寫法不變)。可選擇的模型仍來自後端的選單，自填金鑰不改變模型的規則。有自填金鑰時，後端連不上也能產生摘要：唯一還會等後端的是過期的模型選單，最多等 5 秒 (`03-ios-backend-credentials` 定下的上限)，逾時用上次的選單或內建的預設模型。選單裡沒有這個供應商代表後端不再對這個版本的 App 發放憑證，不影響自填的金鑰，模型用使用者選擇的或內建的預設。`AiSummaryGenerator.isAvailable()` 維持「這個平台提供 AI 摘要」的意思。
+- AI 摘要：`AISummaryStore` 在副作用內以 `resolve` 取得憑證放進 `AISummaryRequest` (`10` 的寫法不變)。可選擇的模型仍來自後端的選單，自填金鑰不改變模型的規則。有自填金鑰時，後端連不上也能產生摘要：唯一還會等後端的是過期的模型選單，最多等 5 秒 (`03-ios-backend-credentials` 定下的上限)，逾時用上次的選單或內建的預設模型。選單裡沒有這個供應商代表後端不再對這個版本的 App 發放憑證，不影響自填的金鑰，模型用使用者選擇的或內建的預設。`AISummaryGenerator.isAvailable()` 維持「這個平台提供 AI 摘要」的意思。
 - 匯率只向後端查，App 不使用匯率服務的金鑰，所以沒有自填的選項。
-- 設定畫面的 Store：狀態只有「AI 摘要金鑰：自己的／BuyLedger 提供」、清除的確認是否顯示，與存取的進行中、失敗狀態 (儲存失敗、清除失敗，各帶錯誤類別)。用哪一種直接由 `SecureCredentialStorage` 讀取，不經 `AiCredentialResolver`，所以打開設定不會向後端取憑證；讀取失敗時顯示「BuyLedger 提供」，與產生摘要時的行為相同。畫面每次出現都重新讀取，其他裝置同步過來的變更也會更新。輸入中的金鑰留在 SwiftUI sheet 的本地狀態，按「儲存」時才以 `SecretText` 放進儲存意圖送一次 (唯一可以帶金鑰的意圖；`toString` 已遮蔽，Store 處理後不保留)。存與刪放進 `NonCancellable`，關閉畫面時不會只做到一半。
+- 設定畫面的 Store：狀態只有「AI 摘要金鑰：自己的／BuyLedger 提供」、清除的確認是否顯示，與存取的進行中、失敗狀態 (儲存失敗、清除失敗，各帶錯誤類別)。用哪一種直接由 `SecureCredentialStorage` 讀取，不經 `AICredentialResolver`，所以打開設定不會向後端取憑證；讀取失敗時顯示「BuyLedger 提供」，與產生摘要時的行為相同。畫面每次出現都重新讀取，其他裝置同步過來的變更也會更新。輸入中的金鑰留在 SwiftUI sheet 的本地狀態，按「儲存」時才以 `SecretText` 放進儲存意圖送一次 (唯一可以帶金鑰的意圖；`toString` 已遮蔽，Store 處理後不保留)。存與刪放進 `NonCancellable`，關閉畫面時不會只做到一半。
 - 「更多」分頁的「設定」畫面，在既有的 AI 區段 (開關與模型) 加上金鑰：
   - 一列顯示目前使用「自己的金鑰」或「BuyLedger 提供」；點選後開啟輸入 sheet，內含 `SecureField`、「儲存」與「清除自己的金鑰」。
   - 儲存前去除前後空白，空白不能儲存；儲存成功後關閉 sheet 並更新那一列，失敗時 sheet 不關閉、保留輸入並顯示錯誤。
@@ -304,7 +304,7 @@
 - **移開的順序**：在「狀態檔已改寫、尚未搬目錄」與「空資料庫已建立、標記尚未寫入」兩處中斷後重啟，都不會出現空的訂單清單，SwiftData 不被開啟，原目錄最後在 `BuyLedger-shared-retired-*` 內；狀態為 `shared` 而資料庫沒有完成標記時顯示失敗畫面；新安裝的裝置移開後直接以空白帳本開始，不出現復原畫面。
 - **啟動判斷**：`BuyLedgerTests/Core/Migration/Launch/` 的測試涵蓋已切換、新安裝 (不建立 `BuyLedger.store` 與 `MigrationBackups/`、記錄 `legacyStoreAbsent`、`LegacyDataState.absent`)、沒有舊資料而共用資料庫有訂單 (由使用者選擇，選擇之前不改變任何檔案)、有 V19 store 檔 (匯入與切換在根畫面前完成、訂單與照片筆數相等、切換與退役同時記下)、有效的退役標記 (不匯入、照片目錄不被刪)、落地後過期的退役標記 (走切換程序)、狀態檔讀不出來 (確認前不改任何檔案；`MigrationMeta` 讀得到時已退役的裝置開啟共用資料庫而且不匯入)、連續三次中斷後的重試與移開、SwiftData 讀不出來時改用空白資料庫繼續；已切換的裝置啟動時沒有呼叫開啟 SwiftData 的函式；UI automation 在模擬器以全新安裝與以 UI 測試啟動參數載入 V19 store 兩種狀態實測各分頁 (截圖紀錄)。
 - **退役裝置的復原**：以 UI 測試的失敗注入 (`-BLUITestDamageSharedDatabase`，只在檔案資料庫並且 `-BLUITestMigration switched` 時生效) 讓退役裝置的共用資料庫打不開，確認移開後出現復原畫面；「以空白帳本開始」後帳本為空、被移開的目錄與照片仍在；「從舊資料重新匯入」後資料截至退役日期且畫面寫明截止日期。
-- **憑證**：`AiCredentialResolverTest` 涵蓋自填優先 (沒有呼叫 `BackendAiService`)、清除後用發放的、讀取自填失敗時用發放的；`SharedSecureCredentialStorageTests` 涵蓋失敗類別的對應；`AiSummaryStore` 的測試涵蓋自填金鑰無效與沒有權限時都只送一次摘要請求且已存的值不變、後端沒有回應時最多 5 秒就以自填金鑰送出請求；設定畫面 Store 的 Kotlin 測試涵蓋兩種狀態、儲存與清除的失敗狀態，且以假金鑰字串搜尋測試輸出沒有結果；`KeychainCredentialStoreTests` 涵蓋自填的存取、清除、可同步與 accessibility 屬性、帶 `kSecAttrSynchronizableAny` 的查詢、錯誤碼對應，以及儲存後 UserDefaults 與 App 容器的檔案搜尋不到金鑰值；清除自填的金鑰後，記憶體內發放的憑證不變。
+- **憑證**：`AICredentialResolverTest` 涵蓋自填優先 (沒有呼叫 `BackendAIService`)、清除後用發放的、讀取自填失敗時用發放的；`SharedSecureCredentialStorageTests` 涵蓋失敗類別的對應；`AISummaryStore` 的測試涵蓋自填金鑰無效與沒有權限時都只送一次摘要請求且已存的值不變、後端沒有回應時最多 5 秒就以自填金鑰送出請求；設定畫面 Store 的 Kotlin 測試涵蓋兩種狀態、儲存與清除的失敗狀態，且以假金鑰字串搜尋測試輸出沒有結果；`KeychainCredentialStoreTests` 涵蓋自填的存取、清除、可同步與 accessibility 屬性、帶 `kSecAttrSynchronizableAny` 的查詢、錯誤碼對應，以及儲存後 UserDefaults 與 App 容器的檔案搜尋不到金鑰值；清除自填的金鑰後，記憶體內發放的憑證不變。
 - **自填金鑰畫面**：設定畫面 AI 區段兩種狀態與儲存失敗的 snapshot (淺色與深色)；在 UI 測試模式儲存一把測試金鑰後，AI 摘要請求帶的是自填金鑰 (以替身記錄的請求確認)，清除前顯示「會從所有同步 iCloud 鑰匙圈的裝置移除」的確認，清除後帶的是發放的憑證；執行前後 App 的 Keychain 項目相同。
 - **正式主機名稱**：紀錄有使用者的答覆與日期；送審的 build 的 `Info.plist` 主機名稱等於決定的名稱，使用者在實機確認匯率與 AI 摘要。改用自訂網域時，預設網址的四條路由仍有回應 (不帶 token 為 401)。
 - **送審前的後端條件**：五項條件的結果與日期都在紀錄；`.claude/rules/ios-integrations.md` 與 `apps/ios/README.md` 寫明自填優先、發放的憑證只放記憶體而自填的金鑰存在鑰匙圈，`apps/backend/README.md` 的暫停步驟寫明自填的使用者不受影響。

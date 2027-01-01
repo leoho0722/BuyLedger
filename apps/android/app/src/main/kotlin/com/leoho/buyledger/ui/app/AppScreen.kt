@@ -4,13 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.leoho.buyledger.AppDependencies
 import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementKind
-import com.leoho.buyledger.ui.aisummary.AiSummaryRoute
+import com.leoho.buyledger.ui.aisummary.AISummaryRoute
 import com.leoho.buyledger.ui.campaigns.CampaignDetailRoute
 import com.leoho.buyledger.ui.campaigns.CampaignEditFormRoute
 import com.leoho.buyledger.ui.campaigns.CampaignListRoute
 import com.leoho.buyledger.ui.customers.CustomersRoute
 import com.leoho.buyledger.ui.dashboard.DashboardRoute
-import com.leoho.buyledger.ui.fx.FxRoute
+import com.leoho.buyledger.ui.fx.FXRoute
 import com.leoho.buyledger.ui.insights.InsightsRoute
 import com.leoho.buyledger.ui.lookups.FeeItemsRoute
 import com.leoho.buyledger.ui.lookups.LookupManagementRoute
@@ -154,27 +154,27 @@ internal fun AppScreen(
             coordinator = coordinator.orders,
         )
 
-        AppScreenKey.ExchangeRates -> FxRoute(
-            makeStore = dependencies.environment::makeFxStore,
+        AppScreenKey.ExchangeRates -> FXRoute(
+            makeStore = dependencies.environment::makeFXStore,
             timeZone = timeZone,
             onBack = back,
         )
 
         AppScreenKey.Quote -> QuoteRoute(makeStore = dependencies.environment::makeQuoteStore, onBack = back)
 
-        is AppScreenKey.AiSummary -> {
+        is AppScreenKey.AISummary -> {
             // 內容關閉後就清掉，只在第一次顯示時讀取
             val request = remember(key) { coordinator.orders.aiSummaryRequest(key.requestId) }
             if (request != null) {
-                AiSummaryRoute(
+                AISummaryRoute(
                     makeStore = {
-                        dependencies.environment.makeAiSummaryStore(
+                        dependencies.environment.makeAISummaryStore(
                             prompt = request.prompt,
                             providerId = request.providerId,
                             chosenModel = request.chosenModel,
                         )
                     },
-                    onOutput = { coordinator.orders.handleAiSummary(entry.id, it) },
+                    onOutput = { coordinator.orders.handleAISummary(entry.id, it) },
                 )
             }
         }

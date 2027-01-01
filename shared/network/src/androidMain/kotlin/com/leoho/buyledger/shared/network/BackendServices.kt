@@ -1,6 +1,6 @@
 package com.leoho.buyledger.shared.network
 
-import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.ExchangeRateProvider
 import com.leoho.buyledger.shared.data.CurrencyMetadataRepository
@@ -30,7 +30,7 @@ public class BackendServices(
     public val exchangeRates: ExchangeRateProvider = BackendExchangeRateProvider(client)
 
     /** 取得 AI 摘要的憑證與模型選單 */
-    public val ai: BackendAiService = HttpBackendAiService(client)
+    public val ai: BackendAIService = HttpBackendAIService(client)
 
     /**
      * 建立幣別清單的能力

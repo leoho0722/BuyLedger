@@ -28,7 +28,7 @@ extension DependencyConventionBoundaryCases {
             DependencyScanViolationCase(
                 name: "Feature 直接使用 HTTP client",
                 source: "let client: HTTPClient",
-                relativePath: "Features/FX/Presentation/Root/FxView.swift",
+                relativePath: "Features/FX/Presentation/Root/FXView.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary],
                 expectedLine: 1,

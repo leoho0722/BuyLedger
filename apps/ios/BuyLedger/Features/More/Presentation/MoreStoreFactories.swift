@@ -13,7 +13,7 @@ struct MoreStoreFactories: Sendable {
     // MARK: - Properties
 
     /// 匯率
-    var fx: FxStoreFactory
+    var fx: FXStoreFactory
 
     /// 客戶
     var customers: CustomersStoreFactory
@@ -47,7 +47,7 @@ extension MoreStoreFactories {
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
         self.init(
-            fx: FxStoreFactory(environment: environment),
+            fx: FXStoreFactory(environment: environment),
             customers: CustomersStoreFactory(environment: environment),
             quote: QuoteStoreFactory(environment: environment),
             lookupManagement: LookupManagementStoreFactory(environment: environment),

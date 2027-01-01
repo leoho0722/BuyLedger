@@ -3,7 +3,7 @@ package com.leoho.buyledger.shared.domain
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.coremodel.CanonicalDecimal
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
-import com.leoho.buyledger.shared.coremodel.FxRateSnapshot
+import com.leoho.buyledger.shared.coremodel.FXRateSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -150,8 +150,8 @@ class ExchangeConversionTest {
      *
      * @param base 基準幣別
      * @param rates 1 單位基準幣別可換的各幣別數值
-     * @return 日期是紀元零點的 [FxRateSnapshot]
+     * @return 日期是紀元零點的 [FXRateSnapshot]
      */
     private fun makeSnapshot(base: CurrencyCode, rates: Map<CurrencyCode, BigDecimal>) =
-        FxRateSnapshot(date = Instant.fromEpochMilliseconds(0), base = base, rates = rates)
+        FXRateSnapshot(date = Instant.fromEpochMilliseconds(0), base = base, rates = rates)
 }

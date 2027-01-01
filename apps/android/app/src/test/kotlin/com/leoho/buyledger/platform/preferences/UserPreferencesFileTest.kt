@@ -139,8 +139,8 @@ class UserPreferencesFileTest {
                 val storage = makeStorage(dataStore, canAuthenticate = canAuthenticate)
                 PreferencesCodec(storage).read().also {
                     assertTrue(file.setReadable(true))
-                    PreferencesCodec(storage).write(it.copy(isAiSummaryEnabled = true))
-                    dataStore.data.first { content -> content[isAiSummaryEnabledKey] == true }
+                    PreferencesCodec(storage).write(it.copy(isAISummaryEnabled = true))
+                    dataStore.data.first { content -> content[isAISummaryEnabledKey] == true }
                 }
             }
             val savedLock = launchOnce { it.data.first()[isLockedKey] }
@@ -259,6 +259,6 @@ class UserPreferencesFileTest {
         val isLockedKey = booleanPreferencesKey(PreferencesCodec.APP_LOCK_KEY)
 
         /** AI 摘要的鍵 */
-        val isAiSummaryEnabledKey = booleanPreferencesKey(PreferencesCodec.AI_SUMMARY_ENABLED_KEY)
+        val isAISummaryEnabledKey = booleanPreferencesKey(PreferencesCodec.AI_SUMMARY_ENABLED_KEY)
     }
 }

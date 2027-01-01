@@ -82,7 +82,7 @@ class SourceRulesTest {
         val permitted = mapOf(
             "platform/backend/BackendHttpEngine.kt" to "fun makeHttpEngine(): HttpClientEngine = OkHttp.create {}",
             "platform/PlatformBindingsAssembly.kt" to "val isLoggingEnabled = httpEngine.isActive",
-            "ui/settings/AiKeySheet.kt" to "InterceptPlatformTextInput(interceptor = PlatformTextInputInterceptor())",
+            "ui/settings/AIKeySheet.kt" to "InterceptPlatformTextInput(interceptor = PlatformTextInputInterceptor())",
         )
 
         // When

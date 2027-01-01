@@ -74,7 +74,7 @@ class AppCoordinatorViewModelTest {
             }
             coordinator.navigation.backStacks
                 .getValue(AppTab.ORDERS.name)
-                .push(AppScreenKey.AiSummary(requestId = 1))
+                .push(AppScreenKey.AISummary(requestId = 1))
             coordinator.select(AppTab.MORE)
             coordinator.navigation.snapshot() to owner.save()
         }

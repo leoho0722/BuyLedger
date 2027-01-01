@@ -28,7 +28,7 @@ extension AISummaryViewState {
     /// 由共用模組的 AI 摘要狀態建立
     ///
     /// - Parameter state: 共用模組的 AI 摘要狀態
-    init(_ state: SharedPresentation.aisummary.AiSummaryState) {
+    init(_ state: SharedPresentation.aisummary.AISummaryState) {
         summaryText = state.summaryText
         switch state.phase.sealedType() {
         case .streaming:
@@ -108,7 +108,7 @@ extension AISummaryViewState {
     #endif
 }
 
-private extension SharedPresentation.aisummary.AiSummaryFailure {
+private extension SharedPresentation.aisummary.AISummaryFailure {
 
     /// 顯示給使用者的失敗原因，共用模組只提供類別
     var message: LocalizedStringResource {

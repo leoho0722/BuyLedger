@@ -1,0 +1,45 @@
+package com.leoho.buyledger.shared.parity
+
+import com.leoho.buyledger.shared.capabilities.AISummaryProviderOption
+import kotlinx.serialization.Serializable
+
+/** AI 摘要供應商目錄，對照檔由 Swift 的 `AISummaryProvider` 錄製 */
+internal object AISummaryProviderCatalogParity :
+    ParitySubject<AISummaryProviderCatalogParity.Input, AISummaryProviderCatalogParity.Catalog>(
+        Input.serializer(),
+        Catalog.serializer(),
+    ) {
+
+    /**
+     * 讀出共用模組的供應商目錄
+     *
+     * @param input 沒有內容的輸入
+     * @return 整份目錄
+     */
+    override fun compute(input: Input): Catalog = Catalog(
+        defaultProviderId = AISummaryProviderOption.defaultOption.id,
+        providers = AISummaryProviderOption.all.map { Provider(it.id, it.defaultModel) },
+    )
+
+    /** 目錄沒有輸入 */
+    @Serializable
+    object Input
+
+    /**
+     * 整份目錄
+     *
+     * @property defaultProviderId 沒有設定或代碼認不得時使用的供應商代碼
+     * @property providers 全部供應商，依選單顯示的順序
+     */
+    @Serializable
+    class Catalog(val defaultProviderId: String, val providers: List<Provider>)
+
+    /**
+     * 一個供應商的設定
+     *
+     * @property id 供應商代碼
+     * @property defaultModel 從未收到後端的選單時使用的模型
+     */
+    @Serializable
+    class Provider(val id: String, val defaultModel: String)
+}

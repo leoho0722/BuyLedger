@@ -372,7 +372,7 @@ extension SettingsScreen {
             try goBack(file: file, line: line)
 
         case .regular:
-            try FxScreen(app: app).open(file: file, line: line)
+            try FXScreen(app: app).open(file: file, line: line)
         }
     }
 

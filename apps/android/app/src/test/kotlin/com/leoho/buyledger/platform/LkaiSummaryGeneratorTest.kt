@@ -2,11 +2,11 @@
 
 package com.leoho.buyledger.platform
 
-import com.leoho.buyledger.shared.capabilities.AiCredential
-import com.leoho.buyledger.shared.capabilities.AiCredentialType
-import com.leoho.buyledger.shared.capabilities.AiSummaryEmitter
-import com.leoho.buyledger.shared.capabilities.AiSummaryRequest
-import com.leoho.buyledger.shared.capabilities.AiSummaryResult
+import com.leoho.buyledger.shared.capabilities.AICredential
+import com.leoho.buyledger.shared.capabilities.AICredentialType
+import com.leoho.buyledger.shared.capabilities.AISummaryEmitter
+import com.leoho.buyledger.shared.capabilities.AISummaryRequest
+import com.leoho.buyledger.shared.capabilities.AISummaryResult
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
 import com.leoho.buyledger.shared.capabilities.SecretText
 import io.ktor.client.HttpClient
@@ -38,7 +38,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** 測試 AI 摘要的請求、串流與紀錄；供應商使用替身，內容是 Anthropic 的回應格式。失敗的分類由 [AiSummaryFailureCaseTableTest] 驗證 */
+/** 測試 AI 摘要的請求、串流與紀錄；供應商使用替身，內容是 Anthropic 的回應格式。失敗的分類由 [AISummaryFailureCaseTableTest] 驗證 */
 class LkaiSummaryGeneratorTest {
 
     /** 寫進 log 的內容 */
@@ -64,7 +64,7 @@ class LkaiSummaryGeneratorTest {
             .jsonArray
             .single()
             .jsonObject
-        assertEquals(AiSummaryResult.Completed, result)
+        assertEquals(AISummaryResult.Completed, result)
         assertEquals("https://api.anthropic.com/v1/messages", request.url.toString())
         assertEquals(listOf(API_KEY), request.headers.getAll("x-api-key"))
         assertEquals(null, request.headers["Authorization"])
@@ -84,7 +84,7 @@ class LkaiSummaryGeneratorTest {
         val engine = makeEngine { respond(completedStream("摘要")) }
 
         // When
-        generate(engine, credentialType = AiCredentialType.ACCESS_TOKEN)
+        generate(engine, credentialType = AICredentialType.ACCESS_TOKEN)
 
         // Then
         val request = engine.requestHistory.single()
@@ -100,7 +100,7 @@ class LkaiSummaryGeneratorTest {
         val result = generate(makeEngine { respond(completedStream("## 商品", "", "明細\n")) })
 
         // Then
-        assertEquals(AiSummaryResult.Completed, result)
+        assertEquals(AISummaryResult.Completed, result)
         assertEquals(listOf("## 商品", "明細\n"), chunks)
         assertEquals(emptyList(), warnings)
     }
@@ -112,7 +112,7 @@ class LkaiSummaryGeneratorTest {
         val result = generate(makeEngine { respond(completedStream("摘要", stopReason = "max_tokens")) })
 
         // Then
-        assertEquals(AiSummaryResult.Completed, result)
+        assertEquals(AISummaryResult.Completed, result)
         assertEquals(listOf("AI 摘要未完整結束：MAX_OUTPUT_TOKENS"), warnings)
     }
 
@@ -123,7 +123,7 @@ class LkaiSummaryGeneratorTest {
         val result = generate(makeEngine { throw IOException("$SERVICE_TEXT https://api.anthropic.com") })
 
         // Then
-        assertEquals(AiSummaryResult.Failed(NetworkFailure.Transport), result)
+        assertEquals(AISummaryResult.Failed(NetworkFailure.Transport), result)
         assertEquals(
             listOf("AI 摘要串流失敗：Couldn't connect to the service. Check your network connection."),
             warnings,
@@ -151,7 +151,7 @@ class LkaiSummaryGeneratorTest {
             NetworkFailure.Api("refused"),
             NetworkFailure.Transport,
         )
-        assertEquals(failures.map { AiSummaryResult.Failed(it) }, results)
+        assertEquals(failures.map { AISummaryResult.Failed(it) }, results)
         assertEquals(handlers.size, warnings.size)
         val written = (warnings + results.map { it.toString() }).joinToString("\n")
         for (secret in listOf(SERVICE_TEXT, API_KEY, PROMPT, "anthropic.com")) {
@@ -169,7 +169,7 @@ class LkaiSummaryGeneratorTest {
         val result = generate(engine, providerId = "future-provider")
 
         // Then
-        assertEquals(AiSummaryResult.Failed(NetworkFailure.Unclassified), result)
+        assertEquals(AISummaryResult.Failed(NetworkFailure.Unclassified), result)
         assertEquals(emptyList(), engine.requestHistory)
         assertEquals(listOf("AI 摘要無法啟動：認不得的供應商 future-provider"), warnings)
     }
@@ -186,7 +186,7 @@ class LkaiSummaryGeneratorTest {
                 isCancelled.complete(true)
             }
         }
-        var result: AiSummaryResult? = null
+        var result: AISummaryResult? = null
         val job = launch { result = generate(engine) }
         runCurrent()
 
@@ -211,7 +211,7 @@ class LkaiSummaryGeneratorTest {
         val response = HttpClient(engine).use { it.get("https://api.example.com/v1/currencies") }
 
         // Then
-        assertEquals(List(2) { AiSummaryResult.Completed }, results)
+        assertEquals(List(2) { AISummaryResult.Completed }, results)
         assertEquals(HttpStatusCode.OK, response.status)
     }
 
@@ -226,18 +226,18 @@ class LkaiSummaryGeneratorTest {
     private suspend fun generate(
         engine: MockEngine,
         providerId: String = "anthropic",
-        credentialType: AiCredentialType = AiCredentialType.API_KEY,
-    ): AiSummaryResult {
-        val emitter = object : AiSummaryEmitter {
+        credentialType: AICredentialType = AICredentialType.API_KEY,
+    ): AISummaryResult {
+        val emitter = object : AISummaryEmitter {
             override fun emit(chunk: String) {
                 chunks += chunk
             }
         }
-        val request = AiSummaryRequest(
+        val request = AISummaryRequest(
             prompt = PROMPT,
             providerId = providerId,
             model = "example-model",
-            credential = AiCredential(credentialType, SecretText(API_KEY)),
+            credential = AICredential(credentialType, SecretText(API_KEY)),
         )
         return LkaiSummaryGenerator(engine, warnings::add).generate(request, emitter)
     }
