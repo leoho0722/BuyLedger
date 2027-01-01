@@ -13,6 +13,11 @@ import Testing
 /// `SharedLedgerStatus` 由共用模組的狀態轉換的單元測試
 struct SharedLedgerStatusTests {
 
+    // MARK: - Properties
+
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     /// 驗證切換、改回與退役的時間各自對應到自己的欄位
     ///
     /// - Throws: 建立裝置、讀寫共用資料庫或刪除目錄失敗時丟出錯誤
@@ -21,14 +26,14 @@ struct SharedLedgerStatusTests {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
-        let values = [
+        let metaValues = [
             "primarySwitchedAt": "2000",
             "landedAt": "3000",
             "writeBackStoppedAt": "5000",
             "legacyStoreRetiredAt": "6000",
             "legacyDataThrough": "4000",
         ]
-        for (key, value) in values {
+        for (key, value) in metaValues {
             try device.setSharedMeta(key, to: value)
         }
 
@@ -79,7 +84,7 @@ struct SharedLedgerStatusTests {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
-        let matchedAt = EpochMilliseconds(MigrationTestDevice.nextDayTime)
+        let matchedAt = EpochMilliseconds(values.nextDayTime)
         try device.setSharedMeta("shadowLastCheckAt", to: String(matchedAt.value))
         try device.setSharedMeta("shadowLastCheckResult", to: "matched")
         try device.setSharedMeta("landingBackupName", to: "landing-1")
@@ -106,7 +111,7 @@ struct SharedLedgerStatusTests {
         let status = try await readStatus(on: device)
 
         // Then
-        #expect(status.importCompletedAt == EpochMilliseconds(MigrationTestDevice.launchTime))
+        #expect(status.importCompletedAt == EpochMilliseconds(values.launchTime))
         #expect(status.lastMatchedAt == status.importCompletedAt)
         #expect(status.retirement == nil)
         #expect(status.unfinishedLanding == nil)

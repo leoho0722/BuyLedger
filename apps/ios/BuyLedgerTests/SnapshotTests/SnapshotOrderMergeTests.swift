@@ -27,7 +27,7 @@ struct SnapshotOrderMergeTests {
     @Test
     func orderMergeCandidateSheet_有可合併訂單_顯示候選清單() {
         // Given
-        let sections = candidateSections
+        let sections = makeCandidateSections()
 
         // When
         let view = makeCandidateSheet(sections: sections)
@@ -99,7 +99,7 @@ struct SnapshotOrderMergeTests {
     @Test("合併候選清單的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
     func orderMergeCandidateSheet_不同外觀與字級_候選訂單看得到(variant: SnapshotAppearance) {
         // Given
-        let sections = candidateSections
+        let sections = makeCandidateSections()
 
         // When
         let view = makeCandidateSheet(
@@ -157,16 +157,17 @@ struct SnapshotOrderMergeTests {
 
 private extension SnapshotOrderMergeTests {
 
-    /// 今日與昨日各一筆候選的區段，依日期由新到舊排列，昨日區段附篩選說明
-    var candidateSections: [OrderMergeSection] {
-        let yesterday = TestEnvironment().fixedNow.addingTimeInterval(-86_400)
+    /// 建立今日與昨日各一筆候選的區段，昨日區段附篩選說明
+    ///
+    /// - Returns: 依日期由新到舊排列的區段
+    func makeCandidateSections() -> [OrderMergeSection] {
+        let today = TestEnvironment().fixedNow
+        let yesterday = today.addingTimeInterval(-86_400)
         return [
             OrderMergeSection(
-                id: TestEnvironment().fixedNow,
+                id: today,
                 title: .today,
-                candidates: [
-                    makeCandidate(id: "merge-0002", date: TestEnvironment().fixedNow),
-                ],
+                candidates: [makeCandidate(id: "merge-0002", date: today)],
                 filterNotice: nil
             ),
             OrderMergeSection(
@@ -179,6 +180,23 @@ private extension SnapshotOrderMergeTests {
                 )
             ),
         ]
+    }
+
+    /// 建立沒有商品、客戶實付為 0 的候選訂單
+    ///
+    /// - Parameters:
+    ///   - id: 訂單編號
+    ///   - date: 訂單日期
+    /// - Returns: 候選訂單
+    func makeCandidate(id: String, date: Date) -> OrderMergeCandidate {
+        OrderMergeCandidate(
+            id: id,
+            customerName: "合併測試客戶",
+            itemSummary: nil,
+            categories: [],
+            chargedAmount: 0,
+            date: date
+        )
     }
 
     /// 以固定的候選區段建立合併候選 sheet
@@ -237,23 +255,6 @@ private extension SnapshotOrderMergeTests {
         }
         .environment(\.locale, AppLanguage.traditionalChinese.locale)
         .frame(width: 393, height: height)
-    }
-
-    /// 建立沒有商品、客戶實付為 0 的候選訂單
-    ///
-    /// - Parameters:
-    ///   - id: 訂單編號
-    ///   - date: 訂單日期
-    /// - Returns: 候選訂單
-    func makeCandidate(id: String, date: Date) -> OrderMergeCandidate {
-        OrderMergeCandidate(
-            id: id,
-            customerName: "合併測試客戶",
-            itemSummary: nil,
-            categories: [],
-            chargedAmount: 0,
-            date: date
-        )
     }
 
     /// 建立指定張數的照片，每張顏色不同，讓縮圖格可以辨識

@@ -17,6 +17,11 @@ import UIKit
 @MainActor
 struct SnapshotOrderEditSectionsTests {
 
+    // MARK: - Properties
+
+    /// 測試共用的固定時間與曆法
+    private let environment = TestEnvironment()
+
     /// 驗證一般既有訂單的狀態與幣別區段，顯示訂單狀態、幣別與付款方式，畫面符合基準圖
     @Test
     func orderEditStatusSection_一般既有訂單_符合基準圖() {
@@ -375,7 +380,7 @@ struct SnapshotOrderEditSectionsTests {
             customer: LedgerCustomer(name: "長編號測試", initials: "LI", tier: .regular),
             status: .quoting,
             currency: .twd,
-            date: TestEnvironment().fixedNow,
+            date: environment.fixedNow,
             items: [LedgerOrderItem(id: UUID(1), name: "示範商品", quantity: 1, unitPrice: 1_000)],
             itemCost: 600,
             domesticShipping: 0,
@@ -524,7 +529,7 @@ struct SnapshotOrderEditSectionsTests {
             send: { _ in }
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
+            .environment(\.timeZone, environment.fixedCalendar().timeZone)
             .environment(\.colorScheme, variant.colorScheme)
             .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
             .frame(width: 393, height: variant.height(regular: 1_100, largest: 4_800))
@@ -816,8 +821,8 @@ private extension SnapshotOrderEditSectionsTests {
             OrderEditConflictField(
                 id: "date",
                 title: "orders.edit.label.orderDate",
-                current: .date(TestEnvironment().fixedNow),
-                entered: .date(TestEnvironment().fixedNow.addingTimeInterval(-86_400))
+                current: .date(environment.fixedNow),
+                entered: .date(environment.fixedNow.addingTimeInterval(-86_400))
             ),
         ]
     }

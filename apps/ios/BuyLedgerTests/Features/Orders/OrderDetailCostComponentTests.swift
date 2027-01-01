@@ -46,6 +46,7 @@ struct OrderDetailCostComponentTests {
                 amount: "1.33"
             ),
         ]
+        let reader = SharedFieldReader(screenName: "訂單詳情", record: { Issue.record("\($0)") })
 
         // When
         let mapped = components.map { OrderDetailCostComponent($0, reader: reader) }
@@ -112,6 +113,7 @@ struct OrderDetailCostComponentTests {
                 ),
             ]
         )
+        let reader = SharedFieldReader(screenName: "訂單詳情", record: { Issue.record("\($0)") })
 
         // When
         let components = OrderDetailCostBreakdown(breakdown, reader: reader).components
@@ -177,20 +179,6 @@ private extension OrderDetailCostComponentTests {
 
     /// 共用模組的訂單詳情命名空間
     typealias Shared = SharedPresentation.orderdetail
-}
-
-// MARK: - Computed Properties
-
-private extension OrderDetailCostComponentTests {
-
-    /// 讀取以字串交出的金額，讀不懂時記錄測試問題
-    @MainActor
-    var reader: SharedFieldReader {
-        SharedFieldReader(
-            screenName: "訂單詳情",
-            record: { Issue.record("\($0)") }
-        )
-    }
 }
 
 // MARK: - Private Method

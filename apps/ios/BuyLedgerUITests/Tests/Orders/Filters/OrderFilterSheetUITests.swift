@@ -14,6 +14,11 @@ import XCTest
 @MainActor
 final class OrderFilterSheetUITests: BLUITestCase {
 
+    // MARK: - Properties
+
+    /// 篩選觸發鈕標題的斷言
+    private let support = OrdersUITestSupport()
+
     /// 驗證篩選 sheet 同一列點 3C 與美妝後，兩格都被選取，零食維持未選
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
@@ -81,11 +86,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
         try filterSheet.tapFilterApply()
 
         // Then
-        try OrdersUITestSupport().assertTrigger(
-            label: orders.filterTriggerLabel(),
-            contains: "2 項類別",
-            in: app
-        )
+        try support.assertTrigger(label: orders.filterTriggerLabel(), contains: "2 項類別", in: app)
         try assertListedOrderIDs(OrdersSeedFixture.filteredOrderIDs, orders)
     }
 
@@ -107,11 +108,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
         try filterSheet.tapFilterApply()
 
         // Then
-        try OrdersUITestSupport().assertTrigger(
-            label: orders.filterTriggerLabel(),
-            contains: "全部",
-            in: app
-        )
+        try support.assertTrigger(label: orders.filterTriggerLabel(), contains: "全部", in: app)
         try assertListedOrderIDs(OrdersSeedFixture.allOrderIDs, orders)
     }
 
@@ -153,11 +150,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
         try filterSheet.tapFilterApply()
 
         // Then
-        try OrdersUITestSupport().assertTrigger(
-            label: orders.filterTriggerLabel(),
-            contains: "本月",
-            in: app
-        )
+        try support.assertTrigger(label: orders.filterTriggerLabel(), contains: "本月", in: app)
     }
 
     /// 驗證篩選 sheet 沒有變更時，下滑後 sheet 已關閉
@@ -222,11 +215,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
         try filterSheet.tapFilterApply()
 
         // Then
-        try OrdersUITestSupport().assertTrigger(
-            label: orders.filterTriggerLabel(),
-            contains: "本月",
-            in: app
-        )
+        try support.assertTrigger(label: orders.filterTriggerLabel(), contains: "本月", in: app)
     }
 
     /// 驗證篩選 sheet 搜尋欄輸入「食」後收到該文字，相符的零食列顯示，不符的美妝列隱藏

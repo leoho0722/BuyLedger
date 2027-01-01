@@ -14,13 +14,18 @@ import Testing
 /// 讀取 SwiftData 主檔的單元測試，涵蓋五種主檔的內容、排序與單一種類讀取失敗
 struct LegacyLookupReaderTests {
 
+    // MARK: - Properties
+
+    /// 只在記憶體內的資料庫的建立方式
+    private let databaseSupport = BuyLedgerDatabaseTestSupport()
+
     /// 驗證五種主檔都讀得到，費用項目與訂單來源的設定和寫入時相同
     ///
     /// - Throws: 儲存失敗時丟出 `PersistenceError.saveFailed(underlying:)`
     @Test
     func fetchCatalog_五種主檔都有資料_讀回全部內容() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
+        let database = databaseSupport.makeInMemoryDatabase()
         let catalog = LookupCatalog(
             orderSourceInfos: [
                 .fixture(
@@ -66,7 +71,7 @@ struct LegacyLookupReaderTests {
     @Test
     func fetchCatalog_名稱含數字_依自然語言順序排序() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
+        let database = databaseSupport.makeInMemoryDatabase()
         let names = ["Record 10", "Record 2", "Record 1"]
         try await LegacyStoreTestWriter(database: database).addCatalog(
             LookupCatalog(
@@ -96,7 +101,7 @@ struct LegacyLookupReaderTests {
     @Test
     func fetchCatalog_費用項目讀不懂_只有費用項目失敗() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
+        let database = databaseSupport.makeInMemoryDatabase()
         try await database.write { context throws(PersistenceError) in
             context.insert(CategoryRecord(name: "服飾"))
             context.insert(
@@ -125,11 +130,12 @@ struct LegacyLookupReaderTests {
     @Test
     func countOrders_三筆訂單中兩筆使用信用卡_回傳二筆() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
+        let database = databaseSupport.makeInMemoryDatabase()
+        let orderSupport = OrderTestSupport()
         try await LegacyStoreTestWriter(database: database).putOrders([
-            OrderTestSupport().makeOrder(id: "COUNT-A", paymentMethod: "信用卡"),
-            OrderTestSupport().makeOrder(id: "COUNT-B", paymentMethod: "信用卡"),
-            OrderTestSupport().makeOrder(id: "COUNT-C", paymentMethod: "現金"),
+            orderSupport.makeOrder(id: "COUNT-A", paymentMethod: "信用卡"),
+            orderSupport.makeOrder(id: "COUNT-B", paymentMethod: "信用卡"),
+            orderSupport.makeOrder(id: "COUNT-C", paymentMethod: "現金"),
         ])
 
         // When

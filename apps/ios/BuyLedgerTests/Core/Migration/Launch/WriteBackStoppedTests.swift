@@ -36,7 +36,7 @@ struct WriteBackStoppedTests {
         try await launch.orders.removeOrder("A0002")
         try await launch.terminate()
         let nextLaunch = await device.launch(
-            at: MigrationTestDevice.nextDayTime.addingTimeInterval(60),
+            at: MigrationTestValues().nextDayTime.addingTimeInterval(60),
             database: database
         )
 

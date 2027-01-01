@@ -96,7 +96,7 @@ struct SnapshotOrderDetailTests {
                 margin: Decimal(literal: "0.1214065763")
             ),
             cardless: nil,
-            costBreakdown: yenBreakdown,
+            costBreakdown: makeYenBreakdown(),
             items: [makeJacketItem(subtotal: 18_700)],
             notes: nil,
             statusOptions: OrderStatus.allCases.filter { $0 != .merged },
@@ -147,7 +147,7 @@ struct SnapshotOrderDetailTests {
     @Test
     func orderDetailCostView_393點寬最大輔助字級_成本卡圓餅圖與中心文字在卡片內() {
         // Given
-        let breakdown = yenBreakdown
+        let breakdown = makeYenBreakdown()
 
         // When
         let view = OrderDetailCostView(breakdown: breakdown)
@@ -166,7 +166,7 @@ struct SnapshotOrderDetailTests {
     @Test
     func orderDetailSections_頁面內容寬361最大輔助字級_成本圖例與商品金額不斷字() {
         // Given
-        let breakdown = yenBreakdown
+        let breakdown = makeYenBreakdown()
         let items = [makeJacketItem(subtotal: 18_700)]
 
         // When
@@ -202,12 +202,40 @@ struct SnapshotOrderDetailTests {
 
 private extension SnapshotOrderDetailTests {
 
-    /// 訂單 BL-2604-017 的成本拆解
-    var yenBreakdown: OrderDetailCostBreakdown {
+    /// 建立訂單 BL-2604-017 的成本拆解
+    ///
+    /// - Returns: 日圓訂單的成本拆解
+    func makeYenBreakdown() -> OrderDetailCostBreakdown {
         makeJacketBreakdown(
             totalCost: Decimal(literal: "4375.39525"),
             itemCost: Decimal(literal: "3936.35"),
             cardFee: Decimal(literal: "59.04525")
+        )
+    }
+
+    /// 建立商品成本、國際運費 380 與刷卡手續費的成本拆解
+    ///
+    /// - Parameters:
+    ///   - totalCost: 總成本
+    ///   - itemCost: 商品成本
+    ///   - cardFee: 刷卡手續費
+    /// - Returns: 成本拆解
+    func makeJacketBreakdown(
+        totalCost: Decimal,
+        itemCost: Decimal,
+        cardFee: Decimal
+    ) -> OrderDetailCostBreakdown {
+        OrderDetailCostBreakdown(
+            totalCost: totalCost,
+            components: [
+                OrderDetailCostComponent(id: "itemCost", kind: .itemCost, amount: itemCost),
+                OrderDetailCostComponent(
+                    id: "internationalShipping",
+                    kind: .internationalShipping,
+                    amount: 380
+                ),
+                makeFeeComponent(name: "刷卡手續費", index: 0, amount: cardFee),
+            ]
         )
     }
 
@@ -280,32 +308,6 @@ private extension SnapshotOrderDetailTests {
         .frame(width: 361, height: 1800, alignment: .top)
         .environment(\.locale, AppLanguage.traditionalChinese.locale)
         .environment(\.dynamicTypeSize, .accessibility5)
-    }
-
-    /// 建立商品成本、國際運費 380 與刷卡手續費的成本拆解
-    ///
-    /// - Parameters:
-    ///   - totalCost: 總成本
-    ///   - itemCost: 商品成本
-    ///   - cardFee: 刷卡手續費
-    /// - Returns: 成本拆解
-    func makeJacketBreakdown(
-        totalCost: Decimal,
-        itemCost: Decimal,
-        cardFee: Decimal
-    ) -> OrderDetailCostBreakdown {
-        OrderDetailCostBreakdown(
-            totalCost: totalCost,
-            components: [
-                OrderDetailCostComponent(id: "itemCost", kind: .itemCost, amount: itemCost),
-                OrderDetailCostComponent(
-                    id: "internationalShipping",
-                    kind: .internationalShipping,
-                    amount: 380
-                ),
-                makeFeeComponent(name: "刷卡手續費", index: 0, amount: cardFee),
-            ]
-        )
     }
 
     /// 建立一個費用項目

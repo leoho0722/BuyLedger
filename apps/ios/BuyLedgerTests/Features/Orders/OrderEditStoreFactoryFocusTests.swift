@@ -19,6 +19,11 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct OrderEditStoreFactoryFocusTests {
 
+    // MARK: - Properties
+
+    /// 測試訂單與表單必填欄位的內容
+    private let support = OrderEditStoreTestSupport()
+
     // spectra-scenario: text-input-ergonomics / New order focuses the first field
     /// 驗證新增訂單可以編輯時聚焦客戶名稱，選好訂單來源返回後不再聚焦
     ///
@@ -55,7 +60,7 @@ struct OrderEditStoreFactoryFocusTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
-            try await ledger.makeOrderAccess().putOrder(OrderEditStoreTestSupport().makeOrder())
+            try await ledger.makeOrderAccess().putOrder(support.makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
 
             // When
@@ -105,7 +110,7 @@ struct OrderEditStoreFactoryFocusTests {
             let seed = OrderEditSeed.New(campaignName: nil)
             let ledger = OrderEditTestLedger(environment: environment)
             let handle = await ledger.openForm(seed)
-            OrderEditStoreTestSupport().fillRequiredFields(of: handle.host)
+            support.fillRequiredFields(of: handle.host)
             handle.host.focusedField = .customerName
 
             // When

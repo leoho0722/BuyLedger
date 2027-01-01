@@ -13,6 +13,11 @@ import Testing
 /// 啟動時匯入前提的單元測試，使用真正的共用資料庫、狀態檔與冷備份
 struct MigrationPreconditionTests {
 
+    // MARK: - Properties
+
+    /// 狀態檔的固定內容
+    private let stateSupport = MigrationStateStoreTestSupport()
+
     // spectra-scenario: legacy-store-import / The store failed to open
     /// 驗證 SwiftData 沒有正常開啟時，不讀 SwiftData、不匯入，也不建立共用資料庫
     ///
@@ -169,7 +174,7 @@ struct MigrationPreconditionTests {
     func perform_以共用資料庫為主_不匯入也不改寫狀態檔(request: MigrationRequest) async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
-        let stateData = Data(MigrationStateStoreTestSupport().sharedStateJSON.utf8)
+        let stateData = Data(stateSupport.sharedStateJSON.utf8)
         try stateData.write(to: device.stateDirectory.stateFileURL)
         let launch = await device.launch(device.makeAssembly())
 
@@ -228,7 +233,7 @@ struct MigrationPreconditionTests {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let stateURL = device.stateDirectory.stateFileURL
-        let stateData = Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8)
+        let stateData = Data(stateSupport.swiftDataStateJSON.utf8)
         try stateData.write(to: stateURL)
         let item = TestFileItem(url: stateURL)
         try item.setPermissions(0o000)
@@ -259,7 +264,7 @@ struct MigrationPreconditionTests {
     func perform_狀態檔寫不進去_不開始匯入() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
-        let stateData = Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8)
+        let stateData = Data(stateSupport.swiftDataStateJSON.utf8)
         try stateData.write(to: device.stateDirectory.stateFileURL)
         var assembly = device.makeAssembly()
         assembly.makeStateStore = { directory, writerBuild in

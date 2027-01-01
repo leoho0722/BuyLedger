@@ -14,6 +14,11 @@ import Testing
 /// `BuyLedgerDatabase` 的單元測試，涵蓋交易的 context 隔離、寫入與復原邊界
 struct BuyLedgerDatabaseTests {
 
+    // MARK: - Properties
+
+    /// 只在記憶體內的資料庫的建立方式
+    private let support = BuyLedgerDatabaseTestSupport()
+
     // spectra-scenario: order-write-integrity / A transaction does not inherit another transaction's context
     /// 驗證連續讀取時每次都使用新的 `ModelContext`，前次未儲存的模型不會帶入下一次讀取
     ///
@@ -51,7 +56,7 @@ struct BuyLedgerDatabaseTests {
     @Test
     func write_操作成功_僅儲存一次且可讀回訂單() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
+        let database = support.makeInMemoryDatabase()
         let contextIdentifier = LockedValue<ObjectIdentifier?>(nil)
         let saveCount = LockedValue(0)
         // 使用同步 block observer 立即記錄 save 通知，改用 `AsyncSequence` 會引入排程時序
@@ -97,7 +102,7 @@ struct BuyLedgerDatabaseTests {
     @Test
     func write_相同識別值並行寫入_只建立一筆() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
+        let database = support.makeInMemoryDatabase()
         let orderID = "order-001"
 
         // When

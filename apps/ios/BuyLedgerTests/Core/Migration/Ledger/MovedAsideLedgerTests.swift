@@ -31,7 +31,7 @@ struct MovedAsideLedgerTests {
         )
 
         // Then
-        #expect(ledger.movedAt == EpochMilliseconds(MigrationTestDevice.launchTime))
+        #expect(ledger.movedAt == EpochMilliseconds(MigrationTestValues().launchTime))
         try await operations.ledger.environment.object.close()
         try device.remove()
     }

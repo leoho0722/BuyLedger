@@ -18,6 +18,9 @@ final class RootNavigationEnglishResidueUITests: BLUITestCase {
     /// 畫面文字的型別簡稱
     fileprivate typealias ScreenText = ScreenTextCollector.ScreenText
 
+    /// 種子裡英文介面仍應原樣顯示的使用者資料
+    private let seedContent = SeedUserContentFixture()
+
     // spectra-scenario: app-localization / English mode has no shipped static Chinese residue
     /// 驗證英文介面走訪各分頁與可到達的畫面時固定文字沒有中文，使用者資料、品牌名稱與識別碼原樣顯示
     func testOpen_英文介面走訪各分頁與可到達畫面_沒有中文固定文字() throws {
@@ -39,10 +42,7 @@ final class RootNavigationEnglishResidueUITests: BLUITestCase {
         )
 
         // Then
-        XCTAssertEqual(
-            ChineseResidueCheck(allowing: SeedUserContentFixture().all).verify(texts),
-            .passed
-        )
+        XCTAssertEqual(ChineseResidueCheck(allowing: seedContent.all).verify(texts), .passed)
         let unchanged = [
             "林書宇",
             "Tamburins 香水 Chamo 50ml",
@@ -76,7 +76,7 @@ final class RootNavigationEnglishResidueUITests: BLUITestCase {
 
         // Then
         XCTAssertEqual(
-            ChineseResidueCheck(allowing: SeedUserContentFixture().languageEndonyms).verify(texts),
+            ChineseResidueCheck(allowing: seedContent.languageEndonyms).verify(texts),
             .passed
         )
     }

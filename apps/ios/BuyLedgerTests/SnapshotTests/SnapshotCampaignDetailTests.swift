@@ -204,12 +204,13 @@ private extension SnapshotCampaignDetailTests {
                 ]
             ),
         ]
+        let snapshotData = SnapshotTestData()
         let content = CampaignDetailContent(
             name: "四月韓國團",
             status: .ongoing,
             isSettled: false,
-            openDate: SnapshotTestData().campaignDate(daysAgo: 20),
-            closeDate: SnapshotTestData().campaignDate(daysAgo: -5),
+            openDate: snapshotData.campaignDate(daysAgo: 20),
+            closeDate: snapshotData.campaignDate(daysAgo: -5),
             settledDate: nil,
             notes: notes,
             // 提醒時間早於結單日，位於固定現在時間後 2 天又 9 小時

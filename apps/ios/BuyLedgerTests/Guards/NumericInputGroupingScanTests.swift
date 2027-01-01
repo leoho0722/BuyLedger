@@ -11,13 +11,18 @@ import Testing
 /// 數值輸入欄守門規則的單元測試，涵蓋正式原始碼停用千分位分隔符的掃描
 struct NumericInputGroupingScanTests {
 
+    // MARK: - Properties
+
+    /// `apps/ios` 目錄的位置
+    private let paths = TestPaths()
+
     /// 驗證掃描能找到正式原始碼中的 `format: .number` 用法，找不到時表示掃描樣式已失效
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
     @Test
     func numberFormatOccurrences_正式原始碼_找到數值輸入欄位() throws {
         // Given
-        let root = productionRoot
+        let root = paths.iosRoot.appending(path: "BuyLedger")
 
         // When
         let occurrences = try numberFormatOccurrences(under: root)
@@ -25,7 +30,7 @@ struct NumericInputGroupingScanTests {
         // Then
         #expect(
             !occurrences.isEmpty,
-            "掃描到 0 處 `format: .number`，掃描樣式疑似失效：\(productionRoot.path)"
+            "掃描到 0 處 `format: .number`，掃描樣式疑似失效：\(root.path)"
         )
     }
 
@@ -35,7 +40,7 @@ struct NumericInputGroupingScanTests {
     @Test
     func numberFormatOccurrences_數值輸入欄位_皆停用千分位分隔符() throws {
         // Given
-        let root = productionRoot
+        let root = paths.iosRoot.appending(path: "BuyLedger")
 
         // When
         let occurrences = try numberFormatOccurrences(under: root)
@@ -73,16 +78,6 @@ private extension NumericInputGroupingScanTests {
 // MARK: - Private Method
 
 private extension NumericInputGroupingScanTests {
-
-    /// 測試 target 所在的 iOS 平台目錄
-    var iosRoot: URL {
-        TestPaths().iosRoot
-    }
-
-    /// 受掃描的產品程式碼目錄；只含 App target 本身
-    var productionRoot: URL {
-        iosRoot.appending(path: "BuyLedger")
-    }
 
     /// 掃描根目錄下所有 `format: .number` 用法
     ///

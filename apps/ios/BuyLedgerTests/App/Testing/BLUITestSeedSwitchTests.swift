@@ -169,7 +169,7 @@ private extension BLUITestSeedSwitchTests {
         let context = ModelContext(device.container)
         BLUITestSeedData(context: context).seed(
             profile,
-            referenceDate: MigrationTestDevice.launchTime
+            referenceDate: MigrationTestValues().launchTime
         )
         try context.save()
         return device

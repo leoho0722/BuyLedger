@@ -19,6 +19,11 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct OrderEditStoreFactoryConflictTests {
 
+    // MARK: - Properties
+
+    /// 訂單表單測試共用的訂單
+    private let support = OrderEditStoreTestSupport()
+
     // spectra-scenario: order-write-ordering / Continuing on the current content
     /// 驗證別處改了類別時第一次儲存不寫入並列出類別，以最新內容繼續後保留自己改的備註，再儲存才寫入
     ///
@@ -28,8 +33,8 @@ struct OrderEditStoreFactoryConflictTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
-            let original = OrderEditStoreTestSupport().makeOrder()
-            let current = OrderEditStoreTestSupport().makeOrder(categories: ["食品"])
+            let original = support.makeOrder()
+            let current = support.makeOrder(categories: ["食品"])
             try await access.putOrder(original)
             let handle = await openExistingForm(in: environment)
             handle.host.send(Intent.NotesChanged(notes: "新的備註"))
@@ -69,11 +74,7 @@ struct OrderEditStoreFactoryConflictTests {
             #expect(continued.editor?.form.categories == ["食品"])
             #expect(continued.editor?.form.notes == "新的備註")
             #expect(outputs == [.orderUpdated(orderID: "A0001")])
-            #expect(
-                orders == [
-                    OrderEditStoreTestSupport().makeOrder(categories: ["食品"], notes: "新的備註"),
-                ]
-            )
+            #expect(orders == [support.makeOrder(categories: ["食品"], notes: "新的備註")])
             #expect(handle.close().isEmpty)
         }
     }
@@ -87,8 +88,8 @@ struct OrderEditStoreFactoryConflictTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
-            let original = OrderEditStoreTestSupport().makeOrder()
-            let current = OrderEditStoreTestSupport().makeOrder(chargedAmount: 1_100)
+            let original = support.makeOrder()
+            let current = support.makeOrder(chargedAmount: 1_100)
             try await access.putOrder(original)
             let handle = await openExistingForm(in: environment)
             handle.host.send(Intent.AmountChanged(field: .CHARGED_AMOUNT, text: "1200"))
@@ -129,8 +130,8 @@ struct OrderEditStoreFactoryConflictTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
-            let original = OrderEditStoreTestSupport().makeOrder()
-            let current = OrderEditStoreTestSupport().makeOrder(notes: "別處的備註")
+            let original = support.makeOrder()
+            let current = support.makeOrder(notes: "別處的備註")
             try await access.putOrder(original)
             let staged = try ledger.makeStagedPhoto(id: "P1", content: Data("新照片".utf8))
             let handle = await openExistingForm(in: environment)
@@ -167,7 +168,7 @@ struct OrderEditStoreFactoryConflictTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
-            try await access.putOrder(OrderEditStoreTestSupport().makeOrder())
+            try await access.putOrder(support.makeOrder())
             let firstContent = Data("第一個視窗".utf8)
             let secondContent = Data("第二個視窗".utf8)
             let firstPhoto = try ledger.makeStagedPhoto(id: "P1", content: firstContent)
@@ -222,7 +223,7 @@ struct OrderEditStoreFactoryConflictTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
-            try await access.putOrder(OrderEditStoreTestSupport().makeOrder())
+            try await access.putOrder(support.makeOrder())
             let handle = await openExistingForm(in: environment)
             handle.host.send(Intent.NotesChanged(notes: "新的備註"))
             try await access.removeOrder("A0001")
@@ -253,7 +254,7 @@ struct OrderEditStoreFactoryConflictTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
-            let primary = OrderEditStoreTestSupport().makeOrder()
+            let primary = support.makeOrder()
             let secondary = LedgerOrder.fixture(id: "A0002", customer: primary.customer)
             let changedSecondary = LedgerOrder.fixture(
                 id: "A0002",

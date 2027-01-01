@@ -80,6 +80,48 @@ struct CampaignDetailViewStateTests {
         let viewState = makeViewState(state)
 
         // Then
+        let expectedContent = CampaignDetailContent(
+            name: "四月韓國團",
+            status: .closed,
+            isSettled: false,
+            openDate: Date(timeIntervalSince1970: 1_775_779_200),
+            closeDate: Date(timeIntervalSince1970: 1_777_507_200),
+            settledDate: nil,
+            notes: "集運倉收滿即出。",
+            reminderTimestamp: Date(timeIntervalSince1970: 1_777_420_800),
+            isOrderReadFailed: false,
+            figures: CampaignDetailFigures(
+                settlement: CampaignSettlement(
+                    receivables: 16_780,
+                    receivedAmount: 11_800,
+                    outstandingAmount: 4_980,
+                    receivedRatio: 0.7,
+                    totalCost: Decimal(literal: "13425.5"),
+                    profit: Decimal(literal: "3354.5"),
+                    margin: Decimal(literal: "0.2"),
+                    arrivedCount: 1,
+                    expectedArrivalCount: 2,
+                    arrivalRatio: 0.5
+                ),
+                distribution: [
+                    CampaignDistributionItem(
+                        customerName: "陳美惠",
+                        totalQuantity: 3,
+                        totalAmount: 4_980,
+                        isFullyReceived: false,
+                        orders: [
+                            CampaignOrderItem(
+                                id: "O1",
+                                displayID: "BL-2604-017",
+                                itemSummary: "香水 x1",
+                                chargedAmount: 4_980,
+                                receiptStatus: .pending
+                            ),
+                        ]
+                    ),
+                ]
+            )
+        )
         #expect(viewState.content == .loaded(expectedContent))
         #expect(faults.events == [])
     }
@@ -258,57 +300,6 @@ private extension CampaignDetailViewStateTests {
 
     /// 共用模組的開團型別所在的命名空間
     typealias Shared = SharedPresentation.campaigns
-}
-
-// MARK: - Computed Properties
-
-private extension CampaignDetailViewStateTests {
-
-    /// `makeLoaded(isSettled:)` 的預設內容對映後的值
-    var expectedContent: CampaignDetailContent {
-        CampaignDetailContent(
-            name: "四月韓國團",
-            status: .closed,
-            isSettled: false,
-            openDate: Date(timeIntervalSince1970: 1_775_779_200),
-            closeDate: Date(timeIntervalSince1970: 1_777_507_200),
-            settledDate: nil,
-            notes: "集運倉收滿即出。",
-            reminderTimestamp: Date(timeIntervalSince1970: 1_777_420_800),
-            isOrderReadFailed: false,
-            figures: CampaignDetailFigures(
-                settlement: CampaignSettlement(
-                    receivables: 16_780,
-                    receivedAmount: 11_800,
-                    outstandingAmount: 4_980,
-                    receivedRatio: 0.7,
-                    totalCost: Decimal(literal: "13425.5"),
-                    profit: Decimal(literal: "3354.5"),
-                    margin: Decimal(literal: "0.2"),
-                    arrivedCount: 1,
-                    expectedArrivalCount: 2,
-                    arrivalRatio: 0.5
-                ),
-                distribution: [
-                    CampaignDistributionItem(
-                        customerName: "陳美惠",
-                        totalQuantity: 3,
-                        totalAmount: 4_980,
-                        isFullyReceived: false,
-                        orders: [
-                            CampaignOrderItem(
-                                id: "O1",
-                                displayID: "BL-2604-017",
-                                itemSummary: "香水 x1",
-                                chargedAmount: 4_980,
-                                receiptStatus: .pending
-                            ),
-                        ]
-                    ),
-                ]
-            )
-        )
-    }
 }
 
 // MARK: - Private Method

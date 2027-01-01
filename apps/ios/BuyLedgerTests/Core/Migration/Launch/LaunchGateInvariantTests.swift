@@ -23,7 +23,7 @@ struct LaunchGateInvariantTests {
     func send_關卡已經開啟_任何工作都不改變關卡() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
-        let operations = device.makeAssembly(at: MigrationTestDevice.switchTime).makeOperations()
+        let operations = device.makeAssembly(at: MigrationTestValues().switchTime).makeOperations()
         let gates = LockedValue<[MigrationStatus.LaunchGate]>([])
         let engine = makeEngine(performing: operations, recordingGatesTo: gates)
         engine.send(.prepareLedger)

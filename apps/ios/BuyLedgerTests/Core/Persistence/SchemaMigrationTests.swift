@@ -16,6 +16,9 @@ struct SchemaMigrationTests {
 
     // MARK: - Properties
 
+    /// 費用回填測試共用的費用資料
+    private let feeSupport = FeeBackfillRecordsTestSupport()
+
     /// 三張範例訂單：A 與 B 是蝦皮的信用卡訂單，C 是最近的 IG 銀行轉帳訂單且費率都為 0
     private let migratedValueOrders: [ShadowOrderFields] = [
         ShadowOrderFields(
@@ -439,9 +442,9 @@ struct SchemaMigrationTests {
         #expect(store.orders["A"]?.feeEntries == orderAFeeEntries)
         #expect(
             store.orders["B"]?.feeEntries == [
-                FeeBackfillRecordsTestSupport().cardFeeEntry("0.015"),
-                FeeBackfillRecordsTestSupport().platformFeeEntry("0.06"),
-                FeeBackfillRecordsTestSupport().paymentFeeEntry("0.025"),
+                feeSupport.cardFeeEntry("0.015"),
+                feeSupport.platformFeeEntry("0.06"),
+                feeSupport.paymentFeeEntry("0.025"),
             ]
         )
         #expect(store.orders["C"]?.feeEntries == [])
@@ -478,7 +481,7 @@ struct SchemaMigrationTests {
                 cardFeeRate: Decimal(literal: "0.015"),
                 platformFeeRate: 0,
                 paymentFeeRate: 0,
-                feeEntries: [FeeBackfillRecordsTestSupport().cardFeeEntry("0.015")]
+                feeEntries: [feeSupport.cardFeeEntry("0.015")]
             )
         )
     }
@@ -682,7 +685,7 @@ struct SchemaMigrationTests {
             store.orders["D"] == MigratedOrder(
                 orderSource: "IG",
                 paymentMethod: "街口支付",
-                feeEntries: [FeeBackfillRecordsTestSupport().cardFeeEntry("0.015")]
+                feeEntries: [feeSupport.cardFeeEntry("0.015")]
             )
         )
     }
@@ -704,13 +707,13 @@ struct SchemaMigrationTests {
             orders: [
                 ShadowOrderFields(
                     id: "E",
-                    date: FeeBackfillRecordsTestSupport().date(year: 2026, month: 5, day: 1),
+                    date: feeSupport.date(year: 2026, month: 5, day: 1),
                     orderSource: "蝦皮",
                     paymentMethod: "信用卡"
                 ),
                 ShadowOrderFields(
                     id: "F",
-                    date: FeeBackfillRecordsTestSupport().date(year: 2026, month: 6, day: 2),
+                    date: feeSupport.date(year: 2026, month: 6, day: 2),
                     orderSource: "IG",
                     paymentMethod: "銀行轉帳"
                 ),
@@ -774,7 +777,7 @@ struct SchemaMigrationTests {
                 migratedValueOrders[0],
                 ShadowOrderFields(
                     id: "Z",
-                    date: FeeBackfillRecordsTestSupport().date(year: 2026, month: 7, day: 1),
+                    date: feeSupport.date(year: 2026, month: 7, day: 1),
                     orderSource: "IG",
                     paymentMethod: "街口支付",
                     cardFeeRate: Decimal(literal: "0.01")

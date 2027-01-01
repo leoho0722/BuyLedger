@@ -20,7 +20,7 @@ extension View {
                 Color.clear
                     .preference(
                         key: ViewLayoutMeasurer.InnerFramePreferenceKey.self,
-                        value: $0.frame(in: .named(ViewLayoutMeasurer.coordinateSpaceName))
+                        value: $0.frame(in: .named(ViewLayoutMeasurer().coordinateSpaceName))
                     )
             }
         )

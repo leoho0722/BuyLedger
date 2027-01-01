@@ -13,6 +13,11 @@ import Testing
 /// `AISummaryService` 的單元測試，以 `MockChatURLProtocol` 注入傳輸失敗與轉址
 struct AISummaryServiceTransportTests {
 
+    // MARK: - Properties
+
+    /// 受測服務的建立方式
+    private let support = AISummaryServiceTestSupport()
+
     /// 驗證供應商要求轉址時，憑證與摘要內容不送往新的主機，串流以錯誤結束
     ///
     /// - Throws: 建立測試 URL 失敗或沒有收到請求時，由 `#require` 丟出
@@ -22,7 +27,7 @@ struct AISummaryServiceTransportTests {
         let token = "summary-redirect"
         let destination = try #require(URL(string: "https://other.example.com/v1/messages"))
         MockChatURLProtocol.setRedirectStub(credential: token, to: destination)
-        let service = AISummaryServiceTestSupport().makeService()
+        let service = support.makeService()
         var actualError: (any Error)?
 
         // When
@@ -54,7 +59,7 @@ struct AISummaryServiceTransportTests {
             credential: token,
             failure: .init(domain: NSURLErrorDomain, code: -1009)
         )
-        let service = AISummaryServiceTestSupport().makeService()
+        let service = support.makeService()
         var actualError: (any Error)?
 
         // When

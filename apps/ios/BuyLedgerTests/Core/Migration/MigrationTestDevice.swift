@@ -17,12 +17,6 @@ struct MigrationTestDevice {
 
     // MARK: - Properties
 
-    /// 啟動的時間，目錄名上是 `20261224T093015123Z`
-    static let launchTime = Date(timeIntervalSince1970: 1_798_104_615.123)
-
-    /// 每次啟動使用的 App 版本，也寫進狀態檔
-    static let appVersion = "3.0.0 (1)"
-
     /// SwiftData 的資料庫
     let container: ModelContainer
 
@@ -34,6 +28,9 @@ struct MigrationTestDevice {
 
     /// 每次啟動開啟 SwiftData 的次數
     private let recordedOpenings = LockedValue<[Int]>([])
+
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
 
     /// 放全部檔案的暫存目錄
     private let directory: TemporaryLedgerDirectory
@@ -79,16 +76,6 @@ struct MigrationTestDevice {
 // MARK: - Computed Properties
 
 extension MigrationTestDevice {
-
-    /// 隔天啟動的時間；目錄名上是 `20261225T093015123Z`
-    static var nextDayTime: Date {
-        launchTime.addingTimeInterval(86_400)
-    }
-
-    /// 切換的時間，在只匯入過的一小時後
-    static var switchTime: Date {
-        launchTime.addingTimeInterval(3_600)
-    }
 
     /// 到目前為止每件工作送出的摘要
     var allSummaries: [MigrationSummary] {
@@ -172,7 +159,7 @@ extension MigrationTestDevice {
     ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
     /// - Returns: 遷移的組裝
     func makeAssembly(
-        at time: Date = launchTime,
+        at time: Date = MigrationTestValues().launchTime,
         isLegacyStoreAvailable: Bool = true,
         availableCapacity: Int64? = 1_000_000_000,
         readAvailableCapacity: (@Sendable () -> Int64?)? = nil,
@@ -199,7 +186,7 @@ extension MigrationTestDevice {
                     isAvailable: isLegacyStoreAvailable
                 )
             },
-            appVersion: Self.appVersion,
+            appVersion: values.appVersion,
             now: { time },
             makeUUID: { identifiers.next() },
             recordSummary: { [recordedSummaries] summary in
@@ -233,7 +220,7 @@ extension MigrationTestDevice {
     ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
     /// - Returns: 準備完成的啟動
     func launch(
-        at time: Date = switchTime,
+        at time: Date = MigrationTestValues().switchTime,
         isLegacyStoreAvailable: Bool = true,
         availableCapacity: Int64 = 1_000_000_000,
         database: (any BuyLedgerDatabaseProtocol)? = nil
@@ -261,7 +248,7 @@ extension MigrationTestDevice {
         database: (any BuyLedgerDatabaseProtocol)? = nil
     ) async -> MigrationTestLaunch {
         await launch(
-            at: Self.nextDayTime,
+            at: values.nextDayTime,
             isLegacyStoreAvailable: isLegacyStoreAvailable,
             availableCapacity: availableCapacity,
             database: database
@@ -272,7 +259,7 @@ extension MigrationTestDevice {
     ///
     /// - Parameter time: 匯入的時間
     /// - Throws: 匯入沒有完成時由 `#require` 丟出，關閉共用資料庫失敗時丟出錯誤
-    func importLegacyStore(at time: Date = launchTime) async throws {
+    func importLegacyStore(at time: Date = MigrationTestValues().launchTime) async throws {
         let operations = makeAssembly(at: time).makeOperations()
         await operations.preparer.establishState(from: .missing)
         operations.launch.legacyStore.open()
@@ -441,7 +428,7 @@ extension MigrationTestDevice {
     ///   - change: 在共用資料庫改動訂單的操作
     /// - Throws: 沒有切換時由 `#require` 丟出，改動或關閉共用資料庫失敗時丟出錯誤
     func switchToSharedLedger(
-        at time: Date = switchTime,
+        at time: Date = MigrationTestValues().switchTime,
         _ change: (SharedOrderTestAccess) async throws -> Void = { _ in }
     ) async throws {
         let launch = await launch(at: time)
@@ -454,7 +441,7 @@ extension MigrationTestDevice {
     ///
     /// - Parameter time: 改回以 SwiftData 為主的時間
     /// - Throws: 讀寫狀態檔或共用資料庫失敗時丟出錯誤
-    func rollBackToLegacyStore(at time: Date = nextDayTime) throws {
+    func rollBackToLegacyStore(at time: Date = MigrationTestValues().nextDayTime) throws {
         let landedAt = EpochMilliseconds(time).value
         try setStateFields([
             .primaryStore: "swiftData",

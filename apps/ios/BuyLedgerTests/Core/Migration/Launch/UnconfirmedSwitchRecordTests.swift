@@ -30,6 +30,7 @@ struct UnconfirmedSwitchRecordTests {
         )
         let gate = launch.status.gate
         let recordedStore = device.state?.primaryStore
+        let unreadableReason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
 
         // When
         let mode = await launch.perform(.resolveBlock(.retry, reason: unreadableReason))
@@ -76,6 +77,7 @@ struct UnconfirmedSwitchRecordTests {
         let firstReason = launch.blockReason
         _ = await launch.perform(.resolveBlock(.restoreFromSharedLedger, reason: reason))
         let restoredReason = launch.blockReason
+        let unreadableReason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
 
         // When
         _ = await launch.perform(.resolveBlock(.retry, reason: unreadableReason))
@@ -118,11 +120,6 @@ private extension UnconfirmedSwitchRecordTests {
 
 private extension UnconfirmedSwitchRecordTests {
 
-    /// 狀態檔讀不到、共用資料庫還沒有記下切換時的阻擋原因
-    var unreadableReason: LaunchBlockReason {
-        .stateFileUnreadable(canRebuildFromLedger: false)
-    }
-
     /// 建立隔天啟動的組裝，記下切換時不能確認狀態檔的內容
     ///
     /// - Parameters:
@@ -133,7 +130,7 @@ private extension UnconfirmedSwitchRecordTests {
         on device: MigrationTestDevice,
         isSwitchRecordWritten: Bool
     ) -> MigrationAssembly {
-        var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
+        var assembly = device.makeAssembly(at: MigrationTestValues().nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
             makeStoreLosingSwitchRecord(
                 in: directory,

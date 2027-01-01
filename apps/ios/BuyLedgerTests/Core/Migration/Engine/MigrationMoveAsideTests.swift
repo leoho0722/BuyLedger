@@ -15,6 +15,11 @@ import Testing
 /// 移開共用資料庫的單元測試，使用真正的共用資料庫與狀態檔
 struct MigrationMoveAsideTests {
 
+    // MARK: - Properties
+
+    /// 移開後的目錄名，時間取自測試裝置的啟動時間
+    private let targetName = "BuyLedger-shared-retired-20261224T093015123Z"
+
     // spectra-scenario: legacy-store-import / The move is interrupted between any two steps
     /// 驗證移開做到任何一步就中斷，下次啟動都在匯入之前做完，再匯入並切換，結果相同
     ///
@@ -307,11 +312,6 @@ extension MigrationMoveAsideTests {
 // MARK: - Private Method
 
 private extension MigrationMoveAsideTests {
-
-    /// 移開後的目錄名，時間取自測試裝置的啟動時間
-    var targetName: String {
-        "BuyLedger-shared-retired-20261224T093015123Z"
-    }
 
     /// 完成一次匯入，並在共用資料庫記錄一筆問題
     ///

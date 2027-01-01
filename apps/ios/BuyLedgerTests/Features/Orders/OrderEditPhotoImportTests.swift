@@ -23,6 +23,9 @@ struct OrderEditPhotoImportTests {
 
     // MARK: - Properties
 
+    /// 訂單表單測試共用的訂單
+    private let support = OrderEditStoreTestSupport()
+
     /// 遺失照片的測試使用的訂單照片，依顯示順序
     private let originalPhotos = ["第一張", "第二張"].map { Data($0.utf8) }
 
@@ -40,9 +43,7 @@ struct OrderEditPhotoImportTests {
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
             let contents = ["第一張", "第二張", "第三張"].map { Data($0.utf8) }
-            try await access.putOrder(
-                OrderEditStoreTestSupport().makeOrder(photos: [contents[0]])
-            )
+            try await access.putOrder(support.makeOrder(photos: [contents[0]]))
             let staged = try zip(["B", "C"], contents.dropFirst()).map { id, content in
                 try ledger.makeStagedPhoto(id: id, content: content)
             }
@@ -86,7 +87,7 @@ struct OrderEditPhotoImportTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
-            try await access.putOrder(OrderEditStoreTestSupport().makeOrder())
+            try await access.putOrder(support.makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await ledger.openForm(seed)
             let canSaveBeforeImport = handle.host.viewState.canSave
@@ -342,7 +343,7 @@ struct OrderEditPhotoImportTests {
             let ledger = OrderEditTestLedger(environment: environment)
             let access = ledger.makeOrderAccess()
             let contents = ["第一張", "第二張"].map { Data($0.utf8) }
-            try await access.putOrder(OrderEditStoreTestSupport().makeOrder(photos: contents))
+            try await access.putOrder(support.makeOrder(photos: contents))
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await ledger.openForm(seed)
             let photo = try #require(handle.host.viewState.editor?.photos.photos.first)
@@ -386,7 +387,7 @@ private extension OrderEditPhotoImportTests {
     ) async throws {
         let ledger = OrderEditTestLedger(environment: environment)
         let access = ledger.makeOrderAccess()
-        try await access.putOrder(OrderEditStoreTestSupport().makeOrder(photos: originalPhotos))
+        try await access.putOrder(support.makeOrder(photos: originalPhotos))
         try FileManager.default.removeItem(
             at: ledger.photosDirectory.appending(path: originalPhotos[1].sha256)
         )

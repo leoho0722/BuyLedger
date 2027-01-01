@@ -13,6 +13,9 @@ struct LocalizationCatalogTests {
 
     // MARK: - Properties
 
+    /// `apps/ios` 目錄的位置
+    private let paths = TestPaths()
+
     /// 主要字串目錄相對於 apps/ios 的路徑
     private let localizableCatalogPath = "BuyLedger/Resources/Localizable.xcstrings"
 
@@ -24,7 +27,7 @@ struct LocalizationCatalogTests {
         // Given
         let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
         let scan = LocalizationCatalogLiteralScan(
-            sourceRoot: TestPaths().iosRoot.appending(path: "BuyLedger"),
+            sourceRoot: paths.iosRoot.appending(path: "BuyLedger"),
             catalogKeys: Set(strings.keys)
         )
 
@@ -761,7 +764,7 @@ private extension LocalizationCatalogTests {
     /// - Returns: 解析後的頂層 JSON 物件
     /// - Throws: 讀檔失敗，或內容不是 JSON 物件時丟出錯誤
     func catalogRoot(atRelativePath relativePath: String) throws -> [String: Any] {
-        let catalogURL = TestPaths().iosRoot.appending(path: relativePath)
+        let catalogURL = paths.iosRoot.appending(path: relativePath)
         let data = try Data(contentsOf: catalogURL)
         return try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
