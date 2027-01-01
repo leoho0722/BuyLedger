@@ -105,7 +105,7 @@ internal class ParityFixtureSource(
         private const val HEADER =
             "// 由 generateParityFixtures 產生，不要手改\npackage com.leoho.buyledger.shared.parity"
 
-        /** 主題會用到的兩個字母縮寫，在名稱裡全部大寫 */
+        /** 主題可能用到的兩個字母縮寫，在名稱裡全部大寫 */
         private val twoLetterAcronyms = setOf("ai", "fx", "io")
 
         /** 換行之後的位置；換行字元留在前一段 */

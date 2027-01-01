@@ -27,7 +27,7 @@
 
 ## 主題與 Kotlin 模組
 
-`decimal-arithmetic` 由 `:core-model` 驗證，`repository-scenarios` 由 `:data` 驗證，其餘主題由 `:domain` 驗證。每個主題由負責模組的一個測試型別計算，型別名稱是主題的大駝峰加上 `Parity`，例如 `order-summary` 是 `OrderSummaryParity`，套件是 `com.leoho.buyledger.shared.parity`；測試類別由建置時產生。
+`decimal-arithmetic` 由 `:core-model` 驗證，`repository-scenarios` 由 `:data` 驗證，其餘主題由 `:domain` 驗證。每個主題由負責模組的一個測試型別計算，型別名稱是主題的大駝峰加上 `Parity`，例如 `order-summary` 是 `OrderSummaryParity`，縮寫的寫法見 `shared/CLAUDE.md` 的「命名」，套件是 `com.leoho.buyledger.shared.parity`；測試類別由建置時產生。
 
 對應寫在 `shared/build-logic/` 的 `ParityFixtures`，新增對照檔時要一起加，沒有對應或對應到兩個模組的檔案會讓 `./gradlew check` 失敗。
 
