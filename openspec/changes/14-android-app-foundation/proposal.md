@@ -21,7 +21,7 @@ KMP 遷移的 Phase 5 第一段：建立 Android App。Android 從空資料開�
 - LeoKit Compose：從 Maven Central 以釘選版本取得、不需憑證 (使用者決定，2026-12-22)，tokens 已對應到 Material 3 的 `ColorScheme` 與 `Typography` (0.3.0)。`MainActivity` 繼承 `AppCompatActivity`，語言跟著系統的個別 App 語言設定。
 - `applicationId` 與 `namespace`：`com.leoho.buyledger` (使用者確認，2026-12-22)。
 - `AppCoordinator` 第一版：依啟動階段選擇畫面，資料可以使用後進入客戶清單 (`09` 的 `CustomersStore`)。
-- 備份與轉移 (系統的自動備份保留，App 的畫面不提它；使用者決定，2026-12-27)：雲端備份要求端對端加密 (使用者決定)，並排除照片目錄與移開的資料庫目錄，裝置直傳包含全部；明確宣告受限備份模式；自訂 `BackupAgent` 在備份前檢查資料庫，毀損時中止那次備份，正常時做 checkpoint，不留下備份的紀錄。以官方流程在 API 31 與最新版的模擬器驗證，並實測中止後雲端的上一份備份是否保留。
+- 備份與轉移 (系統的自動備份保留，App 的畫面不提它；使用者決定，2026-12-27)：雲端備份要求端對端加密 (使用者決定)，並排除照片目錄與移開的資料庫目錄，裝置直傳包含全部；明確宣告受限備份模式；自訂 `BackupAgent` 在備份前檢查資料庫，毀損時中止那次備份，正常時做 checkpoint，不留下備份的紀錄。以官方流程在 API 31 與最新版的模擬器驗證；中止後 Google 雲端的上一份備份是否保留不測 (使用者決定)。
 - Android 上的資料層驗證：instrumented 測試在系統 SQLite 上跑共用的資料層情境與 checksum 向量。
 - CI：新增 Android job (單元測試、裝置測試只編譯、lint、debug 與不簽章的 release APK 與 AAB、release 不含 Debug 專用模組的檢查、wrapper 版本守門)，在 `apps/android/`、`shared/` 或 `.github/` 有 Markdown 以外的變動時執行 (後端的部署流程不算)，不需 repo secrets。
 - 發佈：Google Play 內部測試軌；上傳金鑰不進 repo、CI 不簽章；build 只從 `main` 出，tag `android-v<版本>-b<versionCode>`；使用者在手機上確認後才 archive。
