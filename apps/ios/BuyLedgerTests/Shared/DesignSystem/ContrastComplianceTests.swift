@@ -91,7 +91,7 @@ struct ContrastComplianceTests {
     }
 
     // spectra-scenario: design-system-color-contrast / Badge text is legible in every tone
-    // spectra-scenario: design-system-color-contrast / Badge text is legible in every tone / badge tones of LeoKit 0.3.0 over the card surface
+    // spectra-scenario: design-system-color-contrast / Badge text is legible in every tone / badge tones over the card surface
     // spectra-scenario: design-system-color-contrast / Increased contrast is honored
     /// 驗證標記的文字疊在標記底色與卡片上，每種色調與外觀情境都達到文字對比下限
     ///
@@ -326,7 +326,7 @@ extension ContrastComplianceTests {
 
 private extension ContrastComplianceTests {
 
-    /// 標記的文字與底色，照 `LKBadge` 0.3.1 的配色，LeoKit 沒有公開它們
+    /// 標記的文字與底色，照 `LKBadge` 的配色，LeoKit 沒有公開它們
     ///
     /// - Parameter tone: 標記色調
     /// - Returns: 文字與底色

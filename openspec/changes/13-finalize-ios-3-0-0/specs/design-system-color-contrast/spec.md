@@ -38,7 +38,7 @@ Non-informational glyphs, such as a disclosure indicator, are not held to this f
 - **WHEN** a badge renders any of the LeoKit badge tones in light or dark appearance
 - **THEN** the contrast of its text against the badge background is at least 4.5:1
 
-##### Example: badge tones of LeoKit 0.3.0 over the card surface
+##### Example: badge tones over the card surface
 
 | Tone | Light | Dark | Required |
 | ---- | ----- | ---- | -------- |
