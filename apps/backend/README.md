@@ -362,7 +362,7 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 先確認還有沒有 App 直接使用這把 Key：
 
 - **改用後端的 App 不含 Key**，後端換成新的之後不受影響。
-- **3.0.0 (427) 與更早的 iOS App 內建同一把 Key**，停用之後立刻失去匯率與幣別清單。這些版本還要用來回退時先不要停用，做法見 [`apps/ios/README.md`](../ios/README.md) 的「內建 Key 的舊版 App」。只有疑似外洩時不等這一步。
+- **3.0.0 (427) 與更早的 iOS App 內建同一把 Key**，停用之後立刻失去匯率與幣別清單。這些版本在 TestFlight 已設為過期，不再用來回退，停用時不必考慮它們。
 
 #### 撤換 ExchangeRate-API Key (尚未演練)
 

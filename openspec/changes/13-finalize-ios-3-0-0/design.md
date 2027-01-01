@@ -271,7 +271,7 @@
   - 正式主機名稱已由使用者決定 (見「正式主機名稱：送審之前詢問使用者 (使用者決定)」)，送審的 build 使用的就是它。
   - 送審的 build 通過 `03-ios-backend-credentials` 加進上傳腳本的四項檢查 (設定、安裝檔與打包 log 沒有供應商的金鑰，主機名稱是正式環境)。
   - ExchangeRate-API 的條款 (`02-backend-deployment` 的「Open Questions」)：使用者決定 (2026-12-27) 不寄信詢問，直接送審；依據與風險見 `04-ai-access-tokens` 的 `decisions.md`「不寄信詢問兩家供應商」。
-- 送審前的隱私權條件：公開的隱私權政策網址已由使用者提供並加進 App；App Store Connect 的「App 隱私權」由使用者依 `apps/ios/README.md` 的對照表填寫；使用者在最後一個 build 上確認詢問頁與設定頁的開關。
+- 送審前的隱私權條件：公開的隱私權政策網址已由使用者提供並加進 App；App Store Connect 的「App 隱私權」由使用者依 `apps/ios/README.md` 的對照表填寫；使用者在最後一個 build 上確認設定頁的開關；已經選過的手機不會再出現詢問頁，改以 UI 測試確認。
 - 合併回 `main` 會第一次在 `main` 觸發後端的部署流程：測試環境重新部署，正式環境停在等待使用者核准。後端程式和正式環境上的相同時，核准與否不影響上架。
 - 為什麼 archive 排最後而且在 `main`：本 change 在合併回 `main` 並切出出版分支之前都還沒完成；實機確認或上架條件不成立時還要改 change 的內容。
 - 凍結：從停止寫回的第一個 build 標 tag 到 feature branch 合併回 `main` 之間，feature branch 只接受下列三種合併，不接受 `main` 的修正 (等合併回 `main` 之後再處理)，避免多出沒有在 TestFlight 驗過的改動。建置輸入指上傳腳本檢查的檔案 (`BUILD_INPUTS`)，Markdown 除外；改到它就重出 build。凍結期間的 PR 都由使用者同意才合併。
