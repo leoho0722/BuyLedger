@@ -43,7 +43,7 @@ extension BLHeroCardBackground: ViewModifier {
                     endPoint: .bottomTrailing
                 )
             )
-            .clipShape(RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous))
+            .clipShape(LKShape.hero)
     }
 }
 

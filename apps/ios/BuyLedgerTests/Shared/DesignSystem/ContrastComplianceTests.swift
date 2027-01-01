@@ -326,7 +326,7 @@ extension ContrastComplianceTests {
 
 private extension ContrastComplianceTests {
 
-    /// 標記的文字與底色，照 `LKBadge` 0.3.0 的配色，LeoKit 沒有公開它們
+    /// 標記的文字與底色，照 `LKBadge` 0.3.1 的配色，LeoKit 沒有公開它們
     ///
     /// - Parameter tone: 標記色調
     /// - Returns: 文字與底色

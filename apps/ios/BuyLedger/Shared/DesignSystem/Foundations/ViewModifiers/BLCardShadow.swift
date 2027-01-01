@@ -72,14 +72,14 @@ extension View {
             .padding()
             .frame(maxWidth: .infinity)
             .background(.background)
-            .clipShape(LKShape.lg)
+            .clipShape(LKShape.hero)
             .blCardShadow()
 
         Text(verbatim: "浮層卡片陰影")
             .padding()
             .frame(maxWidth: .infinity)
             .background(.background)
-            .clipShape(LKShape.lg)
+            .clipShape(LKShape.hero)
             .blCardShadow(isFloating: true)
     }
     .padding()
