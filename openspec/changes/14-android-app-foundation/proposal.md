@@ -24,7 +24,7 @@ KMP 遷移的 Phase 5 第一段：建立 Android App。Android 從空資料開�
 - 備份與轉移 (系統的自動備份保留，App 的畫面不提它；使用者決定，2026-12-27)：雲端備份要求端對端加密 (使用者決定)，並排除照片目錄與移開的資料庫目錄，裝置直傳包含全部；明確宣告受限備份模式；自訂 `BackupAgent` 在備份前檢查資料庫，毀損時中止那次備份，正常時做 checkpoint，不留下備份的紀錄。以官方流程在最低支援版本與最新版的模擬器驗證；中止後 Google 雲端的上一份備份是否保留不測 (使用者決定)。
 - Android 上的資料層驗證：instrumented 測試在系統 SQLite 上跑共用的資料層情境與 checksum 向量。
 - CI：新增 Android job (單元測試、裝置測試只編譯、lint、debug 與不簽章的 release APK 與 AAB、release 不含 Debug 專用模組的檢查、wrapper 版本守門)，在 `apps/android/`、`shared/` 或 `.github/` 有 Markdown 以外的變動時執行 (後端的部署流程不算)，不需 repo secrets。
-- 發佈：Google Play 內部測試軌；上傳金鑰不進 repo、CI 不簽章；build 只從 `main` 出，tag `android-v<版本>-b<versionCode>`；在模擬器確認並上傳後才 archive。
+- 發佈：release 在模擬器確認後 archive，上傳到 Google Play 不屬於本 change。上傳的規則先定好：build 只從 `main` 出，tag `android-v<版本>-b<versionCode>`，上傳金鑰不進 repo、CI 不簽章。
 - 開工檢查：移開資料庫的共用函式、sheet 的 Store 持有、需要 Activity 的能力、資料層測試的位置、AAB 建置、文字輸入的寫法、幣別主檔的更新時機與 `:debug-support` 的 Android 支援，八項在動工前定案。
 
 ## Non-Goals (optional)
@@ -53,4 +53,4 @@ KMP 遷移的 Phase 5 第一段：建立 Android App。Android 從空資料開�
 - Affected code:
   - New: `apps/android/` (`CLAUDE.md`、`README.md`、`settings.gradle.kts`、`build.gradle.kts`、`gradle/app.versions.toml`、Gradle wrapper、`app/` 模組：`BuyLedgerApplication`、`MainActivity`、`platform/` (含 `AndroidLaunchPreparer`) 與 `platform/unavailable/` 的綁定、`ui/` 的 `AppCoordinator` 與客戶清單、`backup/LedgerBackupAgent.kt`、`res/xml/data_extraction_rules.xml`、`res/values/strings.xml`、`res/values-en/strings.xml` 與測試)
   - Modified: `shared/data/` (遺失照片、移開資料庫的共用函式、毀損與打不開的原因)、`shared/migration/` (`LedgerReset` 改用共用函式)、`shared/bridge/` (androidMain 的入口與 `AndroidSharedEnvironment`)、`shared/presentation/` (Android 的 `StoreRuntime`、幣別主檔的更新、前幾名客戶的名額)、`shared/debug-support/` (Android target)、`shared/build-logic/` (模組座標的 `group`)、`apps/ios/` (照片檢視的說明文字與 snapshot、客戶名單的名額改由共用模組提供、幣別主檔不再由 `AppSession` 要求更新)、`.github/workflows/ci.yml`、`apps/backend/scripts/` (CI 執行條件的測試)、`README.md`、`CLAUDE.md`、`shared/README.md`、`shared/CLAUDE.md`
-  - 外部：Google Play Console 的 App 與內部測試軌 (使用者建立)
+  - 外部：無

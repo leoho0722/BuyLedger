@@ -92,7 +92,7 @@ BuyLedger (repo)/
 
 - **分支**：所有工作經 PR 進 `features/kmp-3.0.0`。每個階段一條分支，每個 change 完成後開一個 PR 合回；前一個 PR 還沒合併時，下一個 change 從它的分支接著開發，不停下來等。3.0.0 上架時才合回 `main`。`main` 在這段期間只收必要的修正，合併後以 PR 併進 `features/kmp-3.0.0`。合回之後從 build 的 tag 切出 `release/ios-3.0`，Android 的後續工作從 `main` 切出、合回 `main`。
 - **build**：TestFlight build 只從 `features/kmp-3.0.0` 出，上傳後在該提交標 `ios-v<版號>-b<build>`。停止寫回 SwiftData 的第一個 build 標 tag 之後，feature branch 凍結到合回 `main` 為止，只收那個 build 的修正、送審前決定的改動 (包含階段 5)，以及沒有改到 iOS App 建置輸入的改動 (Android App、文件與其他 change 的封存)；改到建置輸入時要重出 build，凍結從新的 tag 起算；合回之後 iOS 3.0.x 的 build 只從 `release/ios-3.0` 出，不從 `main` 出，因為 `main` 會先收進還沒在 TestFlight 確認過的改動。
-- **收尾順序**：PR 同時帶實作與版號 → 合併 → 打包、上傳並標 tag → 在有正式資料的手機上確認 → 封存 (archive) change。Android 的 build 在沒有手機時以模擬器確認即可封存，公開發佈前仍要在手機上確認。`09` 至 `12` 共用 `12` 的 build：依序合併後只出一個 build，一次確認，再依序封存。
+- **收尾順序**：PR 同時帶實作與版號 → 合併 → 打包、上傳並標 tag → 在有正式資料的手機上確認 → 封存 (archive) change。Android 的 build 在沒有手機時以模擬器確認即可封存，不必先上傳到 Google Play；公開發佈前仍要在手機上確認。`09` 至 `12` 共用 `12` 的 build：依序合併後只出一個 build，一次確認，再依序封存。
 - **進場條件**：每個階段的第一個 change 先核對規格列出的條件 (例如影子期走完一輪完整代購，而且比對沒有不符)，不成立就不合併、不出 build。`08` 之後的 change 可以在條件成立之前先在自己的分支開發。
 - **回退**：TestFlight build 上傳 90 天後過期，仍要用來回退的 build 在到期前續期。目前可以換回的版本列在 [`apps/ios/README.md`](apps/ios/README.md) 的「回退用的 build」。改以共用資料庫為主之後，切換前的版本只能裝回 2.7.0：更早的版本不知道資料庫已經切換，用它們新增的資料之後會被刪除。2.7.0 已經過期，要先從 tag 重新上傳。
 - **裝置備份**：安裝會改變資料流程的 build 之前先備份，步驟見 [apps/ios/README.md](apps/ios/README.md#kmp-遷移期間的裝置備份)。

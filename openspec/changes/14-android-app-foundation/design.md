@@ -287,10 +287,10 @@
 - Google Play 內部測試軌。使用者建立 Play Console 的 App、啟用 Play App Signing，上傳金鑰存在本機 (`~/.gradle/gradle.properties` 指向 repo 外的 keystore)，不進 repo、CI 不簽章。
 - 版本：`versionName` 3.0.0 起 (Android 的第一版)，`versionCode` 每次上傳加 1；版號的修改放在該 change 的 PR 內，tag `android-v<versionName>-b<versionCode>`。
 - 收尾順序 (依 `13` 修改後的「Each phase closes in a fixed order」)：
-  1. 併入 feature branch 的最新提交後開兩個 PR，目標都是 `features/kmp-3.0.0`：先 `kmp/phase-5-shared`，再 `kmp/phase-5-android` (含 Android 的版號)。各自審查、CI 通過並經使用者同意後合併；feature branch 合併回 `main` 之後才進行下一步。
-  2. 從 `main` 建出 release，在模擬器做一次啟動冒煙測試，使用者確認後上傳內部測試軌並標 tag。本 change 上傳的是第一個內部測試 build，先把簽章與上傳流程走通。手機上的安裝與確認略過 (使用者決定 (2027-01-01)，沒有 Android 手機)。
-  3. 在 `main` 切出的短命分支 archive，經自己的 PR 合併。第 2 步不通過時，在 `kmp/phase-5-fix-<m>` 修正、`versionCode` 加 1 重出 build，確認後才 archive。
-- 不從 phase branch 出 build。
+  1. 併入 feature branch 的最新提交後開兩個 PR，目標都是 `features/kmp-3.0.0`：先 `kmp/phase-5-shared`，再 `kmp/phase-5-android` (含 Android 的版號)。各自審查、CI 通過並經使用者同意後合併。
+  2. 從 feature branch 建出 release，在模擬器做一次啟動冒煙測試；沒有上傳，所以不標 tag。手機上的安裝與確認略過 (使用者決定 (2027-01-01)，沒有 Android 手機)。
+  3. feature branch 合併回 `main` 之後，在 `main` 切出的短命分支 archive，經自己的 PR 合併。第 2 步不通過時，先修正並重新確認才 archive。
+- 上傳到 Google Play 不屬於 `14` 與 `15` (使用者決定 (2027-01-02))：要上傳的 build 只從 `main` 出，不從 phase branch 或 feature branch 出，步驟在 `apps/android/README.md` 的「發佈」。
 - 上架順序由使用者決定 (2026-12-22)：iOS 先上架 3.0.0；Android 的第一個正式版也是 3.0.0，在 iOS 之後上架。正式版的發佈不屬於 `14` 與 `15`。
 - 決策來源：Google Play 內部測試是計畫的決定；`14` 在 `13` 之後是使用者的決定；收尾順序依架構審查建議；版本與 tag 規則由主對話代選。
 
@@ -308,7 +308,7 @@
 - **語言與主題**：zh-Hant 與 en 兩種語系的字串都存在 (Lint 0 錯誤)；深色模式下 Material 元件使用 LeoKit 的深色 tokens。
 - **備份**：雲端備份與還原、裝置直傳的流程如上 (兩個映像，指令輸出與資料表內容的雜湊寫進紀錄)。
 - **中止備份的實測**：紀錄寫明毀損時中止備份之後重裝，還原到的是上一份好的帳本、毀損檔還是沒有資料 (本機傳輸與裝置直傳)；Google Play 服務的傳輸沒有測，寫明結果未知。
-- **發佈**：release 變體的冒煙測試通過；內部測試軌安裝成功 (使用者回報)；tag 存在。
+- **發佈**：release 變體的冒煙測試通過；`main` 有相同的 Android App 與共用模組的程式。
 - **範圍外**：其他畫面、資料匯入、App 內備份、`cross-platform-transfer`。
 
 ## Risks / Trade-offs
@@ -333,5 +333,5 @@
 - 本 change 的共用改動隨 iOS 3.0.0 的 430 出貨，再由 431 取代，由 `13` 的 5.11 與 5.12 負責出 build 與實機確認。
   - iOS 的行為只有兩處改變：有遺失照片的訂單可以存檔與合併並保留那一列，照片檢視對無法顯示的照片加上說明文字。移開資料庫的共用函式只換位置，行為不變；客戶名單強調區塊的名額改由共用模組提供，顯示不變。
   - 以 iOS 單元測試、snapshot 與受影響的 UI 測試類別 (`PhotoViewerUITests`、`MergeFlowUITests`；開工時以實際改到的畫面確認) 確認；安裝該 iOS build 前依 `kmp-migration-governance` 做 Finder 備份。
-- feature branch 合併回 `main` 之後，從 `main` 出第一個 Android 內部測試 build。
-- 回退：在 Play Console 停用該版本並在手機上解除安裝；共用模組的改動以 revert 該 PR 回退。
+- release 在模擬器確認，feature branch 合併回 `main` 之後 archive；上傳到 Google Play 在準備上架時進行。
+- 回退：還沒有上傳任何 build，不需要停用；共用模組的改動以 revert 該 PR 回退。

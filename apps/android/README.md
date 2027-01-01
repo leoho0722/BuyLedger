@@ -315,6 +315,14 @@ adb install app/build/outputs/apk/release/app-release.apk            # 裝到模
 3. 執行 `adb shell am crash com.leoho.buyledger`，重新開啟後，Firebase 主控台的 Crashlytics 出現這次當機。
 4. 在設定頁關閉收集，再讓 App 當掉一次；重新開啟後再同意，主控台沒有這次當機。
 
+### 讓正式環境接受 Android App
+
+第一次上傳前後各設定一次。沒有完成時，從 Google Play 安裝的 App 取不到匯率，也沒有後端提供的 AI 摘要，其他功能不受影響：
+
+1. **Google Play Console**：把 App 連結到 Firebase 專案的 Google Cloud 專案，操作的帳號要是該專案的擁有者。
+2. **Firebase**：在 App Check 以 Play Integrity 登記 Android App，填 Play App Signing 憑證的 SHA-256，`PLAY_RECOGNIZED` 與 `LICENSED` 都設為必要。憑證在第一次設定 Play App Signing 之後才有。
+3. **GitHub**：在 `backend-production` 新增 secret `FIREBASE_ANDROID_APP_ID`，從 `main` 手動執行後端的部署並核准正式環境，job 摘要列出的平台要有 iOS 與 Android；再依 [`apps/backend/README.md`](../backend/README.md) 確認已安裝的 iOS App 仍能取得匯率。
+
 ### 上傳到內部測試軌
 
 步驟以 Play Console 的英文介面說明，詳見官方的 [內部測試](https://support.google.com/googleplay/android-developer/answer/9845334) 與 [建立版本](https://support.google.com/googleplay/android-developer/answer/9859348)：

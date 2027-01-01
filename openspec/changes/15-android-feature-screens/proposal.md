@@ -21,7 +21,7 @@ KMP 遷移的 Phase 5 第二段：在 `14` 的基礎上，把 iOS 已經搬到�
 - 備份：3.0.0 沒有備份、還原與匯出的畫面，App 內也不提系統的自動備份 (使用者決定 (2026-12-27))；系統的自動備份與換機轉移照 `14` 的規則保留。還原後照片不在時以佔位圖顯示。
 - 守門：Android 畫面只用 LeoKit tokens，Material 3 元件只在 App 設計系統內使用 (掃描測試)；兩份字串檔檢查位置參數、複數與百分比的寫法；截圖參考圖在 CI 比對；TalkBack 與大字級。
 - 開工檢查：各項問題 (縮減過的 release 變體的行為測試、儲存進行中的草稿、導覽案例表、iOS UI 測試的逐條對照、暫存照片與提醒的歸屬) 的做法寫在 `design.md`，代替使用者做的決定與和 iOS 不同的地方寫在 `decisions.md`。
-- feature branch 合併回 `main` 之後，從 `main` 出 Play 內部測試 build，在模擬器確認 (需要 Android 手機的項目略過)；archive 在最後；正式版的發佈不屬於本 change；上架順序由使用者決定 (2026-12-22)：iOS 先上架 3.0.0，Android 之後以 3.0.0 作為第一個正式版上架 Google Play。
+- release 在模擬器確認 (需要 Android 手機的項目略過)，feature branch 合併回 `main` 之後 archive；上傳到 Google Play 與正式版的發佈不屬於本 change；上架順序由使用者決定 (2026-12-22)：iOS 先上架 3.0.0，Android 之後以 3.0.0 作為第一個正式版上架 Google Play。
 
 ## Non-Goals (optional)
 
@@ -64,4 +64,4 @@ KMP 遷移的 Phase 5 第二段：在 `14` 的基礎上，把 iOS 已經搬到�
 - Affected code:
   - New: `shared/network/` (`:network` 模組，Android target)、`shared/fixtures/platform/formatting-cases.json`、`shared/fixtures/platform/navigation-cases.json`、`apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/` 下各 feature 的 Compose 畫面、`ui/navigation/` 的 Coordinator、`ui/format/`、`ui/designsystem/` (含圖表、色盤與圖示)、`platform/` 下各平台綁定與照片載入 (Block Store 的憑證儲存、App Check 的 token 來源、LKAIKit 的 `AISummaryGenerator`、`platform/telemetry/` 的收集開關)、`ui/launch/` 的首次使用頁與設定恢復預設的說明、對應的 JVM、instrumented、Compose UI 測試與截圖參考圖
   - Modified: `shared/capabilities/`、`shared/data/` 與 `shared/presentation/` (行事曆提醒、草稿、暫存照片、供預覽與測試使用的建構子)、`shared/bridge/` (Android 的入口與 `:network` 的組裝、`api/BuyLedgerShared.swift-api.txt`)、`apps/ios/` (`SharedCalendarReminderScheduler` 的簽章、開團與訂單的 Coordinator 不再轉送提醒與暫存照片、格式化案例表的錄製測試)、`shared/settings.gradle.kts` (加入 `:network`)、`shared/build-logic/` (登記案例表)、`shared/gradle/libs.versions.toml` (Ktor 與 Tink 的釘選版本)、`apps/android/app/build.gradle.kts` (建置設定、Play build 與 manifest 的檢查、上傳 mapping)、`AndroidManifest.xml` (網路與行事曆權限、生物辨識、移除廣告識別碼的權限並預設不收集)、`res/xml/` 的備份規則、`res/` (字串)、`apps/android/gradle/app.versions.toml` (LKAIKit Android、Block Store、Biometric、Firebase BoM 與 Performance 外掛的釘選版本)；刪除 `platform/unavailable/`；`.github/workflows/ci.yml` (截圖比對)、`apps/android/README.md`、`apps/android/CLAUDE.md`、`apps/backend/README.md`、`shared/README.md`、`shared/CLAUDE.md`、`.claude/rules/ios-integrations.md`、`README.md`
-  - 外部 (使用者操作)：Firebase 的 Android App 與 App Check 登記、Google Analytics 的資料串流、GitHub 兩個後端環境的 `FIREBASE_ANDROID_APP_ID`、Google Play Console 的 Cloud 專案連結、內部測試軌
+  - 外部 (使用者操作)：Firebase 的 Android App 與模擬器的 debug token 登記、Google Analytics 的資料串流、GitHub 測試環境的 `FIREBASE_ANDROID_APP_ID`
