@@ -16,6 +16,9 @@ struct EmptyLegacyStoreTests {
 
     // MARK: - Properties
 
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     /// 共用資料庫裡的訂單編號
     private let orderIDs = (1...12).map { String(format: "A%04d", $0) }
 
@@ -76,9 +79,7 @@ struct EmptyLegacyStoreTests {
     func perform_選擇還原_改用共用資料庫而不寫入SwiftData(unfinishedImportCount: Int) async throws {
         // Given
         let device = try await makeDeviceWithoutLegacyRecords()
-        try device.insert(
-            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestValues().launchTime)]
-        )
+        try device.insert([CurrencyMetadataRecord(code: "TWD", lastUpdated: values.launchTime)])
         let stateStore = makeStateStore(of: device)
         for _ in 0..<unfinishedImportCount {
             try stateStore.recordImportStart()
@@ -91,8 +92,8 @@ struct EmptyLegacyStoreTests {
 
         // Then
         let retirement = LegacyStoreRetirement(
-            stoppedAt: EpochMilliseconds(MigrationTestValues().nextDayTime),
-            dataThrough: EpochMilliseconds(MigrationTestValues().launchTime)
+            stoppedAt: EpochMilliseconds(values.nextDayTime),
+            dataThrough: EpochMilliseconds(values.launchTime)
         )
         let status = try await launch.sharedStatus()
         #expect(launch.gates.suffix(2) == [.preparing, .ready])
@@ -137,14 +138,12 @@ struct EmptyLegacyStoreTests {
         try device.acceptSharedMeta("primarySwitchedAt")
 
         // When
-        let launch = await device.launch(
-            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
-        )
+        let launch = await device.launch(at: values.nextDayTime.addingTimeInterval(60))
 
         // Then
         let retirement = LegacyStoreRetirement(
-            stoppedAt: EpochMilliseconds(MigrationTestValues().nextDayTime),
-            dataThrough: EpochMilliseconds(MigrationTestValues().launchTime)
+            stoppedAt: EpochMilliseconds(values.nextDayTime),
+            dataThrough: EpochMilliseconds(values.launchTime)
         )
         let status = try await launch.sharedStatus()
         #expect(interruptedState?.primaryStore == .shared)
@@ -218,9 +217,7 @@ struct EmptyLegacyStoreTests {
         // Given
         let device = try await makeDeviceWithoutLegacyRecords()
         // 來源沒有幣別時不會寫入，失敗的路徑就走不到
-        try device.insert(
-            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestValues().launchTime)]
-        )
+        try device.insert([CurrencyMetadataRecord(code: "TWD", lastUpdated: values.launchTime)])
         try device.rejectSharedCurrencies()
         let launch = await device.launchNextDay()
 
@@ -272,9 +269,7 @@ struct EmptyLegacyStoreTests {
     func perform_裝置時間早於上次改回的時間_還原記下的時間仍較晚() async throws {
         // Given
         let device = try await makeDeviceWithoutLegacyRecords()
-        let landedAt = EpochMilliseconds(
-            MigrationTestValues().nextDayTime.addingTimeInterval(86_400)
-        )
+        let landedAt = EpochMilliseconds(values.nextDayTime.addingTimeInterval(86_400))
         try device.setStateFields([.landedAt: landedAt.value])
         try device.setSharedMeta("landedAt", to: "\(landedAt.value)")
 
@@ -681,7 +676,7 @@ private extension EmptyLegacyStoreTests {
     func makeStateStore(of device: MigrationTestDevice) -> MigrationStateStore {
         MigrationStateStore(
             directory: device.locations.rootDirectory,
-            writerBuild: MigrationTestValues().appVersion
+            writerBuild: values.appVersion
         )
     }
 

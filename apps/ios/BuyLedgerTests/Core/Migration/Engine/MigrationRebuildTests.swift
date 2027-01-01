@@ -64,6 +64,7 @@ struct MigrationRebuildTests {
     @Test
     func perform_改回SwiftData之後兩邊不同_就地重建並切換() async throws {
         // Given
+        let values = MigrationTestValues()
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger { orders in
             try await orders.putOrder(.fixture(id: "B1"))
@@ -71,14 +72,12 @@ struct MigrationRebuildTests {
         try device.rollBackToLegacyStore()
 
         // When
-        let launch = await device.launch(
-            at: MigrationTestValues().nextDayTime.addingTimeInterval(3_600)
-        )
+        let launch = await device.launch(at: values.nextDayTime.addingTimeInterval(3_600))
 
         // Then
         let status = try await launch.sharedStatus()
         #expect(launch.preparedMode == .sharedPrimary)
-        #expect(status.landedAt == EpochMilliseconds(MigrationTestValues().nextDayTime))
+        #expect(status.landedAt == EpochMilliseconds(values.nextDayTime))
         #expect(
             status.issues.map { [$0.entity, $0.reference, $0.detail] } == [
                 ["order", "B1", "missingInSource"],

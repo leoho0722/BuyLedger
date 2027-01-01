@@ -14,6 +14,11 @@ import Testing
 /// 記為主要來源的共用資料庫沒有資料、讀不到或恢復正常的單元測試，使用真正的兩個資料庫與狀態檔
 struct SharedLedgerUnavailableTests {
 
+    // MARK: - Properties
+
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     // spectra-scenario: primary-store-switch / An empty database recorded as primary
     /// 驗證共用資料庫是新建立的空資料庫時阻擋，不顯示空的帳本，SwiftData 的 300 筆訂單都保留
     ///
@@ -29,7 +34,7 @@ struct SharedLedgerUnavailableTests {
         try await device.importLegacyStore()
         let operations = device.makeAssembly().makeOperations()
         _ = await operations.preparer.moveAside()
-        let switchTime = EpochMilliseconds(MigrationTestValues().launchTime)
+        let switchTime = EpochMilliseconds(values.launchTime)
         try operations.stateStore.recordSwitch(at: switchTime, legacyDataThrough: switchTime)
         try await operations.ledger.environment.object.close()
 
@@ -73,9 +78,7 @@ struct SharedLedgerUnavailableTests {
         try device.insert([OrderRecord.fixture(id: "B0001")])
 
         // When
-        let launch = await device.launch(
-            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
-        )
+        let launch = await device.launch(at: values.nextDayTime.addingTimeInterval(60))
 
         // Then
         #expect(blockedLaunch.blockReason == .sharedUnavailable(.unreadable))

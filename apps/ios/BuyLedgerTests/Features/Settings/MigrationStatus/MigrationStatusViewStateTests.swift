@@ -115,6 +115,9 @@ struct MigrationStatusViewStateTests {
         ),
     ]
 
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     // spectra-scenario: migration-diagnostics / After a completed import
     // spectra-scenario: migration-diagnostics / A legacy store waiting for import
     // spectra-scenario: migration-diagnostics / The shared database cannot be read before the switch
@@ -247,13 +250,13 @@ struct MigrationStatusViewStateTests {
     func receive_切換並退役之後_列出切換與退役的時間() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
-        let assembly = device.makeAssembly(at: MigrationTestValues().switchTime)
+        let assembly = device.makeAssembly(at: values.switchTime)
 
         // When
         let state = await makeStateAfterLaunch(assembly)
 
         // Then
-        let switchedAt = EpochMilliseconds(MigrationTestValues().switchTime)
+        let switchedAt = EpochMilliseconds(values.switchTime)
         let retirement = LegacyStoreRetirement(stoppedAt: switchedAt, dataThrough: switchedAt)
         #expect(state.mode == .sharedPrimary)
         #expect(state.report?.switchedAt == switchedAt)
@@ -277,10 +280,7 @@ struct MigrationStatusViewStateTests {
         let firstLaunch = await device.launch()
         try await firstLaunch.orders.putOrder(.fixture(id: "B0001"))
         try await firstLaunch.terminate()
-        let assembly = device.makeAssembly(
-            at: MigrationTestValues().nextDayTime,
-            isLegacyStoreAvailable: false
-        )
+        let assembly = device.makeAssembly(at: values.nextDayTime, isLegacyStoreAvailable: false)
 
         // When
         let state = await makeStateAfterLaunch(assembly)
@@ -289,7 +289,7 @@ struct MigrationStatusViewStateTests {
         let status = try #require(state.report?.ledger.status)
         #expect(state.mode == .sharedPrimary)
         #expect(status.orderCount == 2)
-        #expect(status.importCompletedAt == EpochMilliseconds(MigrationTestValues().switchTime))
+        #expect(status.importCompletedAt == EpochMilliseconds(values.switchTime))
         #expect(orderCount(in: state) == makeOrderCount(legacy: 1, shared: 1))
         #expect(!state.isRecheckAvailable)
         #expect(device.legacyStoreOpenings.last == 0)
@@ -309,9 +309,7 @@ struct MigrationStatusViewStateTests {
         try await device.importLegacyStore()
         try device.changeSharedOrdersAfterEachImport()
         let checksum = try await device.legacyChecksum()
-        let assembly = device.makeAssembly(
-            at: MigrationTestValues().switchTime
-        )
+        let assembly = device.makeAssembly(at: values.switchTime)
 
         // When
         let state = await makeStateAfterLaunch(assembly)

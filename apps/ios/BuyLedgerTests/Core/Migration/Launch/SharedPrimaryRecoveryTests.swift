@@ -15,6 +15,9 @@ struct SharedPrimaryRecoveryTests {
 
     // MARK: - Properties
 
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     /// 兩邊都有的訂單
     private let orderIDs = ["A0001", "A0002"]
 
@@ -48,7 +51,7 @@ struct SharedPrimaryRecoveryTests {
         let block = LaunchBlock(
             reason: .sharedUnavailable(damage.cause),
             legacyStore: .retired(
-                dataThrough: EpochMilliseconds(MigrationTestValues().switchTime),
+                dataThrough: EpochMilliseconds(values.switchTime),
                 isStored: true
             ),
             sharedOrderCount: damage.readableOrderCount(of: orderIDs.count)
@@ -111,7 +114,7 @@ struct SharedPrimaryRecoveryTests {
         let block = LaunchBlock(
             reason: .legacyStoreRetired,
             legacyStore: .retired(
-                dataThrough: EpochMilliseconds(MigrationTestValues().switchTime),
+                dataThrough: EpochMilliseconds(values.switchTime),
                 isStored: true
             ),
             sharedOrderCount: 0
@@ -152,9 +155,7 @@ struct SharedPrimaryRecoveryTests {
         let progress = try MoveAsideStop.Progress(device)
 
         // When
-        let launch = await device.launch(
-            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
-        )
+        let launch = await device.launch(at: values.nextDayTime.addingTimeInterval(60))
 
         // Then
         let movedDatabaseURL = device.locations.rootDirectory
@@ -202,7 +203,7 @@ struct SharedPrimaryRecoveryTests {
                 LaunchBlock(
                     reason: .sharedUnavailable(.unreadable),
                     legacyStore: .retired(
-                        dataThrough: EpochMilliseconds(MigrationTestValues().switchTime),
+                        dataThrough: EpochMilliseconds(values.switchTime),
                         isStored: true
                     ),
                     hasFailedResolution: true

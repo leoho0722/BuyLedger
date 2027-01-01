@@ -13,6 +13,11 @@ import Testing
 /// 退役之後換回之前的版本再升級的單元測試，每次啟動都使用真正的兩個資料庫、照片檔與狀態檔
 struct RollbackUpgradeTests {
 
+    // MARK: - Properties
+
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     // spectra-scenario: primary-store-switch / Upgrading again after a rollback
     /// 驗證換回 2.7.0 並新增訂單後再次升級會重新匯入並切換，訂單與照片都在共用資料庫，SwiftData 重新退役
     ///
@@ -29,13 +34,13 @@ struct RollbackUpgradeTests {
         let previousRetirement = try #require(device.state?.retirement)
         try device.rollBackToLegacyStore()
         try device.insert([OrderRecord.fixture(id: "B0001", photos: [newerPhoto])])
-        let upgradeTime = MigrationTestValues().nextDayTime.addingTimeInterval(3_600)
+        let upgradeTime = values.nextDayTime.addingTimeInterval(3_600)
 
         // When
         let launch = await device.launch(at: upgradeTime)
 
         // Then
-        let landedAt = EpochMilliseconds(MigrationTestValues().nextDayTime)
+        let landedAt = EpochMilliseconds(values.nextDayTime)
         let upgradedAt = EpochMilliseconds(upgradeTime)
         let retirement = LegacyStoreRetirement(stoppedAt: upgradedAt, dataThrough: upgradedAt)
         #expect(previousRetirement.retiredAt < landedAt)
@@ -66,7 +71,7 @@ struct RollbackUpgradeTests {
         try await device.switchToSharedLedger()
         let previousRetirement = try #require(device.state?.retirement)
         // 超過第一次退役之後保留冷備份的天數
-        let alignmentTime = MigrationTestValues().switchTime.addingTimeInterval(40 * 86_400)
+        let alignmentTime = values.switchTime.addingTimeInterval(40 * 86_400)
         let backupName = try await resumeWriteBack(
             on: device,
             at: alignmentTime,
@@ -92,7 +97,7 @@ struct RollbackUpgradeTests {
             ]
             : []
         let status = try await launch.sharedStatus()
-        #expect(previousRetirement.retiredAt == EpochMilliseconds(MigrationTestValues().switchTime))
+        #expect(previousRetirement.retiredAt == EpochMilliseconds(values.switchTime))
         #expect(launch.gates == [.checking, .ready])
         #expect(device.state?.switchedAt == previousRetirement.retiredAt)
         #expect(device.state?.retirement == retirement)

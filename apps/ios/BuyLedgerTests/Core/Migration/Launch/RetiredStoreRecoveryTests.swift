@@ -16,6 +16,9 @@ struct RetiredStoreRecoveryTests {
 
     // MARK: - Properties
 
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     /// SwiftData 的訂單
     private let orderIDs = ["A0001", "A0002"]
 
@@ -44,7 +47,7 @@ struct RetiredStoreRecoveryTests {
         let block = LaunchBlock(
             reason: .legacyStoreRetired,
             legacyStore: .retired(
-                dataThrough: EpochMilliseconds(MigrationTestValues().switchTime),
+                dataThrough: EpochMilliseconds(values.switchTime),
                 isStored: true
             ),
             sharedOrderCount: 0
@@ -169,7 +172,7 @@ struct RetiredStoreRecoveryTests {
         #expect(blockReason == (stop.isStateRewritten ? nil : .legacyStoreRetired))
         #expect(launch.status.gate == .ready)
         #expect(device.state?.primaryStore == .shared)
-        #expect(retirement.dataThrough == EpochMilliseconds(MigrationTestValues().switchTime))
+        #expect(retirement.dataThrough == EpochMilliseconds(values.switchTime))
         #expect(status.retirement == retirement)
         #expect(status.switchedAt == device.state?.switchedAt)
         #expect(status.orderCount == (isEmptyExpected ? 0 : orderIDs.count))
@@ -225,10 +228,7 @@ struct RetiredStoreRecoveryTests {
         #expect(movedNames.count == 2)
         #expect(movedOrderIDs == orderIDs + ["B0001"])
         #expect(try await launch.orders.fetchOrders().map(\.id).sorted() == orderIDs)
-        #expect(
-            device.state?.retirement?.dataThrough
-                == EpochMilliseconds(MigrationTestValues().switchTime)
-        )
+        #expect(device.state?.retirement?.dataThrough == EpochMilliseconds(values.switchTime))
         #expect(try await launch.sharedChecksum() == checksum)
         #expect(try await device.legacyChecksum() == checksum)
         try await launch.terminate()
@@ -259,7 +259,7 @@ struct RetiredStoreRecoveryTests {
 
         // Then
         let retirement = LegacyStoreRetirement(
-            writeBackStoppedAt: EpochMilliseconds(MigrationTestValues().nextDayTime),
+            writeBackStoppedAt: EpochMilliseconds(values.nextDayTime),
             retiredAt: EpochMilliseconds(resolutionTime),
             dataThrough: EpochMilliseconds(leftover.lastMatchedAt)
         )
@@ -431,9 +431,7 @@ private extension RetiredStoreRecoveryTests {
                 OrderRecord.fixture(id: id, photos: id == "A0001" ? [photo] : [])
             }
         )
-        try device.insert(
-            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestValues().launchTime)]
-        )
+        try device.insert([CurrencyMetadataRecord(code: "TWD", lastUpdated: values.launchTime)])
         try await device.switchToSharedLedger()
         try SharedLedgerDamage.fileTruncated.apply(to: device)
         let launch = await device.launchNextDay()
@@ -466,9 +464,9 @@ private extension RetiredStoreRecoveryTests {
     /// - Returns: 預期的退役紀錄
     func makeRenewedRetirement() -> LegacyStoreRetirement {
         LegacyStoreRetirement(
-            writeBackStoppedAt: EpochMilliseconds(MigrationTestValues().switchTime),
+            writeBackStoppedAt: EpochMilliseconds(values.switchTime),
             retiredAt: EpochMilliseconds(resolutionTime),
-            dataThrough: EpochMilliseconds(MigrationTestValues().switchTime)
+            dataThrough: EpochMilliseconds(values.switchTime)
         )
     }
 }

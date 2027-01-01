@@ -173,8 +173,9 @@ extension SwitchStop {
     /// - Parameter device: 以 SwiftData 為主、已經匯入過的裝置
     /// - Throws: 改變權限、讀寫任何一個資料庫失敗時丟出錯誤
     func interruptSwitch(on device: MigrationTestDevice) async throws {
+        let values = MigrationTestValues()
         try obstruct(device)
-        let operations = device.makeAssembly(at: MigrationTestValues().switchTime).makeOperations()
+        let operations = device.makeAssembly(at: values.switchTime).makeOperations()
         let cache = LockingCurrencyCache(
             cache: operations.launch.switching.legacyCurrencyCache,
             directory: device.locations.rootDirectory
@@ -189,7 +190,7 @@ extension SwitchStop {
         if restoresImportCount {
             try MigrationStateStore(
                 directory: device.locations.rootDirectory,
-                writerBuild: MigrationTestValues().appVersion
+                writerBuild: values.appVersion
             )
             .recordImportStart()
         }

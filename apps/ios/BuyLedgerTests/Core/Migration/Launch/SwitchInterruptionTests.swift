@@ -15,6 +15,9 @@ struct SwitchInterruptionTests {
 
     // MARK: - Properties
 
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     /// 訂單的照片
     private let photo = Data([1, 2, 3])
 
@@ -30,8 +33,8 @@ struct SwitchInterruptionTests {
         let device = try MigrationTestDevice(
             inserting: [
                 OrderRecord.fixture(photos: [photo]),
-                CurrencyMetadataRecord(code: "USD", lastUpdated: MigrationTestValues().launchTime),
-                CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestValues().launchTime),
+                CurrencyMetadataRecord(code: "USD", lastUpdated: values.launchTime),
+                CurrencyMetadataRecord(code: "TWD", lastUpdated: values.launchTime),
             ]
         )
         try await device.importLegacyStore()
@@ -45,16 +48,14 @@ struct SwitchInterruptionTests {
             hasSwitchTime: try device.sharedMeta("primarySwitchedAt") != nil,
             unfinishedImportCount: device.state?.unfinishedImportCount
         )
-        let relaunchTime = MigrationTestValues().switchTime.addingTimeInterval(60)
+        let relaunchTime = values.switchTime.addingTimeInterval(60)
 
         // When
         let launch = await device.launch(at: relaunchTime)
 
         // Then
         let isSwitchedBefore = stop.expectedProgress.primaryStore == .shared
-        let switchedAt = EpochMilliseconds(
-            isSwitchedBefore ? MigrationTestValues().switchTime : relaunchTime
-        )
+        let switchedAt = EpochMilliseconds(isSwitchedBefore ? values.switchTime : relaunchTime)
         #expect(progress == stop.expectedProgress)
         #expect(
             launch.gates
@@ -87,15 +88,12 @@ struct SwitchInterruptionTests {
         try device.setSharedMeta("primarySwitchedAt", to: "1000")
 
         // When
-        let launch = await device.launch(at: MigrationTestValues().nextDayTime)
+        let launch = await device.launch(at: values.nextDayTime)
 
         // Then
         #expect(launch.gates == [.checking, .ready])
         #expect(launch.preparedMode == .sharedPrimary)
-        #expect(
-            try await launch.sharedStatus().switchedAt
-                == EpochMilliseconds(MigrationTestValues().switchTime)
-        )
+        #expect(try await launch.sharedStatus().switchedAt == EpochMilliseconds(values.switchTime))
         try await launch.terminate()
         try device.remove()
     }
@@ -113,7 +111,7 @@ struct SwitchInterruptionTests {
         try device.insert([OrderRecord.fixture(id: "B0001")])
 
         // When
-        let launch = await device.launch(at: MigrationTestValues().nextDayTime)
+        let launch = await device.launch(at: values.nextDayTime)
 
         // Then
         #expect(launch.preparedMode == .sharedPrimary)

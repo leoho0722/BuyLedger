@@ -15,6 +15,9 @@ struct UnreadableStateFileTests {
 
     // MARK: - Properties
 
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     /// 隔天啟動時，讀不到的狀態檔改名保留的名稱
     private let retainedFileName = "BuyLedger-migration-state-unreadable-20261225T093015123Z.json"
 
@@ -50,7 +53,7 @@ struct UnreadableStateFileTests {
         let block = LaunchBlock(
             reason: .stateFileUnreadable(canRebuildFromLedger: true),
             legacyStore: .retired(
-                dataThrough: EpochMilliseconds(MigrationTestValues().switchTime),
+                dataThrough: EpochMilliseconds(values.switchTime),
                 isStored: true
             ),
             sharedOrderCount: 2
@@ -228,9 +231,7 @@ struct UnreadableStateFileTests {
         #expect(movedNamesWhileBlocked == [])
         #expect(try rootEntryNames(of: device).contains(retainedFileName))
 
-        let launch = await device.launch(
-            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
-        )
+        let launch = await device.launch(at: values.nextDayTime.addingTimeInterval(60))
         #expect(launch.status.gate == .ready)
         #expect(try device.movedAsideDirectoryNames().count == 1)
         #expect(
@@ -253,7 +254,7 @@ struct UnreadableStateFileTests {
         try replaceStateFileWithUnreadableOne(on: device)
         let filePaths = try device.filePaths()
         let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
-        var assembly = device.makeAssembly(at: MigrationTestValues().nextDayTime)
+        var assembly = device.makeAssembly(at: values.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
             makeStoreFailingSequenceWrite(in: directory, writerBuild: writerBuild)
         }
@@ -356,7 +357,7 @@ struct UnreadableStateFileTests {
         try replaceStateFileWithUnreadableOne(on: device)
         let filePaths = try device.filePaths()
         let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: isSwitched)
-        var assembly = device.makeAssembly(at: MigrationTestValues().nextDayTime)
+        var assembly = device.makeAssembly(at: values.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
             failure.makeStore(in: directory, writerBuild: writerBuild)
         }
@@ -378,9 +379,7 @@ struct UnreadableStateFileTests {
         #expect(device.summaries.count == 1)
         try await launch.terminate()
 
-        let nextLaunch = await device.launch(
-            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
-        )
+        let nextLaunch = await device.launch(at: values.nextDayTime.addingTimeInterval(60))
         #expect(nextLaunch.blockReason == reason)
         #expect(try device.filePaths() == filePaths)
         try await nextLaunch.terminate()
@@ -416,9 +415,7 @@ struct UnreadableStateFileTests {
         try await interrupted.terminate()
 
         // When
-        let launch = await device.launch(
-            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
-        )
+        let launch = await device.launch(at: values.nextDayTime.addingTimeInterval(60))
 
         // Then
         #expect(launch.status.gate == .ready)

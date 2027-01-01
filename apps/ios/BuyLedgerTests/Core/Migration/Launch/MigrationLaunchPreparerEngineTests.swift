@@ -17,6 +17,11 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct MigrationLaunchPreparerEngineTests {
 
+    // MARK: - Properties
+
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     /// 驗證已經切換的裝置在準備完成後回報資料可用，而且舊資料已經匯入
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
@@ -25,7 +30,7 @@ struct MigrationLaunchPreparerEngineTests {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
-        let launch = makeLaunch(device.makeAssembly(at: MigrationTestValues().nextDayTime))
+        let launch = makeLaunch(device.makeAssembly(at: values.nextDayTime))
 
         // When
         let first = RecordingLaunchReadinessEmitter.Record(
@@ -73,7 +78,7 @@ struct MigrationLaunchPreparerEngineTests {
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
         try WriteBackLeftover().apply(to: device)
-        let launch = makeLaunch(device.makeAssembly(at: MigrationTestValues().nextDayTime))
+        let launch = makeLaunch(device.makeAssembly(at: values.nextDayTime))
 
         // When
         let observation = launch.prepare()
@@ -82,7 +87,7 @@ struct MigrationLaunchPreparerEngineTests {
         let sharedRetirement = await launch.sharedStatus()?.retirement
 
         // Then
-        let launchedAt = EpochMilliseconds(MigrationTestValues().nextDayTime)
+        let launchedAt = EpochMilliseconds(values.nextDayTime)
         let retirement = LegacyStoreRetirement(stoppedAt: launchedAt, dataThrough: launchedAt)
         #expect(result == .dataAvailable(legacyData: .imported))
         #expect(state?.retirement == retirement)
@@ -135,15 +140,13 @@ struct MigrationLaunchPreparerEngineTests {
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
         let previous = try #require(device.state?.retirement)
-        let switchedAt = EpochMilliseconds(
-            MigrationTestValues().switchTime.addingTimeInterval(7_200)
-        )
+        let switchedAt = EpochMilliseconds(values.switchTime.addingTimeInterval(7_200))
         try device.setStateFields([.switchedAt: switchedAt.value])
         try device.setSharedMeta("primarySwitchedAt", to: String(switchedAt.value))
         try device.stateDirectory.writeSequences(
             MigrationSequences(writeIntent: 3, secondaryApplied: 3)
         )
-        let launch = makeLaunch(device.makeAssembly(at: MigrationTestValues().nextDayTime))
+        let launch = makeLaunch(device.makeAssembly(at: values.nextDayTime))
 
         // When
         let observation = launch.prepare()
@@ -170,7 +173,7 @@ struct MigrationLaunchPreparerEngineTests {
         try await device.switchToSharedLedger()
         let state = try #require(device.state)
         try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
-        let launch = makeLaunch(device.makeAssembly(at: MigrationTestValues().nextDayTime))
+        let launch = makeLaunch(device.makeAssembly(at: values.nextDayTime))
 
         // When
         let observation = launch.prepare()
@@ -219,7 +222,7 @@ struct MigrationLaunchPreparerEngineTests {
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
         try SharedLedgerDamage.fileTruncated.apply(to: device)
-        let launch = makeLaunch(device.makeAssembly(at: MigrationTestValues().nextDayTime))
+        let launch = makeLaunch(device.makeAssembly(at: values.nextDayTime))
         let observation = launch.prepare()
         let blocked = try #require(await launch.nextSettledRecord()?.prompt)
 
@@ -257,10 +260,7 @@ struct MigrationLaunchPreparerEngineTests {
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let capacity = LockedValue<Int64>(1)
         let launch = makeLaunch(
-            device.makeAssembly(
-                at: MigrationTestValues().switchTime,
-                readAvailableCapacity: { capacity.value }
-            )
+            device.makeAssembly(at: values.switchTime, readAvailableCapacity: { capacity.value })
         )
         let observation = launch.prepare()
         let aborted = await launch.nextSettledRecord()
@@ -302,7 +302,7 @@ struct MigrationLaunchPreparerEngineTests {
         let log = EventLog()
         let launch = makeLaunch(
             device.makeAssembly(
-                at: MigrationTestValues().nextDayTime,
+                at: values.nextDayTime,
                 database: LegacyDatabaseSpy(device.makeDatabase(), failingFromRead: 1)
             )
         ) { log.append("搬移檔案") }

@@ -89,6 +89,7 @@ struct MigrationAssemblyTests {
     @Test
     func readAvailableCapacity_預設的讀取方式_讀得到剩餘空間() async throws {
         // Given
+        let values = MigrationTestValues()
         let directory = try TemporaryLedgerDirectory()
         let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
         let container = TestContainerCreationLock().withLock {
@@ -106,8 +107,8 @@ struct MigrationAssemblyTests {
                     isAvailable: true
                 )
             },
-            appVersion: MigrationTestValues().appVersion,
-            now: { MigrationTestValues().launchTime },
+            appVersion: values.appVersion,
+            now: { values.launchTime },
             makeUUID: { UUID(0) },
             recordSummary: { _ in }
         )

@@ -14,6 +14,11 @@ import Testing
 /// 裝置上沒有 SwiftData 時直接以空的共用資料庫開始，以及從切換前的備份還原的單元測試，使用真正的檔案
 struct NewInstallationTests {
 
+    // MARK: - Properties
+
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     // spectra-scenario: primary-store-switch / A new installation
     /// 驗證第一次安裝直接以空的共用資料庫為主：不匯入，不建立 SwiftData 與冷備份；下次啟動也不顯示準備中
     ///
@@ -28,7 +33,7 @@ struct NewInstallationTests {
         _ = await launch.perform(.cleanUpAfterLaunch)
 
         // Then
-        let installedAt = EpochMilliseconds(MigrationTestValues().switchTime)
+        let installedAt = EpochMilliseconds(values.switchTime)
         let status = try await launch.sharedStatus()
         #expect(launch.gates == [.checking, .ready])
         #expect(launch.preparedMode == .sharedPrimary)
@@ -64,7 +69,7 @@ struct NewInstallationTests {
     func perform_記下沒有SwiftData之後終止_下次啟動接著完成() async throws {
         // Given
         let device = try MigrationTestDevice()
-        let operations = device.makeAssembly(at: MigrationTestValues().launchTime).makeOperations()
+        let operations = device.makeAssembly(at: values.launchTime).makeOperations()
         await operations.preparer.establishState(from: .missing)
         try #require(await operations.ledger.openOrCreate())
         try #require(await operations.ledger.markLegacyStoreAbsent())
@@ -81,7 +86,7 @@ struct NewInstallationTests {
         #expect(device.state?.primaryStore == .shared)
         #expect(
             try await launch.sharedStatus().legacyStoreAbsentAt
-                == EpochMilliseconds(MigrationTestValues().launchTime)
+                == EpochMilliseconds(values.launchTime)
         )
         #expect(!device.hasLegacyStoreFile)
         try await launch.terminate()

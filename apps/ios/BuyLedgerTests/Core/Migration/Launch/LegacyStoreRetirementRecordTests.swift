@@ -15,6 +15,11 @@ import Testing
 /// - Note: 依序寫狀態檔、共用資料庫，再刪除序號檔；使用真正的兩個資料庫與檔案
 struct LegacyStoreRetirementRecordTests {
 
+    // MARK: - Properties
+
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     // spectra-scenario: primary-store-switch / The legacy store is retired when the write-back stops
     // spectra-scenario: primary-store-switch / The write-back was behind when it stopped
     /// 驗證確定兩邊相同時資料日期是停止寫回的時間，不能確定時是上次比對相同的時間並記下原因；
@@ -69,7 +74,7 @@ struct LegacyStoreRetirementRecordTests {
         #expect(launch.gates == [.checking, .ready])
         #expect(launch.preparedMode == .sharedPrimary)
         #expect(device.state?.retirement == retirement)
-        #expect(device.state?.switchedAt == EpochMilliseconds(MigrationTestValues().switchTime))
+        #expect(device.state?.switchedAt == EpochMilliseconds(values.switchTime))
         #expect(status.retirement == retirement)
         #expect(status.issues == makeIssues(example.lag))
         #expect(status.unfinishedLanding == nil)
@@ -100,9 +105,7 @@ struct LegacyStoreRetirementRecordTests {
         try device.acceptSharedMeta("legacyStoreRetiredAt")
 
         // When
-        let launch = await device.launch(
-            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
-        )
+        let launch = await device.launch(at: values.nextDayTime.addingTimeInterval(60))
 
         // Then
         let retirement = makeRetirement(leftover, isBehind: true)
@@ -132,7 +135,7 @@ struct LegacyStoreRetirementRecordTests {
             unfinishedLandingBackupName: "landing-20261225T093015123Z"
         )
         let device = try await makeDevice(leftover)
-        var assembly = device.makeAssembly(at: MigrationTestValues().nextDayTime)
+        var assembly = device.makeAssembly(at: values.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
             makeStoreKeepingWriteBackRecord(in: directory, writerBuild: writerBuild)
         }
@@ -142,9 +145,7 @@ struct LegacyStoreRetirementRecordTests {
         try await interrupted.terminate()
 
         // When
-        let launch = await device.launch(
-            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
-        )
+        let launch = await device.launch(at: values.nextDayTime.addingTimeInterval(60))
 
         // Then
         let retirement = makeRetirement(leftover, isBehind: true)
@@ -173,7 +174,7 @@ struct LegacyStoreRetirementRecordTests {
         )
         let device = try await makeDevice(leftover)
         let isFailing = LockedValue(true)
-        var assembly = device.makeAssembly(at: MigrationTestValues().nextDayTime)
+        var assembly = device.makeAssembly(at: values.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
             MigrationStateTestDirectory(url: directory).makeStoreFailingStateWrite(
                 writerBuild: writerBuild,
@@ -222,7 +223,7 @@ struct LegacyStoreRetirementRecordTests {
         try await device.launchNextDay().terminate()
         try device.acceptSharedMeta("legacyStoreRetiredAt")
         try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
-        let relaunchTime = MigrationTestValues().nextDayTime.addingTimeInterval(60)
+        let relaunchTime = values.nextDayTime.addingTimeInterval(60)
 
         // When
         let launch = await device.launch(at: relaunchTime)
@@ -247,12 +248,12 @@ struct LegacyStoreRetirementRecordTests {
         // Given
         let leftover = WriteBackLeftover()
         let device = try await makeDevice(leftover)
-        let switchedAt = EpochMilliseconds(MigrationTestValues().switchTime)
+        let switchedAt = EpochMilliseconds(values.switchTime)
         try device.setStateFields([.landedAt: switchedAt.value - 1])
         try device.setSharedMeta("landedAt", to: String(switchedAt.value - 1))
 
         // When
-        let launch = await device.launch(at: MigrationTestValues().launchTime)
+        let launch = await device.launch(at: values.launchTime)
 
         // Then
         let retirement = try #require(device.state?.retirement)
@@ -276,9 +277,7 @@ struct LegacyStoreRetirementRecordTests {
         let stateFileData = device.stateFileData
 
         // When
-        let launch = await device.launch(
-            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
-        )
+        let launch = await device.launch(at: values.nextDayTime.addingTimeInterval(60))
 
         // Then
         let status = try await launch.sharedStatus()

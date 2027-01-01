@@ -18,6 +18,9 @@ struct MigrationImportFlowTests {
 
     // MARK: - Properties
 
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     /// 還沒切換、沒有匯入正在進行時的狀態檔
     private let idleState = MigrationState(
         primaryStore: .swiftData,
@@ -51,7 +54,7 @@ struct MigrationImportFlowTests {
 
         // Then
         let status = try await launch.sharedStatus()
-        let launchTime = EpochMilliseconds(MigrationTestValues().launchTime)
+        let launchTime = EpochMilliseconds(values.launchTime)
         #expect(launch.modes == [.notImported, .importing, .sharedPrimary])
         #expect(mode == .sharedPrimary)
         #expect(launch.status.report?.ledger.status == status)
@@ -66,7 +69,7 @@ struct MigrationImportFlowTests {
             device.stateAccess == .established(
                 MigrationState(
                     primaryStore: .shared,
-                    writerBuild: MigrationTestValues().appVersion,
+                    writerBuild: values.appVersion,
                     hasUnlandedSharedData: true,
                     switchedAt: launchTime,
                     retirement: LegacyStoreRetirement(
@@ -144,7 +147,7 @@ struct MigrationImportFlowTests {
             inserting: [OrderRecord.fixture(photos: [photo])]
         )
         try await interruptImport(on: device, afterStoring: [photo, Data([9])])
-        try await device.switchToSharedLedger(at: MigrationTestValues().launchTime)
+        try await device.switchToSharedLedger(at: values.launchTime)
         let photoCount = try makePhotosOld(on: device).count
 
         // When
@@ -242,7 +245,7 @@ struct MigrationImportFlowTests {
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let store = MigrationStateStore(
             directory: device.locations.rootDirectory,
-            writerBuild: MigrationTestValues().appVersion
+            writerBuild: values.appVersion
         )
         try store.establish(from: .missing)
         for _ in 1...5 {
