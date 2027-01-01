@@ -82,7 +82,7 @@ fun makePlatformBindings(
         storeFaultReporter = LogStoreFaultReporter(),
         network = makeNetworkBindings(context, httpEngine, backend, ioDispatcher),
         aiSummary = AndroidAISummaryBindings(
-            generator = LkaiSummaryGenerator(
+            generator = LKAISummaryGenerator(
                 engine = httpEngine,
                 logWarning = { message -> Log.w("AISummary", message) },
             ),

@@ -203,9 +203,9 @@
   - Block Store 的呼叫包在一層可替換的介面後面，JVM 測試以假的實作驗證上述分支。
   - 輸入中的金鑰放在那一層的 ViewModel，旋轉與切換語言時還在，不寫入 `SavedStateHandle` 也不用 `rememberSaveable`，不進保存的畫面狀態；儲存時以 `SecretText` 送一次意圖。
   - 不需要修改 `14` 的 `data_extraction_rules.xml`：Block Store 的資料不在 App 的檔案裡。版本在 apply 時依官方文件決定。
-- `AISummaryGenerator` (`platform/LkaiSummaryGenerator`)，以 LKAIKit 的 Android 版實作：`generate(request, emitter)` 在呼叫端的 coroutine 收集串流，片段交給 `emitter`，錯誤依 `ai-order-summary` 的分類對應成與 iOS 相同的失敗代碼並回傳，以 iOS 使用的同一份 `ai-summary-failure-cases.json` 驗證；呼叫端取消時收集與 HTTP 請求一起中斷，不回報錯誤；`isAvailable()` 回傳 true。
+- `AISummaryGenerator` (`platform/LKAISummaryGenerator`)，以 LKAIKit 的 Android 版實作：`generate(request, emitter)` 在呼叫端的 coroutine 收集串流，片段交給 `emitter`，錯誤依 `ai-order-summary` 的分類對應成與 iOS 相同的失敗代碼並回傳，以 iOS 使用的同一份 `ai-summary-failure-cases.json` 驗證；呼叫端取消時收集與 HTTP 請求一起中斷，不回報錯誤；`isAvailable()` 回傳 true。
   - 版本目錄釘選 `lkaikit`。App 的 OkHttp engine、`:network` 的 Ktor 和 LKAIKit 帶進來的 `ktor-client-core` 用同一個版本，升級時一起升：Gradle 只會提高 `ktor-client-core`，不會跟著提高 App 寫的 engine。
-  - OkHttp engine 由 `:app` 建立一份，`LkaiSummaryGenerator` 使用它，也經平台綁定交給 `:bridge` 給 `BackendClient` 用；讀取逾時設 60 秒 (預設 10 秒，模型思考較久時會以 `Transport` 失敗)，整體時限仍由共用的 AI 摘要 Store 控制，後端請求的 15 秒由 `BackendClient` 控制。不開啟轉址，也不加會記錄標頭的 interceptor：兩者都可能讓金鑰或 App Check token 外流 (Anthropic 的 access token 在 `Authorization`、API Key 在 `x-api-key`，OpenAI 在 `Authorization`，Gemini 在 `x-goog-api-key`)。測試以 Ktor 的 `MockEngine` 取代。
+  - OkHttp engine 由 `:app` 建立一份，`LKAISummaryGenerator` 使用它，也經平台綁定交給 `:bridge` 給 `BackendClient` 用；讀取逾時設 60 秒 (預設 10 秒，模型思考較久時會以 `Transport` 失敗)，整體時限仍由共用的 AI 摘要 Store 控制，後端請求的 15 秒由 `BackendClient` 控制。不開啟轉址，也不加會記錄標頭的 interceptor：兩者都可能讓金鑰或 App Check token 外流 (Anthropic 的 access token 在 `Authorization`、API Key 在 `x-api-key`，OpenAI 在 `Authorization`，Gemini 在 `x-goog-api-key`)。測試以 Ktor 的 `MockEngine` 取代。
   - 失敗對應和 iOS 在 `03-ios-backend-credentials` 之後的對應相同：`InvalidApiKey` 與 `PermissionDenied` 在畫面上都是驗證失敗，但只有前者會讓共用程式碼換新發放的憑證，`QuotaExceeded` 為額度用完，`RateLimited` 為 429，`ServiceUnavailable` 帶它的狀態碼，`InvalidRequest`、`Refused`、`Transport`、`InvalidResponse` 各自對應；`when` 寫 `else` 對應未知錯誤。`CancellationException` 重新丟出，不當成失敗。
   - log 只記 `LKAIException` 的 `message` (每個種類固定的英文)，不把整個例外交給 `Log`：`Transport` 的 `cause` 是 engine 原本的例外，文字可能含端點網址；`InvalidRequest` 的 `developerMessage`、`Refused` 的 `detail` 與 `InvalidResponse` 的 `reason` 可能引用使用者的內容，也不寫進 log。0.1.2 起的金鑰遮蔽不改變這條規則：它只認得完整的金鑰，服務自己打碼或編碼過的片段認不出來。回傳給共用程式碼的失敗只有代碼，不帶這些文字。
   - 依 `AISummaryRequest` 帶的憑證種類建立 client：`access_token` 以 `Authorization: Bearer` 送出，`api_key` 以供應商的 API Key 標頭送出。兩種憑證由 0.1.3 的兩個建立方式分別處理，App 不自己組標頭。
@@ -301,7 +301,7 @@
 
 - `backend-ai-service`「The backend provides the menu of selectable AI models」要求新平台的 App 在上架前對選單內的每個模型實測。請求由各平台的 App 組成，iOS 通過不代表 Android 也通過：LKAIKit 的 Android 版是另一份實作，版本也不同。
 - 提示與通過條件和 `01-backend-service` 相同：每個模型各用 8 筆範例訂單與 200 個品項的提示執行三次，六次都在 30 秒的上限內完成而且沒有失敗才算通過。
-- 以量完即刪的 instrumented 測試在模擬器執行，使用正式的 `LkaiSummaryGenerator` 與 OkHttp engine。發放的憑證只放在記憶體，所以測試經正式的 `BackendAIService` 向測試環境取得，App 驗證使用模擬器上已經登記的 debug token；憑證與 token 都不寫進檔案、log 與輸出。
+- 以量完即刪的 instrumented 測試在模擬器執行，使用正式的 `LKAISummaryGenerator` 與 OkHttp engine。發放的憑證只放在記憶體，所以測試經正式的 `BackendAIService` 向測試環境取得，App 驗證使用模擬器上已經登記的 debug token；憑證與 token 都不寫進檔案、log 與輸出。
 - 費用算在測試環境使用的 Anthropic Key，以目前的三個模型計算最多約 US$3 (計算值：18 次都用滿 16,000 個輸出 token)。這把 Key 的用量限制不夠時，先請使用者提高。
 - 有模型沒通過時不出 build，由使用者決定做法：從選單移除 (iOS 也不能再選)、調整 Android 請求的思考程度，或放寬 30 秒的上限 (兩個平台一起改)。
 - 決策來源：每個平台都要實測依架構審查的建議 (2026-12-25)，做法由主對話代選。
@@ -512,7 +512,7 @@
 - **守門**：`AndroidVisualTokenScanTest` 故意寫 `13.dp` 或在畫面直接用 Material 3 的 `Button` 時失敗並指出檔案與行；字串的掃描在寫死百分比或兩個變數沒有位置參數時失敗；CI 的截圖比對在參考圖不同時失敗，正體中文正確繪製。
 - **發放的憑證**：從 `sealed-key.json` 的私鑰導出的公鑰和樣本相同，並解出樣本寫明的明文，換私鑰或換 `info` 都失敗；三份憑證樣本與各自的 `future/` 版本讀出種類、內容與 `expiresAfter`；產生一次摘要後，App 資料目錄的所有檔案 (含偏好設定、資料庫與不進備份的目錄) 搜尋不到憑證。
 - **自填的金鑰**：`SecureCredentialStorage` 的 JVM 測試以假的 Block Store 涵蓋加密可用與不可用的 `shouldBackupToCloud`、不可用時讀取回報沒有、存失敗回報類別；有 Google Play services 的模擬器上以 instrumented 測試實際存取與清除，並依官方流程確認解除安裝再重裝後仍在；儲存後偏好設定檔與 App 的其他檔案搜尋不到金鑰值；輸入中的金鑰在行程重建後不存在。
-- **AI 摘要**：`LkaiSummaryGenerator` 的 JVM 測試以 Ktor `MockEngine` 涵蓋串流、每一種 `LKAIException` 的對應與取消，並執行 `ai-summary-failure-cases.json` 的每一列；模擬器連測試環境，以發放的憑證與自填金鑰各產生一次摘要 (截圖寫進紀錄)，`optimized` 也產生一次。
+- **AI 摘要**：`LKAISummaryGenerator` 的 JVM 測試以 Ktor `MockEngine` 涵蓋串流、每一種 `LKAIException` 的對應與取消，並執行 `ai-summary-failure-cases.json` 的每一列；模擬器連測試環境，以發放的憑證與自填金鑰各產生一次摘要 (截圖寫進紀錄)，`optimized` 也產生一次。
 - **模型**：選單內的每個模型都有 Android 的實測紀錄，六次摘要都在 30 秒內完成；沒通過的有使用者的決定。
 - **範圍外**：雙欄版面、資料匯入、App 內備份、還原與匯出、自訂的統計事件、資料遷移狀態頁、後端的程式與契約、Wear OS。
 

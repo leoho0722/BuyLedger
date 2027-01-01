@@ -39,7 +39,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** 測試 AI 摘要的請求、串流與紀錄；供應商使用替身，內容是 Anthropic 的回應格式。失敗的分類由 [AISummaryFailureCaseTableTest] 驗證 */
-class LkaiSummaryGeneratorTest {
+class LKAISummaryGeneratorTest {
 
     /** 寫進 log 的內容 */
     private val warnings = mutableListOf<String>()
@@ -239,7 +239,7 @@ class LkaiSummaryGeneratorTest {
             model = "example-model",
             credential = AICredential(credentialType, SecretText(API_KEY)),
         )
-        return LkaiSummaryGenerator(engine, warnings::add).generate(request, emitter)
+        return LKAISummaryGenerator(engine, warnings::add).generate(request, emitter)
     }
 
     /**

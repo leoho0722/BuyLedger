@@ -77,7 +77,7 @@ class AISummaryFailureCaseTableTest {
             model = "example-model",
             credential = AICredential(AICredentialType.ACCESS_TOKEN, SecretText("example-token-not-real")),
         )
-        val result = MockEngine(configuration).use { LkaiSummaryGenerator(it, logWarning).generate(request, emitter) }
+        val result = MockEngine(configuration).use { LKAISummaryGenerator(it, logWarning).generate(request, emitter) }
         return CaseOutput(chunks, (result as? AISummaryResult.Failed)?.failure?.toCase())
     }
 

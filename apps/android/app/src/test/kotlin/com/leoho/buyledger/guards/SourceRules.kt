@@ -317,7 +317,7 @@ internal val sourceRules = importRules + featureRules + listOf(
         pattern = Regex("""\b(?:io\.ktor|okhttp3)\b"""),
         sample = "import io.ktor.client.HttpClient",
         allowedFiles = setOf(
-            "platform/LkaiSummaryGenerator.kt",
+            "platform/LKAISummaryGenerator.kt",
             "platform/PlatformBindingsAssembly.kt",
             "platform/backend/BackendHttpEngine.kt",
         ),

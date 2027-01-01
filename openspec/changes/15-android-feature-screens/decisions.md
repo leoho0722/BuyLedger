@@ -527,7 +527,7 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 
 ### AI 摘要的產生器 (6.3 的一部分，2026-12-26，進行中)
 
-先以 LKAIKit 0.1.2 實作 `LkaiSummaryGenerator`，`Authorization` 標頭與 `ai-summary-failure-cases.json` 的測試在「憑證的種類與自己的金鑰優先」補上。
+先以 LKAIKit 0.1.2 實作 `LKAISummaryGenerator`，`Authorization` 標頭與 `ai-summary-failure-cases.json` 的測試在「憑證的種類與自己的金鑰優先」補上。
 
 | 項目 | 決定 | 理由 | 替代做法 | 決策來源 |
 | --- | --- | --- | --- | --- |

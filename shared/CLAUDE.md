@@ -262,6 +262,7 @@
 
 - **兩個字母的縮寫全部大寫，三個字母以上只大寫第一個**，例如 `AISummaryStore`、`FXStore`、`HttpBackendAIService`；在小寫開頭的名稱最前面時全部小寫，例如 `aiSummary`。這是 Kotlin 官方的規範，和 Android 的風格指南不同，照它寫才和 Swift 端的名稱一致。
   - Swift Export 產生 `sealedType()` 的 case 時只把第一個字母轉成小寫，所以 `AISummaryRequested` 在 Swift 寫成 `.aISummaryRequested`。
+  - 相連的縮寫分開算，不合成一個：`LKAISummaryGenerator` 是 `LK` 與 `AI`。
   - `Id` 不算縮寫，寫成 `orderId`；套件名稱全部小寫相連，例如 `aisummary`、`orderdetail`。
   - 對照檔的測試類別由檔名產生，檔名用到新的兩個字母縮寫時，加進 `ParityFixtureSource` 的 `twoLetterAcronyms`。
   - 保存設定用的鍵 `settings.useAiSummary` 不可以跟著改，改了會讀不到使用者原本的設定。
