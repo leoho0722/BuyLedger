@@ -15,7 +15,7 @@ struct AISummaryServiceTransportTests {
 
     // MARK: - Properties
 
-    /// 建立受測的服務
+    /// 受測服務的建立方式
     private let support = AISummaryServiceTestSupport()
 
     /// 驗證供應商要求轉址時，憑證與摘要內容不送往新的主機，串流以錯誤結束

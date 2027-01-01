@@ -13,7 +13,7 @@ struct ToolReadableWidthGuardTests {
 
     // MARK: - Properties
 
-    /// 取得 `apps/ios` 的位置
+    /// `apps/ios` 目錄的位置
     private let paths = TestPaths()
 
     /// 驗證各工具的捲動容器與編輯表單都直接套用對照表指定類型的閱讀寬度修飾

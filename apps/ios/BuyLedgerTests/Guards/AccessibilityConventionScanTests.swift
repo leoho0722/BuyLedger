@@ -13,7 +13,7 @@ struct AccessibilityConventionScanTests {
 
     // MARK: - Properties
 
-    /// 取得 `apps/ios` 的位置
+    /// `apps/ios` 目錄的位置
     private let paths = TestPaths()
 
     /// 驗證正式原始碼中以條件式勾號表示選取的列都加上 `isSelected` 標準特徵，讓 VoiceOver 與 rotor 能辨識選取狀態

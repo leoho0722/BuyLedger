@@ -17,7 +17,7 @@ struct InsightsViewStateTests {
 
     // MARK: - Properties
 
-    /// 建立分析頁的統計內容
+    /// 分析頁統計內容的建立方式
     private let support = InsightsTestSupport()
 
     /// 收下讀不懂的欄位紀錄

@@ -16,7 +16,7 @@ struct BackendClientTests {
 
     // MARK: - Properties
 
-    /// 建立受測的用戶端與測試回應
+    /// 受測用戶端與測試回應的建立方式
     private let support = BackendClientTestSupport()
 
     /// App Check 的固定 token 與取得方式

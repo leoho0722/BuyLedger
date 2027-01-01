@@ -21,7 +21,7 @@ struct OrderEditStoreFactoryFocusTests {
 
     // MARK: - Properties
 
-    /// 建立訂單與填寫必填欄位
+    /// 測試訂單與表單必填欄位的內容
     private let support = OrderEditStoreTestSupport()
 
     // spectra-scenario: text-input-ergonomics / New order focuses the first field

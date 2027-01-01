@@ -21,7 +21,7 @@ struct OrderEditStoreFactoryTests {
 
     // MARK: - Properties
 
-    /// 建立訂單與填寫必填欄位
+    /// 測試訂單與表單必填欄位的內容
     private let support = OrderEditStoreTestSupport()
 
     /// 驗證填好必填欄位後才可以儲存，寫入完成後交出新訂單的編號，預先選好的開團一併存檔

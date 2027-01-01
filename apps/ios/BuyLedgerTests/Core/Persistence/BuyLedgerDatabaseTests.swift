@@ -16,7 +16,7 @@ struct BuyLedgerDatabaseTests {
 
     // MARK: - Properties
 
-    /// 建立只在記憶體內的資料庫
+    /// 只在記憶體內的資料庫的建立方式
     private let support = BuyLedgerDatabaseTestSupport()
 
     // spectra-scenario: order-write-integrity / A transaction does not inherit another transaction's context

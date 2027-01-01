@@ -20,7 +20,7 @@ struct AppSessionTests {
 
     // MARK: - Properties
 
-    /// 等待觀察的內容改變
+    /// 觀察內容改變的等待方式
     private let observationSupport = ObservationTestSupport()
 
     /// 驗證建立時只建立一個 Store，並立刻送出目前的場景階段

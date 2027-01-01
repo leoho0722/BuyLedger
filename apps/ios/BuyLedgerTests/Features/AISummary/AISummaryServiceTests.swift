@@ -15,7 +15,7 @@ struct AISummaryServiceTests {
 
     // MARK: - Properties
 
-    /// 建立受測的服務與串流回應
+    /// 受測服務與串流回應的建立方式
     private let support = AISummaryServiceTestSupport()
 
     /// 驗證 `previewValue` 的 `streamSummary` 依序輸出固定的五段 Markdown 摘要片段

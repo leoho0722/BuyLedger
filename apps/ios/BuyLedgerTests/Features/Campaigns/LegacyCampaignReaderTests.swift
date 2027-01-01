@@ -16,7 +16,7 @@ struct LegacyCampaignReaderTests {
 
     // MARK: - Properties
 
-    /// 建立只在記憶體內的資料庫
+    /// 只在記憶體內的資料庫的建立方式
     private let databaseSupport = BuyLedgerDatabaseTestSupport()
 
     // spectra-scenario: persistence-error-contract / An unknown campaign status fails the read

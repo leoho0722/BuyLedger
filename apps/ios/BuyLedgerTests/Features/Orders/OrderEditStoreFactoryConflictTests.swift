@@ -21,7 +21,7 @@ struct OrderEditStoreFactoryConflictTests {
 
     // MARK: - Properties
 
-    /// 建立訂單表單測試用的訂單
+    /// 訂單表單測試共用的訂單
     private let support = OrderEditStoreTestSupport()
 
     // spectra-scenario: order-write-ordering / Continuing on the current content

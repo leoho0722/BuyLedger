@@ -68,10 +68,10 @@ struct LegacyOrderReaderTests {
         ),
     ]
 
-    /// 建立只在記憶體內的資料庫
+    /// 只在記憶體內的資料庫的建立方式
     private let databaseSupport = BuyLedgerDatabaseTestSupport()
 
-    /// 建立測試用的訂單
+    /// 測試訂單的建立方式
     private let orderSupport = OrderTestSupport()
 
     // spectra-scenario: persistence-error-contract / An unknown payment receipt status fails the read

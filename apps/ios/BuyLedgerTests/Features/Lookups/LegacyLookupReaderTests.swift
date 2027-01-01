@@ -16,7 +16,7 @@ struct LegacyLookupReaderTests {
 
     // MARK: - Properties
 
-    /// 建立只在記憶體內的資料庫
+    /// 只在記憶體內的資料庫的建立方式
     private let databaseSupport = BuyLedgerDatabaseTestSupport()
 
     /// 驗證五種主檔都讀得到，費用項目與訂單來源的設定和寫入時相同

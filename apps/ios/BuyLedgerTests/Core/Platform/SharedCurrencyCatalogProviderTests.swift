@@ -17,7 +17,7 @@ struct SharedCurrencyCatalogProviderTests {
 
     // MARK: - Properties
 
-    /// 建立底層錯誤
+    /// 底層錯誤的建立方式
     private let errors = TestErrors()
 
     /// 驗證快取的代碼依服務回傳的順序交出

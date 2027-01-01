@@ -15,7 +15,7 @@ struct CurrencyMetadataServiceTests {
 
     // MARK: - Properties
 
-    /// 建立受測的幣別清單服務
+    /// 受測幣別清單服務的建立方式
     private let support = CurrencyMetadataServiceTestSupport()
 
     /// 測試共用的固定時間與曆法

@@ -15,7 +15,7 @@ struct ExchangeRateServiceTests {
 
     // MARK: - Properties
 
-    /// 建立後端的用戶端與測試回應
+    /// 後端用戶端與測試回應的建立方式
     private let backendSupport = BackendClientTestSupport()
 
     // spectra-scenario: backend-client-access / Observing the network traffic

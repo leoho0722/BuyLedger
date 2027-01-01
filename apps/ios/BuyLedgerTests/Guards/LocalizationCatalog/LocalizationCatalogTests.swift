@@ -13,7 +13,7 @@ struct LocalizationCatalogTests {
 
     // MARK: - Properties
 
-    /// 取得 `apps/ios` 的位置
+    /// `apps/ios` 目錄的位置
     private let paths = TestPaths()
 
     /// 主要字串目錄相對於 apps/ios 的路徑

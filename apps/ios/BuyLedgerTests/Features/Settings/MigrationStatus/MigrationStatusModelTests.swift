@@ -20,7 +20,7 @@ struct MigrationStatusModelTests {
 
     // MARK: - Properties
 
-    /// 等待觀察的內容改變
+    /// 觀察內容改變的等待方式
     private let observationSupport = ObservationTestSupport()
 
     /// 驗證開始接收後要求重新讀出內容一次，並依序顯示引擎的每個狀態

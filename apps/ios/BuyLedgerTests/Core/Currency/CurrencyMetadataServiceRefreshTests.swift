@@ -15,10 +15,10 @@ struct CurrencyMetadataServiceRefreshTests {
 
     // MARK: - Properties
 
-    /// 建立受測的幣別清單服務
+    /// 受測幣別清單服務的建立方式
     private let support = CurrencyMetadataServiceTestSupport()
 
-    /// 建立後端的測試回應
+    /// 後端測試回應的建立方式
     private let backendSupport = BackendClientTestSupport()
 
     // spectra-scenario: persistence-error-contract / An empty code list does not clear an existing cache

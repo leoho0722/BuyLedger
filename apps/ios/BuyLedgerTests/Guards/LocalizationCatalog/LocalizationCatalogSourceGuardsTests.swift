@@ -13,7 +13,7 @@ struct LocalizationCatalogSourceGuardsTests {
 
     // MARK: - Properties
 
-    /// 取得 `apps/ios` 的位置
+    /// `apps/ios` 目錄的位置
     private let paths = TestPaths()
 
     /// 驗證原始碼沒有寫死 `zh_TW` 語系，語系一律跟隨 App 內選擇的語言

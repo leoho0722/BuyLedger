@@ -19,7 +19,7 @@ struct SharedBridgeTests {
 
     // MARK: - Properties
 
-    /// 建立共用模組的環境與綁定
+    /// 共用模組環境與綁定的建立方式
     private let sharedSupport = SharedLedgerTestSupport()
 
     // spectra-scenario: kmp-shared-module / Calling the entry function twice

@@ -19,7 +19,7 @@ struct LegacyLedgerExporterTests {
 
     // MARK: - Properties
 
-    /// 建立共用模組的環境
+    /// 共用模組環境的建立方式
     private let sharedSupport = SharedLedgerTestSupport()
 
     // spectra-scenario: legacy-store-import / The store is unchanged by an import

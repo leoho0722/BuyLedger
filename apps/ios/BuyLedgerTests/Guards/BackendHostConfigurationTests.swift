@@ -15,7 +15,7 @@ struct BackendHostConfigurationTests {
 
     // MARK: - Properties
 
-    /// 取得 `apps/ios` 的位置
+    /// `apps/ios` 目錄的位置
     private let paths = TestPaths()
 
     /// 驗證產物帶有程式碼讀取的設定；失敗訊息不印出設定值

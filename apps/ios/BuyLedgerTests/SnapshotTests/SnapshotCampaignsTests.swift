@@ -21,7 +21,7 @@ struct SnapshotCampaignsTests {
     /// 測試共用的固定時間與曆法
     private let environment = TestEnvironment()
 
-    /// 建立快照用的開團日期
+    /// 快照使用的開團日期
     private let snapshotData = SnapshotTestData()
 
     /// 今天的開團，兩筆訂單各收到一半左右

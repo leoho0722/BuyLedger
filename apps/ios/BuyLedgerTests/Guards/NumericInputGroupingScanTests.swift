@@ -13,7 +13,7 @@ struct NumericInputGroupingScanTests {
 
     // MARK: - Properties
 
-    /// 取得 `apps/ios` 的位置
+    /// `apps/ios` 目錄的位置
     private let paths = TestPaths()
 
     /// 驗證掃描能找到正式原始碼中的 `format: .number` 用法，找不到時表示掃描樣式已失效

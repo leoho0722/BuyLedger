@@ -16,7 +16,7 @@ struct DependencyConventionScanTests {
     /// 直接移除的套件 repository 名稱；它們帶進來的間接套件可能還有別的套件要用，不列
     private static let removedPackages = ["swift-composable-architecture", "swift-dependencies"]
 
-    /// 取得 `apps/ios` 的位置
+    /// `apps/ios` 目錄的位置
     private let paths = TestPaths()
 
     // spectra-scenario: analytics-trend-comparison / Views do not read the current date

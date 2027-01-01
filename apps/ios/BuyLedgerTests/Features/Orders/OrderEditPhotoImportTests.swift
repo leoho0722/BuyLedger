@@ -23,7 +23,7 @@ struct OrderEditPhotoImportTests {
 
     // MARK: - Properties
 
-    /// 建立訂單表單測試用的訂單
+    /// 訂單表單測試共用的訂單
     private let support = OrderEditStoreTestSupport()
 
     /// 遺失照片的測試使用的訂單照片，依顯示順序
