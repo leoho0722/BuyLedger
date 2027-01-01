@@ -11,11 +11,7 @@ import SwiftUI
 /// 一個共用 Store 在 Swift 端的宿主，把 Kotlin 狀態對映成畫面的值
 @Observable
 @MainActor
-final class SharedStoreHost<
-    ViewState: SharedViewState,
-    Intent: SendableMetatype,
-    Output: SendableMetatype
-> {
+final class SharedStoreHost<ViewState, Intent, Output> where ViewState: SharedViewState, Intent: SendableMetatype, Output: SendableMetatype {
 
     // MARK: - Properties
 

@@ -142,6 +142,8 @@
 
 - **不用 `switch`／`if` 運算式賦值** (`let x = switch …`)：先宣告 `let x: T` 再於各分支賦值；在 `@ViewBuilder` 內與 result builder 衝突時抽成 helper。
 - **標在型別、方法與計算屬性上的 `@MainActor`、`@ViewBuilder`、`@Test` 等標記獨立一行，多個時一行一個**：儲存屬性上的標記 (如 `@State`) 不受這條限制。
+- **泛型參數加上限制後放不進一行時，限制改寫成同一行的 `where`，參數不逐行排開** (參考 `SharedStoreSource`)：這一行可以超過 100 字元。
+- **closure 型別放不進一行時在參數的括號內換行** (參考 `SharedStoreSource.readIfChanged`)，不在冒號後面換行。
 - **不為補註解新增顯式 `init`**：能用合成的 memberwise init 就用；只有需要 `@ViewBuilder` trailing closure、無標籤的語意化參數、驗證、轉換或相依注入時才寫。
 
 ## 環境相依性與依賴注入

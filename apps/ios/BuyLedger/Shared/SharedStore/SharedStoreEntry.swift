@@ -29,14 +29,10 @@ struct SharedStoreEntry<Event: SendableMetatype>: Identifiable, Sendable {
     /// - Parameters:
     ///   - handle: 元素保存的 handle
     ///   - makeEvent: 把輸出轉成父層事件，和畫面取走輸出時用同一個函式
-    init<
-        ViewState: SharedViewState,
-        Intent: SendableMetatype,
-        Output: SendableMetatype
-    >(
+    init<ViewState, Intent, Output>(
         _ handle: SharedStoreHandle<ViewState, Intent, Output>,
         makeEvent: @escaping @MainActor (_ output: Output) -> Event
-    ) {
+    ) where ViewState: SharedViewState, Intent: SendableMetatype, Output: SendableMetatype {
         id = handle.id
         isPresentingModal = { handle.host.viewState.isPresentingModal }
         detach = { handle.detach() }
