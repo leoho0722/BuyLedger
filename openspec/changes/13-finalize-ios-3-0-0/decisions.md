@@ -1202,11 +1202,11 @@ iOS 上看得到的改變：照片讀不出來時，檢視照片的畫面說明�
   1. 確認 PR #78 以 merge commit 合併，從最後一個 build tag 到合併前的 feature branch 沒有改到建置輸入。
   2. 從 build tag 切出 `release/ios-3.0` 並推送，再刪除 `features/kmp-3.0.0`；build tag 是這兩個分支 (`release/ios-3.0` 與 `main`) 的祖先。
   3. 確認 `main` 觸發的後端部署在測試環境成功；正式環境由使用者決定是否核准。
-  4. 開一個 PR 進 `main`，由使用者合併，移除 `features/kmp-3.0.0` 的設定與說明：
-     - root `CLAUDE.md` 的「KMP 遷移期間」一節 (Phase 5 仍適用的規則保留到 `15` 封存) 與 root `README.md` 的遷移摘要。
+  4. 使用者在 GitHub 的 `backend-test` 與 `backend-production` 環境移除 `features/kmp-3.0.0` 的分支限制。要在下一步的 PR 合併之前完成：合併會觸發部署，檢查腳本看到允許清單以外的分支就會讓部署失敗。
+  5. 開一個 PR 進 `main`，由使用者合併，移除 `features/kmp-3.0.0` 的設定與說明：
+     - root `CLAUDE.md` 的「KMP 遷移期間」一節 (Phase 5 仍適用的規則保留到 `15` 封存)，以及 root `README.md` 遷移摘要中和 `features/kmp-3.0.0` 有關的說明；進度表保留到 `15` 封存。
      - `ci.yml`、`backend-deploy.yml`，以及逐字比對它們的 `apps/backend/scripts/` (`check-environment-protection.sh`、`workflow_test.go`、`scripts_test.go`)；完成後 `grep -rn "features/kmp-3.0.0" .github apps/backend` 沒有結果。
      - `backend-deploy.yml` 的 `paths` 排除 `apps/backend/**/*_test.go`，並同步 `apps/backend/README.md`、`apps/backend/CLAUDE.md` 與 `apps/ios/README.md` 的觸發條件。
      - 上傳腳本與它的測試保留 `features/kmp-3.0.0`：規格規定由安排下一個 iOS 版本的 change 修改。
      - 改到 `backend-deploy.yml` 會再觸發一次部署，正式環境同樣等使用者核准。
-  5. 使用者在 GitHub 的 `backend-test` 與 `backend-production` 環境移除同名的分支限制。
 - **找得到清單**：封存後這份紀錄移到 `openspec/changes/archive/`，所以同一份清單也放在 PR #78 的說明。
