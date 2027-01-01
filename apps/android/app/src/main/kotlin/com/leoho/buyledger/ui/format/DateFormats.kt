@@ -211,7 +211,7 @@ private fun chineseDateTime(datePattern: String): DateTimeFormatter = DateTimeFo
 /**
  * 建立正體中文的時間
  *
- * Android 12 的樣式文字沒有清晨、中午與晚上等時段，所以逐時對照
+ * 時段逐時對照，不使用樣式文字的時段：分段依系統的語言資料，可能和 iOS 不同
  *
  * @return 例如「下午3:05」的格式
  */

@@ -217,6 +217,8 @@ class KeyboardDismissalTest {
 
             // When
             screen.onMain { isPresented = false }
+            // 鍵盤還沒升起時下一行會立刻通過，所以先等畫面移除
+            composeRule.waitForIdle()
             screen.waitUntil { !screen.isKeyboardShown() }
             screen.onMain { isPresented = true }
             composeRule.waitForIdle()

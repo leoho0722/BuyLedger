@@ -392,7 +392,7 @@ class SourceRulesTest {
             "if (item.name == selected) return",
             "val isSame = item == selected\nval type = exception.javaClass.name",
             "check(item == selected)\nreturn exception\n    .javaClass\n    .simpleName",
-            "window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)",
+            "activity.setRecentsScreenshotEnabled(!isProtected)",
             "focusManager.clearFocus()",
         )
         val path = "ui/orders/OrdersScreen.kt"

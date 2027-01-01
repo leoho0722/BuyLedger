@@ -35,7 +35,7 @@
 ## 帳本資料庫 (`:data`)
 
 - **改資料表時，`.sq`、新的 `.sqm` 與新版本的快照一起提交**，步驟見 [`README.md`](README.md#修改資料表)；已經隨 build 發出的版本不可改寫 `.sqm` 與快照，否則使用者的資料庫升級後會和程式預期的結構不同。新增第一個 `.sqm` 之前，先讓 iOS 區分升級失敗與檔案毀損，否則會引導使用者移開完好的帳本。
-  - `.sq` 與 `.sqm` 只用 SQLite 3.32 以前的語法，dialect 不可高於 `sqlite-3-30-dialect`：iOS 的 SQLite 比較新，在 iOS 測試通過的語法，Android 12 可能無法執行。
+  - `.sq` 與 `.sqm` 只用 SQLite 3.32 以前的語法，dialect 不可高於 `sqlite-3-30-dialect`：這是規格訂的上限，低於兩個平台內建的版本；需要較新的語法時先改規格，並確認最低支援的 Android 與 iOS 都能執行。
   - 原生的 `PRAGMA` 只寫在 `DatabaseHandle` 與各平台的 `DriverFactory` (連線的設定)。
   - 連線的 `synchronous = FULL` 與 iOS 的 `fullfsync` 不可拿掉：照片在提交後立刻刪除，提交還沒寫進儲存裝置就斷電時，訂單會指向已經刪除的照片。
   - Android 在開啟之前就指定 WAL，不在 `onConfigure` 切換：切換會在每次開啟時改寫檔頭，只是讀取也會改變檔案。
@@ -279,7 +279,7 @@
 
 - 兩個平台都要成立的行為寫在 `commonTest`；Koin 的 `verify()` 只能在 JVM 執行，放 `androidHostTest`。
 - **`:data` 的 `commonTest` 也在 Android 裝置上執行**，只在裝置上成立的行為放 `androidDeviceTest`：電腦上的測試用 JDBC，不會用到 Android 的驅動與系統內建的 SQLite。
-  - 改到 `.sq`、`.sqm`、`AndroidDriverFactory` 或照片檔案的操作時，在 API 31 與最新版的模擬器各跑一次 `./gradlew :data:connectedAndroidDeviceTest`；CI 只編譯它，不執行。
+  - 改到 `.sq`、`.sqm`、`AndroidDriverFactory` 或照片檔案的操作時，在 API 36 與最新版的模擬器各跑一次 `./gradlew :data:connectedAndroidDeviceTest`；CI 只編譯它，不執行。
   - `commonTest` 要自己建立資料庫時用 `fileDriverFactory()` 或 `memoryDriverFactory()`，不直接使用平台的驅動；`androidHostTest` 與 `androidDeviceTest` 各有一份實作。
   - 測試不假設資料庫裡只有自己的資料表：Android 會另外建立 `android_metadata`。
 - **讀取對照檔的模組套用 `buyledger.parity-fixtures` 外掛**，載入與比對的程式共用 `parity-support/`，不在模組裡另寫一份。

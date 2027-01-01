@@ -1,8 +1,6 @@
 package com.leoho.buyledger.platform
 
 import android.content.Context
-import android.os.Build
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.LocaleManagerCompat
 import java.util.Locale
 
@@ -16,21 +14,14 @@ import java.util.Locale
  * @param context application context
  * @return 使用者的第一個語言；系統沒有給出語言時是正體中文
  */
-fun currentAppLocale(context: Context): Locale {
-    // Android 12 沒有個別 App 語言，由 AppCompat 只套用在 Activity，application context 仍是系統語言；
-    // Android 13 起由系統套用，這裡不詢問 AppCompat，它每次都要跨行程讀取
-    val appCompatLocale = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        AppCompatDelegate.getApplicationLocales()[0]
-    } else {
-        null
-    }
-    return (appCompatLocale ?: context.resources.configuration.locales[0]).orDefaultLanguage()
-}
+fun currentAppLocale(context: Context): Locale = // 系統已經把 App 語言套用在 application context；不詢問 LocaleManager，它每次都要跨行程讀取
+    context.resources.configuration.locales[0]
+        .orDefaultLanguage()
 
 /**
  * 裝置的第一個系統語言，不受個別 App 語言影響
  *
- * Android 13 起每次都要跨行程讀取，不適合在排序或繪製時逐項呼叫
+ * 每次都要跨行程讀取，不適合在排序或繪製時逐項呼叫
  *
  * @param context application context
  * @return 使用者的第一個系統語言；系統沒有給出語言時是正體中文

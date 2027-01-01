@@ -13,7 +13,7 @@
 - **後端**：以 Ktor 與 OkHttp 送出請求，附上 [Firebase App Check](https://firebase.google.com/docs/app-check/android/play-integrity-provider) 的 token；Release 以 Play Integrity 驗證，Debug 與 `optimized` 使用 debug token
 - **AI 摘要**：以 [LKAIKit](https://central.sonatype.com/artifact/io.github.leoho0722/lkaikit) 直接呼叫供應商並串流顯示，和後端請求共用同一個 OkHttp engine；使用者在設定儲存自己的金鑰時使用它，沒有才用後端發放的短效憑證
 - **使用紀錄**：使用者同意之後，Release 以 Firebase Analytics、Crashlytics 與 Performance Monitoring 收集使用情形、當機與執行速度，範圍和 iOS 相同；Debug 與 `optimized` 不收集
-- **支援版本**：Android 12 (API 31) 以上
+- **支援版本**：Android 16 (API 36) 以上
 
 版本寫在兩個版本目錄：Kotlin、AGP、SDK 與 coroutines 在 [`shared/gradle/libs.versions.toml`](../../shared/gradle/libs.versions.toml)，其他在 [`gradle/app.versions.toml`](gradle/app.versions.toml)。
 
@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | JDK | 25 (例如 [Temurin](https://adoptium.net/temurin/releases/?version=25)) | 執行 Gradle |
 | Android SDK | Platform 37.2 與 37.0 | App 以 37.2 編譯，共用模組以 37.0 編譯 |
-| Android 模擬器或裝置 | API 31 以上 | 執行 App 與 instrumented 測試 |
+| Android 模擬器或裝置 | API 36 以上 | 執行 App 與 instrumented 測試 |
 
 Android SDK 的位置寫在 `local.properties` (不提交)，`apps/android/` 與 `shared/` 各要一份；已經設定環境變數 `ANDROID_HOME` 時可以省略：
 
@@ -99,10 +99,10 @@ cd apps/android
 | --- | --- | --- | --- |
 | JVM 單元測試 (`app/src/test/`) | 不需要系統的程式：顯示格式、導覽規則、備份與啟動的判斷，以及原始碼與字串資源的掃描 | `:app:testDebugUnitTest` | 不需要 |
 | 截圖比對 (`app/src/screenshotTest/`) | 每個畫面的 Preview 在淺色與深色下和參考圖相同 | `:app:validateDebugScreenshotTest` | 不需要 |
-| 裝置測試 (`app/src/androidTest/`、`optimized-test/`) | 需要系統的行為 (名稱排序、照片解碼、行事曆、生物辨識)、畫面與導覽；`:optimized-test` 從外面操作縮減過的 App | `:app:connectedDebugAndroidTest`、`:optimized-test:connectedOptimizedAndroidTest` | API 31 與最新版各一台 |
-| 共用資料層 (`shared/data/`) | 以 Android 的資料庫驅動與系統內建的 SQLite 執行寫入、checksum 與照片檔案的測試 | 在 `shared/` 執行 `:data:connectedAndroidDeviceTest` | API 31 與最新版各一台 |
+| 裝置測試 (`app/src/androidTest/`、`optimized-test/`) | 需要系統的行為 (名稱排序、照片解碼、行事曆、生物辨識)、畫面與導覽；`:optimized-test` 從外面操作縮減過的 App | `:app:connectedDebugAndroidTest`、`:optimized-test:connectedOptimizedAndroidTest` | API 36 與最新版各一台 |
+| 共用資料層 (`shared/data/`) | 以 Android 的資料庫驅動與系統內建的 SQLite 執行寫入、checksum 與照片檔案的測試 | 在 `shared/` 執行 `:data:connectedAndroidDeviceTest` | API 36 與最新版各一台 |
 
-- 需要模擬器的任務會在每一台連接的裝置上各跑一次。兩個版本都要跑：App 語言與最近使用畫面的遮蔽在 Android 12 與 Android 13 以上是不同的做法，系統內建的 SQLite 版本也不同。
+- 需要模擬器的任務會在每一台連接的裝置上各跑一次。兩個版本都要跑：系統的行為與內建的 SQLite 版本可能不同。
 - 其中一台設定螢幕鎖定，另一台不設定：`DeviceBiometricAuthenticatorTest` 的案例各需要其中一種，不符合時會略過。
 - 裝置測試執行完會移除 App，連同它的資料；Debug 與正式版的套件名稱相同，所以只在模擬器上跑，不使用有正式帳本的手機。
 - 只跑一個類別時加上它的完整名稱：
