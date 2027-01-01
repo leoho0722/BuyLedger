@@ -38,14 +38,14 @@
     {
       "id": "view",
       "type": "frontend",
-      "label": "FxView",
+      "label": "FXView",
       "sublabel": "橫幅、金額與換算結果",
       "sources": [
         {
           "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxView.swift",
           "line": 40,
           "end_line": 62,
-          "label": "FxView.body"
+          "label": "FXView.body"
         },
         {
           "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxStatusBanner.swift",
@@ -65,7 +65,7 @@
       "id": "host",
       "type": "frontend",
       "label": "SharedStoreHost",
-      "sublabel": "對映成 FxViewState",
+      "sublabel": "對映成 FXViewState",
       "sources": [
         {
           "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
@@ -77,7 +77,7 @@
           "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxViewState.swift",
           "line": 64,
           "end_line": 85,
-          "label": "由 FxState 對映"
+          "label": "由 FXState 對映"
         }
       ]
     },
@@ -104,14 +104,14 @@
     {
       "id": "factory",
       "type": "frontend",
-      "label": "FxStoreFactory",
+      "label": "FXStoreFactory",
       "sublabel": "接上 Kotlin Store 的外觀",
       "sources": [
         {
           "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxStoreFactory.swift",
           "line": 77,
           "end_line": 81,
-          "label": "live 呼叫 makeFxStore"
+          "label": "live 呼叫 makeFXStore"
         },
         {
           "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxStoreFactory.swift",
@@ -124,8 +124,8 @@
     {
       "id": "store",
       "type": "backend",
-      "label": "FxStore",
-      "sublabel": "FxReducer 管理匯率與輸入",
+      "label": "FXStore",
+      "sublabel": "FXReducer 管理匯率與輸入",
       "detail": "建立後立刻讀取匯率與幣別清單。讀取失敗時保留上一次的匯率，只記下失敗類別，讓畫面顯示原因與重試。",
       "sources": [
         {
@@ -138,7 +138,7 @@
           "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxReducer.kt",
           "line": 54,
           "end_line": 80,
-          "label": "FxReducer.reduce"
+          "label": "FXReducer.reduce"
         },
         {
           "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxDraft.kt",
@@ -313,7 +313,7 @@
       "id": "view-host",
       "from": "view",
       "to": "host",
-      "label": "FxIntent",
+      "label": "FXIntent",
       "variant": "emphasis",
       "citations": [
         {
@@ -334,7 +334,7 @@
       "id": "host-view",
       "from": "host",
       "to": "view",
-      "label": "FxViewState",
+      "label": "FXViewState",
       "variant": "emphasis",
       "citations": [
         {
@@ -364,7 +364,7 @@
       "id": "store-host",
       "from": "store",
       "to": "host",
-      "label": "FxState",
+      "label": "FXState",
       "variant": "emphasis",
       "citations": [
         {
@@ -393,7 +393,7 @@
       "id": "factory-store",
       "from": "factory",
       "to": "store",
-      "label": "makeFxStore",
+      "label": "makeFXStore",
       "citations": [
         {
           "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxStoreFactory.swift",

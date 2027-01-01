@@ -208,7 +208,7 @@
       "id": "tools",
       "type": "frontend",
       "label": "匯率、客戶與報價",
-      "sublabel": "FxView 等三個工具",
+      "sublabel": "FXView 等三個工具",
       "sources": [
         {
           "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
