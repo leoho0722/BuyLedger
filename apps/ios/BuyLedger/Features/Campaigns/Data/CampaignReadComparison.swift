@@ -27,8 +27,7 @@ extension CampaignReadComparison {
         let fetchCampaigns: @Sendable () async throws(PersistenceError) -> [Campaign]
 
         /// 讀取全部開團的提醒
-        let fetchReminderLinks: @Sendable () async throws(PersistenceError)
-            -> [String: CampaignReminderLink]
+        let fetchReminderLinks: @Sendable () async throws(PersistenceError) -> [String: CampaignReminderLink]
     }
 }
 

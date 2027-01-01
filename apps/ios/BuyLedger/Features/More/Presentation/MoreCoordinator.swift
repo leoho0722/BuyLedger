@@ -461,13 +461,13 @@ private extension MoreCoordinator {
     ///   - handle: 要顯示的 Store
     ///   - content: 畫面內容
     /// - Returns: 訂閱狀態的容器
-    func container<ViewState, Intent, Content>(
+    func container<ViewState: SharedViewState, Intent: SendableMetatype, Content: View>(
         for handle: SharedStoreHandle<ViewState, Intent, Never>,
         @ViewBuilder content: @escaping (
             _ host: SharedStoreHost<ViewState, Intent, Never>,
             _ send: @escaping @MainActor (Intent) -> Void
         ) -> Content
-    ) -> some View where ViewState: SharedViewState, Intent: SendableMetatype, Content: View {
+    ) -> some View {
         SharedStoreContainerView(handle: handle, onOutput: { _ in }, content: content)
     }
 
