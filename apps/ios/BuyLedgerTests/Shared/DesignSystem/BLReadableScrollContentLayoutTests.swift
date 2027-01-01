@@ -208,7 +208,7 @@ struct BLReadableScrollContentLayoutTests {
                     Color.clear
                         .frame(height: 600)
 
-                    sampleRow
+                    makeSampleRow()
                 }
             }
             .blReadableScrollContent(.text)
@@ -572,15 +572,6 @@ struct BLReadableScrollContentLayoutTests {
 
 private extension BLReadableScrollContentLayoutTests {
 
-    /// 撐滿可用寬度的單一量測列，並掛上量測用的錨點
-    @MainActor
-    var sampleRow: some View {
-        Color.blue
-            .frame(maxWidth: .infinity)
-            .frame(height: 44)
-            .anchorContentFrame()
-    }
-
     /// 建立量測用 `ScrollView`，`isReadable` 為真時套用文字閱讀寬度修飾
     ///
     /// - Parameter isReadable: 是否套用 `blReadableScrollContent(.text)`
@@ -589,7 +580,7 @@ private extension BLReadableScrollContentLayoutTests {
     @ViewBuilder
     func scrollSample(isReadable: Bool) -> some View {
         let scrollView = ScrollView {
-            sampleRow
+            makeSampleRow()
         }
 
         if isReadable {
@@ -600,6 +591,17 @@ private extension BLReadableScrollContentLayoutTests {
         }
     }
 
+    /// 建立撐滿可用寬度的單一量測列，並掛上量測用的錨點
+    ///
+    /// - Returns: 高 44 點的量測列
+    @MainActor
+    func makeSampleRow() -> some View {
+        Color.blue
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .anchorContentFrame()
+    }
+
     /// 建立套用指定閱讀寬度的分組清單
     ///
     /// - Parameter type: 閱讀內容類型
@@ -608,7 +610,7 @@ private extension BLReadableScrollContentLayoutTests {
     func listSample(type: BLReadableContentType) -> some View {
         List {
             Section {
-                sampleRow
+                makeSampleRow()
             }
         }
         .blReadableScrollContent(type)
@@ -623,7 +625,7 @@ private extension BLReadableScrollContentLayoutTests {
     func formSample(type: BLReadableContentType) -> some View {
         Form {
             Section {
-                sampleRow
+                makeSampleRow()
             }
         }
         .blReadableScrollContent(type)

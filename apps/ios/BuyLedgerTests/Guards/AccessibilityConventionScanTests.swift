@@ -17,7 +17,7 @@ struct AccessibilityConventionScanTests {
     @Test
     func findSelectionTraitViolations_正式原始碼_選取勾號使用標準特徵() throws {
         // Given
-        let root = productionRoot
+        let root = TestPaths().iosRoot.appending(path: "BuyLedger")
 
         // When
         let violations = try findSelectionTraitViolations(under: root)
@@ -35,7 +35,7 @@ struct AccessibilityConventionScanTests {
     @Test
     func findUnguardedAnimationDeclarations_正式原始碼_動畫遵循減少動態效果偏好() throws {
         // Given
-        let root = productionRoot
+        let root = TestPaths().iosRoot.appending(path: "BuyLedger")
 
         // When
         let violations = try findUnguardedAnimationDeclarations(under: root)
@@ -206,7 +206,7 @@ struct AccessibilityConventionScanTests {
     @Test
     func swiftFiles_正式原始碼目錄_至少有一個可掃描檔案() throws {
         // Given
-        let root = productionRoot
+        let root = TestPaths().iosRoot.appending(path: "BuyLedger")
 
         // When
         let files = try SwiftSourceDirectory(root: root).swiftFiles()
@@ -214,7 +214,7 @@ struct AccessibilityConventionScanTests {
         // Then
         #expect(
             !files.isEmpty,
-            "掃描到 0 個 Swift 檔案，productionRoot 疑似解析錯誤：\(productionRoot.path)"
+            "掃描到 0 個 Swift 檔案，掃描目錄疑似解析錯誤：\(root.path)"
         )
     }
 }
@@ -265,16 +265,6 @@ private extension AccessibilityConventionScanTests {
 // MARK: - Private Method
 
 private extension AccessibilityConventionScanTests {
-
-    /// 測試 target 所在的 iOS 平台目錄
-    var iosRoot: URL {
-        TestPaths().iosRoot
-    }
-
-    /// App target 的掃描目錄
-    var productionRoot: URL {
-        iosRoot.appending(path: "BuyLedger")
-    }
 
     /// 掃描 `root` 內使用 `plain` 按鈕樣式的 View 單元，回報以條件式勾號表示選取卻未加 `isSelected` 特徵的位置
     ///

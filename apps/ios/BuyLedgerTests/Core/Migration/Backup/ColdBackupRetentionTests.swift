@@ -132,7 +132,7 @@ struct ColdBackupRetentionTests {
         )
         let state = MigrationState(
             primaryStore: .shared,
-            writerBuild: MigrationTestDevice.appVersion,
+            writerBuild: MigrationTestValues().appVersion,
             hasUnlandedSharedData: true,
             switchedAt: EpochMilliseconds(time(after: 0)),
             retirement: stoppedDay.map { day in
@@ -160,7 +160,7 @@ private extension ColdBackupRetentionTests {
     /// - Parameter days: 經過的天數
     /// - Returns: 那時的時間
     func time(after days: Double) -> Date {
-        MigrationTestDevice.switchTime.addingTimeInterval(days * 86_400)
+        MigrationTestValues().switchTime.addingTimeInterval(days * 86_400)
     }
 
     /// 列出裝置上的全部冷備份

@@ -19,6 +19,14 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct AppSessionStoreFactoryTests {
 
+    // MARK: - Properties
+
+    /// 匯入前備份不了 SwiftData，可以選擇復原它的阻擋內容
+    private let backupFailedBlock = LaunchBlock(
+        reason: .switchNotCompleted(.backupFailed),
+        legacyStore: .pending(orderCount: nil)
+    )
+
     /// 驗證建立後只要求準備一次，準備完成之前不能顯示主內容
     ///
     /// - Throws: 建立或關閉共用物件失敗時丟出錯誤
@@ -603,19 +611,6 @@ private extension AppSessionStoreFactoryTests {
 
     /// 共用 Store 收到的意圖
     typealias AppSessionIntent = SharedPresentation.session.AppSessionIntent
-}
-
-// MARK: - Computed Properties
-
-private extension AppSessionStoreFactoryTests {
-
-    /// 匯入前備份不了 SwiftData，可以選擇復原它的阻擋內容
-    var backupFailedBlock: LaunchBlock {
-        LaunchBlock(
-            reason: .switchNotCompleted(.backupFailed),
-            legacyStore: .pending(orderCount: nil)
-        )
-    }
 }
 
 // MARK: - Private Method

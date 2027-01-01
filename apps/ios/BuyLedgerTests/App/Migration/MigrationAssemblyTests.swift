@@ -106,8 +106,8 @@ struct MigrationAssemblyTests {
                     isAvailable: true
                 )
             },
-            appVersion: MigrationTestDevice.appVersion,
-            now: { MigrationTestDevice.launchTime },
+            appVersion: MigrationTestValues().appVersion,
+            now: { MigrationTestValues().launchTime },
             makeUUID: { UUID(0) },
             recordSummary: { _ in }
         )

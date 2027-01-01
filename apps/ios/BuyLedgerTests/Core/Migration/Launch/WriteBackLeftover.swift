@@ -18,7 +18,7 @@ struct WriteBackLeftover: Sendable {
     var sequences: MigrationSequences? = MigrationSequences(writeIntent: 7, secondaryApplied: 7)
 
     /// 最後一次比對相同的時間，預設在切換的一小時後
-    var lastMatchedAt = MigrationTestDevice.switchTime.addingTimeInterval(3_600)
+    var lastMatchedAt = MigrationTestValues().switchTime.addingTimeInterval(3_600)
 
     /// 沒有做完的寫回使用的冷備份名稱，沒有時為 `nil`
     var unfinishedLandingBackupName: String?

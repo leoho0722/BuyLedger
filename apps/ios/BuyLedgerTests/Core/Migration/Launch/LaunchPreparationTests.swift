@@ -29,7 +29,7 @@ struct LaunchPreparationTests {
         try recordUnfinishedLaunches(3, on: device)
         let retirement = try #require(device.state?.retirement)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
-        let launch = await device.launch(at: MigrationTestDevice.nextDayTime)
+        let launch = await device.launch(at: MigrationTestValues().nextDayTime)
         let reason = LaunchBlockReason.sharedUnavailable(.repeatedInterruptions)
         let blockReason = launch.blockReason
 
@@ -73,7 +73,7 @@ struct LaunchPreparationTests {
         let item = TestFileItem(url: stateFileURL)
         try item.setPermissions(0o000)
         let launch = await device.launch(
-            device.makeAssembly(at: MigrationTestDevice.nextDayTime)
+            device.makeAssembly(at: MigrationTestValues().nextDayTime)
         )
         let reason = launch.blockReason
         try item.setPermissions(0o644)
@@ -272,7 +272,7 @@ struct LaunchPreparationTests {
         try await interruption.prepare(device)
         try recordUnfinishedLaunches(3, on: device)
         let isRetryStarted = LockedValue(false)
-        var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
+        var assembly = device.makeAssembly(at: MigrationTestValues().nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
             makeStoreTerminatedAfterSequenceWrite(
                 in: directory,
@@ -288,7 +288,7 @@ struct LaunchPreparationTests {
 
         // When
         let nextLaunch = await device.launch(
-            at: MigrationTestDevice.nextDayTime.addingTimeInterval(60)
+            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
         )
 
         // Then
@@ -316,7 +316,7 @@ struct LaunchPreparationTests {
         try recordUnfinishedLaunches(3, on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
         let isFailing = LockedValue(false)
-        var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
+        var assembly = device.makeAssembly(at: MigrationTestValues().nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
             MigrationStateTestDirectory(url: directory).makeStoreFailingStateWrite(
                 writerBuild: writerBuild,
@@ -334,7 +334,7 @@ struct LaunchPreparationTests {
 
         // When
         let nextLaunch = await device.launch(
-            at: MigrationTestDevice.nextDayTime.addingTimeInterval(60)
+            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
         )
 
         // Then
@@ -505,7 +505,7 @@ struct LaunchPreparationTests {
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
         try recordUnfinishedLaunches(3, on: device)
-        let launch = await device.launch(at: MigrationTestDevice.nextDayTime)
+        let launch = await device.launch(at: MigrationTestValues().nextDayTime)
         let reason = LaunchBlockReason.sharedUnavailable(.repeatedInterruptions)
         let gate = launch.status.gate
 
@@ -516,7 +516,7 @@ struct LaunchPreparationTests {
         let block = LaunchBlock(
             reason: reason,
             legacyStore: .retired(
-                dataThrough: EpochMilliseconds(MigrationTestDevice.switchTime),
+                dataThrough: EpochMilliseconds(MigrationTestValues().switchTime),
                 isStored: true
             )
         )
@@ -541,7 +541,7 @@ struct LaunchPreparationTests {
         try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
         try recordUnfinishedLaunches(3, on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
-        let launch = await device.launch(at: MigrationTestDevice.nextDayTime)
+        let launch = await device.launch(at: MigrationTestValues().nextDayTime)
         let reason = LaunchBlockReason.sharedUnavailable(.repeatedInterruptions)
         let blockReason = launch.blockReason
         let dataWhileBlocked = try Data(contentsOf: device.sharedDatabaseURL)
@@ -605,7 +605,7 @@ struct LaunchPreparationTests {
 
         // When
         let launch = await device.launch(
-            device.makeAssembly(at: MigrationTestDevice.nextDayTime, database: database)
+            device.makeAssembly(at: MigrationTestValues().nextDayTime, database: database)
         )
 
         // Then
@@ -665,7 +665,7 @@ private extension LaunchPreparationTests {
     func recordUnfinishedLaunches(_ count: Int, on device: MigrationTestDevice) throws {
         let store = MigrationStateStore(
             directory: device.locations.rootDirectory,
-            writerBuild: MigrationTestDevice.appVersion
+            writerBuild: MigrationTestValues().appVersion
         )
         for _ in 1...count {
             try store.recordUnfinishedLaunch()
@@ -681,7 +681,7 @@ private extension LaunchPreparationTests {
     func beginMoveAside(to directoryName: String, on device: MigrationTestDevice) throws {
         let store = MigrationStateStore(
             directory: device.locations.rootDirectory,
-            writerBuild: MigrationTestDevice.appVersion
+            writerBuild: MigrationTestValues().appVersion
         )
         try store.beginMoveAside(to: directoryName, isConfirmed: false)
     }

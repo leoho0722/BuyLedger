@@ -7,9 +7,7 @@ paths:
 
 - **單元測試的資料夾鏡像正式程式碼到 Feature 層** (`Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像)：原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`，財務公式與帳本 checksum 的跨平台對照測試與其支援型別放 `Parity/` (匯率、幣別清單、AI 憑證、AI 摘要的失敗分類、偏好、AI 供應商目錄與顯示格式的案例放 `Parity/Platform/`)，從 Swift 呼叫共用 Kotlin 模組的測試放 `SharedBridge/`。
 - **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 的掃描 helper 被多個型別使用時才依職責獨立成型別 (如 `LayerBoundaryScanner`)，只給一個測試型別用的寫成該測試型別的 `private` 成員；都不併進 TestSupport。
-- **測試工具寫成 `struct` 與 instance 成員，`TestSupport` 也一樣**，不依 kit 寫成沒有 case 的 `enum`；`static` 的條件和正式程式碼相同，見 `apps/ios/CLAUDE.md`「ios-dev-kit 的適用範圍」。
-    - 只有固定幾個值的型別寫成 `enum`，不寫成帶 `static let` 的 `struct`：清單由 `CaseIterable` 產生，新增一個值時掃描與參數化測試不會漏掉它；參數化測試的情境 `struct` 不在此限，見下一點。
-    - 測試另外保留 `static` 的只有參數化測試的情境表與它引用的常數 (測試實例存在之前就要讀取)、整個程序共用的快取與鎖，以及 `unset`、`fixture(…)` 這類現成的替身與資料。
+- **測試的固定資料、`static` 與只有固定幾個值的型別都依 kit**，`TestSupport` 也一樣：`apps/ios/CLAUDE.md`「ios-dev-kit 的適用範圍」較嚴格的 `static` 條件不適用單元測試。
 - **讀原始碼或設定檔的測試以 `TestPaths().iosRoot` 取得 `apps/ios`**，不以 `#filePath` 往上退固定層數：測試檔搬到其他層級時，固定層數會指錯目錄。
     - 多個測試共用一次掃描結果時依 kit 的 `static let` 例外寫法，目錄讀到 0 個檔也包成自有錯誤 (參考 `AccessibilityIdentifierScanTests` 的 `ProductionScanError`)。新增守門測試時優先用 `GuardSourceSnapshots` 已有的結果，沒有對應的處理方式或要掃合成目錄時才自己讀檔。
 - **掃描守門的 Swift Regex 不用 `\b` 當識別字邊界，改寫 `(?![A-Za-z0-9_])`**：Swift Regex 預設依 Unicode 斷詞，`.dateTime.month()` 中間的 `.` 不算詞界，`\.dateTime\b` 比不到；目前的 Xcode 工具鏈編譯含 lookbehind 的 regex literal 會報「lookbehind is not currently supported」，前方邊界寫 `(?:^|[^A-Za-z0-9_])`。以 Python 等其他語言事先驗證規則時，`\b` 是 ASCII 規則，結果會不同。

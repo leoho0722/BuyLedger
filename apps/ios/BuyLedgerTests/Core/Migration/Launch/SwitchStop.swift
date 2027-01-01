@@ -174,7 +174,7 @@ extension SwitchStop {
     /// - Throws: 改變權限、讀寫任何一個資料庫失敗時丟出錯誤
     func interruptSwitch(on device: MigrationTestDevice) async throws {
         try obstruct(device)
-        let operations = device.makeAssembly(at: MigrationTestDevice.switchTime).makeOperations()
+        let operations = device.makeAssembly(at: MigrationTestValues().switchTime).makeOperations()
         let cache = LockingCurrencyCache(
             cache: operations.launch.switching.legacyCurrencyCache,
             directory: device.locations.rootDirectory
@@ -189,7 +189,7 @@ extension SwitchStop {
         if restoresImportCount {
             try MigrationStateStore(
                 directory: device.locations.rootDirectory,
-                writerBuild: MigrationTestDevice.appVersion
+                writerBuild: MigrationTestValues().appVersion
             )
             .recordImportStart()
         }

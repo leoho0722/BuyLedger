@@ -32,7 +32,7 @@ struct PrimarySwitchTests {
         let launch = await device.launch()
 
         // Then
-        let switchedAt = EpochMilliseconds(MigrationTestDevice.switchTime)
+        let switchedAt = EpochMilliseconds(MigrationTestValues().switchTime)
         #expect(launch.gates == [.checking, .preparing, .ready])
         #expect(launch.preparedMode == .sharedPrimary)
         #expect(device.state?.primaryStore == .shared)
@@ -74,7 +74,7 @@ struct PrimarySwitchTests {
         try await firstLaunch.terminate()
 
         // When
-        let launch = await device.launch(at: MigrationTestDevice.nextDayTime)
+        let launch = await device.launch(at: MigrationTestValues().nextDayTime)
         let mode = await launch.perform(.cleanUpAfterLaunch)
 
         // Then
@@ -83,7 +83,7 @@ struct PrimarySwitchTests {
         #expect(launch.gates == [.checking, .ready])
         #expect(mode == .sharedPrimary)
         #expect(device.summaries.map(\.outcome) == [.completed])
-        #expect(switchedAt == EpochMilliseconds(MigrationTestDevice.switchTime))
+        #expect(switchedAt == EpochMilliseconds(MigrationTestValues().switchTime))
         #expect(device.state?.switchedAt == switchedAt)
         #expect(try await launch.sharedStatus().orderCount == orderCount)
         #expect(device.legacyStoreOpenings == [1, 0])
@@ -193,7 +193,7 @@ struct PrimarySwitchTests {
         let device = try makeDevice()
         try await device.switchToSharedLedger()
         try device.rollBackToLegacyStore()
-        let landedAt = EpochMilliseconds(MigrationTestDevice.nextDayTime)
+        let landedAt = EpochMilliseconds(MigrationTestValues().nextDayTime)
         try await device.launch().terminate()
         let switchedAt = try #require(device.state?.switchedAt)
         try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
@@ -222,7 +222,7 @@ struct PrimarySwitchTests {
         try await device.importLegacyStore()
         let stateStore = MigrationStateStore(
             directory: device.locations.rootDirectory,
-            writerBuild: MigrationTestDevice.appVersion
+            writerBuild: MigrationTestValues().appVersion
         )
         try stateStore.recordKeepsLedgerOnRebuild(true)
         try device.changeSharedOrders()
@@ -283,8 +283,8 @@ private extension PrimarySwitchTests {
         try MigrationTestDevice(
             inserting: [
                 OrderRecord.fixture(photos: [photo]),
-                CurrencyMetadataRecord(code: "USD", lastUpdated: MigrationTestDevice.launchTime),
-                CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestDevice.launchTime),
+                CurrencyMetadataRecord(code: "USD", lastUpdated: MigrationTestValues().launchTime),
+                CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestValues().launchTime),
             ]
         )
     }

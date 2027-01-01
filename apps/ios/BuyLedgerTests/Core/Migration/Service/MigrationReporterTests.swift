@@ -87,14 +87,14 @@ struct MigrationReporterTests {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.launch().terminate()
-        let operations = device.makeAssembly(at: MigrationTestDevice.nextDayTime).makeOperations()
+        let operations = device.makeAssembly(at: MigrationTestValues().nextDayTime).makeOperations()
         try #require(await operations.ledger.open().status != nil)
 
         // When
         let report = await operations.reporter.makeReport()
 
         // Then
-        let switchedAt = EpochMilliseconds(MigrationTestDevice.switchTime)
+        let switchedAt = EpochMilliseconds(MigrationTestValues().switchTime)
         #expect(report.switchedAt == switchedAt)
         #expect(
             report.retirement
@@ -135,8 +135,8 @@ struct MigrationReporterTests {
         // Then
         #expect(
             report.movedAsideLedgers == [
-                MovedAsideLedger(movedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime)),
-                MovedAsideLedger(movedAt: EpochMilliseconds(MigrationTestDevice.launchTime)),
+                MovedAsideLedger(movedAt: EpochMilliseconds(MigrationTestValues().nextDayTime)),
+                MovedAsideLedger(movedAt: EpochMilliseconds(MigrationTestValues().launchTime)),
                 MovedAsideLedger(movedAt: nil),
             ]
         )

@@ -94,7 +94,7 @@ final class MigrationColdBackupTests {
         // Then
         #expect(backup.lastPathComponent == "original-20231114T221320125Z")
         #expect(try Data(contentsOf: backup.appending(path: "BuyLedger.store")) == originalBytes)
-        #expect(try contentNames(of: backupsDirectory) == ["original-20231114T221320125Z"])
+        #expect(try contentNames(of: backupsDirectory()) == ["original-20231114T221320125Z"])
     }
 
     /// 驗證還留在 `-wal`、沒併回主檔的資料也在備份裡
@@ -108,7 +108,7 @@ final class MigrationColdBackupTests {
         let reader = try beginReadTransaction()
         defer { sqlite3_close_v2(reader) }
         try insertOrder(id: "A0003", photos: [], into: container)
-        let logPath = storeURL.path(percentEncoded: false) + "-wal"
+        let logPath = storeURL().path(percentEncoded: false) + "-wal"
         let attributes = try FileManager.default.attributesOfItem(atPath: logPath)
         try #require((attributes[.size] as? Int ?? 0) > 0)
         let coldBackup = makeColdBackup()
@@ -194,7 +194,7 @@ final class MigrationColdBackupTests {
             "landing-20231114T221620125Z",
             "original-20231114T221320125Z",
         ]
-        #expect(try contentNames(of: backupsDirectory) == expectedNames)
+        #expect(try contentNames(of: backupsDirectory()) == expectedNames)
         #expect(try Data(contentsOf: original.appending(path: "BuyLedger.store")) == originalBytes)
         withExtendedLifetime(container) {}
     }
@@ -220,7 +220,7 @@ final class MigrationColdBackupTests {
             "landing-20231114T221620125Z",
             "original-20231114T221320125Z",
         ]
-        #expect(try contentNames(of: backupsDirectory) == expectedNames)
+        #expect(try contentNames(of: backupsDirectory()) == expectedNames)
         withExtendedLifetime(container) {}
     }
 
@@ -241,7 +241,7 @@ final class MigrationColdBackupTests {
         // Then
         let expectedNames = ["landing-20231114T221420125Z", "landing-20231114T221620125Z"]
         #expect(backup.lastPathComponent == "landing-20231114T221420125Z")
-        #expect(try contentNames(of: backupsDirectory) == expectedNames)
+        #expect(try contentNames(of: backupsDirectory()) == expectedNames)
         withExtendedLifetime(container) {}
     }
 
@@ -254,7 +254,7 @@ final class MigrationColdBackupTests {
         let container = try makeStore()
         for name in ["landing-latest", "manual-copy"] {
             try FileManager.default.createDirectory(
-                at: backupsDirectory.appending(path: name),
+                at: backupsDirectory().appending(path: name),
                 withIntermediateDirectories: true
             )
         }
@@ -272,7 +272,7 @@ final class MigrationColdBackupTests {
             "landing-latest",
             "manual-copy",
         ]
-        #expect(try contentNames(of: backupsDirectory) == expectedNames)
+        #expect(try contentNames(of: backupsDirectory()) == expectedNames)
         withExtendedLifetime(container) {}
     }
 
@@ -293,7 +293,7 @@ final class MigrationColdBackupTests {
         try writeLandingBackup(with: coldBackup)
 
         // Then
-        #expect(try contentNames(of: backupsDirectory) == ["landing-20231114T221320125Z"])
+        #expect(try contentNames(of: backupsDirectory()) == ["landing-20231114T221320125Z"])
         #expect(try Data(contentsOf: existing.appending(path: "BuyLedger.store")) == existingBytes)
     }
 
@@ -306,7 +306,7 @@ final class MigrationColdBackupTests {
         // Given
         let container = try makeStore()
         let date = firstDate
-        let coldBackup = MigrationColdBackup(storeURL: storeURL, directory: backupsDirectory) {
+        let coldBackup = MigrationColdBackup(storeURL: storeURL(), directory: backupsDirectory()) {
             date
         } checkIntegrity: { _ in
             false
@@ -326,7 +326,7 @@ final class MigrationColdBackupTests {
             Issue.record("預期驗證失敗，實際是 \(error)")
             return
         }
-        #expect(try contentNames(of: backupsDirectory).isEmpty)
+        #expect(try contentNames(of: backupsDirectory()).isEmpty)
         withExtendedLifetime(container) {}
     }
 
@@ -346,7 +346,7 @@ final class MigrationColdBackupTests {
         try coldBackup.removeUnfinishedBackups()
 
         // Then
-        #expect(try contentNames(of: backupsDirectory) == ["original-20231114T221320125Z"])
+        #expect(try contentNames(of: backupsDirectory()) == ["original-20231114T221320125Z"])
         withExtendedLifetime(container) {}
     }
 
@@ -384,7 +384,7 @@ final class MigrationColdBackupTests {
         try coldBackup.removeUnfinishedBackups()
 
         // Then
-        let path = backupsDirectory.path(percentEncoded: false)
+        let path = backupsDirectory().path(percentEncoded: false)
         #expect(!FileManager.default.fileExists(atPath: path))
     }
 
@@ -410,8 +410,8 @@ final class MigrationColdBackupTests {
             Issue.record("預期開啟失敗，實際是 \(error)")
             return
         }
-        #expect(!FileManager.default.fileExists(atPath: storeURL.path(percentEncoded: false)))
-        #expect(try contentNames(of: backupsDirectory).isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: storeURL().path(percentEncoded: false)))
+        #expect(try contentNames(of: backupsDirectory()).isEmpty)
     }
 
     /// 驗證備份完成後，原本的資料庫仍可寫入與讀取
@@ -436,16 +436,6 @@ final class MigrationColdBackupTests {
 
 private extension MigrationColdBackupTests {
 
-    /// 要備份的資料庫檔案
-    var storeURL: URL {
-        workspace.appending(path: "BuyLedger.store", directoryHint: .notDirectory)
-    }
-
-    /// 存放冷備份的資料夾
-    var backupsDirectory: URL {
-        workspace.appending(path: "MigrationBackups", directoryHint: .isDirectory)
-    }
-
     /// 在暫存目錄建立資料庫，每種紀錄至少寫入一筆
     ///
     /// - Returns: 開著中的資料庫容器
@@ -453,7 +443,7 @@ private extension MigrationColdBackupTests {
     func makeStore() throws -> ModelContainer {
         try FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
         let container = try TestContainerCreationLock().withLock { () throws(PersistenceError) in
-            try PersistenceContainer(storeURL: storeURL).makePersistentForTesting()
+            try PersistenceContainer(storeURL: storeURL()).makePersistentForTesting()
         }
         try insertOrder(id: "A0001", photos: photos, into: container)
         try insertOrder(id: "A0002", photos: [], into: container)
@@ -494,6 +484,13 @@ private extension MigrationColdBackupTests {
         context.insert(CurrencyMetadataRecord(code: "JPY", lastUpdated: firstDate))
         try context.save()
         return container
+    }
+
+    /// 取得要備份的資料庫檔案位置
+    ///
+    /// - Returns: 暫存目錄裡的檔案位置，檔案不一定存在
+    func storeURL() -> URL {
+        workspace.appending(path: "BuyLedger.store", directoryHint: .notDirectory)
     }
 
     /// 寫入一筆訂單並存檔
@@ -540,9 +537,16 @@ private extension MigrationColdBackupTests {
     /// - Returns: 指向這個測試的資料庫與備份資料夾的工具
     func makeColdBackup(after seconds: TimeInterval = 0) -> MigrationColdBackup {
         let date = firstDate.addingTimeInterval(seconds)
-        return MigrationColdBackup(storeURL: storeURL, directory: backupsDirectory) {
+        return MigrationColdBackup(storeURL: storeURL(), directory: backupsDirectory()) {
             date
         }
+    }
+
+    /// 取得存放冷備份的資料夾位置
+    ///
+    /// - Returns: 暫存目錄裡的資料夾位置，資料夾不一定存在
+    func backupsDirectory() -> URL {
+        workspace.appending(path: "MigrationBackups", directoryHint: .isDirectory)
     }
 
     /// 以目前時間寫一份落地備份
@@ -571,7 +575,7 @@ private extension MigrationColdBackupTests {
     ) throws(MigrationBackupError) -> URL {
         let name = coldBackup.makeName(for: purpose)
         try coldBackup.prepareBackup(named: name)
-        return backupsDirectory.appending(path: name)
+        return backupsDirectory().appending(path: name)
     }
 
     /// 列出目錄內的項目名稱，含隱藏項目
@@ -592,7 +596,7 @@ private extension MigrationColdBackupTests {
     func beginReadTransaction() throws -> OpaquePointer {
         var pointer: OpaquePointer?
         let openCode = sqlite3_open_v2(
-            storeURL.path(percentEncoded: false),
+            storeURL().path(percentEncoded: false),
             &pointer,
             SQLITE_OPEN_READONLY,
             nil
@@ -663,7 +667,7 @@ private extension MigrationColdBackupTests {
     ///
     /// - Throws: 目錄或檔案建立失敗時丟出檔案錯誤
     func writeUnfinishedBackup() throws {
-        let directory = backupsDirectory.appending(path: ".partial-20231114T221000000Z")
+        let directory = backupsDirectory().appending(path: ".partial-20231114T221000000Z")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try Data(repeating: 0x53, count: 512)
             .write(to: directory.appending(path: "BuyLedger.store"))

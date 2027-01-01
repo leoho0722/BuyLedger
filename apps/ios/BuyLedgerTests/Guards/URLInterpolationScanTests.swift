@@ -18,7 +18,7 @@ struct URLInterpolationScanTests {
     func credentialBearingURLInterpolations_生產碼憑證網址內插_不存在() throws {
         // Given
         let pattern = #"(?i)\\\([^\n)]*\b\w*(?:url|request)\w*\b[^\n)]*\)"#
-        let root = productionRoot
+        let root = TestPaths().iosRoot.appending(path: "BuyLedger")
 
         // When
         let scan = try countMatches(pattern: pattern, under: root)
@@ -32,11 +32,6 @@ struct URLInterpolationScanTests {
 // MARK: - Private Method
 
 private extension URLInterpolationScanTests {
-
-    /// App target 的掃描目錄
-    var productionRoot: URL {
-        TestPaths().iosRoot.appending(path: "BuyLedger")
-    }
 
     /// 遞迴讀取目錄下的 .swift 檔，移除整行註解後以完整檔案內容計算命中次數
     ///

@@ -21,6 +21,7 @@ struct MigrationRebuildTests {
     @Test
     func perform_共用資料庫少一個欄位_記下欄位後重建並切換() async throws {
         // Given
+        let photo = Data([1, 2, 3])
         let device = try MigrationTestDevice(
             inserting: [
                 CampaignRecord(campaign: .fixture(id: "C1", name: "四月團")),
@@ -71,13 +72,13 @@ struct MigrationRebuildTests {
 
         // When
         let launch = await device.launch(
-            at: MigrationTestDevice.nextDayTime.addingTimeInterval(3_600)
+            at: MigrationTestValues().nextDayTime.addingTimeInterval(3_600)
         )
 
         // Then
         let status = try await launch.sharedStatus()
         #expect(launch.preparedMode == .sharedPrimary)
-        #expect(status.landedAt == EpochMilliseconds(MigrationTestDevice.nextDayTime))
+        #expect(status.landedAt == EpochMilliseconds(MigrationTestValues().nextDayTime))
         #expect(
             status.issues.map { [$0.entity, $0.reference, $0.detail] } == [
                 ["order", "B1", "missingInSource"],
@@ -174,7 +175,7 @@ struct MigrationRebuildTests {
     ) async throws {
         // Given
         let device = try MigrationTestDevice(
-            inserting: [OrderRecord.fixture(photos: [photo])]
+            inserting: [OrderRecord.fixture(photos: [Data([1, 2, 3])])]
         )
         try await interruptRebuild(on: device, isLedgerCleared: false)
         let database = LegacyDatabaseSpy(
@@ -203,6 +204,7 @@ struct MigrationRebuildTests {
     @Test
     func perform_共用資料庫少一個照片檔_重建後補上() async throws {
         // Given
+        let photo = Data([1, 2, 3])
         let device = try MigrationTestDevice(
             inserting: [OrderRecord.fixture(photos: [photo])]
         )
@@ -308,14 +310,6 @@ struct MigrationRebuildTests {
         try await launch.terminate()
         try device.remove()
     }
-}
-
-// MARK: - Computed Properties
-
-private extension MigrationRebuildTests {
-
-    /// 測試用的照片內容
-    var photo: Data { Data([1, 2, 3]) }
 }
 
 // MARK: - Private Method

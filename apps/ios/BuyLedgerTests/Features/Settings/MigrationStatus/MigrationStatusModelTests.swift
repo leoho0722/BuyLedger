@@ -138,7 +138,7 @@ struct MigrationStatusModelTests {
             try await launch.terminate()
         }
         let assembly = device.makeAssembly(
-            at: MigrationTestDevice.switchTime
+            at: MigrationTestValues().switchTime
         )
         let service = assembly.makeRuntime().service
         await service.finishPreparing()

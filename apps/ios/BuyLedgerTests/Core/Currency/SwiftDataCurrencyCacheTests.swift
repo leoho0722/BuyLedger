@@ -7,7 +7,6 @@
 
 import CoreData
 import Foundation
-import SwiftData
 import Testing
 
 @testable import BuyLedger
@@ -54,7 +53,7 @@ struct SwiftDataCurrencyCacheTests {
     @Test("儲存失敗時丟出儲存錯誤並保留舊快取")
     func replaceAll_儲存失敗_丟出儲存錯誤並保留舊快取() async throws {
         // Given
-        let fixture = try makeDiskFixture()
+        let fixture = try ResidueProbeDiskStore(models: [CurrencyMetadataRecord.self])
         defer {
             fixture.remove()
         }
@@ -85,36 +84,5 @@ struct SwiftDataCurrencyCacheTests {
         #expect(underlyingError.code == NSValidationRelationshipExceedsMaximumCountError)
         #expect(content.codes.sorted() == ["TWD", "USD"])
         #expect(content.updatedAt == updatedAt)
-    }
-}
-
-// MARK: - Private Method
-
-private extension SwiftDataCurrencyCacheTests {
-
-    /// 建立含幣別快取與探測模型的暫存磁碟 store，供 `.saveFailureAfterBody` 觸發真的儲存失敗
-    ///
-    /// - Returns: 含暫存容器與目錄的 fixture
-    /// - Throws: 暫存目錄或 `ModelContainer` 建立失敗時丟出底層 API 錯誤
-    func makeDiskFixture() throws -> ResidueProbeDiskStore {
-        let directoryURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(
-                "BuyLedgerCurrencyCacheProbe-\(UUID().uuidString)",
-                isDirectory: true
-            )
-        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
-        let schema = Schema([
-            CurrencyMetadataRecord.self,
-            ResidueProbeModels.ResidueProbeParent.self,
-            ResidueProbeModels.ResidueProbeChild.self,
-        ])
-        let configuration = ModelConfiguration(
-            url: directoryURL.appendingPathComponent(ResidueProbeDiskStore.storeFileName),
-            cloudKitDatabase: .none
-        )
-        let container = try TestContainerCreationLock().withLock {
-            try ModelContainer(for: schema, configurations: [configuration])
-        }
-        return ResidueProbeDiskStore(container: container, directoryURL: directoryURL)
     }
 }

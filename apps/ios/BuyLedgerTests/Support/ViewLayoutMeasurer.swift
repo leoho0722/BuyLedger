@@ -16,7 +16,7 @@ struct ViewLayoutMeasurer {
     // MARK: - Properties
 
     /// 根層具名座標空間名稱
-    static let coordinateSpaceName = "ViewLayoutMeasurementRootSpace"
+    let coordinateSpaceName = "ViewLayoutMeasurementRootSpace"
 }
 
 // MARK: - Nested Types
@@ -182,7 +182,7 @@ extension ViewLayoutMeasurer {
                         reportSample(rootProxy: rootProxy, innerFrame: $0)
                     }
             }
-            .coordinateSpace(name: ViewLayoutMeasurer.coordinateSpaceName)
+            .coordinateSpace(name: ViewLayoutMeasurer().coordinateSpaceName)
             .environment(\.dynamicTypeSize, dynamicTypeSize)
         }
 

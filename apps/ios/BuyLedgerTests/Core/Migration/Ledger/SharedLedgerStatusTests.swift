@@ -79,7 +79,7 @@ struct SharedLedgerStatusTests {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
-        let matchedAt = EpochMilliseconds(MigrationTestDevice.nextDayTime)
+        let matchedAt = EpochMilliseconds(MigrationTestValues().nextDayTime)
         try device.setSharedMeta("shadowLastCheckAt", to: String(matchedAt.value))
         try device.setSharedMeta("shadowLastCheckResult", to: "matched")
         try device.setSharedMeta("landingBackupName", to: "landing-1")
@@ -106,7 +106,7 @@ struct SharedLedgerStatusTests {
         let status = try await readStatus(on: device)
 
         // Then
-        #expect(status.importCompletedAt == EpochMilliseconds(MigrationTestDevice.launchTime))
+        #expect(status.importCompletedAt == EpochMilliseconds(MigrationTestValues().launchTime))
         #expect(status.lastMatchedAt == status.importCompletedAt)
         #expect(status.retirement == nil)
         #expect(status.unfinishedLanding == nil)

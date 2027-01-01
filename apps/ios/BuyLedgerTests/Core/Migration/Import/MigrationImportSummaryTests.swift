@@ -39,7 +39,7 @@ struct MigrationImportSummaryTests {
                 [
                     "outcome": "completed",
                     "durationSeconds": "0",
-                    "appVersion": MigrationTestDevice.appVersion,
+                    "appVersion": MigrationTestValues().appVersion,
                     "records.category": "1",
                     "records.paymentMethod": "0",
                     "records.orderSource": "0",
@@ -97,7 +97,7 @@ struct MigrationImportSummaryTests {
         let summary = MigrationImportSummary(
             result: result,
             duration: duration,
-            appVersion: MigrationTestDevice.appVersion
+            appVersion: MigrationTestValues().appVersion
         )
 
         // Then

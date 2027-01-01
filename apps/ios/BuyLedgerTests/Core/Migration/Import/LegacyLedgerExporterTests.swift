@@ -318,7 +318,7 @@ private extension LegacyLedgerExporterTests {
         return LegacyLedgerExporter(
             database: database,
             makeUUID: { identifiers.next() },
-            appVersion: MigrationTestDevice.appVersion
+            appVersion: MigrationTestValues().appVersion
         )
     }
 

@@ -77,7 +77,7 @@ struct EmptyLegacyStoreTests {
         // Given
         let device = try await makeDeviceWithoutLegacyRecords()
         try device.insert(
-            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestDevice.launchTime)]
+            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestValues().launchTime)]
         )
         let stateStore = makeStateStore(of: device)
         for _ in 0..<unfinishedImportCount {
@@ -91,8 +91,8 @@ struct EmptyLegacyStoreTests {
 
         // Then
         let retirement = LegacyStoreRetirement(
-            stoppedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime),
-            dataThrough: EpochMilliseconds(MigrationTestDevice.launchTime)
+            stoppedAt: EpochMilliseconds(MigrationTestValues().nextDayTime),
+            dataThrough: EpochMilliseconds(MigrationTestValues().launchTime)
         )
         let status = try await launch.sharedStatus()
         #expect(launch.gates.suffix(2) == [.preparing, .ready])
@@ -138,13 +138,13 @@ struct EmptyLegacyStoreTests {
 
         // When
         let launch = await device.launch(
-            at: MigrationTestDevice.nextDayTime.addingTimeInterval(60)
+            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
         )
 
         // Then
         let retirement = LegacyStoreRetirement(
-            stoppedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime),
-            dataThrough: EpochMilliseconds(MigrationTestDevice.launchTime)
+            stoppedAt: EpochMilliseconds(MigrationTestValues().nextDayTime),
+            dataThrough: EpochMilliseconds(MigrationTestValues().launchTime)
         )
         let status = try await launch.sharedStatus()
         #expect(interruptedState?.primaryStore == .shared)
@@ -219,7 +219,7 @@ struct EmptyLegacyStoreTests {
         let device = try await makeDeviceWithoutLegacyRecords()
         // 來源沒有幣別時不會寫入，失敗的路徑就走不到
         try device.insert(
-            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestDevice.launchTime)]
+            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestValues().launchTime)]
         )
         try device.rejectSharedCurrencies()
         let launch = await device.launchNextDay()
@@ -273,7 +273,7 @@ struct EmptyLegacyStoreTests {
         // Given
         let device = try await makeDeviceWithoutLegacyRecords()
         let landedAt = EpochMilliseconds(
-            MigrationTestDevice.nextDayTime.addingTimeInterval(86_400)
+            MigrationTestValues().nextDayTime.addingTimeInterval(86_400)
         )
         try device.setStateFields([.landedAt: landedAt.value])
         try device.setSharedMeta("landedAt", to: "\(landedAt.value)")
@@ -308,6 +308,12 @@ struct EmptyLegacyStoreTests {
 
         // Then
         try item.setPermissions(0o755)
+        let failedBlock = LaunchBlock(
+            reason: .legacyStoreEmpty(canRestore: true),
+            legacyStore: .pending(orderCount: 0),
+            sharedOrderCount: 12,
+            hasFailedResolution: true
+        )
         #expect(launch.status.gate == .blocked(failedBlock))
         #expect(device.state?.primaryStore == .swiftData)
         #expect(try device.legacyPhotos().isEmpty)
@@ -422,9 +428,16 @@ struct EmptyLegacyStoreTests {
         try device.insert([OrderRecord.fixture(id: "B0001")])
 
         // When
-        let mode = await launch.perform(retryRequest)
+        let mode = await launch.perform(
+            .resolveBlock(.retry, reason: .openingInterrupted(canMoveAside: true))
+        )
 
         // Then
+        // 沒有開啟共用資料庫，所以沒有它的筆數
+        let suspendedBlock = LaunchBlock(
+            reason: .openingInterrupted(canMoveAside: true),
+            legacyStore: .pending(orderCount: 0)
+        )
         #expect(launch.gates.prefix(2) == [.checking, .blocked(suspendedBlock)])
         #expect(isKeptWhileBlocked == true)
         #expect(launch.status.gate == .ready)
@@ -460,7 +473,9 @@ struct EmptyLegacyStoreTests {
         let suspendedLaunch = try await launchAfterRepeatedTerminations(of: device)
 
         // When
-        _ = await suspendedLaunch.perform(retryRequest)
+        _ = await suspendedLaunch.perform(
+            .resolveBlock(.retry, reason: .openingInterrupted(canMoveAside: true))
+        )
         let reasonAfterRetry = suspendedLaunch.blockReason
         let pendingDirectoryName = device.state?.pendingMoveAsideDirectoryName
         try await suspendedLaunch.terminate()
@@ -498,7 +513,9 @@ struct EmptyLegacyStoreTests {
         let reason = LaunchBlockReason.switchNotCompleted(.sharedLedgerUnreadable)
 
         // When
-        let mode = await suspendedLaunch.perform(retryRequest)
+        let mode = await suspendedLaunch.perform(
+            .resolveBlock(.retry, reason: .openingInterrupted(canMoveAside: true))
+        )
         let reasonAfterRetry = suspendedLaunch.blockReason
         let pendingDirectoryName = device.state?.pendingMoveAsideDirectoryName
         try await suspendedLaunch.terminate()
@@ -538,7 +555,9 @@ struct EmptyLegacyStoreTests {
         let launch = try await launchAfterRepeatedTerminations(of: device)
 
         // When
-        let mode = await launch.perform(retryRequest)
+        let mode = await launch.perform(
+            .resolveBlock(.retry, reason: .openingInterrupted(canMoveAside: true))
+        )
 
         // Then
         #expect(launch.status.gate == .ready)
@@ -564,7 +583,9 @@ struct EmptyLegacyStoreTests {
         )
 
         // When
-        _ = await launch.perform(retryRequest)
+        _ = await launch.perform(
+            .resolveBlock(.retry, reason: .openingInterrupted(canMoveAside: true))
+        )
 
         // Then
         #expect(launch.blockReason == .switchNotCompleted(.legacyStoreUnavailable))
@@ -637,29 +658,6 @@ struct EmptyLegacyStoreTests {
 
 private extension EmptyLegacyStoreTests {
 
-    /// 連續終止之後，使用者在阻擋畫面選擇重試的請求
-    var retryRequest: MigrationRequest {
-        .resolveBlock(.retry, reason: suspendedBlock.reason)
-    }
-
-    /// 連續終止之後的阻擋畫面，沒有開啟共用資料庫所以沒有它的筆數
-    var suspendedBlock: LaunchBlock {
-        LaunchBlock(
-            reason: .openingInterrupted(canMoveAside: true),
-            legacyStore: .pending(orderCount: 0)
-        )
-    }
-
-    /// 動作沒有做成時的阻擋畫面
-    var failedBlock: LaunchBlock {
-        LaunchBlock(
-            reason: .legacyStoreEmpty(canRestore: true),
-            legacyStore: .pending(orderCount: 0),
-            sharedOrderCount: 12,
-            hasFailedResolution: true
-        )
-    }
-
     /// 建立匯入過 12 筆訂單與一個類別，之後 SwiftData 換成空資料庫的裝置
     ///
     /// - Returns: 只有共用資料庫有資料的裝置
@@ -683,7 +681,7 @@ private extension EmptyLegacyStoreTests {
     func makeStateStore(of device: MigrationTestDevice) -> MigrationStateStore {
         MigrationStateStore(
             directory: device.locations.rootDirectory,
-            writerBuild: MigrationTestDevice.appVersion
+            writerBuild: MigrationTestValues().appVersion
         )
     }
 

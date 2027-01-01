@@ -20,7 +20,7 @@ struct UnsetOperationTests {
     ///
     /// - Parameter call: 操作的名稱與呼叫方式
     /// - Throws: 操作在回報問題之外另外丟出錯誤時原樣丟出
-    @Test("沒有指定的操作被呼叫時指名操作", arguments: PlatformCalls().all)
+    @Test("沒有指定的操作被呼叫時指名操作", arguments: PlatformCalls().makeAll())
     func unset_呼叫沒有指定的操作_測試失敗並指名操作(call: UnsetCall<AppPlatform>) async throws {
         // Given
         let platform = AppPlatform.unset
@@ -91,41 +91,9 @@ extension UnsetOperationTests {
 
         /// 系統功能替身的一個操作
         typealias Call = UnsetCall<AppPlatform>
-    }
 
-    /// 替身的一個操作；`Target` 是替身的型別
-    struct UnsetCall<Target: Sendable>: CustomTestStringConvertible, Sendable {
-
-        /// 問題說明要寫出的操作名稱
-        let operation: String
-
-        /// 呼叫替身的這個操作
-        let run: @Sendable (_ target: Target) async throws -> Void
-
-        /// 測試報告顯示的案例名稱
-        var testDescription: String {
-            operation
-        }
-    }
-}
-
-// MARK: - Computed Properties
-
-extension UnsetOperationTests.PlatformCalls {
-
-    /// 系統功能替身的每一個操作
-    var all: [Call] {
-        systemValueCalls + storeCalls + deviceServiceCalls + networkServiceCalls
-    }
-}
-
-// MARK: - Private Method
-
-private extension UnsetOperationTests.PlatformCalls {
-
-    /// 系統值、時間變更、設定、Firebase、遙測與診斷的操作
-    var systemValueCalls: [Call] {
-        [
+        /// 系統值、時間變更、設定、Firebase、遙測與診斷的操作
+        private let systemValueCalls: [Call] = [
             Call(operation: "AppPlatform.now") { _ = $0.now() },
             Call(operation: "AppPlatform.makeUUID") { _ = $0.makeUUID() },
             Call(operation: "SignificantTimeChangeService.changes") {
@@ -159,11 +127,9 @@ private extension UnsetOperationTests.PlatformCalls {
                 $0.crashDiagnosticsClient.record("訊息")
             },
         ]
-    }
 
-    /// 偏好儲存、App 設定來源與安全儲存的操作
-    var storeCalls: [Call] {
-        [
+        /// 偏好儲存、App 設定來源與安全儲存的操作
+        private let storeCalls: [Call] = [
             Call(operation: "UserDefaultsStoreProtocol.string") {
                 _ = $0.userDefaultsStore.string(forKey: "key")
             },
@@ -195,11 +161,9 @@ private extension UnsetOperationTests.PlatformCalls {
                 try await $0.credentialStore.deleteCredential(for: "anthropic")
             },
         ]
-    }
 
-    /// 本機驗證、行事曆提醒與系統設定頁的操作
-    var deviceServiceCalls: [Call] {
-        [
+        /// 本機驗證、行事曆提醒與系統設定頁的操作
+        private let deviceServiceCalls: [Call] = [
             Call(operation: "BiometricAuthService.isAvailable") {
                 _ = $0.biometricAuthService.isAvailable()
             },
@@ -229,11 +193,9 @@ private extension UnsetOperationTests.PlatformCalls {
                 await $0.openSettingsService.open()
             },
         ]
-    }
 
-    /// 匯率、幣別主檔與 AI 摘要的操作
-    var networkServiceCalls: [Call] {
-        [
+        /// 匯率、幣別主檔與 AI 摘要的操作
+        private let networkServiceCalls: [Call] = [
             Call(operation: "BackendClient.fetchResponse") {
                 _ = try await $0.backendClient.fetchResponse(.aiModels)
             },
@@ -253,8 +215,32 @@ private extension UnsetOperationTests.PlatformCalls {
                 _ = try await CurrencyMetadataService.unset.refreshIfStale(0)
             },
         ]
+
+        /// 列出系統功能替身的每一個操作
+        ///
+        /// - Returns: 各組操作依序合併的清單
+        func makeAll() -> [Call] {
+            systemValueCalls + storeCalls + deviceServiceCalls + networkServiceCalls
+        }
+    }
+
+    /// 替身的一個操作；`Target` 是替身的型別
+    struct UnsetCall<Target: Sendable>: CustomTestStringConvertible, Sendable {
+
+        /// 問題說明要寫出的操作名稱
+        let operation: String
+
+        /// 呼叫替身的這個操作
+        let run: @Sendable (_ target: Target) async throws -> Void
+
+        /// 測試報告顯示的案例名稱
+        var testDescription: String {
+            operation
+        }
     }
 }
+
+// MARK: - Private Method
 
 private extension UnsetOperationTests {
 

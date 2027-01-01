@@ -23,7 +23,7 @@ struct RetiredStoreRecoveryTests {
     private let photo = Data([1, 2, 3])
 
     /// 選擇動作的時間，在移開共用資料庫之後
-    private let resolutionTime = MigrationTestDevice.nextDayTime.addingTimeInterval(3_600)
+    private let resolutionTime = MigrationTestValues().nextDayTime.addingTimeInterval(3_600)
 
     // spectra-scenario: primary-store-switch / A retired device without a primary shared database
     /// 驗證移開之後每次啟動都顯示復原畫面與資料截止的時間，不開啟也不匯入 SwiftData，不改變任何檔案
@@ -44,7 +44,7 @@ struct RetiredStoreRecoveryTests {
         let block = LaunchBlock(
             reason: .legacyStoreRetired,
             legacyStore: .retired(
-                dataThrough: EpochMilliseconds(MigrationTestDevice.switchTime),
+                dataThrough: EpochMilliseconds(MigrationTestValues().switchTime),
                 isStored: true
             ),
             sharedOrderCount: 0
@@ -82,12 +82,12 @@ struct RetiredStoreRecoveryTests {
         #expect(mode == .sharedPrimary)
         #expect(device.state?.primaryStore == .shared)
         #expect(device.state?.switchedAt == EpochMilliseconds(resolutionTime))
-        #expect(device.state?.retirement == renewedRetirement)
+        #expect(device.state?.retirement == makeRenewedRetirement())
         #expect(status.isEmpty)
         #expect(status.startedEmptyAt == EpochMilliseconds(resolutionTime))
         #expect(status.importCompletedAt == nil)
         #expect(status.switchedAt == EpochMilliseconds(resolutionTime))
-        #expect(status.retirement == renewedRetirement)
+        #expect(status.retirement == makeRenewedRetirement())
         #expect(try device.movedAsideDirectoryNames() == movedNames)
         #expect(try movedPhotoExists(on: device))
         #expect(device.summaries.count == 1)
@@ -124,8 +124,8 @@ struct RetiredStoreRecoveryTests {
         #expect(launch.gates.suffix(2) == [.preparing, .ready])
         #expect(mode == .sharedPrimary)
         #expect(device.state?.primaryStore == .shared)
-        #expect(device.state?.retirement == renewedRetirement)
-        #expect(try await launch.sharedStatus().retirement == renewedRetirement)
+        #expect(device.state?.retirement == makeRenewedRetirement())
+        #expect(try await launch.sharedStatus().retirement == makeRenewedRetirement())
         #expect(try await launch.orders.fetchOrders().map(\.id).sorted() == orderIDs)
         #expect(try await launch.orders.fetchOrderPhotos("A0001") == [photo])
         #expect(try await launch.sharedChecksum() == checksum)
@@ -169,7 +169,7 @@ struct RetiredStoreRecoveryTests {
         #expect(blockReason == (stop.isStateRewritten ? nil : .legacyStoreRetired))
         #expect(launch.status.gate == .ready)
         #expect(device.state?.primaryStore == .shared)
-        #expect(retirement.dataThrough == EpochMilliseconds(MigrationTestDevice.switchTime))
+        #expect(retirement.dataThrough == EpochMilliseconds(MigrationTestValues().switchTime))
         #expect(status.retirement == retirement)
         #expect(status.switchedAt == device.state?.switchedAt)
         #expect(status.orderCount == (isEmptyExpected ? 0 : orderIDs.count))
@@ -227,7 +227,7 @@ struct RetiredStoreRecoveryTests {
         #expect(try await launch.orders.fetchOrders().map(\.id).sorted() == orderIDs)
         #expect(
             device.state?.retirement?.dataThrough
-                == EpochMilliseconds(MigrationTestDevice.switchTime)
+                == EpochMilliseconds(MigrationTestValues().switchTime)
         )
         #expect(try await launch.sharedChecksum() == checksum)
         #expect(try await device.legacyChecksum() == checksum)
@@ -259,7 +259,7 @@ struct RetiredStoreRecoveryTests {
 
         // Then
         let retirement = LegacyStoreRetirement(
-            writeBackStoppedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime),
+            writeBackStoppedAt: EpochMilliseconds(MigrationTestValues().nextDayTime),
             retiredAt: EpochMilliseconds(resolutionTime),
             dataThrough: EpochMilliseconds(leftover.lastMatchedAt)
         )
@@ -421,15 +421,6 @@ struct RetiredStoreRecoveryTests {
 
 private extension RetiredStoreRecoveryTests {
 
-    /// 選了動作之後的退役紀錄：資料日期與停止寫回的時間不變，退役的時間和這次切換相同
-    var renewedRetirement: LegacyStoreRetirement {
-        LegacyStoreRetirement(
-            writeBackStoppedAt: EpochMilliseconds(MigrationTestDevice.switchTime),
-            retiredAt: EpochMilliseconds(resolutionTime),
-            dataThrough: EpochMilliseconds(MigrationTestDevice.switchTime)
-        )
-    }
-
     /// 建立已經退役、共用資料庫打不開而移開保留的裝置
     ///
     /// - Returns: 沒有啟動中的裝置，SwiftData 有兩筆訂單、一張照片與幣別快取
@@ -441,7 +432,7 @@ private extension RetiredStoreRecoveryTests {
             }
         )
         try device.insert(
-            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestDevice.launchTime)]
+            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestValues().launchTime)]
         )
         try await device.switchToSharedLedger()
         try SharedLedgerDamage.fileTruncated.apply(to: device)
@@ -467,6 +458,17 @@ private extension RetiredStoreRecoveryTests {
                 .appending(path: device.locations.photosDirectory.lastPathComponent)
                 .appending(path: photo.sha256)
                 .path
+        )
+    }
+
+    /// 建立選了動作之後的退役紀錄：資料日期與停止寫回的時間不變，退役的時間和這次切換相同
+    ///
+    /// - Returns: 預期的退役紀錄
+    func makeRenewedRetirement() -> LegacyStoreRetirement {
+        LegacyStoreRetirement(
+            writeBackStoppedAt: EpochMilliseconds(MigrationTestValues().switchTime),
+            retiredAt: EpochMilliseconds(resolutionTime),
+            dataThrough: EpochMilliseconds(MigrationTestValues().switchTime)
         )
     }
 }

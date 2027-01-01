@@ -40,7 +40,7 @@ struct LegacyStoreFileTests {
             backup: MigrationColdBackup(
                 storeURL: url,
                 directory: directory.locations.backupsDirectory,
-                now: { MigrationTestDevice.launchTime }
+                now: { MigrationTestValues().launchTime }
             ),
             readAvailableCapacity: { _ in availableCapacity }
         )

@@ -50,7 +50,7 @@ struct UnreadableStateFileTests {
         let block = LaunchBlock(
             reason: .stateFileUnreadable(canRebuildFromLedger: true),
             legacyStore: .retired(
-                dataThrough: EpochMilliseconds(MigrationTestDevice.switchTime),
+                dataThrough: EpochMilliseconds(MigrationTestValues().switchTime),
                 isStored: true
             ),
             sharedOrderCount: 2
@@ -229,7 +229,7 @@ struct UnreadableStateFileTests {
         #expect(try rootEntryNames(of: device).contains(retainedFileName))
 
         let launch = await device.launch(
-            at: MigrationTestDevice.nextDayTime.addingTimeInterval(60)
+            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
         )
         #expect(launch.status.gate == .ready)
         #expect(try device.movedAsideDirectoryNames().count == 1)
@@ -253,7 +253,7 @@ struct UnreadableStateFileTests {
         try replaceStateFileWithUnreadableOne(on: device)
         let filePaths = try device.filePaths()
         let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
-        var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
+        var assembly = device.makeAssembly(at: MigrationTestValues().nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
             makeStoreFailingSequenceWrite(in: directory, writerBuild: writerBuild)
         }
@@ -356,7 +356,7 @@ struct UnreadableStateFileTests {
         try replaceStateFileWithUnreadableOne(on: device)
         let filePaths = try device.filePaths()
         let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: isSwitched)
-        var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
+        var assembly = device.makeAssembly(at: MigrationTestValues().nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
             failure.makeStore(in: directory, writerBuild: writerBuild)
         }
@@ -379,7 +379,7 @@ struct UnreadableStateFileTests {
         try await launch.terminate()
 
         let nextLaunch = await device.launch(
-            at: MigrationTestDevice.nextDayTime.addingTimeInterval(60)
+            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
         )
         #expect(nextLaunch.blockReason == reason)
         #expect(try device.filePaths() == filePaths)
@@ -417,7 +417,7 @@ struct UnreadableStateFileTests {
 
         // When
         let launch = await device.launch(
-            at: MigrationTestDevice.nextDayTime.addingTimeInterval(60)
+            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
         )
 
         // Then

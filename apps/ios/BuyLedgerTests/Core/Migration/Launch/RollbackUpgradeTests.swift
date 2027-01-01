@@ -29,13 +29,13 @@ struct RollbackUpgradeTests {
         let previousRetirement = try #require(device.state?.retirement)
         try device.rollBackToLegacyStore()
         try device.insert([OrderRecord.fixture(id: "B0001", photos: [newerPhoto])])
-        let upgradeTime = MigrationTestDevice.nextDayTime.addingTimeInterval(3_600)
+        let upgradeTime = MigrationTestValues().nextDayTime.addingTimeInterval(3_600)
 
         // When
         let launch = await device.launch(at: upgradeTime)
 
         // Then
-        let landedAt = EpochMilliseconds(MigrationTestDevice.nextDayTime)
+        let landedAt = EpochMilliseconds(MigrationTestValues().nextDayTime)
         let upgradedAt = EpochMilliseconds(upgradeTime)
         let retirement = LegacyStoreRetirement(stoppedAt: upgradedAt, dataThrough: upgradedAt)
         #expect(previousRetirement.retiredAt < landedAt)
@@ -66,7 +66,7 @@ struct RollbackUpgradeTests {
         try await device.switchToSharedLedger()
         let previousRetirement = try #require(device.state?.retirement)
         // 超過第一次退役之後保留冷備份的天數
-        let alignmentTime = MigrationTestDevice.switchTime.addingTimeInterval(40 * 86_400)
+        let alignmentTime = MigrationTestValues().switchTime.addingTimeInterval(40 * 86_400)
         let backupName = try await resumeWriteBack(
             on: device,
             at: alignmentTime,
@@ -92,7 +92,7 @@ struct RollbackUpgradeTests {
             ]
             : []
         let status = try await launch.sharedStatus()
-        #expect(previousRetirement.retiredAt == EpochMilliseconds(MigrationTestDevice.switchTime))
+        #expect(previousRetirement.retiredAt == EpochMilliseconds(MigrationTestValues().switchTime))
         #expect(launch.gates == [.checking, .ready])
         #expect(device.state?.switchedAt == previousRetirement.retiredAt)
         #expect(device.state?.retirement == retirement)

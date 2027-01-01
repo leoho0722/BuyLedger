@@ -28,6 +28,36 @@ struct OrderEditStoreBridgeTests {
     /// 測試使用的數值讀取器，紀錄寫進 `faults`
     private let reader: SharedFieldReader
 
+    /// 每個欄位都有內容的訂單 `A0001`，來源為 IG、付款方式為信用卡
+    private let fullOrder = LedgerOrder.fixture(
+        id: "A0001",
+        customer: LedgerCustomer(name: "陳美惠", initials: "MH", tier: .regular),
+        status: .shipping,
+        currency: .krw,
+        date: Date(timeIntervalSince1970: 1_776_211_200),
+        items: [LedgerOrderItem(id: UUID(1), name: "香水", quantity: 2, unitPrice: 95_000)],
+        itemCost: Decimal(literal: "8892.55"),
+        domesticShipping: 80,
+        internationalShipping: Decimal(literal: "320.5"),
+        foreignDomesticShipping: 10,
+        chargedAmount: 11_800,
+        orderSource: "IG",
+        categories: ["美妝", "服飾"],
+        paymentMethod: "信用卡",
+        notes: "第一行\n第二行",
+        campaignNames: ["四月韓國團"],
+        paymentReceiptStatus: .received,
+        feeEntries: [
+            .fixture(
+                name: "平台手續費",
+                rounding: .roundUp,
+                value: Decimal(literal: "0.03"),
+                origin: .orderSource
+            ),
+            .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
+        ]
+    )
+
     // MARK: - Init
 
     /// 建立把紀錄寫進 `faults` 的讀取器
@@ -276,43 +306,6 @@ private extension OrderEditStoreBridgeTests {
 
     /// 開啟表單的方式
     typealias OrderEditSeed = SharedPresentation.orderedit.OrderEditSeed
-}
-
-// MARK: - Computed Properties
-
-private extension OrderEditStoreBridgeTests {
-
-    /// 每個欄位都有內容的訂單 `A0001`，來源為 IG、付款方式為信用卡
-    var fullOrder: LedgerOrder {
-        .fixture(
-            id: "A0001",
-            customer: LedgerCustomer(name: "陳美惠", initials: "MH", tier: .regular),
-            status: .shipping,
-            currency: .krw,
-            date: Date(timeIntervalSince1970: 1_776_211_200),
-            items: [LedgerOrderItem(id: UUID(1), name: "香水", quantity: 2, unitPrice: 95_000)],
-            itemCost: Decimal(literal: "8892.55"),
-            domesticShipping: 80,
-            internationalShipping: Decimal(literal: "320.5"),
-            foreignDomesticShipping: 10,
-            chargedAmount: 11_800,
-            orderSource: "IG",
-            categories: ["美妝", "服飾"],
-            paymentMethod: "信用卡",
-            notes: "第一行\n第二行",
-            campaignNames: ["四月韓國團"],
-            paymentReceiptStatus: .received,
-            feeEntries: [
-                .fixture(
-                    name: "平台手續費",
-                    rounding: .roundUp,
-                    value: Decimal(literal: "0.03"),
-                    origin: .orderSource
-                ),
-                .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
-            ]
-        )
-    }
 }
 
 // MARK: - Private Method

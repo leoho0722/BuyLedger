@@ -71,7 +71,7 @@ private extension SharedLedgerPerformanceTests {
             customer: LedgerCustomer(name: "客戶 \(index % 120)", initials: "AM", tier: .regular),
             status: .delivered,
             currency: .jpy,
-            date: MigrationTestDevice.launchTime.addingTimeInterval(Double(-index) * 40_000),
+            date: MigrationTestValues().launchTime.addingTimeInterval(Double(-index) * 40_000),
             items: (0..<3).map { itemIndex in
                 LedgerOrderItem(
                     id: UUID(),

@@ -182,7 +182,7 @@ extension SnapshotMigrationStatusTests {
                 ledger: ExampleContent().makeImportedStatus(),
                 movedAsideLedgers: [
                     MovedAsideLedger(
-                        movedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime)
+                        movedAt: EpochMilliseconds(MigrationTestValues().nextDayTime)
                     ),
                     MovedAsideLedger(movedAt: nil),
                 ]
@@ -297,10 +297,10 @@ extension SnapshotMigrationStatusTests {
                 report: MigrationReport(
                     legacyRecordCounts: nil,
                     ledger: .readable(ledger),
-                    switchedAt: EpochMilliseconds(MigrationTestDevice.switchTime),
+                    switchedAt: EpochMilliseconds(MigrationTestValues().switchTime),
                     retirement: LegacyStoreRetirement(
-                        stoppedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime),
-                        dataThrough: EpochMilliseconds(MigrationTestDevice.switchTime)
+                        stoppedAt: EpochMilliseconds(MigrationTestValues().nextDayTime),
+                        dataThrough: EpochMilliseconds(MigrationTestValues().switchTime)
                     ),
                     movedAsideLedgers: movedAsideLedgers
                 )
@@ -315,7 +315,7 @@ extension SnapshotMigrationStatusTests {
             issues: [MigrationIssue] = []
         ) -> SharedLedgerStatus {
             makeStatus(
-                importCompletedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
+                importCompletedAt: EpochMilliseconds(MigrationTestValues().launchTime),
                 issues: issues
             )
         }

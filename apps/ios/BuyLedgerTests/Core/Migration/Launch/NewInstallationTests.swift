@@ -28,7 +28,7 @@ struct NewInstallationTests {
         _ = await launch.perform(.cleanUpAfterLaunch)
 
         // Then
-        let installedAt = EpochMilliseconds(MigrationTestDevice.switchTime)
+        let installedAt = EpochMilliseconds(MigrationTestValues().switchTime)
         let status = try await launch.sharedStatus()
         #expect(launch.gates == [.checking, .ready])
         #expect(launch.preparedMode == .sharedPrimary)
@@ -64,7 +64,7 @@ struct NewInstallationTests {
     func perform_記下沒有SwiftData之後終止_下次啟動接著完成() async throws {
         // Given
         let device = try MigrationTestDevice()
-        let operations = device.makeAssembly(at: MigrationTestDevice.launchTime).makeOperations()
+        let operations = device.makeAssembly(at: MigrationTestValues().launchTime).makeOperations()
         await operations.preparer.establishState(from: .missing)
         try #require(await operations.ledger.openOrCreate())
         try #require(await operations.ledger.markLegacyStoreAbsent())
@@ -81,7 +81,7 @@ struct NewInstallationTests {
         #expect(device.state?.primaryStore == .shared)
         #expect(
             try await launch.sharedStatus().legacyStoreAbsentAt
-                == EpochMilliseconds(MigrationTestDevice.launchTime)
+                == EpochMilliseconds(MigrationTestValues().launchTime)
         )
         #expect(!device.hasLegacyStoreFile)
         try await launch.terminate()

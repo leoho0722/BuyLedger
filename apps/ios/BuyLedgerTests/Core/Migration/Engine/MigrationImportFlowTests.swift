@@ -16,6 +16,18 @@ import Testing
 /// 啟動時的匯入、中斷後重做與使用者重試的單元測試，使用真正的共用資料庫、狀態檔與冷備份
 struct MigrationImportFlowTests {
 
+    // MARK: - Properties
+
+    /// 還沒切換、沒有匯入正在進行時的狀態檔
+    private let idleState = MigrationState(
+        primaryStore: .swiftData,
+        writerBuild: MigrationTestValues().appVersion,
+        hasUnlandedSharedData: false
+    )
+
+    /// 早於清理期限的修改時間：啟動時間的 8 天前
+    private let oldDate = Date(timeIntervalSince1970: 1_797_413_415)
+
     // spectra-scenario: legacy-store-import / A new device
     // spectra-scenario: legacy-store-import / Writing the original cold backup
     // spectra-scenario: legacy-store-import / A successful import
@@ -39,7 +51,7 @@ struct MigrationImportFlowTests {
 
         // Then
         let status = try await launch.sharedStatus()
-        let launchTime = EpochMilliseconds(MigrationTestDevice.launchTime)
+        let launchTime = EpochMilliseconds(MigrationTestValues().launchTime)
         #expect(launch.modes == [.notImported, .importing, .sharedPrimary])
         #expect(mode == .sharedPrimary)
         #expect(launch.status.report?.ledger.status == status)
@@ -54,7 +66,7 @@ struct MigrationImportFlowTests {
             device.stateAccess == .established(
                 MigrationState(
                     primaryStore: .shared,
-                    writerBuild: MigrationTestDevice.appVersion,
+                    writerBuild: MigrationTestValues().appVersion,
                     hasUnlandedSharedData: true,
                     switchedAt: launchTime,
                     retirement: LegacyStoreRetirement(
@@ -132,7 +144,7 @@ struct MigrationImportFlowTests {
             inserting: [OrderRecord.fixture(photos: [photo])]
         )
         try await interruptImport(on: device, afterStoring: [photo, Data([9])])
-        try await device.switchToSharedLedger(at: MigrationTestDevice.launchTime)
+        try await device.switchToSharedLedger(at: MigrationTestValues().launchTime)
         let photoCount = try makePhotosOld(on: device).count
 
         // When
@@ -230,7 +242,7 @@ struct MigrationImportFlowTests {
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let store = MigrationStateStore(
             directory: device.locations.rootDirectory,
-            writerBuild: MigrationTestDevice.appVersion
+            writerBuild: MigrationTestValues().appVersion
         )
         try store.establish(from: .missing)
         for _ in 1...5 {
@@ -329,25 +341,6 @@ struct MigrationImportFlowTests {
         #expect(!FileManager.default.fileExists(atPath: unfinishedURL.path))
         try await launch.terminate()
         try device.remove()
-    }
-}
-
-// MARK: - Computed Properties
-
-private extension MigrationImportFlowTests {
-
-    /// 還沒切換、沒有匯入正在進行時的狀態檔
-    var idleState: MigrationState {
-        MigrationState(
-            primaryStore: .swiftData,
-            writerBuild: MigrationTestDevice.appVersion,
-            hasUnlandedSharedData: false
-        )
-    }
-
-    /// 早於清理期限的修改時間：啟動時間的 8 天前
-    var oldDate: Date {
-        Date(timeIntervalSince1970: 1_797_413_415)
     }
 }
 

@@ -25,7 +25,7 @@ struct MigrationSummaryTests {
                         findings: []
                     ),
                     duration: 1,
-                    appVersion: MigrationTestDevice.appVersion
+                    appVersion: MigrationTestValues().appVersion
                 )
             ),
             "LegacyImport.completed"

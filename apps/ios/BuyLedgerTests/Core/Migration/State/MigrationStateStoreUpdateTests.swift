@@ -14,6 +14,16 @@ import Testing
 /// `MigrationStateStore` 改寫狀態檔的單元測試
 struct MigrationStateStoreUpdateTests {
 
+    // MARK: - Properties
+
+    /// 讀不到狀態檔時確認繼續，記下要移開共用資料庫的狀態
+    private let movingAsideState = MigrationState(
+        primaryStore: .swiftData,
+        writerBuild: "200",
+        hasUnlandedSharedData: true,
+        pendingMoveAsideDirectoryName: "moved"
+    )
+
     /// 驗證記錄切換後改為共用資料庫為主，重新建立的儲存讀得回來
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
@@ -959,21 +969,6 @@ extension MigrationStateStoreUpdateTests {
                 try store.removeWriteBackRecord()
             }
         }
-    }
-}
-
-// MARK: - Computed Properties
-
-private extension MigrationStateStoreUpdateTests {
-
-    /// 讀不到狀態檔時確認繼續，記下要移開共用資料庫的狀態
-    var movingAsideState: MigrationState {
-        MigrationState(
-            primaryStore: .swiftData,
-            writerBuild: "200",
-            hasUnlandedSharedData: true,
-            pendingMoveAsideDirectoryName: "moved"
-        )
     }
 }
 

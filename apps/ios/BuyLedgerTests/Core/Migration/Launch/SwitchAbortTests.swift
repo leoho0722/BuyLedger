@@ -70,9 +70,9 @@ struct SwitchAbortTests {
         let device = try await makeImportedDevice()
         try device.rejectSharedCurrencies()
         try device.insert([
-            CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestDevice.launchTime),
+            CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestValues().launchTime),
         ])
-        let assembly = device.makeAssembly(at: MigrationTestDevice.switchTime)
+        let assembly = device.makeAssembly(at: MigrationTestValues().switchTime)
         let service = assembly.makeRuntime().service
         let gate = await service.finishPreparing()
         let report = try #require(await service.refreshStatus().report)
@@ -114,7 +114,7 @@ struct SwitchAbortTests {
         let capacity = LockedValue<Int64>(1)
         let launch = await device.launch(
             device.makeAssembly(
-                at: MigrationTestDevice.switchTime,
+                at: MigrationTestValues().switchTime,
                 readAvailableCapacity: { capacity.value }
             )
         )
@@ -151,7 +151,7 @@ struct SwitchAbortTests {
         let probe = LedgerReadProbe(operationName: "fetchOrders") {
             { .unknown }
         }
-        let operations = device.makeAssembly(at: MigrationTestDevice.switchTime).makeOperations()
+        let operations = device.makeAssembly(at: MigrationTestValues().switchTime).makeOperations()
             .replacing(readProbes: [probe])
 
         // When
@@ -200,7 +200,7 @@ struct SwitchAbortTests {
         let reason = LaunchBlockReason.switchNotCompleted(.sharedLedgerUnreadable)
         let launch = await device.launch(
             device.makeAssembly(
-                at: MigrationTestDevice.switchTime,
+                at: MigrationTestValues().switchTime,
                 readAvailableCapacity: {
                     // 移開之後重新匯入才會檢查空間，這時新的共用資料庫已經建立
                     do {
@@ -263,7 +263,7 @@ struct SwitchAbortTests {
         // Given
         let device = try await makeImportedDevice()
         try device.changeSharedOrders()
-        let operations = device.makeAssembly(at: MigrationTestDevice.switchTime).makeOperations()
+        let operations = device.makeAssembly(at: MigrationTestValues().switchTime).makeOperations()
         operations.launch.legacyStore.open()
         try #require(await operations.ledger.open().status != nil)
         let orders = SharedOrderTestAccess(
@@ -297,7 +297,7 @@ struct SwitchAbortTests {
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let store = MigrationStateStore(
             directory: device.locations.rootDirectory,
-            writerBuild: MigrationTestDevice.appVersion
+            writerBuild: MigrationTestValues().appVersion
         )
         try store.establish(from: .missing)
         for _ in 1...5 {

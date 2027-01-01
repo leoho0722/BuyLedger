@@ -151,6 +151,9 @@ struct AppCoordinatorTests {
     func receive_總覽要新增訂單_切到訂單分頁並呈現表單() {
         // Given
         let coordinator = environment.openWindow()
+        let newOrder = OrderFormSeed(
+            SharedPresentation.orderedit.OrderEditSeed.New(campaignName: nil)
+        )
 
         // When
         coordinator.dashboard.receive(.navigate(.orderForm(newOrder)))
@@ -173,6 +176,9 @@ struct AppCoordinatorTests {
         // Given
         let fromDashboard = environment.openWindow()
         let fromOrders = environment.openWindow()
+        let newOrder = OrderFormSeed(
+            SharedPresentation.orderedit.OrderEditSeed.New(campaignName: nil)
+        )
 
         // When
         fromDashboard.dashboard.receive(.navigate(.orderForm(newOrder)))
@@ -483,14 +489,4 @@ private extension AppCoordinatorTests {
 
     /// 分析收到的意圖
     typealias InsightsIntent = SharedPresentation.insights.InsightsIntent
-}
-
-// MARK: - Computed Properties
-
-private extension AppCoordinatorTests {
-
-    /// 新增訂單
-    var newOrder: OrderFormSeed {
-        OrderFormSeed(SharedPresentation.orderedit.OrderEditSeed.New(campaignName: nil))
-    }
 }

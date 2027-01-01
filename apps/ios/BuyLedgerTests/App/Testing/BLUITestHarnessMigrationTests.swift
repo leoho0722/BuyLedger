@@ -89,14 +89,14 @@ struct BLUITestHarnessMigrationTests {
         // When
         let stateStore = makeStateStore(
             directory.locations.rootDirectory,
-            MigrationTestDevice.appVersion
+            MigrationTestValues().appVersion
         )
 
         // Then
         let switchTime = EpochMilliseconds(TestEnvironment().fixedNow)
         let switchedState = MigrationState(
             primaryStore: .shared,
-            writerBuild: MigrationTestDevice.appVersion,
+            writerBuild: MigrationTestValues().appVersion,
             hasUnlandedSharedData: true,
             switchedAt: switchTime,
             retirement: LegacyStoreRetirement(stoppedAt: switchTime, dataThrough: switchTime)
@@ -116,8 +116,8 @@ struct BLUITestHarnessMigrationTests {
         // Given
         let directory = try TemporaryLedgerDirectory()
         let launchTimes = [
-            MigrationTestDevice.launchTime,
-            MigrationTestDevice.launchTime.addingTimeInterval(86_400),
+            MigrationTestValues().launchTime,
+            MigrationTestValues().launchTime.addingTimeInterval(86_400),
         ]
 
         // When
@@ -129,16 +129,16 @@ struct BLUITestHarnessMigrationTests {
             )
             let stateStore = makeStateStore(
                 directory.locations.rootDirectory,
-                MigrationTestDevice.appVersion
+                MigrationTestValues().appVersion
             )
             return stateStore.access
         }
 
         // Then
-        let switchTime = EpochMilliseconds(MigrationTestDevice.launchTime)
+        let switchTime = EpochMilliseconds(MigrationTestValues().launchTime)
         let state = MigrationState(
             primaryStore: .shared,
-            writerBuild: MigrationTestDevice.appVersion,
+            writerBuild: MigrationTestValues().appVersion,
             hasUnlandedSharedData: true,
             switchedAt: switchTime,
             retirement: LegacyStoreRetirement(stoppedAt: switchTime, dataThrough: switchTime)

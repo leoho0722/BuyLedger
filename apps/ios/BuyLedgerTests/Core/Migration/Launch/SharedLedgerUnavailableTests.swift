@@ -29,7 +29,7 @@ struct SharedLedgerUnavailableTests {
         try await device.importLegacyStore()
         let operations = device.makeAssembly().makeOperations()
         _ = await operations.preparer.moveAside()
-        let switchTime = EpochMilliseconds(MigrationTestDevice.launchTime)
+        let switchTime = EpochMilliseconds(MigrationTestValues().launchTime)
         try operations.stateStore.recordSwitch(at: switchTime, legacyDataThrough: switchTime)
         try await operations.ledger.environment.object.close()
 
@@ -74,7 +74,7 @@ struct SharedLedgerUnavailableTests {
 
         // When
         let launch = await device.launch(
-            at: MigrationTestDevice.nextDayTime.addingTimeInterval(60)
+            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
         )
 
         // Then

@@ -247,13 +247,13 @@ struct MigrationStatusViewStateTests {
     func receive_切換並退役之後_列出切換與退役的時間() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
-        let assembly = device.makeAssembly(at: MigrationTestDevice.switchTime)
+        let assembly = device.makeAssembly(at: MigrationTestValues().switchTime)
 
         // When
         let state = await makeStateAfterLaunch(assembly)
 
         // Then
-        let switchedAt = EpochMilliseconds(MigrationTestDevice.switchTime)
+        let switchedAt = EpochMilliseconds(MigrationTestValues().switchTime)
         let retirement = LegacyStoreRetirement(stoppedAt: switchedAt, dataThrough: switchedAt)
         #expect(state.mode == .sharedPrimary)
         #expect(state.report?.switchedAt == switchedAt)
@@ -278,7 +278,7 @@ struct MigrationStatusViewStateTests {
         try await firstLaunch.orders.putOrder(.fixture(id: "B0001"))
         try await firstLaunch.terminate()
         let assembly = device.makeAssembly(
-            at: MigrationTestDevice.nextDayTime,
+            at: MigrationTestValues().nextDayTime,
             isLegacyStoreAvailable: false
         )
 
@@ -289,7 +289,7 @@ struct MigrationStatusViewStateTests {
         let status = try #require(state.report?.ledger.status)
         #expect(state.mode == .sharedPrimary)
         #expect(status.orderCount == 2)
-        #expect(status.importCompletedAt == EpochMilliseconds(MigrationTestDevice.switchTime))
+        #expect(status.importCompletedAt == EpochMilliseconds(MigrationTestValues().switchTime))
         #expect(orderCount(in: state) == makeOrderCount(legacy: 1, shared: 1))
         #expect(!state.isRecheckAvailable)
         #expect(device.legacyStoreOpenings.last == 0)
@@ -310,7 +310,7 @@ struct MigrationStatusViewStateTests {
         try device.changeSharedOrdersAfterEachImport()
         let checksum = try await device.legacyChecksum()
         let assembly = device.makeAssembly(
-            at: MigrationTestDevice.switchTime
+            at: MigrationTestValues().switchTime
         )
 
         // When

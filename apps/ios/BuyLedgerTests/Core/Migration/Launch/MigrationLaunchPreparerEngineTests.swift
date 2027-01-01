@@ -25,7 +25,7 @@ struct MigrationLaunchPreparerEngineTests {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
-        let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
+        let launch = makeLaunch(device.makeAssembly(at: MigrationTestValues().nextDayTime))
 
         // When
         let first = RecordingLaunchReadinessEmitter.Record(
@@ -73,7 +73,7 @@ struct MigrationLaunchPreparerEngineTests {
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
         try WriteBackLeftover().apply(to: device)
-        let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
+        let launch = makeLaunch(device.makeAssembly(at: MigrationTestValues().nextDayTime))
 
         // When
         let observation = launch.prepare()
@@ -82,7 +82,7 @@ struct MigrationLaunchPreparerEngineTests {
         let sharedRetirement = await launch.sharedStatus()?.retirement
 
         // Then
-        let launchedAt = EpochMilliseconds(MigrationTestDevice.nextDayTime)
+        let launchedAt = EpochMilliseconds(MigrationTestValues().nextDayTime)
         let retirement = LegacyStoreRetirement(stoppedAt: launchedAt, dataThrough: launchedAt)
         #expect(result == .dataAvailable(legacyData: .imported))
         #expect(state?.retirement == retirement)
@@ -136,14 +136,14 @@ struct MigrationLaunchPreparerEngineTests {
         try await device.switchToSharedLedger()
         let previous = try #require(device.state?.retirement)
         let switchedAt = EpochMilliseconds(
-            MigrationTestDevice.switchTime.addingTimeInterval(7_200)
+            MigrationTestValues().switchTime.addingTimeInterval(7_200)
         )
         try device.setStateFields([.switchedAt: switchedAt.value])
         try device.setSharedMeta("primarySwitchedAt", to: String(switchedAt.value))
         try device.stateDirectory.writeSequences(
             MigrationSequences(writeIntent: 3, secondaryApplied: 3)
         )
-        let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
+        let launch = makeLaunch(device.makeAssembly(at: MigrationTestValues().nextDayTime))
 
         // When
         let observation = launch.prepare()
@@ -170,7 +170,7 @@ struct MigrationLaunchPreparerEngineTests {
         try await device.switchToSharedLedger()
         let state = try #require(device.state)
         try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
-        let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
+        let launch = makeLaunch(device.makeAssembly(at: MigrationTestValues().nextDayTime))
 
         // When
         let observation = launch.prepare()
@@ -219,7 +219,7 @@ struct MigrationLaunchPreparerEngineTests {
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
         try SharedLedgerDamage.fileTruncated.apply(to: device)
-        let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
+        let launch = makeLaunch(device.makeAssembly(at: MigrationTestValues().nextDayTime))
         let observation = launch.prepare()
         let blocked = try #require(await launch.nextSettledRecord()?.prompt)
 
@@ -258,7 +258,7 @@ struct MigrationLaunchPreparerEngineTests {
         let capacity = LockedValue<Int64>(1)
         let launch = makeLaunch(
             device.makeAssembly(
-                at: MigrationTestDevice.switchTime,
+                at: MigrationTestValues().switchTime,
                 readAvailableCapacity: { capacity.value }
             )
         )
@@ -302,7 +302,7 @@ struct MigrationLaunchPreparerEngineTests {
         let log = EventLog()
         let launch = makeLaunch(
             device.makeAssembly(
-                at: MigrationTestDevice.nextDayTime,
+                at: MigrationTestValues().nextDayTime,
                 database: LegacyDatabaseSpy(device.makeDatabase(), failingFromRead: 1)
             )
         ) { log.append("搬移檔案") }

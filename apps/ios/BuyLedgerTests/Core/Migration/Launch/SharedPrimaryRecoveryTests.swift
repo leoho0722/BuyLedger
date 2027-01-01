@@ -21,6 +21,9 @@ struct SharedPrimaryRecoveryTests {
     /// 第一筆訂單的照片
     private let photo = Data([1, 2, 3])
 
+    /// 隔天移開之後的目錄名
+    private let movedAsideName = "BuyLedger-shared-retired-20261225T093015123Z"
+
     // spectra-scenario: primary-store-switch / A truncated database file
     // spectra-scenario: primary-store-switch / The shared database file is missing
     // spectra-scenario: legacy-store-import / A missing completion marker after the switch
@@ -44,7 +47,10 @@ struct SharedPrimaryRecoveryTests {
         // Then
         let block = LaunchBlock(
             reason: .sharedUnavailable(damage.cause),
-            legacyStore: retiredStore,
+            legacyStore: .retired(
+                dataThrough: EpochMilliseconds(MigrationTestValues().switchTime),
+                isStored: true
+            ),
             sharedOrderCount: damage.readableOrderCount(of: orderIDs.count)
         )
         #expect(launch.gates == [.checking, .blocked(block)])
@@ -104,7 +110,10 @@ struct SharedPrimaryRecoveryTests {
         let isMoved = damage != .directoryRemoved
         let block = LaunchBlock(
             reason: .legacyStoreRetired,
-            legacyStore: retiredStore,
+            legacyStore: .retired(
+                dataThrough: EpochMilliseconds(MigrationTestValues().switchTime),
+                isStored: true
+            ),
             sharedOrderCount: 0
         )
         #expect(launch.status.gate == .blocked(block))
@@ -144,7 +153,7 @@ struct SharedPrimaryRecoveryTests {
 
         // When
         let launch = await device.launch(
-            at: MigrationTestDevice.nextDayTime.addingTimeInterval(60)
+            at: MigrationTestValues().nextDayTime.addingTimeInterval(60)
         )
 
         // Then
@@ -192,7 +201,10 @@ struct SharedPrimaryRecoveryTests {
             launch.status.gate == .blocked(
                 LaunchBlock(
                     reason: .sharedUnavailable(.unreadable),
-                    legacyStore: retiredStore,
+                    legacyStore: .retired(
+                        dataThrough: EpochMilliseconds(MigrationTestValues().switchTime),
+                        isStored: true
+                    ),
                     hasFailedResolution: true
                 )
             )
@@ -207,19 +219,6 @@ struct SharedPrimaryRecoveryTests {
 // MARK: - Private Method
 
 private extension SharedPrimaryRecoveryTests {
-
-    /// 隔天移開之後的目錄名
-    var movedAsideName: String {
-        "BuyLedger-shared-retired-20261225T093015123Z"
-    }
-
-    /// 阻擋畫面上 SwiftData 的狀況：資料截至切換的時間，檔案還在
-    var retiredStore: LegacyStoreSummary {
-        .retired(
-            dataThrough: EpochMilliseconds(MigrationTestDevice.switchTime),
-            isStored: true
-        )
-    }
 
     /// 移開之後照片檔的位置
     ///
