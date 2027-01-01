@@ -17,7 +17,7 @@
 - LeoKit Android：`io.github.leoho0722:leokit:0.3.0` 已在 Maven Central，不需憑證 (2026-12-25 讀 Maven Central 的 `maven-metadata.xml` 確認)；AGP 9.4.1、Kotlin 2.4.20、compileSdk 37、minSdk 31、JVM 17；元件含 `LKAppBar`、`LKListRow`、`LKCard`、`LKAvatar`、`LKEmptyState`、`LKTabBar`、`LKButton`、`LKTheme` 等。`LKTheme` 把 48 個 Material 3 `ColorScheme` 角色與 15 個 `Typography` 角色對應到 LeoKit 的 tokens，交給內層的 `MaterialTheme` (已讀原始碼)。
 - Android Auto Backup (Android Developers「Back up user data with Auto Backup」)：Android 12 以上用 `dataExtractionRules`，分 `cloud-backup`、`device-transfer` (以及 Android 16 QPR2 起的 `cross-platform-transfer`)；`cloud-backup` 可設 `disableIfNoEncryptionCapabilities`，只在裝置能端對端加密時做雲端備份；雲端備份超過 25 MB 時呼叫 `onQuotaExceeded()` 並停止上傳；自訂 `BackupAgent` 要設 `android:fullBackupOnly="true"` 才維持 Auto Backup。受限模式：Android 15 以下一律以受限模式啟動 App (只建立基底 `Application`)；Android 16 起沒有宣告 `PROPERTY_USE_RESTRICTED_BACKUP_MODE` 時，target 為 Android 15 以下才預設受限，target 為 Android 16 以上由系統與備份傳輸動態決定 (架構審查對照官方文件)。
 - Android 的 SQLite：`SupportSQLiteOpenHelper.Callback.onCorruption` 的預設實作會刪除資料庫檔，SQLDelight 的 `AndroidSqliteDriver.Callback` 只覆寫 `onCreate` 與 `onUpgrade` (架構審查對照官方文件與 SQLDelight 原始碼)。`:data` 的 `AndroidDriverFactory` 已覆寫這個處理。系統 SQLite 的版本：API 31 至 33 為 3.32，API 34 為 3.39 或 3.42，API 35 為 3.44 (架構審查對照官方文件)；`05` 已把 SQL 語法上限定在 3.32，並以 SQLDelight 的 dialect 在建置時擋住較新的語法。
-- 雲端備份只保留最新一份，新備份完成後取代前一份 (Android Developers「Back up user data with Auto Backup」)。AOSP 的 `BackupTransport.cancelFullBackup` 寫明傳輸層應捨棄部分資料並盡可能回到上一份；Google Play 服務的傳輸在中止時的實際行為未查證。
+- 雲端備份只保留最新一份，新備份完成後取代前一份 (Android Developers「Back up user data with Auto Backup」)。AOSP 的 `BackupTransport.cancelFullBackup` 寫明傳輸層應捨棄部分資料並盡可能回到上一份；Google Play 服務的傳輸在中止時的實際行為未查證，也不實測 (使用者決定 (2027-01-01))。
 - Navigation 3 (Android Developers「Navigation 3」，2026-12-22 以 Context7 查證)：返回堆疊是 App 持有的狀態；`androidx.lifecycle:lifecycle-viewmodel-navigation3` 的 `rememberViewModelStoreNavEntryDecorator()` 搭配 `rememberSaveableStateHolderNavEntryDecorator()`，讓 ViewModel 隨 `NavEntry` 的 key 建立、在 entry 被移出返回堆疊時清除。返回堆疊也可以存在 ViewModel，這時 key 要可序列化，由 App 自己保存與還原。
 - `ProcessLifecycleOwner` (Android Developers，2026-12-25 查證)：把全部 Activity 合成一個生命週期，`ON_PAUSE` 與 `ON_STOP` 延遲送出，設定變更造成的 Activity 重建不會送出事件。
 
@@ -198,7 +198,7 @@
   - 每一步都可以重做：中斷後下次啟動看到紀錄檔，以同一個目標再呼叫一次；目標已存在時不再改名，不會把新的空資料庫移走。
   - `moveLedgerAside` 放在 `:data` 的 commonMain，由 `:migration` 的 `LedgerReset` 與 `AndroidLaunchPreparer` 共用，標註 `@LedgerLifecycleApi`；`LedgerReset` 帶走遷移狀態的部分留在 iOS。照片不在資料庫目錄裡，或目標是資料庫目錄本身或它的內容時，它拒絕執行，不更動檔案。`:app` 只在 `AndroidLaunchPreparer` 一個檔案 opt in：`checkModuleLayers` 只掃描 `shared/`，所以由 `:app` 的 JVM 測試 (`guards/` 的 `SourceRulesTest`) 掃描原始碼，其他檔案出現 `LedgerLifecycleApi` 時失敗。
 - **移開的帳本留在裝置上**：`LedgerMovedAside/` 的檔案不刪除，3.0.0 不提供匯出，畫面也不承諾可以取回 (使用者決定，2026-12-27)。之後要提供取回的功能時另外提案。
-- **毀損時不產生新備份**：備份 agent 在交出檔案前檢查資料庫，毀損時中止那次備份 (見「備份：受限模式、加密與毀損時中止」)，避免毀損的檔案取代上一份好的備份。Google Play 服務的傳輸收到中止後是否保留上一份，由本 change 實測；不保留時回報使用者，再決定要不要改變做法。
+- **毀損時不產生新備份**：備份 agent 在交出檔案前檢查資料庫，毀損時中止那次備份 (見「備份：受限模式、加密與毀損時中止」)，避免毀損的檔案取代上一份好的備份。Google Play 服務的傳輸收到中止後是否保留上一份沒有驗證；就算沒有保留，也不會比上傳毀損的檔案更糟。
 - 決策來源：不刪檔依架構審查建議；中止備份與選項的順序由主對話代選；移開的目錄比照 `08` 與 `persistence-failure-recovery` 的「移開不刪除」；移開流程的步驟與共用函式的位置由對齊本文件的子代理選定 (2026-12-25)，開工前在 task 1.3 確認。原因的分類、選項的順序與取消移開由修正審查發現的子代理選定 (2026-12-25)。打不開但沒有毀損時先提供重試，由主對話依審查建議決定 (2026-12-25)。
 
 ### 需要 Activity 的能力經 `ActivityBridge`
@@ -240,16 +240,16 @@
 - 受限模式：在 manifest 明確宣告 `PROPERTY_USE_RESTRICTED_BACKUP_MODE` 為 true (寫法依官方文件)。Android 16 起 target 為 16 以上而沒有宣告時由系統動態決定，非受限模式會建立 `BuyLedgerApplication`，行程可能持有 WAL 連線；明確宣告後各版本都只建立基底 `Application`。`apps/android/CLAUDE.md` 加硬規則「`Application.onCreate` 不得開啟資料庫或觸發照片清理」。使用者在備份或還原期間仍可能開啟 App，這時 `MainActivity` 會在使用基底 `Application` 的行程建立，所以沒有 `BuyLedgerApplication` 時立刻結束自己。它不終止行程：那會中斷備份，或留下只還原一部分的檔案；系統在工作結束後會自己終止這個行程。
 - `LedgerBackupAgent` (`android:backupAgent`，`android:fullBackupOnly="true"`)，不依賴 Koin 與 `BuyLedgerApplication`。系統每次備份呼叫 `onFullBackup` 兩次：第一次只計算大小，第二次才交出檔案 (AOSP `FullBackupEngine`)。依序：
   1. 資料庫檔不存在時，照片目錄有檔案或 `-wal` 有內容就和毀損相同，中止這次備份；都沒有時直接交出檔案。
-  2. 在第一次呼叫，以 Android 的 SQLite API 加上不做事的 `DatabaseErrorHandler` **唯讀**開檔執行 `PRAGMA quick_check` (可寫的連線關閉時會併入 WAL，會改到毀損的檔案)；通過後第二次不再檢查。檔案是 0 位元組 (開啟前就先檢查)、遇到毀損例外、結果不是 ok，或 schema 版本是 0 時，拋出例外，不呼叫 `super.onFullBackup()`，不交出任何檔案，也不修改資料庫檔。丟出例外本身不會中止整個備份：第一次丟出後算出的大小是 0，由傳輸端拒絕大小為 0 的備份才算中止 (`BackupTransport.checkFullBackupSize` 的文件要求拒絕，本機傳輸確實拒絕)；第一次之後仍被呼叫第二次時再丟一次。Google Play 服務的傳輸是否拒絕由 4.2 實測；不拒絕時改成結束備份行程，讓系統走 `cancelFullBackup`，這會改變 spec 的「by throwing」，要先回報使用者。
+  2. 在第一次呼叫，以 Android 的 SQLite API 加上不做事的 `DatabaseErrorHandler` **唯讀**開檔執行 `PRAGMA quick_check` (可寫的連線關閉時會併入 WAL，會改到毀損的檔案)；通過後第二次不再檢查。檔案是 0 位元組 (開啟前就先檢查)、遇到毀損例外、結果不是 ok，或 schema 版本是 0 時，拋出例外，不呼叫 `super.onFullBackup()`，不交出任何檔案，也不修改資料庫檔。丟出例外本身不會中止整個備份：第一次丟出後算出的大小是 0，由傳輸端拒絕大小為 0 的備份才算中止 (`BackupTransport.checkFullBackupSize` 的文件要求拒絕，本機傳輸確實拒絕)；第一次之後仍被呼叫第二次時再丟一次。Google Play 服務的傳輸是否拒絕沒有實測；不論是否拒絕，agent 都不會交出毀損的檔案。
   3. `PRAGMA wal_checkpoint(TRUNCATE)`；失敗但不是毀損 (例如檔案鎖定) 時只寫 log，照常備份 (WAL 與資料庫檔一起備份)。
   4. 交出檔案 (`super.onFullBackup()`)。不記錄開始、完成、中止、超過配額與還原的時間：沒有畫面使用它們。
 - 照片遺失的處理見「遺失照片的完整切片」。
 - 驗證：
   - 以官方的 `test_cloud_backup.sh` (本機傳輸、加密參數) 做雲端備份與重裝還原，取出前後的帳本以 `sqlite3` 的 `.sha3sum` 比對每張表的內容，確認相同、照片目錄與 `LedgerMovedAside/` 不存在、照片列都在且讀取回傳遺失。
   - 以 Google Play 服務的直傳傳輸 (`D2dTransport`，映像要含 Google Play 服務) 備份，再以 `bmgr restore <資料組>` 指定還原直傳的資料組，確認照片一併轉移。不用官方 `test_d2d.sh` 的「重新安裝時自動還原」：系統在安裝時還原會套用雲端備份的排除規則，照片會被丟掉，和實際換機的結果不同。
-  - 中止的實測：先完成一次好的備份，再毀損資料庫並觸發備份，確認備份回報失敗、agent 沒有交出檔案；解除安裝後重裝，記錄還原到的是上一份好的帳本、毀損檔還是沒有資料。Google Play 服務的傳輸與本機傳輸各做一次，並另做一次毀損時的直傳，記錄新裝置得到什麼。本機傳輸在中止時會刪除上一份 (`LocalTransport.cancelFullBackup`)，重裝後沒有資料是預期結果；只有 Google Play 服務的傳輸能回答上一份還在不在。
-  - 三項都在 API 31 與最新版兩個模擬器映像各跑一次；使用 Google Play 服務傳輸的模擬器要登入 Google 帳號並設為備份帳號。
-- 決策來源：備份規則與「照片只靠換機直傳」是計畫的決定；加密是使用者決定 (2026-12-22)；受限模式依架構審查建議；毀損時中止備份由主對話代選；保留系統備份而且 App 不提它、移除備份的紀錄與說明是使用者決定 (2026-12-27)。
+  - 中止的實測：先完成一次好的備份，再毀損資料庫並觸發備份，確認備份回報失敗、agent 沒有交出檔案；解除安裝後重裝，記錄還原到的是上一份好的帳本、毀損檔還是沒有資料。以本機傳輸做一次，並另做一次毀損時的直傳，記錄新裝置得到什麼。本機傳輸在中止時會刪除上一份 (`LocalTransport.cancelFullBackup`)，重裝後沒有資料是預期結果，不能代表 Google Play 服務的傳輸。
+  - 三項都在 API 31 與最新版兩個模擬器映像各跑一次，都不必登入 Google 帳號。
+- 決策來源：備份規則與「照片只靠換機直傳」是計畫的決定；加密是使用者決定 (2026-12-22)；受限模式依架構審查建議；毀損時中止備份由主對話代選；保留系統備份而且 App 不提它、移除備份的紀錄與說明是使用者決定 (2026-12-27)；不測 Google Play 服務的傳輸是使用者決定 (2027-01-01)。
 
 ### 建置版本的單一來源與 Android 上的資料層驗證
 
@@ -308,7 +308,7 @@
 - **時區**：instrumented 測試確認裝置的時區改變後，客戶清單的日期以新的時區顯示，共用 Store 收到一次時間改變的事件，而且這時讀到的已是新的時區。
 - **語言與主題**：zh-Hant 與 en 兩種語系的字串都存在 (Lint 0 錯誤)；深色模式下 Material 元件使用 LeoKit 的深色 tokens。
 - **備份**：雲端備份與還原、裝置直傳的流程如上 (兩個映像，指令輸出與資料表內容的雜湊寫進紀錄)。
-- **中止備份的實測**：紀錄寫明毀損時中止備份之後重裝，還原到的是上一份好的帳本、毀損檔還是沒有資料 (Google Play 服務與本機兩種傳輸)；不是上一份時已回報使用者。
+- **中止備份的實測**：紀錄寫明毀損時中止備份之後重裝，還原到的是上一份好的帳本、毀損檔還是沒有資料 (本機傳輸與裝置直傳)；Google Play 服務的傳輸沒有測，寫明結果未知。
 - **發佈**：release 變體的冒煙測試通過；內部測試軌安裝成功 (使用者回報)；tag 存在。
 - **範圍外**：其他畫面、資料匯入、App 內備份、`cross-platform-transfer`。
 
@@ -319,7 +319,7 @@
 - [資料庫超過 25 MB 後雲端備份整份停止] → 照片已排除，Android 從空資料開始，短期內不會接近 (估計：數千筆訂單約數 MB，以 `15` 之後的實際檔案大小確認)；超過時 App 不會提示，換機要用直傳；之後做 App 內備份時一起處理。
 - [沒有螢幕鎖的裝置沒有雲端備份，App 也不說明] → 使用者決定；換機用裝置直傳。
 - [同一台裝置解除安裝再重裝時，雲端備份還原資料庫但照片全部不見] → 照片不進雲端備份是計畫的決定 (使用者決定，只列風險)；照片的位置顯示佔位圖。
-- [Google Play 服務的傳輸在備份中止後沒有保留上一份] → 官方文件只寫明傳輸層應盡可能回到上一份；本 change 實測，不保留時回報使用者再決定做法。
+- [Google Play 服務的傳輸在備份中止後沒有保留上一份] → 官方文件只寫明傳輸層應盡可能回到上一份，實際結果沒有驗證，接受這個風險：不會比上傳毀損的檔案更糟，App 也沒有向使用者保證備份存在。
 - [毀損期間完全沒有新備份] → 刻意的取捨：保留毀損前的那一份比多一份毀損檔有用；資料庫失敗畫面已經說明帳本不能使用。
 - [ICU 與 iOS 的名稱順序在中文名稱上不同] → 兩平台各自依語系排序是預期行為，對照檔只鎖 ASCII 名稱。
 - [受限模式下 agent 開檔做 checkpoint 時 App 也在寫] → 明確宣告受限模式後備份時不會建立 App 的程式碼；若 checkpoint 仍失敗，照常呼叫 `super.onFullBackup()` 並記錄 (`-wal` 和資料庫檔一起備份，AOSP 原始碼確認；還原後 SQLite 仍可重放，以雲端還原後的資料表內容驗證)。
