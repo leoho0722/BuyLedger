@@ -200,9 +200,9 @@ The in-app language preference SHALL be read from and written to the system per-
 - **WHEN** the user changes only the default currency
 - **THEN** the system per-app language of the app is still not set
 
-#### Scenario: Restarting on Android 12 after choosing a language
+#### Scenario: Restarting after choosing a language
 
-- **GIVEN** a device with Android 12 whose language is Traditional Chinese
+- **GIVEN** a device whose language is Traditional Chinese
 - **WHEN** the user selects English in the app settings and the app is started again
 - **THEN** the app texts are English
 

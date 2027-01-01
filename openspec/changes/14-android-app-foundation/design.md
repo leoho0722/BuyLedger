@@ -198,7 +198,7 @@
   - 每一步都可以重做：中斷後下次啟動看到紀錄檔，以同一個目標再呼叫一次；目標已存在時不再改名，不會把新的空資料庫移走。
   - `moveLedgerAside` 放在 `:data` 的 commonMain，由 `:migration` 的 `LedgerReset` 與 `AndroidLaunchPreparer` 共用，標註 `@LedgerLifecycleApi`；`LedgerReset` 帶走遷移狀態的部分留在 iOS。照片不在資料庫目錄裡，或目標是資料庫目錄本身或它的內容時，它拒絕執行，不更動檔案。`:app` 只在 `AndroidLaunchPreparer` 一個檔案 opt in：`checkModuleLayers` 只掃描 `shared/`，所以由 `:app` 的 JVM 測試 (`guards/` 的 `SourceRulesTest`) 掃描原始碼，其他檔案出現 `LedgerLifecycleApi` 時失敗。
 - **移開的帳本留在裝置上**：`LedgerMovedAside/` 的檔案不刪除，3.0.0 不提供匯出，畫面也不承諾可以取回 (使用者決定，2026-12-27)。之後要提供取回的功能時另外提案。
-- **毀損時不產生新備份**：備份 agent 在交出檔案前檢查資料庫，毀損時中止那次備份 (見「備份：受限模式、加密與毀損時中止」)，避免毀損的檔案取代上一份好的備份。Google Play 服務的傳輸收到中止後是否保留上一份沒有驗證，接受這個風險 (見「Risks / Trade-offs」)。
+- **毀損時不交出資料庫**：備份 agent 在交出檔案前檢查資料庫，毀損時中止那次備份 (見「備份：受限模式、加密與毀損時中止」)，避免毀損的檔案取代上一份好的備份。Google Play 服務的傳輸收到中止後是否保留上一份沒有驗證，接受這個風險 (見「Risks / Trade-offs」)。
 - 決策來源：不刪檔依架構審查建議；中止備份與選項的順序由主對話代選；移開的目錄比照 `08` 與 `persistence-failure-recovery` 的「移開不刪除」；移開流程的步驟與共用函式的位置由對齊本文件的子代理選定 (2026-12-25)，開工前在 task 1.3 確認。原因的分類、選項的順序與取消移開由修正審查發現的子代理選定 (2026-12-25)。打不開但沒有毀損時先提供重試，由主對話依審查建議決定 (2026-12-25)。
 
 ### 需要 Activity 的能力經 `ActivityBridge`
@@ -234,7 +234,7 @@
 ### 備份：受限模式、加密與毀損時中止
 
 - 系統的自動備份保留，App 的畫面不說明它，也不顯示備份的狀態 (使用者決定，2026-12-27)。
-- `res/xml/data_extraction_rules.xml`：`<cloud-backup disableIfNoEncryptionCapabilities="true">` 排除 `file` 網域的 `BuyLedger-shared/OrderPhotos/` 與 `LedgerMovedAside/`，其餘照常 (資料庫、DataStore)；不寫 `device-transfer` 區段 (缺少區段時包含全部內容，`no_backup` 與快取目錄除外)，檔內以註解說明。minSdk 31，不需要 `fullBackupContent`。
+- `res/xml/data_extraction_rules.xml`：`<cloud-backup disableIfNoEncryptionCapabilities="true">` 排除 `file` 網域的 `BuyLedger-shared/OrderPhotos/` 與 `LedgerMovedAside/`，其餘照常 (資料庫、DataStore)；不寫 `device-transfer` 區段 (缺少區段時包含全部內容，`no_backup` 與快取目錄除外)，檔內以註解說明。minSdk 36，不需要 `fullBackupContent`。
   - `LedgerMovedAside/` 內有照片與毀損的資料庫，留在雲端備份範圍會讓總量超過 25 MB，之後整份備份都停止。
   - 沒有螢幕鎖的裝置沒有雲端備份 (使用者決定)。
 - 受限模式：在 manifest 明確宣告 `PROPERTY_USE_RESTRICTED_BACKUP_MODE` 為 true (寫法依官方文件)。Android 16 起 target 為 16 以上而沒有宣告時由系統動態決定，非受限模式會建立 `BuyLedgerApplication`，行程可能持有 WAL 連線；明確宣告後各版本都只建立基底 `Application`。`apps/android/CLAUDE.md` 加硬規則「`Application.onCreate` 不得開啟資料庫或觸發照片清理」。使用者在備份或還原期間仍可能開啟 App，這時 `MainActivity` 會在使用基底 `Application` 的行程建立，所以沒有 `BuyLedgerApplication` 時立刻結束自己。它不終止行程：那會中斷備份，或留下只還原一部分的檔案；系統在工作結束後會自己終止這個行程。
@@ -248,7 +248,7 @@
   - 以官方的 `test_cloud_backup.sh` (本機傳輸、加密參數) 做雲端備份與重裝還原，取出前後的帳本以 `sqlite3` 的 `.sha3sum` 比對每張表的內容，確認相同、照片目錄與 `LedgerMovedAside/` 不存在、照片列都在且讀取回傳遺失。
   - 以 Google Play 服務的直傳傳輸 (`D2dTransport`，映像要含 Google Play 服務) 備份，再以 `bmgr restore <資料組>` 指定還原直傳的資料組，確認照片一併轉移。不用官方 `test_d2d.sh` 的「重新安裝時自動還原」：系統在安裝時還原會套用雲端備份的排除規則，照片會被丟掉，和實際換機的結果不同。
   - 中止的實測：先完成一次好的備份，再毀損資料庫並觸發備份，確認備份回報失敗、agent 沒有交出檔案；解除安裝後重裝，記錄還原到的是上一份好的帳本、毀損檔還是沒有資料。以本機傳輸做一次，並另做一次毀損時的直傳，記錄新裝置得到什麼。本機傳輸在中止時會刪除上一份 (`LocalTransport.cancelFullBackup`)，重裝後沒有資料是預期結果，不能代表 Google Play 服務的傳輸。
-  - 三項都在 API 31 與最新版兩個模擬器映像各跑一次，都不必登入 Google 帳號；沒有登入而不列出直傳的資料組時 (Android 12 的映像)，改用本機傳輸並標成直傳。
+  - 三項都在最低支援版本與最新版兩個模擬器映像各跑一次 (當時是 API 31 與 37)，都不必登入 Google 帳號；沒有登入而不列出直傳的資料組時 (Android 12 的映像)，改用本機傳輸並標成直傳。
 - 決策來源：備份規則與「照片只靠換機直傳」是計畫的決定；加密是使用者決定 (2026-12-22)；受限模式依架構審查建議；毀損時中止備份由主對話代選；保留系統備份而且 App 不提它、移除備份的紀錄與說明是使用者決定 (2026-12-27)；不測 Google Play 服務的傳輸是使用者決定 (2027-01-01)。
 
 ### 建置版本的單一來源與 Android 上的資料層驗證
@@ -261,9 +261,9 @@
   - `:app` 要直接使用其他共用模組的型別時，在 `:bridge` 的 `androidMain` 以 `api(...)` 依賴那個模組 (清單見「組裝根改用 `:bridge` 的 `startSharedKoin`」)；這不會改變 Swift 介面。
   - `apps/android` 要有自己的 `gradle.properties` 與 `gradle-daemon-jvm.properties`，`shared/` 的那一份不適用。
   - `:app` 的建置不會執行 `checkModuleLayers`，CI 與本機的檢查指令要另外呼叫 `:shared:checkModuleLayers`。
-- 單一 `:app` 模組，以 package 分 `platform/`、`backup/`、`ui/<feature>/`，畫面在 `15` 增加後若建置時間成為問題再拆；minSdk 31 (LeoKit 的下限)；compileSdk 與 targetSdk 用 apply 時最新的穩定版；新增的版本在 apply 時以 Context7 查官方文件決定。
+- 單一 `:app` 模組，以 package 分 `platform/`、`backup/`、`ui/<feature>/`，畫面在 `15` 增加後若建置時間成為問題再拆；minSdk 36 (使用者決定，2027-01-01；LeoKit 的下限是 31)；compileSdk 與 targetSdk 用 apply 時最新的穩定版；新增的版本在 apply 時以 Context7 查官方文件決定。
 - SQL 語法上限 (SQLite 3.32) 由 `05` 定案並以 dialect 在建置時擋住，本 change 的開工閘門只複查 `05` 之後新增的 `.sq`、`.sqm` 與 dialect 設定沒有放寬。
-- 三層測試：JVM 單元測試 (不碰 Android 框架)、instrumented 測試 (模擬器，`android.icu`、SQLite、`ImageDecoder`、`CalendarContract`)、Compose UI 測試 (模擬器)。`:data` 另有 Android device test，在 API 31 與最新版的模擬器直接執行整個 commonTest (含 `repository-scenarios`、checksum 黃金向量與照片檔案操作)，再讀回正式驅動的 `journal_mode`、`synchronous` 與 `foreign_keys`；指令是 `shared/` 的 `./gradlew :data:connectedAndroidDeviceTest`。不放在 `:app`，是因為它引用不到 `:data` 的測試，也不必另外複製情境程式。
+- 三層測試：JVM 單元測試 (不碰 Android 框架)、instrumented 測試 (模擬器，`android.icu`、SQLite、`ImageDecoder`、`CalendarContract`)、Compose UI 測試 (模擬器)。`:data` 另有 Android device test，在 API 36 與最新版的模擬器直接執行整個 commonTest (含 `repository-scenarios`、checksum 黃金向量與照片檔案操作)，再讀回正式驅動的 `journal_mode`、`synchronous` 與 `foreign_keys`；指令是 `shared/` 的 `./gradlew :data:connectedAndroidDeviceTest`。不放在 `:app`，是因為它引用不到 `:data` 的測試，也不必另外複製情境程式。
 - 決策來源：依架構審查建議；目錄與組合建置是 `02` 與 root `CLAUDE.md` 的規則；版本目錄的切法由主對話代選。
 
 ### LeoKit 的主題對應 Material 3
@@ -288,9 +288,8 @@
 - 版本：`versionName` 3.0.0 起 (Android 的第一版)，`versionCode` 每次上傳加 1；版號的修改放在該 change 的 PR 內，tag `android-v<versionName>-b<versionCode>`。
 - 收尾順序 (依 `13` 修改後的「Each phase closes in a fixed order」)：
   1. 併入 feature branch 的最新提交後開兩個 PR，目標都是 `features/kmp-3.0.0`：先 `kmp/phase-5-shared`，再 `kmp/phase-5-android` (含 Android 的版號)。各自審查、CI 通過並經使用者同意後合併；feature branch 合併回 `main` 之後才進行下一步。
-  2. 從 `main` 建出 release，在模擬器做一次啟動冒煙測試，使用者確認後上傳內部測試軌並標 tag。本 change 上傳的是第一個內部測試 build，先把簽章與上傳流程走通。
-  3. 使用者從內部測試軌安裝並在手機上確認。
-  4. 在 `main` 切出的短命分支 archive，經自己的 PR 合併。第 2、3 步不通過時，在 `kmp/phase-5-fix-<m>` 修正、`versionCode` 加 1 重出 build，確認後才 archive。
+  2. 從 `main` 建出 release，在模擬器做一次啟動冒煙測試，使用者確認後上傳內部測試軌並標 tag。本 change 上傳的是第一個內部測試 build，先把簽章與上傳流程走通。手機上的安裝與確認略過 (使用者決定 (2027-01-01)，沒有 Android 手機)。
+  3. 在 `main` 切出的短命分支 archive，經自己的 PR 合併。第 2 步不通過時，在 `kmp/phase-5-fix-<m>` 修正、`versionCode` 加 1 重出 build，確認後才 archive。
 - 不從 phase branch 出 build。
 - 上架順序由使用者決定 (2026-12-22)：iOS 先上架 3.0.0；Android 的第一個正式版也是 3.0.0，在 iOS 之後上架。正式版的發佈不屬於 `14` 與 `15`。
 - 決策來源：Google Play 內部測試是計畫的決定；`14` 在 `13` 之後是使用者的決定；收尾順序依架構審查建議；版本與 tag 規則由主對話代選。
@@ -304,7 +303,7 @@
 - **離開畫面時的寫入**：測試用的 `Effect.Commit` 在 entry 移出之後才完成時，成功的寫入照常寫入；失敗的寫入顯示一個通知，關閉後不再顯示，之後再有失敗時再顯示一次；開著 sheet 時等它關閉才顯示。
 - **資料庫毀損**：instrumented 測試分別以「覆寫檔頭」、「檔頭正常但毀損其中一頁」、「截斷」與「0 位元組但照片還在」四種檔案啟動，檔案雜湊與照片不變，顯示毀損的失敗畫面，只提供移開；系統打不開檔案時先提供重試、不建議解除安裝，恢復後重試會顯示原本的帳本，仍打不開時說明沒有做完。確認移開後檔案在 `LedgerMovedAside/` 下、App 以空白帳本開始，而且移開的資料庫檔 SHA-256 和移開前相同；在「記下目標之後、改名之前」與「改名之後、建立之前」兩處中斷再啟動，結果和一次完成相同；做完但紀錄還在時照一般方式開啟。這四種檔案與版本 0 的資料庫，備份 agent 都拋出例外且沒有交出檔案。
 - **遺失照片**：Kotlin 測試 (Android host 與 iOS 模擬器) 涵蓋 MODIFIED 需求的情境，並以真的資料庫確認有遺失照片的訂單可以加一張新照片後存檔、可以合併；iOS snapshot 涵蓋照片檢視的說明文字；iOS 單元測試全集 0 失敗。
-- **Android 上的資料層**：instrumented 測試在 API 31 與最新版模擬器跑 `repository-scenarios`、checksum 黃金向量與照片檔案操作，結果與 JDBC 相同；以 `AndroidDriverFactory` 開啟的資料庫，交易內與交易外的查詢讀回的 `journal_mode` 是 `wal`、`synchronous` 是 `2` (照片在提交後立刻刪除，提交要先寫進儲存裝置；`05` 在電腦上只能編譯)。
+- **Android 上的資料層**：instrumented 測試在 API 36 與最新版模擬器跑 `repository-scenarios`、checksum 黃金向量與照片檔案操作，結果與 JDBC 相同；以 `AndroidDriverFactory` 開啟的資料庫，交易內與交易外的查詢讀回的 `journal_mode` 是 `wal`、`synchronous` 是 `2` (照片在提交後立刻刪除，提交要先寫進儲存裝置；`05` 在電腦上只能編譯)。
 - **時區**：instrumented 測試確認裝置的時區改變後，客戶清單的日期以新的時區顯示，共用 Store 收到一次時間改變的事件，而且這時讀到的已是新的時區。
 - **語言與主題**：zh-Hant 與 en 兩種語系的字串都存在 (Lint 0 錯誤)；深色模式下 Material 元件使用 LeoKit 的深色 tokens。
 - **備份**：雲端備份與還原、裝置直傳的流程如上 (兩個映像，指令輸出與資料表內容的雜湊寫進紀錄)。
