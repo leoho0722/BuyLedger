@@ -498,7 +498,7 @@ When the shared order edit store reports that the order was changed after the ed
 
 ### Requirement: The app lock hides ledger content in the recent apps view
 
-While the app lock is enabled, the preview that the system keeps of the app for the recent apps view SHALL NOT show ledger content. This covers the time after the user has left the app; when the user opens the recent apps view directly from the unlocked app, the system shows the running app itself, as it does on iOS. On an Android version that has no setting for this alone, the app MAY also block screenshots while the app lock is enabled.
+While the app lock is enabled, the preview that the system keeps of the app for the recent apps view SHALL NOT show ledger content. This covers the time after the user has left the app; when the user opens the recent apps view directly from the unlocked app, the system shows the running app itself, as it does on iOS.
 
 #### Scenario: Opening the recent apps view
 
