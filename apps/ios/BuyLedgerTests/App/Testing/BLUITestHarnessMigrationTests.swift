@@ -20,6 +20,11 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct BLUITestHarnessMigrationTests {
 
+    // MARK: - Properties
+
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     /// 驗證只有指定遷移的 UI 測試會在主內容出現之前做完匯入的收尾
     ///
     /// - Parameters:
@@ -87,16 +92,13 @@ struct BLUITestHarnessMigrationTests {
         )
 
         // When
-        let stateStore = makeStateStore(
-            directory.locations.rootDirectory,
-            MigrationTestDevice.appVersion
-        )
+        let stateStore = makeStateStore(directory.locations.rootDirectory, values.appVersion)
 
         // Then
         let switchTime = EpochMilliseconds(TestEnvironment().fixedNow)
         let switchedState = MigrationState(
             primaryStore: .shared,
-            writerBuild: MigrationTestDevice.appVersion,
+            writerBuild: values.appVersion,
             hasUnlandedSharedData: true,
             switchedAt: switchTime,
             retirement: LegacyStoreRetirement(stoppedAt: switchTime, dataThrough: switchTime)
@@ -116,8 +118,8 @@ struct BLUITestHarnessMigrationTests {
         // Given
         let directory = try TemporaryLedgerDirectory()
         let launchTimes = [
-            MigrationTestDevice.launchTime,
-            MigrationTestDevice.launchTime.addingTimeInterval(86_400),
+            values.launchTime,
+            values.launchTime.addingTimeInterval(86_400),
         ]
 
         // When
@@ -127,18 +129,15 @@ struct BLUITestHarnessMigrationTests {
                 replacing: { MigrationStateStore(directory: $0, writerBuild: $1) },
                 now: { time }
             )
-            let stateStore = makeStateStore(
-                directory.locations.rootDirectory,
-                MigrationTestDevice.appVersion
-            )
+            let stateStore = makeStateStore(directory.locations.rootDirectory, values.appVersion)
             return stateStore.access
         }
 
         // Then
-        let switchTime = EpochMilliseconds(MigrationTestDevice.launchTime)
+        let switchTime = EpochMilliseconds(values.launchTime)
         let state = MigrationState(
             primaryStore: .shared,
-            writerBuild: MigrationTestDevice.appVersion,
+            writerBuild: values.appVersion,
             hasUnlandedSharedData: true,
             switchedAt: switchTime,
             retirement: LegacyStoreRetirement(stoppedAt: switchTime, dataThrough: switchTime)

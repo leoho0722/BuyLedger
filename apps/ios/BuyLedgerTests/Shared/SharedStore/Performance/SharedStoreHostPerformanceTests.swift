@@ -44,6 +44,12 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
     /// - Throws: 建立資料庫、寫入訂單、顯示畫面或寫出結果失敗時丟出錯誤
     func testSend_沿用對映過的列_送出時間不超過門檻() async throws {
         // Given
+        // 送出時間第 95 百分位的上限；實機是 60 Hz 的一格，模擬器比實機快，取一半
+        #if targetEnvironment(simulator)
+        let sendThreshold = Duration.milliseconds(8)
+        #else
+        let sendThreshold = Duration.milliseconds(16)
+        #endif
         try await withOrderList(rowCount: 2_000) { [self] handle, mapping, _ in
             // When
             let result = try await typeQuery(in: handle, countedBy: mapping)
@@ -373,15 +379,6 @@ private extension SharedStoreHostPerformanceTests {
 // MARK: - Computed Properties
 
 private extension SharedStoreHostPerformanceTests {
-
-    /// 送出時間第 95 百分位的上限；實機是 60 Hz 的一格，模擬器比實機快，取一半
-    var sendThreshold: Duration {
-        #if targetEnvironment(simulator)
-        return .milliseconds(8)
-        #else
-        return .milliseconds(16)
-        #endif
-    }
 
     /// 主執行緒到目前為止實際執行的時間，不含等待
     var mainThreadTime: Duration {

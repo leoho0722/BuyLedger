@@ -10,43 +10,70 @@ import Testing
 import UIKit
 
 /// 快照要驗證的外觀與字級組合
-struct SnapshotAppearance: Sendable {
+enum SnapshotAppearance: Sendable {
+
+    /// 深色外觀，字級不變
+    case dark
+
+    /// 支援範圍內最大的字級 (AX3)，淺色外觀
+    case largestText
+
+    /// 系統最大的字級 (AX5)，淺色外觀
+    case accessibility5Text
+
+    /// 淺色外觀，字級不變
+    case light
 
     // MARK: - Properties
 
-    /// 深色外觀，字級不變
-    static let dark = SnapshotAppearance(name: "dark", colorScheme: .dark, dynamicTypeSize: .large)
-
-    /// 支援範圍內最大的字級 (AX3)，淺色外觀
-    static let largestText = SnapshotAppearance(
-        name: "largestText",
-        colorScheme: .light,
-        dynamicTypeSize: .accessibility3
-    )
-
-    /// 淺色外觀，字級不變
-    static let light = SnapshotAppearance(
-        name: "light",
-        colorScheme: .light,
-        dynamicTypeSize: .large
-    )
-
     /// 深色外觀與最大字級兩種組合
-    static let darkAndLargestText = [dark, largestText]
-
-    /// 快照檔名使用的名稱
-    let name: String
-
-    /// 顏色的外觀
-    let colorScheme: ColorScheme
-
-    /// 文字大小
-    let dynamicTypeSize: DynamicTypeSize
+    static let darkAndLargestText: [Self] = [.dark, .largestText]
 }
 
 // MARK: - Computed Properties
 
 extension SnapshotAppearance {
+
+    /// 快照檔名使用的名稱
+    ///
+    /// - Note: `accessibility5Text` 沿用 `largestText` 的名稱，基準圖的檔名才不會改；兩者不可用在同一個測試
+    var name: String {
+        switch self {
+        case .dark:
+            "dark"
+
+        case .largestText, .accessibility5Text:
+            "largestText"
+
+        case .light:
+            "light"
+        }
+    }
+
+    /// 顏色的外觀
+    var colorScheme: ColorScheme {
+        switch self {
+        case .dark:
+            .dark
+
+        case .largestText, .accessibility5Text, .light:
+            .light
+        }
+    }
+
+    /// 文字大小
+    var dynamicTypeSize: DynamicTypeSize {
+        switch self {
+        case .dark, .light:
+            .large
+
+        case .largestText:
+            .accessibility3
+
+        case .accessibility5Text:
+            .accessibility5
+        }
+    }
 
     /// 解析動態色彩時使用的外觀
     var interfaceStyle: UIUserInterfaceStyle {

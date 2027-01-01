@@ -14,6 +14,11 @@ import Testing
 /// `MigrationReporter` 的單元測試，使用真正的共用資料庫檔案
 struct MigrationReporterTests {
 
+    // MARK: - Properties
+
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     // spectra-scenario: migration-diagnostics / The shared database cannot be read before the switch
     /// 驗證還沒切換而共用資料庫的檔案打不開時，回報打不開，不說成還沒有建立
     ///
@@ -87,14 +92,14 @@ struct MigrationReporterTests {
         // Given
         let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.launch().terminate()
-        let operations = device.makeAssembly(at: MigrationTestDevice.nextDayTime).makeOperations()
+        let operations = device.makeAssembly(at: values.nextDayTime).makeOperations()
         try #require(await operations.ledger.open().status != nil)
 
         // When
         let report = await operations.reporter.makeReport()
 
         // Then
-        let switchedAt = EpochMilliseconds(MigrationTestDevice.switchTime)
+        let switchedAt = EpochMilliseconds(values.switchTime)
         #expect(report.switchedAt == switchedAt)
         #expect(
             report.retirement
@@ -135,8 +140,8 @@ struct MigrationReporterTests {
         // Then
         #expect(
             report.movedAsideLedgers == [
-                MovedAsideLedger(movedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime)),
-                MovedAsideLedger(movedAt: EpochMilliseconds(MigrationTestDevice.launchTime)),
+                MovedAsideLedger(movedAt: EpochMilliseconds(values.nextDayTime)),
+                MovedAsideLedger(movedAt: EpochMilliseconds(values.launchTime)),
                 MovedAsideLedger(movedAt: nil),
             ]
         )

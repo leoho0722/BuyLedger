@@ -22,11 +22,6 @@ struct KeychainCredentialStoreTests {
     /// 這個測試專用的服務名稱
     private let service = "BuyLedgerTests.\(UUID().uuidString).user-credentials"
 
-    /// 另一個服務的名稱，確認內容不會互相影響
-    private var otherService: String {
-        "\(service).other"
-    }
-
     // spectra-scenario: api-key-handling / Clearing on iOS removes the synced key
     /// 驗證儲存後讀回相同的金鑰，再次儲存時換成新的，清除後讀不到
     ///
@@ -65,7 +60,7 @@ struct KeychainCredentialStoreTests {
             removeItems()
         }
         let store = KeychainCredentialStore(service: service)
-        let otherStore = KeychainCredentialStore(service: otherService)
+        let otherStore = KeychainCredentialStore(service: otherServiceName())
         try await store.save(key, for: "anthropic")
         try await otherStore.save("test-other-service-key", for: "anthropic")
 
@@ -162,7 +157,7 @@ private extension KeychainCredentialStoreTests {
 
     /// 刪除測試存的全部項目，不使用受測的程式
     func removeItems() {
-        for name in [service, otherService] {
+        for name in [service, otherServiceName()] {
             let query: [CFString: Any] = [
                 kSecClass: kSecClassGenericPassword,
                 kSecAttrService: name,
@@ -170,6 +165,13 @@ private extension KeychainCredentialStoreTests {
             ]
             SecItemDelete(query as CFDictionary)
         }
+    }
+
+    /// 取得另一個服務的名稱，確認內容不會互相影響
+    ///
+    /// - Returns: 由 `service` 加上後綴的名稱
+    func otherServiceName() -> String {
+        "\(service).other"
     }
 
     /// 讀取這個測試存的項目的屬性

@@ -182,7 +182,7 @@ extension SnapshotMigrationStatusTests {
                 ledger: ExampleContent().makeImportedStatus(),
                 movedAsideLedgers: [
                     MovedAsideLedger(
-                        movedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime)
+                        movedAt: EpochMilliseconds(MigrationTestValues().nextDayTime)
                     ),
                     MovedAsideLedger(movedAt: nil),
                 ]
@@ -266,6 +266,9 @@ extension SnapshotMigrationStatusTests {
             .order: 1_239,
         ]
 
+        /// 遷移測試共用的時間與 App 版本
+        private let values = MigrationTestValues()
+
         /// 建立讀出內容之後的畫面值
         ///
         /// - Parameters:
@@ -297,10 +300,10 @@ extension SnapshotMigrationStatusTests {
                 report: MigrationReport(
                     legacyRecordCounts: nil,
                     ledger: .readable(ledger),
-                    switchedAt: EpochMilliseconds(MigrationTestDevice.switchTime),
+                    switchedAt: EpochMilliseconds(values.switchTime),
                     retirement: LegacyStoreRetirement(
-                        stoppedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime),
-                        dataThrough: EpochMilliseconds(MigrationTestDevice.switchTime)
+                        stoppedAt: EpochMilliseconds(values.nextDayTime),
+                        dataThrough: EpochMilliseconds(values.switchTime)
                     ),
                     movedAsideLedgers: movedAsideLedgers
                 )
@@ -314,10 +317,7 @@ extension SnapshotMigrationStatusTests {
         func makeImportedStatus(
             issues: [MigrationIssue] = []
         ) -> SharedLedgerStatus {
-            makeStatus(
-                importCompletedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
-                issues: issues
-            )
+            makeStatus(importCompletedAt: EpochMilliseconds(values.launchTime), issues: issues)
         }
 
         /// 建立沒有失敗過的共用資料庫狀態

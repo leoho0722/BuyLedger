@@ -24,6 +24,46 @@ struct OrderDetailViewStateTests {
     /// 對映使用的讀取器，紀錄寫進 `faults`
     private let reader: SharedFieldReader
 
+    /// `makeFullDetail()` 對映後的值
+    private let expectedContent = OrderDetailContent(
+        id: "BL-2604-017-ABCDEF",
+        displayID: "BL-2604-017",
+        customerName: "陳美惠",
+        status: .shipping,
+        date: Date(timeIntervalSince1970: 1_777_507_200),
+        currencyCode: "KRW",
+        orderSource: "蝦皮",
+        categories: ["美妝", "服飾"],
+        campaignNames: ["四月韓國團", "五月日本團"],
+        financials: OrderDetailFinancials(
+            revenue: 4_980,
+            totalCost: Decimal(literal: "5375.5"),
+            fees: Decimal(literal: "59.5"),
+            profit: Decimal(literal: "-395.5"),
+            isProfitNegative: true,
+            margin: Decimal(literal: "-0.0794")
+        ),
+        cardless: OrderDetailCardless(deductionAmount: 300, supplementAmount: 50),
+        costBreakdown: OrderDetailCostBreakdown(
+            totalCost: Decimal(literal: "5375.5"),
+            components: [
+                OrderDetailCostComponent(id: "itemCost", kind: .itemCost, amount: 5_316),
+                OrderDetailCostComponent(
+                    id: "fee-刷卡手續費",
+                    kind: .fee(name: "刷卡手續費", index: 0),
+                    amount: Decimal(literal: "59.5")
+                ),
+            ]
+        ),
+        items: [
+            OrderDetailItem(id: "I1", name: "香水", quantity: 2, subtotal: 95_000),
+            OrderDetailItem(id: "I2", name: "外套", quantity: 1, subtotal: 18_700),
+        ],
+        notes: "到貨後先拍照。",
+        statusOptions: [.confirmed, .shipping],
+        canMerge: true
+    )
+
     // MARK: - Init
 
     /// 建立把紀錄寫進 `faults` 的讀取器
@@ -232,53 +272,6 @@ private extension OrderDetailViewStateTests {
 
     /// 共用模組的訂單詳情型別所在的命名空間
     typealias Shared = SharedPresentation.orderdetail
-}
-
-// MARK: - Computed Properties
-
-private extension OrderDetailViewStateTests {
-
-    /// `makeFullDetail()` 對映後的值
-    var expectedContent: OrderDetailContent {
-        OrderDetailContent(
-            id: "BL-2604-017-ABCDEF",
-            displayID: "BL-2604-017",
-            customerName: "陳美惠",
-            status: .shipping,
-            date: Date(timeIntervalSince1970: 1_777_507_200),
-            currencyCode: "KRW",
-            orderSource: "蝦皮",
-            categories: ["美妝", "服飾"],
-            campaignNames: ["四月韓國團", "五月日本團"],
-            financials: OrderDetailFinancials(
-                revenue: 4_980,
-                totalCost: Decimal(literal: "5375.5"),
-                fees: Decimal(literal: "59.5"),
-                profit: Decimal(literal: "-395.5"),
-                isProfitNegative: true,
-                margin: Decimal(literal: "-0.0794")
-            ),
-            cardless: OrderDetailCardless(deductionAmount: 300, supplementAmount: 50),
-            costBreakdown: OrderDetailCostBreakdown(
-                totalCost: Decimal(literal: "5375.5"),
-                components: [
-                    OrderDetailCostComponent(id: "itemCost", kind: .itemCost, amount: 5_316),
-                    OrderDetailCostComponent(
-                        id: "fee-刷卡手續費",
-                        kind: .fee(name: "刷卡手續費", index: 0),
-                        amount: Decimal(literal: "59.5")
-                    ),
-                ]
-            ),
-            items: [
-                OrderDetailItem(id: "I1", name: "香水", quantity: 2, subtotal: 95_000),
-                OrderDetailItem(id: "I2", name: "外套", quantity: 1, subtotal: 18_700),
-            ],
-            notes: "到貨後先拍照。",
-            statusOptions: [.confirmed, .shipping],
-            canMerge: true
-        )
-    }
 }
 
 // MARK: - Private Method

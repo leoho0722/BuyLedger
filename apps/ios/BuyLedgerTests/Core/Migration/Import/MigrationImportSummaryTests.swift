@@ -13,6 +13,11 @@ import Testing
 /// `MigrationImportSummary` 的單元測試，內容取自真正執行的匯入
 struct MigrationImportSummaryTests {
 
+    // MARK: - Properties
+
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     // spectra-scenario: telemetry-transparency / Reporting a completed import
     /// 驗證匯入完成的摘要只有規定的欄位，而且沒有客戶姓名與訂單編號
     ///
@@ -39,7 +44,7 @@ struct MigrationImportSummaryTests {
                 [
                     "outcome": "completed",
                     "durationSeconds": "0",
-                    "appVersion": MigrationTestDevice.appVersion,
+                    "appVersion": values.appVersion,
                     "records.category": "1",
                     "records.paymentMethod": "0",
                     "records.orderSource": "0",
@@ -73,12 +78,12 @@ struct MigrationImportSummaryTests {
         let launch = await device.launch(device.makeAssembly())
 
         // Then
-        let values = try #require(device.summaries.first?.telemetryValues)
+        let telemetry = try #require(device.summaries.first?.telemetryValues)
         #expect(device.summaries.count == 1)
-        #expect(values["outcome"] == "anomaliesFound")
-        #expect(values["issues.duplicateOrderID"] == "1")
-        #expect(values.filter { $0.key.hasPrefix("issues.") }.count == 1)
-        #expect(!values.values.contains { $0.contains("A0001") || $0.contains("Wang Xiaoming") })
+        #expect(telemetry["outcome"] == "anomaliesFound")
+        #expect(telemetry["issues.duplicateOrderID"] == "1")
+        #expect(telemetry.filter { $0.key.hasPrefix("issues.") }.count == 1)
+        #expect(!telemetry.values.contains { $0.contains("A0001") || $0.contains("Wang Xiaoming") })
         try await launch.terminate()
         try device.remove()
     }
@@ -97,7 +102,7 @@ struct MigrationImportSummaryTests {
         let summary = MigrationImportSummary(
             result: result,
             duration: duration,
-            appVersion: MigrationTestDevice.appVersion
+            appVersion: values.appVersion
         )
 
         // Then

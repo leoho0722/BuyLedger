@@ -51,15 +51,7 @@ struct SnapshotCustomersTests {
     /// - Parameter variant: 要驗證的外觀與字級
     @Test(
         "深色外觀與最大字級",
-        arguments: [
-            SnapshotAppearance.dark,
-            // 客戶頁驗證 AX5，比共用的 `largestText` 更大；沿用名稱，基準圖的檔名才不會改
-            SnapshotAppearance(
-                name: "largestText",
-                colorScheme: .light,
-                dynamicTypeSize: .accessibility5
-            ),
-        ]
+        arguments: [SnapshotAppearance.dark, .accessibility5Text]
     )
     func customersView_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) {
         // Given

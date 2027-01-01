@@ -33,6 +33,16 @@ final class QuoteTypingPerformanceTests: XCTestCase {
             let roundCount = 6
             // 每按一鍵主執行緒執行時間的上限，約為模擬器平常值的 6 倍，用來發現明顯變慢
             let busyThreshold = Duration.milliseconds(100)
+            // 每一輪逐字輸入的商品定價，刪除時反過來
+            let itemPrices: [Decimal] = [1, 12, 128, 1_280, 12_800]
+            // 每一輪在定價輸入完後逐字輸入再刪除的目標毛利
+            let targetMargins: [Decimal] = [3, 30, 3, 0]
+            // 每一輪依序按的鍵：輸入定價、輸入並刪除目標毛利、刪除定價
+            let keystrokes: [(field: QuoteViewState.FocusedField, value: Decimal)] =
+                itemPrices.map { (.itemPrice, $0) }
+                + targetMargins.map { (.targetMarginPercent, $0) }
+                + itemPrices.dropLast().reversed().map { (.itemPrice, $0) }
+                + [(.itemPrice, 0)]
             let handle = QuoteStoreFactory(environment: environment).make()
             // 新台幣不用等匯率，每次輸入都會重算建議售價與成本拆解
             handle.host.send(SharedPresentation.quote.QuoteIntent.CurrencySelected(code: "TWD"))
@@ -101,18 +111,6 @@ private extension QuoteTypingPerformanceTests {
 // MARK: - Private Method
 
 private extension QuoteTypingPerformanceTests {
-
-    /// 每一輪依序按的鍵：輸入定價、輸入並刪除目標毛利、刪除定價
-    var keystrokes: [(field: QuoteViewState.FocusedField, value: Decimal)] {
-        // 每一輪逐字輸入的商品定價，刪除時反過來
-        let itemPrices: [Decimal] = [1, 12, 128, 1_280, 12_800]
-        // 每一輪在定價輸入完後逐字輸入再刪除的目標毛利
-        let targetMargins: [Decimal] = [3, 30, 3, 0]
-        return itemPrices.map { (.itemPrice, $0) }
-            + targetMargins.map { (.targetMarginPercent, $0) }
-            + itemPrices.dropLast().reversed().map { (.itemPrice, $0) }
-            + [(.itemPrice, 0)]
-    }
 
     /// 主執行緒到目前為止實際執行的時間，不含等待
     var mainThreadTime: Duration {

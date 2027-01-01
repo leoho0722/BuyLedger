@@ -15,6 +15,9 @@ struct ColdBackupRetentionTests {
 
     // MARK: - Properties
 
+    /// 遷移測試共用的時間與 App 版本
+    private let values = MigrationTestValues()
+
     /// 之前的版本留下的冷備份
     private let previousBackupNames = [
         "alignment-20261224T120000000Z",
@@ -132,7 +135,7 @@ struct ColdBackupRetentionTests {
         )
         let state = MigrationState(
             primaryStore: .shared,
-            writerBuild: MigrationTestDevice.appVersion,
+            writerBuild: values.appVersion,
             hasUnlandedSharedData: true,
             switchedAt: EpochMilliseconds(time(after: 0)),
             retirement: stoppedDay.map { day in
@@ -160,7 +163,7 @@ private extension ColdBackupRetentionTests {
     /// - Parameter days: 經過的天數
     /// - Returns: 那時的時間
     func time(after days: Double) -> Date {
-        MigrationTestDevice.switchTime.addingTimeInterval(days * 86_400)
+        values.switchTime.addingTimeInterval(days * 86_400)
     }
 
     /// 列出裝置上的全部冷備份

@@ -16,7 +16,7 @@ struct ResidueProbeDiskStore: Sendable {
     // MARK: - Properties
 
     /// store 的檔名
-    static let storeFileName = "BuyLedger.store"
+    private let storeFileName = "BuyLedger.store"
 
     /// 測試用的 SwiftData 容器
     let container: ModelContainer
@@ -26,14 +26,27 @@ struct ResidueProbeDiskStore: Sendable {
 
     // MARK: - Init
 
-    /// 使用測試自己建立的容器與目錄
+    /// 建立沒有資料的暫存磁碟 store，使用完要呼叫 `remove()`
     ///
-    /// - Parameters:
-    ///   - container: 測試用的 SwiftData 容器
-    ///   - directoryURL: 暫存 store 所在目錄
-    init(container: ModelContainer, directoryURL: URL) {
-        self.container = container
-        self.directoryURL = directoryURL
+    /// - Parameter models: 探測模型以外，store 要包含的模型
+    /// - Throws: 暫存目錄或 `ModelContainer` 建立失敗時丟出底層 API 錯誤
+    init(models: [any PersistentModel.Type]) throws {
+        directoryURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("BuyLedgerResidueProbe-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        let configuration = ModelConfiguration(
+            url: directoryURL.appendingPathComponent(storeFileName),
+            cloudKitDatabase: .none
+        )
+        let schema = Schema(
+            models + [
+                ResidueProbeModels.ResidueProbeParent.self,
+                ResidueProbeModels.ResidueProbeChild.self,
+            ]
+        )
+        container = try TestContainerCreationLock().withLock {
+            try ModelContainer(for: schema, configurations: [configuration])
+        }
     }
 
     /// 建立包含有效既有資料的暫存磁碟 store，使用完要呼叫 `remove()`
@@ -43,14 +56,7 @@ struct ResidueProbeDiskStore: Sendable {
     ///   - categories: 要先寫入 store 的類別名稱
     /// - Throws: 暫存目錄建立、`ModelContainer` 建立或初始 `ModelContext.save()` 失敗時丟出底層 API 錯誤
     init(orders: [LedgerOrder] = [], categories: [String] = []) throws {
-        directoryURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("BuyLedgerResidueProbe-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
-        let configuration = ModelConfiguration(
-            url: directoryURL.appendingPathComponent(Self.storeFileName),
-            cloudKitDatabase: .none
-        )
-        let schema = Schema([
+        try self.init(models: [
             OrderRecord.self,
             CategoryRecord.self,
             PaymentMethodRecord.self,
@@ -59,12 +65,7 @@ struct ResidueProbeDiskStore: Sendable {
             FeeItemRecord.self,
             CampaignRecord.self,
             CampaignReminderRecord.self,
-            ResidueProbeModels.ResidueProbeParent.self,
-            ResidueProbeModels.ResidueProbeChild.self,
         ])
-        container = try TestContainerCreationLock().withLock {
-            try ModelContainer(for: schema, configurations: [configuration])
-        }
         let context = ModelContext(container)
         for name in categories {
             context.insert(CategoryRecord(name: name))
@@ -87,7 +88,7 @@ extension ResidueProbeDiskStore {
 
     /// 暫存 store 的檔案位置
     var storeURL: URL {
-        directoryURL.appendingPathComponent(Self.storeFileName)
+        directoryURL.appendingPathComponent(storeFileName)
     }
 }
 
