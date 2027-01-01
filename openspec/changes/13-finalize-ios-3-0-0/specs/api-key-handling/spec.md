@@ -83,16 +83,16 @@ Reading, saving and clearing the saved key SHALL report failures as results. Whe
 
 ### Requirement: A release is submitted for review only while the precondition for issued credentials holds
 
-Before a release is submitted for review in a public store, the developer SHALL confirm that the precondition of "Issuing a provider credential is an accepted risk with its precondition" holds for the production backend, and the date of that confirmation SHALL be recorded in the change that publishes the release. The confirmation SHALL cover every condition that the precondition refers to, and SHALL be made from the current settings at the AI provider instead of the record of an earlier confirmation. When one condition does not hold, the release SHALL NOT be submitted for review.
+Before a release is submitted for review in a public store, the developer SHALL confirm that the precondition of "Issuing a provider credential is an accepted risk with its precondition" holds for the production backend. The confirmation SHALL cover every condition that the precondition refers to, and SHALL be made from the current settings at the AI provider instead of the record of an earlier confirmation. When one condition does not hold, the release SHALL NOT be submitted for review.
 
 #### Scenario: The spending limit is missing before submission
 
 - **GIVEN** the provider workspace of the production backend has no monthly spending limit
 - **WHEN** the developer prepares to submit a release for review
-- **THEN** the release is not submitted until the limit and the notification are configured and the date of the confirmation is recorded
+- **THEN** the release is not submitted until the limit and the notification are configured
 
 #### Scenario: A model group outside the menu became usable
 
 - **GIVEN** the provider workspace of the production backend has a monthly spending limit and a spending notification, and the rate limit of a model group without a model of the menu is above zero
 - **WHEN** the developer prepares to submit a release for review
-- **THEN** the release is not submitted until that rate limit is zero and the date of the confirmation is recorded
+- **THEN** the release is not submitted until that rate limit is zero

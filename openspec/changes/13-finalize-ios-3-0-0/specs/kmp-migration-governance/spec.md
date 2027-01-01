@@ -239,7 +239,7 @@ The iOS upload script SHALL refuse to archive when the current branch is neither
 
 ### Requirement: Each phase closes in a fixed order
 
-The change that closes a phase with a build SHALL proceed in this order: its pull request carries the implementation together with the version and build number change; the pull request merges into the base branch of the phase; the build is made from the branch that this specification allows for it and tagged; the user confirms the build on a device; only then is the change archived, on a short-lived branch from the base branch merged through its own pull request. The base branch of a phase SHALL be the feature branch until it merges into `main` and `main` afterwards. The change that merges the feature branch into `main` SHALL, after the device confirmation, complete the release checks, merge the feature branch, handle the result of App Review, and only then be archived on a short-lived branch from `main`. A fix to a phase build that has already shipped SHALL be made on a branch named `kmp/phase-<n>-fix-<m>` created from the base branch of the phase, and SHALL increment only the build number; a fix to an iOS build after the feature branch merged SHALL follow "Distributed builds come only from the feature branch".
+The change that closes a phase with a build SHALL proceed in this order: its pull request carries the implementation together with the version and build number change; the pull request merges into the base branch of the phase; the build is made from the branch that this specification allows for it and tagged; the user confirms the build on a device; only then is the change archived, on a short-lived branch from the base branch merged through its own pull request. The base branch of a phase SHALL be the feature branch until it merges into `main` and `main` afterwards. The change that merges the feature branch into `main` SHALL, after the device confirmation, complete the release checks, merge the feature branch, create the iOS release branch from the build tag, and only then be archived on a short-lived branch from `main`. Submitting a build for review in a public store, the result of that review and the release to the public SHALL NOT be a task of a change, and no change SHALL wait for them before it is archived; the rules for a submission and for a fix after a rejection apply whether or not the change is archived. A fix to a phase build that has already shipped SHALL be made on a branch named `kmp/phase-<n>-fix-<m>` created from the base branch of the phase, and SHALL increment only the build number; a fix to an iOS build after the feature branch merged SHALL follow "Distributed builds come only from the feature branch".
 
 Consecutive changes of one phase MAY share one build and be confirmed on the device together. The design of each of these changes SHALL name the change whose build they share, which is the last of them, and the shared build SHALL follow these rules:
 
@@ -265,6 +265,12 @@ Consecutive changes of one phase MAY share one build and be confirmed on the dev
 - **GIVEN** the last build of the feature branch has been tagged and the feature branch is frozen
 - **WHEN** the Phase 6 change is ready to be archived
 - **THEN** the feature branch has already merged into `main` without a build input of the iOS app that differs from the tagged build, and the archive commit of the Phase 6 change reaches `main` through a pull request of its own
+
+#### Scenario: Archiving while the store review is still open
+
+- **GIVEN** the feature branch has merged into `main`, `release/ios-3.0` exists, and the first store build has not been submitted or has no review result yet
+- **WHEN** the Phase 6 change is ready to be archived
+- **THEN** it is archived without waiting for the result, and a later rejection that needs a code change is fixed through `release/ios-3.0` without reopening the change
 
 #### Scenario: The device check of an Android build fails
 

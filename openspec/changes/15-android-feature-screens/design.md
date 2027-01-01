@@ -482,12 +482,12 @@
   - `optimized` 的後端與 Firebase 設定預設是空的：自動測試每次都清除資料，會一直換成沒有登記過的 debug token，也違反「測試不初始化 Firebase」。要確認縮減後的 App 能使用後端時，以 `-PoptimizedUsesBackend=true` 建置並手動操作，這時以 App Check 的 debug provider 連測試環境：Play Integrity 只認得由 Google Play 安裝的 App。release 的相依仍不含 debug provider，由 `checkReleaseModules` 一起檢查。
   - 在 7.2 執行，不進 CI：需要模擬器。暫時以 `ignoreFrom` 忽略 DataStore 的 consumer rule，確認測試會失敗，再還原。
 
-- 收尾順序與 `14` 相同：PR (含版號) 合併進 `features/kmp-3.0.0` → feature branch 合併回 `main` → 從 `main` 出 build 並上傳內部測試軌 → 使用者實機確認 → 正式版 → 在 `main` 切出的短命分支 archive。build 不通過時在 `kmp/phase-5-fix-<m>` 修正、`versionCode` 加 1 重出。
+- 收尾順序與 `14` 相同：PR (含版號) 合併進 `features/kmp-3.0.0` → feature branch 合併回 `main` → 從 `main` 出 build 並上傳內部測試軌 → 使用者實機確認 → 在 `main` 切出的短命分支 archive。build 不通過時在 `kmp/phase-5-fix-<m>` 修正、`versionCode` 加 1 重出。
 - 出 build 前，使用者先完成 Migration Plan 表中「出 build 前」的設定，正式環境才會接受 Android App 的請求。
 - 出 build 帶 `-PrequireBackendSettings=true`，上傳前以 `:app:checkPlayBundle` 檢查 AAB (見「建置設定：後端主機與 Firebase 識別碼」)。使用者從內部測試軌安裝，實測匯率、選擇模型與 AI 摘要各一次，並走一輪代購流程 (開團、接單、對帳)。使用紀錄也在這時第一次實測：同意之前沒有收集與上傳、同意之後有使用統計與後端請求的時間、當機在主控台看得到原本的類別與行號 (步驟在 `apps/android/README.md`)。Play Integrity 只有從 Google Play 安裝的 build 才驗得到，這是第一次實測。
-- 正式版是獨立的一步 (上架時間取決於 Play Console 的審核，不和內部測試綁在一起)。上架順序由使用者決定 (2026-12-22)：iOS 先上架 3.0.0；Android 的第一個正式版也是 3.0.0，在 iOS 之後上架。正式版前：使用者填寫 Play Console 的資料安全表單 (訂單摘要會送給 AI 供應商；匯率、模型選單與憑證向 BuyLedger 後端取得；App 驗證會送出 Firebase user agent 與 integrity token；自填金鑰存在 Block Store；使用統計、當機與執行速度在同意之後才收集，廣告識別碼選擇不使用，逐項的填法在 `apps/android/README.md`)，並依 `13` 的規格逐項核對發放憑證的前提 (`backend-deployment`「The backend issues credentials only while the workspace of the AI provider is limited」的三個條件)，記下日期。
+- 正式版的發佈不屬於本 change (使用者決定 (2027-01-01))：發佈由使用者在 Play Console 操作，時間取決於審核，archive 不等它。上架順序維持使用者的決定 (2026-12-22)：iOS 先上架 3.0.0，Android 的第一個正式版也是 3.0.0，在 iOS 之後上架。發佈前要做的核對依規格：發放憑證的前提見 `api-key-handling`「A release is submitted for review only while the precondition for issued credentials holds」，資料安全表單見 `telemetry-transparency`「The Google Play data safety form matches the telemetry that the app sends」，逐項的填法在 `apps/android/README.md`。
 - 沒驗到的範圍寫進紀錄：Block Store 的雲端還原需要經 Play 發佈的 App、直傳需要重設目標裝置，本 change 只在模擬器驗「解除安裝再重裝」。
-- 決策來源：上架順序是使用者的決定；出 build 前的設定檢查與收尾順序依架構審查建議；正式版獨立成一步由主對話代選。
+- 決策來源：上架順序是使用者的決定；出 build 前的設定檢查與收尾順序依架構審查建議；正式版的發佈不作為 task 是使用者的決定。
 
 ## Implementation Contract
 
@@ -556,11 +556,9 @@
 | 出 build 前 | Google Play Console | 把 App 連結到 Firebase 專案的 Google Cloud 專案 (操作的帳號要是該專案的擁有者) |
 | 出 build 前 | Firebase | 在 App Check 以 Play Integrity 登記 Android App：填 Play App Signing 憑證的 SHA-256，`PLAY_RECOGNIZED` 與 `LICENSED` 都設為必要 |
 | 出 build 前 | GitHub | 在 `backend-production` 新增 secret `FIREBASE_ANDROID_APP_ID`，再從 `main` 手動執行部署流程並核准正式環境 |
-| 正式版前 | Google Play Console | 填寫資料安全表單與廣告識別碼的聲明，並填入隱私權政策的網址 (`https://buyledger.leoho.app/privacy`) |
-| 正式版前 | Anthropic | 逐項核對正式工作區當下的設定仍符合 `backend-deployment`「The backend issues credentials only while the workspace of the AI provider is limited」的三個條件 |
 
 Android 的 App ID 是獨立的 secret，不會動到 iOS 的 (`02-backend-deployment`「每個平台的 App ID 各自一個 secret」)。部署流程會先檢查它屬於 Android，job 摘要列出的平台要有 iOS 與 Android。
 
 - 本 change 對共用模組的修改限於 Non-Goals 列出的項目：開團提醒與暫存照片改由共用 Store 處理，iOS 的 Coordinator 不再轉送。iOS 看得出來的改變只有兩項：沒有行事曆權限時關閉提醒或刪除開團會告知，以及近 8 週沒有訂單時熱度圖的朗讀 (見 `decisions.md`)。以 iOS 單元測試與 snapshot 確認；UI 測試只跑受影響的類別 (`CampaignEditUITests` 與 `CampaignEditDateRowUITests`)。
-- feature branch 合併回 `main` 之後，從 `main` 出 Play 內部測試 build；使用者以內部測試 build 實際使用一輪代購流程，iOS 3.0.0 上架後再把 Android 3.0.0 發佈到正式版軌。
+- feature branch 合併回 `main` 之後，從 `main` 出 Play 內部測試 build；使用者以內部測試 build 實際使用一輪代購流程。
 - 回退：停用內部測試的該版本；`:network` 只有 Android 使用，revert 不影響 iOS；共用模組的小改以 revert 該 PR 回退；要讓後端不再接受 Android，刪除該環境的 secret `FIREBASE_ANDROID_APP_ID` 並重新部署，iOS 不受影響。
