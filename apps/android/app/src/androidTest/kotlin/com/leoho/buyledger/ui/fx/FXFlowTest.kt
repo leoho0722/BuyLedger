@@ -3,7 +3,7 @@ package com.leoho.buyledger.ui.fx
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
-import com.leoho.buyledger.testing.FakeExchangeRates
+import com.leoho.buyledger.testing.MockExchangeRates
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.TestGate
@@ -12,7 +12,7 @@ import com.leoho.buyledger.testing.TestProcess
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.openExchangeRates
 import com.leoho.buyledger.testing.openTab
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.ui.format.DateStyle
 import com.leoho.buyledger.ui.format.currencyName
 import com.leoho.buyledger.ui.format.formatDate
@@ -40,7 +40,7 @@ class FXFlowTest {
     private val gate = TestGate()
 
     /** 固定的匯率 */
-    private val rates = FakeExchangeRates(gate = gate)
+    private val rates = MockExchangeRates(gate = gate)
 
     /** 目前的畫面 */
     private var openedScreen: ScreenDriver? = null
@@ -211,7 +211,7 @@ class FXFlowTest {
     fun launch_讀到匯率_有來源才顯示來源() {
         for (source in listOf("Example Rates", null)) {
             // Given
-            val screen = launch(FakeExchangeRates(source = source))
+            val screen = launch(MockExchangeRates(source = source))
             val time = formatDate(
                 SeedFixtures.NOW.toEpochMilliseconds(),
                 DateStyle.RATE_TIME,
@@ -269,8 +269,8 @@ class FXFlowTest {
      * @param provider 匯率的替身
      * @return 顯示著匯率工具的畫面，測試結束時關閉
      */
-    private fun launch(provider: FakeExchangeRates = rates): ScreenDriver {
-        installation.start(overrides = { withFakePlatform(rates = provider) })
+    private fun launch(provider: MockExchangeRates = rates): ScreenDriver {
+        installation.start(overrides = { withMockPlatform(rates = provider) })
         val screen = composeRule.launchMainActivity().also { openedScreen = it }
         screen.openExchangeRates()
         return screen

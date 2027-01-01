@@ -25,7 +25,7 @@ class OrdersCoordinatorTest {
     private val backStack = TabBackStack<AppScreenKey>(root = AppScreenKey.OrderList, restored = null)
 
     /** 代替訂單清單的 Store */
-    private val list = FakeStore<OrderListState, OrderListIntent, OrderListOutput>(
+    private val list = MockStore<OrderListState, OrderListIntent, OrderListOutput>(
         initialState = orderListState(listOf("A", "B")),
         trigger = OrderListIntent.ScreenAppeared,
     )

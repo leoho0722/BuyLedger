@@ -4,7 +4,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import com.leoho.buyledger.R
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -23,7 +23,7 @@ class ScreenEventTest {
 
     /** 有兩個分頁的測試畫面 */
     private val host = TestNavigationHost(
-        installation.start(overrides = { withFakePlatform() }).storeRuntime,
+        installation.start(overrides = { withMockPlatform() }).storeRuntime,
         roots = mapOf(FIRST_TAB to TestScreenKey(ROOT_NAME), SECOND_TAB to TestScreenKey("第二個分頁")),
     )
 

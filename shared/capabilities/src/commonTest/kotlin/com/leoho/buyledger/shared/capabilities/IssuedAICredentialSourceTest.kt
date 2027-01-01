@@ -29,7 +29,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_沒有憑證_取得後保留給下一次() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val source = makeSource(service)
 
         // When
@@ -45,7 +45,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_App重新啟動_重新取得() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         makeSource(service).obtain(PROVIDER)
 
         // When
@@ -61,7 +61,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_沒有憑證又取得失敗_回報失敗且下一次重新取得() = runTest {
         // Given
-        val service = FakeBackendAIService {
+        val service = MockBackendAIService {
             if (it == 1) AICredentialIssueResult.Failed(NetworkFailure.Http(503)) else makeIssued("example-token-$it")
         }
         val source = makeSource(service)
@@ -82,7 +82,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_剩下60秒_不詢問後端直接使用() = runTest {
         // Given
-        val service = FakeBackendAIService {
+        val service = MockBackendAIService {
             if (it == 1) makeIssued("example-token-1") else AICredentialIssueResult.Failed(NetworkFailure.Transport)
         }
         val source = makeSource(service)
@@ -103,7 +103,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_剩下59秒_取得並保留新的() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val source = makeSource(service)
         source.obtain(PROVIDER)
         advanceTimeBy((LIFETIME_SECONDS - 59).seconds)
@@ -121,7 +121,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_剩下59秒又取得失敗_不改用舊的憑證() = runTest {
         // Given
-        val service = FakeBackendAIService {
+        val service = MockBackendAIService {
             if (it == 1) makeIssued("example-token-1") else AICredentialIssueResult.Failed(NetworkFailure.Transport)
         }
         val clock = VirtualClock(this)
@@ -144,7 +144,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_25秒後才拿到_20秒回報連線失敗並留給下一次() = runTest {
         // Given
-        val service = FakeBackendAIService {
+        val service = MockBackendAIService {
             delay(25.seconds)
             makeIssued("example-token-$it")
         }
@@ -167,7 +167,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_逾時後立刻重試_加入進行中的請求() = runTest {
         // Given
-        val service = FakeBackendAIService {
+        val service = MockBackendAIService {
             delay(25.seconds)
             makeIssued("example-token-$it")
         }
@@ -189,7 +189,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_請求的時刻在未來_取得並保留新的() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val clock = VirtualClock(this)
         val source = makeSource(service, clock)
         source.obtain(PROVIDER)
@@ -207,7 +207,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_回應花了10秒_期限從送出請求起算() = runTest {
         // Given
-        val service = FakeBackendAIService {
+        val service = MockBackendAIService {
             delay(10.seconds)
             makeIssued("example-token-$it")
         }
@@ -226,7 +226,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_剛取得的只剩30秒_仍交給等待的摘要() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it", expiresAfterSeconds = 30) }
+        val service = MockBackendAIService { makeIssued("example-token-$it", expiresAfterSeconds = 30) }
         val source = makeSource(service)
 
         // When
@@ -242,7 +242,7 @@ class IssuedAICredentialSourceTest {
     fun obtain_兩個摘要同時開始_共用一次請求() = runTest {
         // Given
         val answer = CompletableDeferred<AICredentialIssueResult>()
-        val service = FakeBackendAIService { answer.await() }
+        val service = MockBackendAIService { answer.await() }
         val source = makeSource(service)
 
         // When
@@ -261,7 +261,7 @@ class IssuedAICredentialSourceTest {
     fun obtain_先開始的視窗關閉_另一個視窗仍拿到憑證() = runTest {
         // Given
         val answer = CompletableDeferred<AICredentialIssueResult>()
-        val service = FakeBackendAIService { answer.await() }
+        val service = MockBackendAIService { answer.await() }
         val source = makeSource(service)
         val closed = async { source.obtain(PROVIDER) }
         runCurrent()
@@ -283,7 +283,7 @@ class IssuedAICredentialSourceTest {
     fun obtain_唯一的摘要關閉_憑證留給下一次() = runTest {
         // Given
         val answer = CompletableDeferred<AICredentialIssueResult>()
-        val service = FakeBackendAIService { answer.await() }
+        val service = MockBackendAIService { answer.await() }
         val source = makeSource(service)
         val closed = async { source.obtain(PROVIDER) }
         runCurrent()
@@ -304,7 +304,7 @@ class IssuedAICredentialSourceTest {
     fun obtain_唯一的摘要關閉後立刻再開_加入進行中的請求() = runTest {
         // Given
         val answer = CompletableDeferred<AICredentialIssueResult>()
-        val service = FakeBackendAIService { answer.await() }
+        val service = MockBackendAIService { answer.await() }
         val source = makeSource(service)
         val closed = async { source.obtain(PROVIDER) }
         runCurrent()
@@ -324,7 +324,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_不同的供應商_各自取得與保留() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val source = makeSource(service)
 
         // When
@@ -342,7 +342,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_種類是ApiKey_憑證帶著種類() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-key", credentialType = "api_key") }
+        val service = MockBackendAIService { makeIssued("example-key", credentialType = "api_key") }
         val source = makeSource(service)
 
         // When
@@ -357,7 +357,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_種類不認得_視為不再提供且不保留() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token", credentialType = "example_future_type") }
+        val service = MockBackendAIService { makeIssued("example-token", credentialType = "example_future_type") }
         val source = makeSource(service)
 
         // When
@@ -372,7 +372,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun obtain_後端不支援供應商_視為不再提供() = runTest {
         // Given
-        val source = makeSource(FakeBackendAIService { AICredentialIssueResult.NotOffered })
+        val source = makeSource(MockBackendAIService { AICredentialIssueResult.NotOffered })
 
         // When
         val result = source.obtain(PROVIDER)
@@ -386,7 +386,7 @@ class IssuedAICredentialSourceTest {
     fun obtain_平台丟出錯誤_回報失敗且下一次重新取得() = runTest {
         for (error in listOf(IllegalStateException("example-failure"), CancellationException("example-cancel"))) {
             // Given
-            val service = FakeBackendAIService {
+            val service = MockBackendAIService {
                 if (it == 1) throw error
                 makeIssued("example-token-$it")
             }
@@ -408,7 +408,7 @@ class IssuedAICredentialSourceTest {
     fun obtain_App的範圍結束_回報失敗() = runTest {
         // Given
         val appScope = CoroutineScope(coroutineContext + SupervisorJob())
-        val service = FakeBackendAIService { CompletableDeferred<AICredentialIssueResult>().await() }
+        val service = MockBackendAIService { CompletableDeferred<AICredentialIssueResult>().await() }
         val source = IssuedAICredentialSource(service, appScope, VirtualClock(this))
         val summary = async { source.obtain(PROVIDER) }
         runCurrent()
@@ -425,7 +425,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun replace_後端給了新的_使用並保留新的() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val source = makeSource(service)
         source.obtain(PROVIDER)
 
@@ -445,7 +445,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun replace_後端仍給同一個_回報驗證失敗且不保留() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued(if (it < 3) "example-token-1" else "example-token-3") }
+        val service = MockBackendAIService { makeIssued(if (it < 3) "example-token-1" else "example-token-3") }
         val source = makeSource(service)
         source.obtain(PROVIDER)
 
@@ -464,7 +464,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun replace_後端連不上_回報連線失敗() = runTest {
         // Given
-        val service = FakeBackendAIService {
+        val service = MockBackendAIService {
             if (it == 1) makeIssued("example-token-1") else AICredentialIssueResult.Failed(NetworkFailure.Transport)
         }
         val source = makeSource(service)
@@ -481,7 +481,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun replace_另一個摘要已換新_不再詢問後端() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val source = makeSource(service)
         source.obtain(PROVIDER)
         source.replace(PROVIDER, makeCredential("example-token-1"))
@@ -499,7 +499,7 @@ class IssuedAICredentialSourceTest {
     fun replace_請求進行中且給了被拒絕的_不保留() = runTest {
         // Given
         val answer = CompletableDeferred<AICredentialIssueResult>()
-        val service = FakeBackendAIService {
+        val service = MockBackendAIService {
             when (it) {
                 1 -> makeIssued("example-token-1")
                 2 -> answer.await()
@@ -535,7 +535,7 @@ class IssuedAICredentialSourceTest {
     fun discard_換到的又被拒絕_不請求且之後重新取得() = runTest {
         for (isReplacedByOther in listOf(false, true)) {
             // Given
-            val service = FakeBackendAIService { makeIssued("example-token-$it") }
+            val service = MockBackendAIService { makeIssued("example-token-$it") }
             val source = makeSource(service)
             source.obtain(PROVIDER)
             source.replace(PROVIDER, makeCredential("example-token-1"))
@@ -560,7 +560,7 @@ class IssuedAICredentialSourceTest {
     @Test
     fun discard_記憶體內是別的憑證_保留它() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val source = makeSource(service)
         source.obtain(PROVIDER)
 
@@ -578,7 +578,7 @@ class IssuedAICredentialSourceTest {
     fun discard_請求進行中且拿到被捨棄的_不保留() = runTest {
         // Given
         val answer = CompletableDeferred<AICredentialIssueResult>()
-        val service = FakeBackendAIService { if (it == 1) answer.await() else makeIssued("example-token-$it") }
+        val service = MockBackendAIService { if (it == 1) answer.await() else makeIssued("example-token-$it") }
         val source = makeSource(service)
         val waiting = async { source.obtain(PROVIDER) }
         runCurrent()

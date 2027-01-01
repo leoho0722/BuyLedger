@@ -9,7 +9,7 @@ import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.NameCollator
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
@@ -46,16 +46,16 @@ class CampaignReminderQueueTest {
     private val other = makeCampaign("B團")
 
     /** 由測試送出結果的訂單查詢 */
-    private val orderSource = FakeLedgerQuerySource<List<LedgerOrder>>()
+    private val orderSource = MockLedgerQuerySource<List<LedgerOrder>>()
 
     /** 由測試送出結果的開團查詢 */
-    private val campaignSource = FakeLedgerQuerySource<List<Campaign>>()
+    private val campaignSource = MockLedgerQuerySource<List<Campaign>>()
 
     /** 兩個視窗共用的開團與提醒寫入替身 */
-    private val edits = FakeCampaignEdits(listOf(campaign, other))
+    private val edits = MockCampaignEdits(listOf(campaign, other))
 
     /** 和寫入共用呼叫紀錄的行事曆 */
-    private val scheduler = FakeCalendarReminderScheduler(edits.calls)
+    private val scheduler = MockCalendarReminderScheduler(edits.calls)
 
     /** 自動停止收單的評估紀錄 */
     private val schedule = CampaignAutoCloseSchedule()
@@ -437,7 +437,7 @@ class CampaignReminderQueueTest {
             edits = edits,
             orders = orderSource,
             campaigns = campaignSource,
-            settingsOpener = FakeSystemSettingsOpener(),
+            settingsOpener = MockSystemSettingsOpener(),
             schedule = schedule,
             reminderQueue = queue,
             environmentEvents = AppEnvironmentEventBus(ControlledEnvironmentEvents(), backgroundScope),

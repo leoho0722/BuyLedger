@@ -6,7 +6,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlin.test.assertTrue
 
 /** 由測試送出快取內容的幣別清單，並記下更新的要求；還沒有內容時，讀取會一直等到測試送出為止 */
-internal class FakeCurrencyCatalogProvider : CurrencyCatalogProvider {
+internal class MockCurrencyCatalogProvider : CurrencyCatalogProvider {
 
     /** 已經送出、還沒被讀取的內容；失敗的內容會在讀取時丟出 */
     private val results = Channel<Result<List<String>>>(Channel.UNLIMITED)

@@ -14,24 +14,24 @@ import kotlin.test.assertFalse
 class StoreHandleTest {
 
     /** 沒有邏輯的 Store */
-    private val fake = FakeStore<Unit, Unit, String>(initialState = Unit, trigger = Unit)
+    private val mock = MockStore<Unit, Unit, String>(initialState = Unit, trigger = Unit)
 
     /** 處理過的輸出，以及處理當時 Store 是否已經關閉 */
     private val handled = mutableListOf<Pair<String, Boolean>>()
 
     /** 受測的對象 */
-    private val handle = StoreHandle(fake.store) { handled += it to fake.isClosed }
+    private val handle = StoreHandle(mock.store) { handled += it to mock.isClosed }
 
     /** 驗證開始收取之前送出的輸出也會處理，每個輸出依序處理一次 */
     @Test
     fun collectOutputs_開始之前與之後都有輸出_依序各處理一次() = runTest {
         // Given
-        fake.emit("before")
+        mock.emit("before")
 
         // When
         backgroundScope.launch { handle.collectOutputs() }
         runCurrent()
-        fake.emit("first", "second")
+        mock.emit("first", "second")
         runCurrent()
 
         // Then
@@ -44,7 +44,7 @@ class StoreHandleTest {
     @Test
     fun close_還有沒取走的輸出_關閉之後處理一次() {
         // Given
-        fake.emit("pending")
+        mock.emit("pending")
 
         // When
         repeat(2) { handle.close() }

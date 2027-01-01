@@ -7,7 +7,7 @@ import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.ui.navigation.AppCoordinator
 import com.leoho.buyledger.ui.navigation.AppScreenKey
 import com.leoho.buyledger.ui.navigation.AppTab
@@ -129,7 +129,7 @@ class AppNavigationFlowTest {
      * @return 操作畫面的物件，測試結束時關閉
      */
     private fun launch(): ScreenDriver {
-        installation.start(overrides = { withFakePlatform() })
+        installation.start(overrides = { withMockPlatform() })
         val screen = composeRule.launchMainActivity().also { openedScreen = it }
         screen.waitForText(R.string.dashboard_overview_title_overview)
         return screen

@@ -28,7 +28,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** 測試 Android 的啟動準備，帳本以 [FakeLaunchLedger] 代替 */
+/** 測試 Android 的啟動準備，帳本以 [MockLaunchLedger] 代替 */
 class AndroidLaunchPreparerTest {
 
     /** 這個測試自己的目錄 */
@@ -64,7 +64,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun prepare_沒有帳本_建立空的帳本() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(openResult = OpenDatabaseResult.Missing)
+        val ledger = MockLaunchLedger(openResult = OpenDatabaseResult.Missing)
 
         // When
         val readiness = prepare(makePreparer(ledger))
@@ -78,7 +78,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun prepare_帳本完好_檢查後清理照片() = runTest {
         // Given
-        val ledger = FakeLaunchLedger()
+        val ledger = MockLaunchLedger()
 
         // When
         val readiness = prepare(makePreparer(ledger))
@@ -93,7 +93,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun prepare_檔案毀損_只提供移開而且不做其他事() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(openResult = damaged)
+        val ledger = MockLaunchLedger(openResult = damaged)
 
         // When
         val readiness = prepare(makePreparer(ledger))
@@ -108,7 +108,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun prepare_這次打不開_先提供再試一次() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(openResult = notOpened)
+        val ledger = MockLaunchLedger(openResult = notOpened)
 
         // When
         val readiness = prepare(makePreparer(ledger))
@@ -128,7 +128,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun prepare_資料庫的內容不見_當成毀損而且不建立帳本() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(openResult = OpenDatabaseResult.ContentLost)
+        val ledger = MockLaunchLedger(openResult = OpenDatabaseResult.ContentLost)
 
         // When
         val readiness = prepare(makePreparer(ledger))
@@ -143,7 +143,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun prepare_檢查沒有通過_只提供移開而且不清理照片() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(checkResult = IntegrityCheckResult.DAMAGED)
+        val ledger = MockLaunchLedger(checkResult = IntegrityCheckResult.DAMAGED)
 
         // When
         val readiness = prepare(makePreparer(ledger))
@@ -158,7 +158,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun prepare_檢查沒有執行完_先提供再試一次() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(checkResult = IntegrityCheckResult.NOT_COMPLETED)
+        val ledger = MockLaunchLedger(checkResult = IntegrityCheckResult.NOT_COMPLETED)
 
         // When
         val readiness = prepare(makePreparer(ledger))
@@ -177,7 +177,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun prepare_帳本的版本較新_說明原因() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(openResult = OpenDatabaseResult.NewerSchema(version = 99))
+        val ledger = MockLaunchLedger(openResult = OpenDatabaseResult.NewerSchema(version = 99))
 
         // When
         val readiness = prepare(makePreparer(ledger))
@@ -194,13 +194,13 @@ class AndroidLaunchPreparerTest {
         // Given
         val failure = IOException("/data/user/0/com.leoho.buyledger/databases/BuyLedger-shared.db")
         val ledgers = listOf(
-            FakeLaunchLedger(openResult = OpenDatabaseResult.Unreadable(UnreadableReason.NOT_OPENED, failure)),
-            FakeLaunchLedger(openResult = OpenDatabaseResult.Unreadable(UnreadableReason.DAMAGED, failure)),
-            FakeLaunchLedger(
+            MockLaunchLedger(openResult = OpenDatabaseResult.Unreadable(UnreadableReason.NOT_OPENED, failure)),
+            MockLaunchLedger(openResult = OpenDatabaseResult.Unreadable(UnreadableReason.DAMAGED, failure)),
+            MockLaunchLedger(
                 openResult = OpenDatabaseResult.Missing,
                 createResult = CreateDatabaseResult.Failed(failure),
             ),
-            FakeLaunchLedger(checkResult = IntegrityCheckResult.DAMAGED),
+            MockLaunchLedger(checkResult = IntegrityCheckResult.DAMAGED),
         )
 
         // When
@@ -222,7 +222,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun prepare_建立不出帳本_只提供再試一次() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(
+        val ledger = MockLaunchLedger(
             openResult = OpenDatabaseResult.Missing,
             createResult = CreateDatabaseResult.Failed(IOException()),
         )
@@ -240,7 +240,7 @@ class AndroidLaunchPreparerTest {
     fun resolve_確認移開_先記下目標再移開() = runTest {
         // Given
         var recorded: LedgerMove? = null
-        val ledger = FakeLaunchLedger(openResult = damaged, onMove = { recorded = moveRecord.read() })
+        val ledger = MockLaunchLedger(openResult = damaged, onMove = { recorded = moveRecord.read() })
         val preparer = makePreparer(ledger)
         val readiness = prepare(preparer)
 
@@ -259,7 +259,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun resolve_記不下目標_不移開() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(openResult = damaged)
+        val ledger = MockLaunchLedger(openResult = damaged)
         val preparer = makePreparer(ledger)
         val readiness = prepare(preparer)
         setRecordWritable(false)
@@ -283,7 +283,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun resolve_再試一次後打得開_可以使用() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(openResult = notOpened)
+        val ledger = MockLaunchLedger(openResult = notOpened)
         val preparer = makePreparer(ledger)
         val readiness = prepare(preparer)
         ledger.openResult = OpenDatabaseResult.Opened
@@ -302,7 +302,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun resolve_再試一次仍打不開_標記為沒有做完() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(openResult = notOpened)
+        val ledger = MockLaunchLedger(openResult = notOpened)
         val preparer = makePreparer(ledger)
         val readiness = prepare(preparer)
 
@@ -324,7 +324,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun resolve_再試一次仍建立不出帳本_標記為沒有做完() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(
+        val ledger = MockLaunchLedger(
             openResult = OpenDatabaseResult.Missing,
             createResult = CreateDatabaseResult.Failed(IOException()),
         )
@@ -348,7 +348,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun resolve_再試一次發現毀損_說明毀損() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(openResult = notOpened)
+        val ledger = MockLaunchLedger(openResult = notOpened)
         val preparer = makePreparer(ledger)
         val readiness = prepare(preparer)
         ledger.openResult = damaged
@@ -367,7 +367,7 @@ class AndroidLaunchPreparerTest {
     fun prepare_有還沒做完的移開_先以同一個目標做完() = runTest {
         // Given
         moveRecord.write(LedgerMove("20261223T000000000Z", LedgerFailure.Reason.DAMAGED))
-        val ledger = FakeLaunchLedger(openResult = damaged)
+        val ledger = MockLaunchLedger(openResult = damaged)
 
         // When
         val readiness = prepare(makePreparer(ledger))
@@ -385,7 +385,7 @@ class AndroidLaunchPreparerTest {
         for (reason in listOf(LedgerFailure.Reason.DAMAGED, LedgerFailure.Reason.NEWER_SCHEMA)) {
             // Given
             moveRecord.write(LedgerMove("20261223T000000000Z", reason))
-            val ledger = FakeLaunchLedger(
+            val ledger = MockLaunchLedger(
                 moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DIRECTORY_NOT_MOVED)),
             )
 
@@ -405,7 +405,7 @@ class AndroidLaunchPreparerTest {
         // Given
         File(movedAsideDirectory, "20261223T000000000Z").mkdirs()
         moveRecord.write(LedgerMove("20261223T000000000Z", LedgerFailure.Reason.DAMAGED))
-        val ledger = FakeLaunchLedger()
+        val ledger = MockLaunchLedger()
 
         // When
         val readiness = prepare(makePreparer(ledger))
@@ -423,7 +423,7 @@ class AndroidLaunchPreparerTest {
         // Given
         File(movedAsideDirectory, "20261223T000000000Z").mkdirs()
         moveRecord.write(LedgerMove("20261223T000000000Z", LedgerFailure.Reason.DAMAGED))
-        val ledger = FakeLaunchLedger(openResult = damaged)
+        val ledger = MockLaunchLedger(openResult = damaged)
         val preparer = makePreparer(ledger)
         setRecordWritable(false)
 
@@ -444,7 +444,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun resolve_移開沒有開始而改選再試一次_取消移開() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(
+        val ledger = MockLaunchLedger(
             openResult = notOpened,
             moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DIRECTORY_NOT_MOVED)),
         )
@@ -469,7 +469,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun resolve_取消移開後仍打不開_不說明會接著移開() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(
+        val ledger = MockLaunchLedger(
             openResult = notOpened,
             moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DIRECTORY_NOT_MOVED)),
         )
@@ -500,7 +500,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun resolve_取消移開時刪不掉紀錄_不開啟帳本() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(
+        val ledger = MockLaunchLedger(
             openResult = notOpened,
             moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DIRECTORY_NOT_MOVED)),
         )
@@ -531,7 +531,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun resolve_目錄沒有移開_再試一次使用同一個目標() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(
+        val ledger = MockLaunchLedger(
             openResult = damaged,
             moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DIRECTORY_NOT_MOVED)),
         )
@@ -558,7 +558,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun resolve_移開後建立不出帳本_再試一次接著做() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(
+        val ledger = MockLaunchLedger(
             openResult = damaged,
             moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DATABASE_NOT_CREATED)),
         )
@@ -584,7 +584,7 @@ class AndroidLaunchPreparerTest {
     fun resolve_已經有同名的目錄_加上編號() = runTest {
         // Given
         File(movedAsideDirectory, "20261224T093015123Z").mkdirs()
-        val ledger = FakeLaunchLedger(openResult = damaged)
+        val ledger = MockLaunchLedger(openResult = damaged)
         val preparer = makePreparer(ledger)
         val readiness = prepare(preparer)
 
@@ -599,7 +599,7 @@ class AndroidLaunchPreparerTest {
     @Test
     fun resolve_原因不同或沒有這個處置_不執行() = runTest {
         // Given
-        val ledger = FakeLaunchLedger(openResult = damaged)
+        val ledger = MockLaunchLedger(openResult = damaged)
         val preparer = makePreparer(ledger)
         val readiness = prepare(preparer)
         val failure = readiness.last()

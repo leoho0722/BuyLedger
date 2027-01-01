@@ -11,13 +11,13 @@ import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.domain.FeeItemCollisionPolicy
 import com.leoho.buyledger.shared.domain.FeeItemRejection
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreRuntime
-import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
 import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
+import com.leoho.buyledger.shared.presentation.lookups.MockLookupEdits
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -28,10 +28,10 @@ import kotlin.test.assertEquals
 class FeeItemFormSavingTest {
 
     /** 由測試決定結果的主檔操作；每個測試各有一個 */
-    private val edits = FakeLookupEdits(feeCatalog)
+    private val edits = MockLookupEdits(feeCatalog)
 
     /** 由測試送出結果的主檔查詢；每個測試各有一個 */
-    private val lookups = FakeLedgerQuerySource<LookupCatalogReadResult>()
+    private val lookups = MockLedgerQuerySource<LookupCatalogReadResult>()
 
     /** 送出開始的意圖後一直執行的副作用 */
     private val observing = setOf(FeeItemEffectKey.OBSERVE_CATALOG)

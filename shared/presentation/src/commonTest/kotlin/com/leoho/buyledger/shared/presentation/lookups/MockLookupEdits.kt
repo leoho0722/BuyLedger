@@ -24,7 +24,7 @@ import com.leoho.buyledger.shared.domain.OrderSourceCollisionPolicy
  *
  * @property catalog 讀到的主檔，也是寫入成功時回傳的主檔
  */
-internal class FakeLookupEdits(var catalog: LookupCatalog) : LookupEdits {
+internal class MockLookupEdits(var catalog: LookupCatalog) : LookupEdits {
 
     /** 依順序記下的呼叫，每一筆是函式名稱與參數 */
     val calls = mutableListOf<List<Any>>()

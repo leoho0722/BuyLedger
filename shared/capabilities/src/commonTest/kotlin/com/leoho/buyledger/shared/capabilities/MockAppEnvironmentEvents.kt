@@ -4,7 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 
 /** 由測試控制事件、結束與失敗的環境事件平台 */
-internal class FakeAppEnvironmentEvents : AppEnvironmentEvents {
+internal class MockAppEnvironmentEvents : AppEnvironmentEvents {
 
     /** 要送出的事件；`close` 讓觀察返回，帶原因的 `close` 讓它丟出錯誤 */
     val source: Channel<Unit> = Channel(Channel.UNLIMITED)

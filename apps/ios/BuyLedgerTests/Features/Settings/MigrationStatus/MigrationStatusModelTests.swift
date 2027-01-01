@@ -22,7 +22,7 @@ struct MigrationStatusModelTests {
     @Test("開始接收後要求內容一次並顯示每個狀態")
     func observe_引擎的狀態改變_要求內容並顯示每個狀態() async {
         // Given
-        let engine = FakeMigrationService(status: MigrationStatus(gate: .ready))
+        let engine = MockMigrationService(status: MigrationStatus(gate: .ready))
         let model = makeModel(engine.service)
         let importing = MigrationStatusViewState(mode: .importing)
         let switched = MigrationStatusViewState(mode: .sharedPrimary)
@@ -47,7 +47,7 @@ struct MigrationStatusModelTests {
         // Given
         let openedReason = LaunchBlockReason.switchNotCompleted(.insufficientSpace)
         let laterReason = LaunchBlockReason.switchNotCompleted(.repeatedFailures)
-        let engine = FakeMigrationService(
+        let engine = MockMigrationService(
             status: MigrationStatus(
                 gate: .blocked(LaunchBlock(reason: openedReason)),
                 mode: .needsAttention(.insufficientSpace),
@@ -83,7 +83,7 @@ struct MigrationStatusModelTests {
     @Test("兩個視窗關掉其中一個時另一個繼續收到狀態")
     func observe_兩個視窗關掉其中一個_另一個繼續收到狀態() async {
         // Given
-        let engine = FakeMigrationService(
+        let engine = MockMigrationService(
             status: MigrationStatus(gate: .ready, mode: .importing)
         )
         let models = [makeModel(engine.service), makeModel(engine.service)]
@@ -112,7 +112,7 @@ struct MigrationStatusModelTests {
     @Test("重新檢查只送出對應的工作", arguments: RecheckPlace.allCases)
     func recheck_各種畫面_只送出對應的工作(place: RecheckPlace) {
         // Given
-        let engine = FakeMigrationService()
+        let engine = MockMigrationService()
         let model = makeModel(engine.service, viewState: place.viewState)
 
         // When

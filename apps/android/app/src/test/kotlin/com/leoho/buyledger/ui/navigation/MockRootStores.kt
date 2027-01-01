@@ -38,27 +38,27 @@ internal data class TabVisibility(val tab: AppTab, val isVisible: Boolean)
  *
  * @param orders 訂單清單一開始的狀態
  */
-internal class FakeRootStores(orders: OrderListState = orderListState()) {
+internal class MockRootStores(orders: OrderListState = orderListState()) {
 
     /** 四個 Store 收到的顯示與離開，依收到的順序 */
     val visibilityChanges = mutableListOf<TabVisibility>()
 
     /** 總覽 */
-    val dashboard = FakeStore<DashboardState, DashboardIntent, DashboardOutput>(
+    val dashboard = MockStore<DashboardState, DashboardIntent, DashboardOutput>(
         initialState = DashboardState(DashboardContent.Loading, activeOrderCount = 0),
         trigger = DashboardIntent.ScreenAppeared,
         onReceive = { if (it is DashboardIntent.TabVisibilityChanged) record(AppTab.DASHBOARD, it.isVisible) },
     )
 
     /** 訂單清單 */
-    val orderList = FakeStore<OrderListState, OrderListIntent, OrderListOutput>(
+    val orderList = MockStore<OrderListState, OrderListIntent, OrderListOutput>(
         initialState = orders,
         trigger = OrderListIntent.ScreenAppeared,
         onReceive = { if (it is OrderListIntent.TabVisibilityChanged) record(AppTab.ORDERS, it.isVisible) },
     )
 
     /** 開團清單 */
-    val campaignList = FakeStore<CampaignListState, CampaignListIntent, CampaignListOutput>(
+    val campaignList = MockStore<CampaignListState, CampaignListIntent, CampaignListOutput>(
         initialState = CampaignListState(
             content = CampaignListContent.Loading,
             statusFilter = null,
@@ -71,7 +71,7 @@ internal class FakeRootStores(orders: OrderListState = orderListState()) {
     )
 
     /** 分析 */
-    val insights = FakeStore<InsightsState, InsightsIntent, InsightsOutput>(
+    val insights = MockStore<InsightsState, InsightsIntent, InsightsOutput>(
         initialState = InsightsState(InsightsRange.THIRTY_DAYS, InsightsContent.Loading),
         trigger = InsightsIntent.ScreenAppeared,
         onReceive = { if (it is InsightsIntent.TabVisibilityChanged) record(AppTab.INSIGHTS, it.isVisible) },

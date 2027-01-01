@@ -13,8 +13,8 @@ import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.EffectKey
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.HeldDispatcher
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreRuntime
@@ -36,7 +36,7 @@ class CustomersStoreTest {
     private val collator = NameCollator { lhs, rhs -> lhs.compareTo(rhs) }
 
     /** 由測試送出結果的訂單查詢；每個測試各有一個 */
-    private val source = FakeLedgerQuerySource<List<LedgerOrder>>()
+    private val source = MockLedgerQuerySource<List<LedgerOrder>>()
 
     /** 驗證開始讀取後、查詢還沒有結果時是載入中，而且訂閱還在 */
     @Test

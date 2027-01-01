@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
  *
  * @property language 目前的語言
  */
-internal class FakeAppLanguage(private var language: PreferredLanguage = PreferredLanguage.TRADITIONAL_CHINESE) :
+internal class MockAppLanguage(private var language: PreferredLanguage = PreferredLanguage.TRADITIONAL_CHINESE) :
     AppLanguageSetting {
 
     /** 從系統設定更改的通知 */

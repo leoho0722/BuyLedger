@@ -15,10 +15,10 @@ import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import com.leoho.buyledger.shared.domain.LookupItemAddition
 import com.leoho.buyledger.shared.domain.LookupKind
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
-import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.MockLookupEdits
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -429,8 +429,8 @@ class OrderEditStoreDialogTest {
     fun addOption_關閉後才寫入完成_另一個表單只更新選項() = runTest {
         // Given
         val seed = OrderEditSeed.New(campaignName = null)
-        val lookups = FakeLedgerQuerySource<LookupCatalogReadResult>()
-        val lookupEdits = FakeLookupEdits(formCatalog)
+        val lookups = MockLedgerQuerySource<LookupCatalogReadResult>()
+        val lookupEdits = MockLookupEdits(formCatalog)
         val first = OrderEditHarness(this, seed, preferenceCurrency = null, lookups, lookupEdits)
         val second = OrderEditHarness(this, seed, preferenceCurrency = null, lookups, lookupEdits)
         second.run()

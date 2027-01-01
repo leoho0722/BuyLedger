@@ -6,7 +6,7 @@ import com.leoho.buyledger.shared.capabilities.LaunchReadinessEmitter
 import kotlinx.coroutines.channels.Channel
 
 /** 由測試控制結果與執行過程的啟動準備平台 */
-internal class FakeSessionLaunchPreparer : AppLaunchPreparer {
+internal class MockSessionLaunchPreparer : AppLaunchPreparer {
 
     /** 目前的結果 */
     var current: LaunchReadiness = LaunchReadiness.Preparing(isUpdatingData = false)

@@ -9,7 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -66,7 +66,7 @@ class ActivityResultRequestTest {
     /** 開啟 `MainActivity` 並登記到受測的途徑 */
     @BeforeTest
     fun setUp() {
-        installation.start(overrides = { withFakePlatform() })
+        installation.start(overrides = { withMockPlatform() })
         instrumentation.addMonitor(picker)
         screen = composeRule.launchMainActivity()
         val activity = screen.activity

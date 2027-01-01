@@ -6,7 +6,7 @@ import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 
 /** 由測試決定辨識種類與驗證結果的本機驗證 */
-internal class FakeUnlockAuthenticator : BiometricAuthenticator {
+internal class MockUnlockAuthenticator : BiometricAuthenticator {
 
     /** 裝置目前支援的辨識種類 */
     var kind: BiometryKind = BiometryKind.FACE

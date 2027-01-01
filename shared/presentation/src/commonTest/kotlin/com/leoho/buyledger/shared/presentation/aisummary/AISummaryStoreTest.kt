@@ -28,8 +28,8 @@ import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
-import com.leoho.buyledger.shared.presentation.settings.FakePreferenceStorage
-import com.leoho.buyledger.shared.presentation.settings.FakeSecureCredentialStorage
+import com.leoho.buyledger.shared.presentation.settings.MockPreferenceStorage
+import com.leoho.buyledger.shared.presentation.settings.MockSecureCredentialStorage
 import com.leoho.buyledger.shared.presentation.testStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,19 +60,19 @@ class AISummaryStoreTest {
     private val prompt = "fake-prompt-456"
 
     /** 由測試決定憑證與選單的後端，沒有另外指定時立刻提供；每個測試各有一個 */
-    private val backend = FakeBackendAIService(
+    private val backend = MockBackendAIService(
         menu = { makeMenu("claude-sonnet-5-6", "claude-haiku-5-5") },
         issue = { makeIssued(it) },
     )
 
     /** 保存模型選單的地方；每個測試各有一個 */
-    private val storage = FakePreferenceStorage()
+    private val storage = MockPreferenceStorage()
 
     /** 保存使用者自己的金鑰，預設沒有存過；每個測試各有一個 */
-    private val ownKeys = FakeSecureCredentialStorage()
+    private val ownKeys = MockSecureCredentialStorage()
 
     /** 由測試決定內容的產生器；每個測試各有一個 */
-    private val generator = FakeAISummaryGenerator()
+    private val generator = MockAISummaryGenerator()
 
     // spectra-scenario: ai-order-summary / Streaming renders incrementally
     // spectra-scenario: ai-order-summary / Stream completion
@@ -1207,7 +1207,7 @@ class AISummaryStoreTest {
      * @property issue 收到憑證請求時的回應，參數是第幾次請求 (從 1 開始)
      * @property menu 收到選單請求時的回應
      */
-    private class FakeBackendAIService(
+    private class MockBackendAIService(
         var menu: suspend () -> AIModelMenuResult,
         var issue: suspend (Int) -> AICredentialIssueResult,
     ) : BackendAIService {
@@ -1242,7 +1242,7 @@ class AISummaryStoreTest {
     }
 
     /** 依 [script] 送出文字的產生器 */
-    private class FakeAISummaryGenerator : AISummaryGenerator {
+    private class MockAISummaryGenerator : AISummaryGenerator {
 
         /** 收到請求時執行的內容；預設沒有任何文字就完成 */
         var script: suspend (AISummaryEmitter) -> AISummaryResult = { AISummaryResult.Completed }

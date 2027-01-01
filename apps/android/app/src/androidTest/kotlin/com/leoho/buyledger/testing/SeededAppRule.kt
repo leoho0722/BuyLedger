@@ -49,21 +49,21 @@ class SeededAppRule(private val composeRule: ComposeTestRule, name: String) : Ex
     fun launch(
         profile: SeedProfile,
         preferences: Map<String, Any> = emptyMap(),
-        biometric: FakeBiometricAuthenticator = FakeBiometricAuthenticator(),
-        calendar: CalendarReminderScheduler = FakeCalendarReminders(),
-        aiSummary: AISummaryGenerator = FakeAISummaryGenerator(),
-        backendAI: BackendAIService = FakeBackendAI(),
-        userCredentials: SecureCredentialStorage = FakeUserCredentials(),
-        systemSettings: SystemSettingsOpener = FakeSystemSettings(),
+        biometric: MockBiometricAuthenticator = MockBiometricAuthenticator(),
+        calendar: CalendarReminderScheduler = MockCalendarReminders(),
+        aiSummary: AISummaryGenerator = MockAISummaryGenerator(),
+        backendAI: BackendAIService = MockBackendAI(),
+        userCredentials: SecureCredentialStorage = MockUserCredentials(),
+        systemSettings: SystemSettingsOpener = MockSystemSettings(),
         faults: LedgerFaults = LedgerFaults(),
         elapsed: Duration = Duration.ZERO,
     ): ScreenDriver {
         // 重新啟動之後仍是同一份
-        val storage = FakePreferences(preferences)
+        val storage = MockPreferences(preferences)
         val start = { now: Instant ->
             installation.start(
                 overrides = {
-                    withFakePlatform(
+                    withMockPlatform(
                         biometric = biometric,
                         calendar = calendar,
                         aiSummary = aiSummary,

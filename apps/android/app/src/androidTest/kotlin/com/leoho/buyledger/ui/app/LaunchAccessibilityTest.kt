@@ -5,12 +5,12 @@ import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
-import com.leoho.buyledger.testing.FakeBiometricAuthenticator
-import com.leoho.buyledger.testing.FakePreferences
+import com.leoho.buyledger.testing.MockBiometricAuthenticator
+import com.leoho.buyledger.testing.MockPreferences
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -160,7 +160,7 @@ class LaunchAccessibilityTest {
      */
     private fun launchUndecided(): ScreenDriver {
         val undecided = mapOf(PreferencesCodec.TELEMETRY_CONSENT_KEY to TelemetryConsent.UNDECIDED.storedValue)
-        installation.start(overrides = { withFakePlatform(preferences = FakePreferences(undecided)) })
+        installation.start(overrides = { withMockPlatform(preferences = MockPreferences(undecided)) })
         return launch().also { it.waitForText(R.string.launch_onboarding_label_title) }
     }
 
@@ -173,7 +173,7 @@ class LaunchAccessibilityTest {
         val record = installation.directories.settingsResetRecord
         checkNotNull(record.parentFile).mkdirs()
         assertTrue(record.createNewFile(), "測試沒有建立紀錄")
-        installation.start(overrides = { withFakePlatform() })
+        installation.start(overrides = { withMockPlatform() })
         return launch().also { it.waitForText(R.string.settings_reset_title) }
     }
 
@@ -185,9 +185,9 @@ class LaunchAccessibilityTest {
     private fun launchLocked(): ScreenDriver {
         installation.start(
             overrides = {
-                withFakePlatform(
-                    biometric = FakeBiometricAuthenticator(result = AuthenticationResult.FAILURE),
-                    preferences = FakePreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to true)),
+                withMockPlatform(
+                    biometric = MockBiometricAuthenticator(result = AuthenticationResult.FAILURE),
+                    preferences = MockPreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to true)),
                 )
             },
         )
@@ -202,10 +202,10 @@ class LaunchAccessibilityTest {
      * @return 停在失敗畫面的物件
      */
     private fun launchWithUnreadableLedger(): ScreenDriver {
-        installation.start(overrides = { withFakePlatform() }).openLedger()
+        installation.start(overrides = { withMockPlatform() }).openLedger()
         installation.stop()
         assertTrue(installation.paths.databaseFile.setReadable(false), "測試沒有移除讀取權限")
-        installation.start(overrides = { withFakePlatform() })
+        installation.start(overrides = { withMockPlatform() })
         return launch().also { it.waitForText(R.string.ledger_failure_move_action) }
     }
 

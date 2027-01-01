@@ -40,19 +40,19 @@ class AppCoordinatorViewModelTest {
     private val viewModelStore = ViewModelStore()
 
     /** 代替四個根畫面的 Store */
-    private val rootStores = FakeRootStores()
+    private val rootStores = MockRootStores()
 
     /** 代替 App 層級的 Store，帳本已經可以使用 */
-    private val session = FakeStore<AppSessionState, AppSessionIntent, AppSessionOutput>(
-        initialState = FakeAppSession().state.value,
+    private val session = MockStore<AppSessionState, AppSessionIntent, AppSessionOutput>(
+        initialState = MockAppSession().state.value,
         trigger = AppSessionIntent.UnlockRequested,
     )
 
     /** 代替客戶名單的 Store */
-    private val customers = FakeStore<Unit, Unit, CustomersOutput>(initialState = Unit, trigger = Unit)
+    private val customers = MockStore<Unit, Unit, CustomersOutput>(initialState = Unit, trigger = Unit)
 
     /** 代替訂單表單的 Store */
-    private val orderForm = FakeStore<Unit, Unit, OrderEditOutput>(initialState = Unit, trigger = Unit)
+    private val orderForm = MockStore<Unit, Unit, OrderEditOutput>(initialState = Unit, trigger = Unit)
 
     /** 以測試的派送器代替主執行緒 */
     @BeforeTest

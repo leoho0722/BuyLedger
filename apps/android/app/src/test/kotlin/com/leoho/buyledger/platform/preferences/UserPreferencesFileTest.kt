@@ -57,7 +57,7 @@ class UserPreferencesFileTest {
 
         // When
         val stored = launchOnce { dataStore ->
-            val storage = makeStorage(dataStore, telemetryConsent, FakeAppLanguage(PreferredLanguage.ENGLISH))
+            val storage = makeStorage(dataStore, telemetryConsent, MockAppLanguage(PreferredLanguage.ENGLISH))
             PreferencesCodec(storage).read().also { dataStore.edit { it[isLockedKey] = true } }
         }
         val saved = launchOnce { it.data.first()[isLockedKey] }
@@ -236,7 +236,7 @@ class UserPreferencesFileTest {
     private fun CoroutineScope.makeStorage(
         dataStore: DataStore<FileContent>,
         telemetryConsent: TelemetryConsentFile = makeTelemetryConsent(),
-        appLanguage: FakeAppLanguage = FakeAppLanguage(),
+        appLanguage: MockAppLanguage = MockAppLanguage(),
         canAuthenticate: Boolean = true,
     ) = DevicePreferenceStorage(
         values = StoredPreferences(

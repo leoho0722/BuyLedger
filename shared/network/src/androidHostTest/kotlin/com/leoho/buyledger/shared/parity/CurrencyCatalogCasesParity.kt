@@ -3,7 +3,7 @@ package com.leoho.buyledger.shared.parity
 import com.leoho.buyledger.shared.capabilities.CurrencyRefreshResult
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.network.BackendCurrencyCatalogProvider
-import com.leoho.buyledger.shared.network.FakeCurrencyCodeCache
+import com.leoho.buyledger.shared.network.MockCurrencyCodeCache
 import com.leoho.buyledger.shared.network.makeBackendClient
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -25,7 +25,7 @@ internal object CurrencyCatalogCasesParity :
      */
     override suspend fun compute(input: Input): Expected {
         val backend = ParityBackend.answering(input.response)
-        val cache = FakeCurrencyCodeCache(
+        val cache = MockCurrencyCodeCache(
             stored = input.cachedCodes.orEmpty(),
             updatedAt = input.cachedAtEpochMillis?.let(Instant::fromEpochMilliseconds),
         )

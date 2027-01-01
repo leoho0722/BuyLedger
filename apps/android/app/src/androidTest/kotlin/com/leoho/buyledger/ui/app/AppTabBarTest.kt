@@ -19,7 +19,7 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestContentHost
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.testing.withTelemetryDeclined
 import com.leoho.buyledger.ui.navigation.AppTab
 import io.github.leoho0722.leokit.LKTheme
@@ -142,7 +142,7 @@ class AppTabBarTest {
         // Given
         // App 語言由正式的偏好設定讀寫，替身不會收到系統的改變
         installation.start(
-            overrides = { withFakePlatform(preferences = device.preferences.withTelemetryDeclined()) },
+            overrides = { withMockPlatform(preferences = device.preferences.withTelemetryDeclined()) },
         )
         val screen = composeRule.launchMainActivity().also { openedScreen = it }
         screen.setAppLanguage("zh-Hant-TW")

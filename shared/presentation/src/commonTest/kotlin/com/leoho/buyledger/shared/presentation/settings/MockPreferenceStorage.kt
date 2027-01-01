@@ -5,7 +5,7 @@ import com.leoho.buyledger.shared.capabilities.PreferenceStorage
 import kotlinx.coroutines.channels.Channel
 
 /** 以記憶體保存設定，記下讀取與寫入，並由測試通知外部變更 */
-internal class FakePreferenceStorage : PreferenceStorage {
+internal class MockPreferenceStorage : PreferenceStorage {
 
     /** 目前保存的內容 */
     val values = mutableMapOf<String, Any>()

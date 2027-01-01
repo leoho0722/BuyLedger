@@ -21,7 +21,7 @@ internal const val TEST_HOST = "backend.example.invalid"
  *
  * @property results 依序交回的結果
  */
-internal class FakeAppCheckTokens(
+internal class MockAppCheckTokens(
     private vararg val results: AppCheckTokenResult = arrayOf(issued("test-token"), issued("renewed-token")),
 ) : AppCheckTokenSource {
 
@@ -53,7 +53,7 @@ internal class FakeAppCheckTokens(
 }
 
 /**
- * 建立在測試的虛擬時間執行的假後端
+ * 建立在測試的虛擬時間執行的模擬後端
  *
  * engine 預設使用自己的執行緒，虛擬時間不會等它，請求的時限會立刻到期
  *
@@ -75,7 +75,7 @@ internal suspend fun makeBackendEngine(
 }
 
 /**
- * 建立每次都回應相同內容的假後端
+ * 建立每次都回應相同內容的模擬後端
  *
  * @param body 回應內容
  * @param statusCode HTTP 狀態碼
@@ -85,9 +85,9 @@ internal suspend fun makeBackendEngine(body: String, statusCode: Int = 200): Moc
     makeBackendEngine { respond(body, HttpStatusCode.fromValue(statusCode)) }
 
 /**
- * 建立連到假後端的用戶端
+ * 建立連到模擬後端的用戶端
  *
- * @param engine 假後端
+ * @param engine 模擬後端
  * @param tokens 取得 token 的替身
  * @param host 後端的主機名稱
  * @param logWarning 記錄一則警告
@@ -95,7 +95,7 @@ internal suspend fun makeBackendEngine(body: String, statusCode: Int = 200): Moc
  */
 internal fun makeBackendClient(
     engine: MockEngine,
-    tokens: AppCheckTokenSource = FakeAppCheckTokens(),
+    tokens: AppCheckTokenSource = MockAppCheckTokens(),
     host: String = TEST_HOST,
     logWarning: (String) -> Unit = {},
 ): BackendClient = BackendClient(engine, BackendUrls.forHost(host), tokens, logWarning)
@@ -103,7 +103,7 @@ internal fun makeBackendClient(
 /**
  * 讀出請求的內容
  *
- * @receiver 假後端收到的請求
+ * @receiver 模擬後端收到的請求
  * @return 內容的文字；沒有內容時是空字串
  */
 internal suspend fun HttpRequestData.bodyText(): String = body.toByteArray().decodeToString()

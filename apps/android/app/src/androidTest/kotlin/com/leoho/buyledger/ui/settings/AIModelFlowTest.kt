@@ -10,8 +10,8 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.debugsupport.SeedProfile
-import com.leoho.buyledger.testing.FakeAISummaryGenerator
-import com.leoho.buyledger.testing.FakeBackendAI
+import com.leoho.buyledger.testing.MockAISummaryGenerator
+import com.leoho.buyledger.testing.MockBackendAI
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
@@ -45,7 +45,7 @@ class AIModelFlowTest {
     @Test
     fun selectModel_選擇Haiku_重新開啟後保留而且摘要使用它() {
         // Given
-        val generator = FakeAISummaryGenerator()
+        val generator = MockAISummaryGenerator()
         val screen = app.launch(
             SeedProfile.FULL_ORDERS,
             preferences = mapOf(PreferencesCodec.AI_SUMMARY_ENABLED_KEY to true),
@@ -79,7 +79,7 @@ class AIModelFlowTest {
     @Test
     fun retry_從未取得選單_取得之後可以選擇() {
         // Given
-        val backend = FakeBackendAI(isMenuReachable = false)
+        val backend = MockBackendAI(isMenuReachable = false)
         val screen = app.launch(SeedProfile.EMPTY, backendAI = backend)
         screen.openSettings()
         screen.waitForText(screen.unavailableText)
@@ -100,7 +100,7 @@ class AIModelFlowTest {
     fun openSettings_選單還沒回應_說明載入中直到收到選單() {
         // Given
         val menuGate = TestGate().apply { hold() }
-        val screen = app.launch(SeedProfile.EMPTY, backendAI = FakeBackendAI(menuGate = menuGate))
+        val screen = app.launch(SeedProfile.EMPTY, backendAI = MockBackendAI(menuGate = menuGate))
         val isLoading = hasStateDescription(screen.string(R.string.common_action_label_loading))
 
         // When

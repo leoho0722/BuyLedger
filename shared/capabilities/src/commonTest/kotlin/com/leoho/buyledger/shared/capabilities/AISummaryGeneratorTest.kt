@@ -32,7 +32,7 @@ class AISummaryGeneratorTest {
     @Test
     fun summaryEvents_產生完成_依序交付片段與結果() = runTest {
         // Given
-        val generator = FakeAISummaryGenerator { emitter ->
+        val generator = MockAISummaryGenerator { emitter ->
             emitter.emit("第一段")
             emitter.emit("第二段")
             AISummaryResult.Completed
@@ -51,7 +51,7 @@ class AISummaryGeneratorTest {
     fun summaryEvents_產生器回報失敗_保留片段並交付失敗() = runTest {
         // Given
         val failure = AISummaryResult.Failed(NetworkFailure.Http(statusCode = 429))
-        val generator = FakeAISummaryGenerator { emitter ->
+        val generator = MockAISummaryGenerator { emitter ->
             emitter.emit("第一段")
             failure
         }
@@ -68,7 +68,7 @@ class AISummaryGeneratorTest {
     fun summaryEvents_產生器丟出錯誤_交付沒有分類的失敗() = runTest {
         for (error in listOf(IllegalStateException("error"), CancellationException("cancelled"))) {
             // Given
-            val generator = FakeAISummaryGenerator { emitter ->
+            val generator = MockAISummaryGenerator { emitter ->
                 emitter.emit("第一段")
                 throw error
             }
@@ -90,7 +90,7 @@ class AISummaryGeneratorTest {
     fun summaryEvents_收集端取消_產生器收到取消且不再交付() = runTest {
         // Given
         var isCancelled = false
-        val generator = FakeAISummaryGenerator { emitter ->
+        val generator = MockAISummaryGenerator { emitter ->
             emitter.emit("第一段")
             try {
                 awaitCancellation()
@@ -116,7 +116,7 @@ class AISummaryGeneratorTest {
     fun summaryEvents_收到片段後立刻取消_緩衝的片段不交付() = runTest {
         // Given
         var isCancelled = false
-        val generator = FakeAISummaryGenerator { emitter ->
+        val generator = MockAISummaryGenerator { emitter ->
             emitter.emit("第一段")
             emitter.emit("第二段")
             try {
@@ -146,7 +146,7 @@ class AISummaryGeneratorTest {
      *
      * @property script 收到請求時執行的內容
      */
-    private class FakeAISummaryGenerator(private val script: suspend (AISummaryEmitter) -> AISummaryResult) :
+    private class MockAISummaryGenerator(private val script: suspend (AISummaryEmitter) -> AISummaryResult) :
         AISummaryGenerator {
 
         /** 收到的請求 */

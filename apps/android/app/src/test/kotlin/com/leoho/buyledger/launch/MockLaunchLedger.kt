@@ -16,7 +16,7 @@ import java.io.File
  * @property isDatabaseFilePresent 原本的位置有沒有資料庫檔案；移開之後依結果改變
  * @property onMove 移開的當下執行，用來確認之前已經做好的事
  */
-class FakeLaunchLedger(
+class MockLaunchLedger(
     var openResult: OpenDatabaseResult = OpenDatabaseResult.Opened,
     private val createResult: CreateDatabaseResult = CreateDatabaseResult.Created,
     private val checkResult: IntegrityCheckResult = IntegrityCheckResult.PASSED,

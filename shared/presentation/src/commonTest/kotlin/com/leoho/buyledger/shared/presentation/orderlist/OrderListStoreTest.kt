@@ -21,8 +21,8 @@ import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.SeenOrder
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.EffectKey
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.HeldDispatcher
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.ResidentTabActivity
 import com.leoho.buyledger.shared.presentation.Store
@@ -32,7 +32,7 @@ import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.finishHeldComputations
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
-import com.leoho.buyledger.shared.presentation.settings.FakePreferenceStorage
+import com.leoho.buyledger.shared.presentation.settings.MockPreferenceStorage
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableCalendarSource
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableClock
 import com.leoho.buyledger.shared.presentation.statistics.ControlledEnvironmentEvents
@@ -55,19 +55,19 @@ import kotlin.test.assertTrue
 class OrderListStoreTest {
 
     /** 由測試送出結果的訂單查詢 */
-    private val orderSource = FakeLedgerQuerySource<List<LedgerOrder>>()
+    private val orderSource = MockLedgerQuerySource<List<LedgerOrder>>()
 
     /** 由測試送出結果的開團查詢 */
-    private val campaignSource = FakeLedgerQuerySource<List<Campaign>>()
+    private val campaignSource = MockLedgerQuerySource<List<Campaign>>()
 
     /** 由測試送出結果的主檔查詢 */
-    private val lookupSource = FakeLedgerQuerySource<LookupCatalogReadResult>()
+    private val lookupSource = MockLedgerQuerySource<LookupCatalogReadResult>()
 
     /** 訂單寫入替身 */
-    private val edits = FakeOrderListEdits()
+    private val edits = MockOrderListEdits()
 
     /** 偏好儲存替身 */
-    private val preferenceStorage = FakePreferenceStorage()
+    private val preferenceStorage = MockPreferenceStorage()
 
     /** 環境事件替身 */
     private val environment = ControlledEnvironmentEvents()

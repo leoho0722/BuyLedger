@@ -16,8 +16,8 @@ import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.EffectKey
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.HeldDispatcher
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.ResidentTabActivity
 import com.leoho.buyledger.shared.presentation.Store
@@ -52,10 +52,10 @@ class InsightsStoreTest {
     private val collator = NameCollator { lhs, rhs -> lhs.compareTo(rhs) }
 
     /** 由測試送出結果的訂單查詢；每個測試各有一個 */
-    private val orderSource = FakeLedgerQuerySource<List<LedgerOrder>>()
+    private val orderSource = MockLedgerQuerySource<List<LedgerOrder>>()
 
     /** 由測試送出結果的開團查詢 */
-    private val campaignSource = FakeLedgerQuerySource<List<Campaign>>()
+    private val campaignSource = MockLedgerQuerySource<List<Campaign>>()
 
     /** 由測試送出的環境事件 */
     private val environment = ControlledEnvironmentEvents()

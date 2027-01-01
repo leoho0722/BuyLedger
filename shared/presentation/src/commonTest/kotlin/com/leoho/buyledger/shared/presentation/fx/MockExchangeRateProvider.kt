@@ -9,7 +9,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlin.test.assertTrue
 
 /** 由測試送出結果的匯率來源；還沒有結果時，讀取會一直等到測試送出為止 */
-internal class FakeExchangeRateProvider : ExchangeRateProvider {
+internal class MockExchangeRateProvider : ExchangeRateProvider {
 
     /** 已經送出、還沒被讀取的結果 */
     private val results = Channel<Result<ExchangeRateResult>>(Channel.UNLIMITED)

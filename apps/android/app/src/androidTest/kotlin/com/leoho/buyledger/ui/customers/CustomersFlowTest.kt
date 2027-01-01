@@ -20,7 +20,7 @@ import com.leoho.buyledger.testing.TestProcess
 import com.leoho.buyledger.testing.assertCenteredAtMaxWidth
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.openTab
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.ui.app.coordinator
 import com.leoho.buyledger.ui.app.showCustomers
 import com.leoho.buyledger.ui.components.BLTestTags
@@ -279,7 +279,7 @@ class CustomersFlowTest {
         val collator = Collator.getInstance()
         process = app.installation.start(
             overrides = {
-                withFakePlatform().copy(
+                withMockPlatform().copy(
                     nameCollator = NameCollator { lhs, rhs ->
                         comparisonCount.incrementAndGet()
                         collator.compare(lhs, rhs)

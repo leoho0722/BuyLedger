@@ -28,7 +28,7 @@ import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreTester
-import com.leoho.buyledger.shared.presentation.currency.FakeCurrencyCatalogProvider
+import com.leoho.buyledger.shared.presentation.currency.MockCurrencyCatalogProvider
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.testStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,19 +50,19 @@ import kotlin.time.Instant
 class SettingsStoreTest {
 
     /** 保存設定的地方；每個測試各有一個 */
-    private val storage = FakePreferenceStorage()
+    private val storage = MockPreferenceStorage()
 
     /** 啟用 App 鎖定前的本機驗證，沒有另外指定時成功 */
-    private val authenticator = FakeBiometricAuthenticator()
+    private val authenticator = MockBiometricAuthenticator()
 
     /** 快取的幣別清單，沒有另外指定時讀取不會結束 */
-    private val catalog = FakeCurrencyCatalogProvider()
+    private val catalog = MockCurrencyCatalogProvider()
 
     /** 保存自填金鑰的安全儲存，一開始沒有金鑰 */
-    private val userCredentials = FakeSecureCredentialStorage()
+    private val userCredentials = MockSecureCredentialStorage()
 
     /** 提供 AI 模型選單的後端，沒有另外指定時立刻提供 [menu] */
-    private val backend = FakeMenuService()
+    private val backend = MockMenuService()
 
     /** 後端的模型選單，預設是 Sonnet */
     private val menu = AIModelMenu(
@@ -967,7 +967,7 @@ class SettingsStoreTest {
         val clock = object : Clock {
             override fun now(): Instant = Instant.fromEpochMilliseconds(currentTime)
         }
-        return AIModelMenuRepository(backend, FakePreferenceStorage(), backgroundScope, clock)
+        return AIModelMenuRepository(backend, MockPreferenceStorage(), backgroundScope, clock)
     }
 
     /**
@@ -1063,7 +1063,7 @@ class SettingsStoreTest {
     }
 
     /** 依 [respond] 提供模型選單的後端 */
-    private inner class FakeMenuService : BackendAIService {
+    private inner class MockMenuService : BackendAIService {
 
         /** 收到選單請求時的回應 */
         var respond: suspend () -> AIModelMenuResult = { AIModelMenuResult.Success(menu.providers) }

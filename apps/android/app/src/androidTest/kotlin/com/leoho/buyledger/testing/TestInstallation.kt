@@ -45,7 +45,7 @@ class TestInstallation(name: String) {
     /**
      * 開始一個新的行程，之後開啟的 `MainActivity` 使用它的物件
      *
-     * @param overrides 決定平台功能使用替身或正式的實作，一般用 [withFakePlatform]；接收者是正式的平台功能，參數是取得目前 Activity 的途徑
+     * @param overrides 決定平台功能使用替身或正式的實作，一般用 [withMockPlatform]；接收者是正式的平台功能，參數是取得目前 Activity 的途徑
      * @param faults 帳本的讀取與寫入要發生的失敗
      * @param holdsIO 是否一開始就暫停讀寫 App 自己的檔案，由 [TestProcess.ioGate] 繼續
      * @param now App 看到的現在時間；使用種子資料時傳入 [SeedFixtures.NOW]

@@ -17,7 +17,7 @@ import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.debugsupport.SeedProfile
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditIntent
-import com.leoho.buyledger.testing.FakeBiometricAuthenticator
+import com.leoho.buyledger.testing.MockBiometricAuthenticator
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
@@ -314,7 +314,7 @@ class OrderEditInputTest {
         val screen = app.launch(
             SeedProfile.MINIMAL_ORDERS,
             preferences = mapOf(PreferencesCodec.APP_LOCK_KEY to true),
-            biometric = FakeBiometricAuthenticator(gate = gate),
+            biometric = MockBiometricAuthenticator(gate = gate),
         )
         screen.openOrderForm(SeedFixtures.Orders.MINIMAL_TODAY)
         screen.type(screen.notesLabel, "放在管理室")

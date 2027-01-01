@@ -640,7 +640,7 @@ private extension AppSessionStoreFactoryTests {
         locale: Locale = Locale(identifier: "zh-Hant"),
         authenticate: @escaping BiometricAuthService.Authenticate = { _ in .success },
         quarantineStore: @escaping MigrationLaunchPreparer.QuarantineStore = {},
-        _ body: (AppSessionStoreFactory.Host, FakeMigrationService) async throws -> Void
+        _ body: (AppSessionStoreFactory.Host, MockMigrationService) async throws -> Void
     ) async throws {
         let directory = try TemporaryLedgerDirectory()
         let environment = KotlinReference(
@@ -654,7 +654,7 @@ private extension AppSessionStoreFactoryTests {
                 )
             )
         )
-        let engine = FakeMigrationService(status: MigrationStatus(gate: gate))
+        let engine = MockMigrationService(status: MigrationStatus(gate: gate))
         let factory = AppSessionStoreFactory(
             environment: environment,
             preparer: MigrationLaunchPreparer(

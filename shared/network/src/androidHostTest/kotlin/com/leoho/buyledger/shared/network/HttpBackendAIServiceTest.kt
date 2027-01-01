@@ -62,7 +62,7 @@ class HttpBackendAIServiceTest {
     fun issueCredential_樣本的金鑰對_請求和契約的樣本相同() = runTest {
         // Given
         val engine = makeBackendEngine(contract.read("ai-credentials.json"))
-        val tokens = FakeAppCheckTokens()
+        val tokens = MockAppCheckTokens()
 
         // When
         makeService(makeBackendClient(engine, tokens)).issueCredential("anthropic")
@@ -83,7 +83,7 @@ class HttpBackendAIServiceTest {
     fun issueCredential_連續兩次_公鑰不同() = runTest {
         // Given
         val engine = makeBackendEngine(contract.read("ai-credentials.json"))
-        val tokens = FakeAppCheckTokens(FakeAppCheckTokens.issued("first"), FakeAppCheckTokens.issued("second"))
+        val tokens = MockAppCheckTokens(MockAppCheckTokens.issued("first"), MockAppCheckTokens.issued("second"))
         val service = HttpBackendAIService(makeBackendClient(engine, tokens))
 
         // When

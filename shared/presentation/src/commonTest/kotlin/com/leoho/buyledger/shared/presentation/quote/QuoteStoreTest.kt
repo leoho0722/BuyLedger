@@ -15,11 +15,11 @@ import com.leoho.buyledger.shared.data.LookupCatalogKind
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.presentation.EffectKey
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
-import com.leoho.buyledger.shared.presentation.currency.FakeCurrencyCatalogProvider
-import com.leoho.buyledger.shared.presentation.fx.FakeExchangeRateProvider
+import com.leoho.buyledger.shared.presentation.currency.MockCurrencyCatalogProvider
+import com.leoho.buyledger.shared.presentation.fx.MockExchangeRateProvider
 import com.leoho.buyledger.shared.presentation.fx.makeRateTable
 import com.leoho.buyledger.shared.presentation.fx.makeSnapshot
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
@@ -34,13 +34,13 @@ import kotlin.test.assertFalse
 class QuoteStoreTest {
 
     /** 由測試送出結果的主檔查詢；每個測試各有一個 */
-    private val lookups = FakeLedgerQuerySource<LookupCatalogReadResult>()
+    private val lookups = MockLedgerQuerySource<LookupCatalogReadResult>()
 
     /** 由測試送出結果的匯率；每個測試各有一個 */
-    private val exchangeRates = FakeExchangeRateProvider()
+    private val exchangeRates = MockExchangeRateProvider()
 
     /** 由測試送出內容的幣別清單；每個測試各有一個 */
-    private val currencyCatalog = FakeCurrencyCatalogProvider()
+    private val currencyCatalog = MockCurrencyCatalogProvider()
 
     /** 驗證還沒讀取時來源是韓元、數值欄都是 0，沒有選項、費用與報價 */
     @Test

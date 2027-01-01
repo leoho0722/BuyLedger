@@ -23,7 +23,7 @@ import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.TestGate
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.ui.navigation.OrderFormOpening
 import com.leoho.buyledger.ui.orders.makePickablePhotos
 import com.leoho.buyledger.ui.orders.stagedFiles
@@ -248,7 +248,7 @@ class OrderEditViewModelTest {
      * @return 還沒開啟帳本的行程
      */
     private fun start(faults: LedgerFaults): TestProcess = installation.start(
-        overrides = { withFakePlatform() },
+        overrides = { withMockPlatform() },
         faults = faults,
         now = SeedFixtures.NOW,
         timeZone = SeedFixtures.TIME_ZONE,

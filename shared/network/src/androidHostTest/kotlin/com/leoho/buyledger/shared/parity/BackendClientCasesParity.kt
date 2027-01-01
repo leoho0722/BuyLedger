@@ -4,7 +4,7 @@ import com.leoho.buyledger.shared.network.AppCheckTokenKind
 import com.leoho.buyledger.shared.network.AppCheckTokenResult
 import com.leoho.buyledger.shared.network.BackendResult
 import com.leoho.buyledger.shared.network.BackendRoute
-import com.leoho.buyledger.shared.network.FakeAppCheckTokens
+import com.leoho.buyledger.shared.network.MockAppCheckTokens
 import com.leoho.buyledger.shared.network.makeBackendClient
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -30,7 +30,7 @@ internal object BackendClientCasesParity :
      * @return 要求的 token、送出的次數與結果
      */
     override suspend fun compute(input: Input): Expected {
-        val tokens = FakeAppCheckTokens(*input.tokens.map(::result).toTypedArray())
+        val tokens = MockAppCheckTokens(*input.tokens.map(::result).toTypedArray())
         val backend = ParityBackend.answering { index -> input.responses.getOrNull(index) }
 
         val loaded = makeBackendClient(backend.engine, tokens).load(route(input.route), ::marker)
@@ -77,7 +77,7 @@ internal object BackendClientCasesParity :
      * @return 假的 token 或給不出的原因
      */
     private fun result(outcome: TokenOutcome): AppCheckTokenResult = when (outcome) {
-        TokenOutcome.TOKEN -> FakeAppCheckTokens.issued("test-token")
+        TokenOutcome.TOKEN -> MockAppCheckTokens.issued("test-token")
         TokenOutcome.SERVER_UNREACHABLE -> AppCheckTokenResult.Unreachable
         TokenOutcome.ATTESTATION_NOT_SUPPORTED -> AppCheckTokenResult.Refused
     }

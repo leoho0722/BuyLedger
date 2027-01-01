@@ -251,8 +251,8 @@ class AIModelMenuRepositoryTest {
      * @param menu 產生選單的回應，參數是第幾次請求 (從 1 開始)
      * @return 後端的替身
      */
-    private fun makeService(menu: suspend (Int) -> AIModelMenuResult): FakeBackendAIService =
-        FakeBackendAIService(menu = menu)
+    private fun makeService(menu: suspend (Int) -> AIModelMenuResult): MockBackendAIService =
+        MockBackendAIService(menu = menu)
 
     /**
      * 建立只有一個模型的回應

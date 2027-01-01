@@ -18,8 +18,8 @@ import com.leoho.buyledger.shared.capabilities.NetworkFailure
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.SecretText
 import com.leoho.buyledger.shared.debugsupport.SeedProfile
-import com.leoho.buyledger.testing.FakeAISummaryGenerator
-import com.leoho.buyledger.testing.FakeUserCredentials
+import com.leoho.buyledger.testing.MockAISummaryGenerator
+import com.leoho.buyledger.testing.MockUserCredentials
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
@@ -73,7 +73,7 @@ class AISummaryFlowTest {
     @Test
     fun open_AI未開啟_顯示提示而且可以關閉() {
         // Given
-        val generator = FakeAISummaryGenerator()
+        val generator = MockAISummaryGenerator()
         val screen = launch(generator, isEnabled = false)
         val message = screen.string(R.string.orders_general_message_enable_ai_item)
 
@@ -94,7 +94,7 @@ class AISummaryFlowTest {
     @Test
     fun openMenu_篩選後沒有訂單_AI摘要停用() {
         // Given
-        val screen = launch(FakeAISummaryGenerator())
+        val screen = launch(MockAISummaryGenerator())
         screen.type(screen.orderSearchLabel, "沒有這位客戶")
         screen.waitForText(R.string.orders_list_label_no_matching_orders)
 
@@ -113,7 +113,7 @@ class AISummaryFlowTest {
     @Test
     fun open_AI已開啟_顯示摘要而且可以關閉() {
         // Given
-        val generator = FakeAISummaryGenerator()
+        val generator = MockAISummaryGenerator()
         val screen = launch(generator)
 
         // When
@@ -212,7 +212,7 @@ class AISummaryFlowTest {
     @Test
     fun simulateProcessDeath_摘要開著時行程終止_回到清單而且沒有保存送出的內容() {
         // Given
-        val generator = FakeAISummaryGenerator()
+        val generator = MockAISummaryGenerator()
         val screen = launch(generator)
         requestSummary(screen)
         screen.waitForText(screen.aiNotice)
@@ -235,7 +235,7 @@ class AISummaryFlowTest {
     @Test
     fun retry_連線失敗之後_重新產生摘要() {
         // Given
-        val generator = FakeAISummaryGenerator(result = AISummaryResult.Failed(NetworkFailure.Transport))
+        val generator = MockAISummaryGenerator(result = AISummaryResult.Failed(NetworkFailure.Transport))
         val screen = launch(generator)
         requestSummary(screen)
         screen.waitForText(R.string.ai_summary_message_connection_problem_occurred)
@@ -258,8 +258,8 @@ class AISummaryFlowTest {
     @Test
     fun open_清除自己的金鑰前後_依序使用自己的與發放的憑證() {
         // Given
-        val generator = FakeAISummaryGenerator()
-        val credentials = FakeUserCredentials()
+        val generator = MockAISummaryGenerator()
+        val credentials = MockUserCredentials()
         credentials.saved[OWN_KEY_ACCOUNT] = ownCredential.secret
         val screen = launch(generator, credentials = credentials)
 
@@ -281,8 +281,8 @@ class AISummaryFlowTest {
     @Test
     fun retry_自己的金鑰被拒絕後更換_使用新的金鑰() {
         // Given
-        val generator = FakeAISummaryGenerator(result = AISummaryResult.Failed(NetworkFailure.InvalidKey))
-        val credentials = FakeUserCredentials()
+        val generator = MockAISummaryGenerator(result = AISummaryResult.Failed(NetworkFailure.InvalidKey))
+        val credentials = MockUserCredentials()
         credentials.saved[OWN_KEY_ACCOUNT] = ownCredential.secret
         val screen = launch(generator, credentials = credentials)
         requestSummary(screen)
@@ -314,7 +314,7 @@ class AISummaryFlowTest {
     private fun launch(
         generator: AISummaryGenerator,
         isEnabled: Boolean = true,
-        credentials: FakeUserCredentials = FakeUserCredentials(),
+        credentials: MockUserCredentials = MockUserCredentials(),
     ): ScreenDriver {
         val screen = app.launch(
             SeedProfile.FULL_ORDERS,
@@ -377,7 +377,7 @@ class AISummaryFlowTest {
 }
 
 /**
- * 先送出第一段，等關卡放行再送出其餘段落的 AI 摘要；段落和 [FakeAISummaryGenerator] 相同
+ * 先送出第一段，等關卡放行再送出其餘段落的 AI 摘要；段落和 [MockAISummaryGenerator] 相同
  *
  * @property gate 送出第一段之後等待的關卡
  */
@@ -399,7 +399,7 @@ private class PausingAISummaryGenerator(private val gate: TestGate) : AISummaryG
      */
     override suspend fun generate(request: AISummaryRequest, emitter: AISummaryEmitter): AISummaryResult {
         requests.incrementAndGet()
-        val chunks = FakeAISummaryGenerator.defaultChunks
+        val chunks = MockAISummaryGenerator.defaultChunks
         emitter.emit(chunks.first())
         gate.await()
         chunks.drop(1).forEach(emitter::emit)

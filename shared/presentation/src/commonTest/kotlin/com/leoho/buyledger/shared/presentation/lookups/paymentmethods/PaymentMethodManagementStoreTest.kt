@@ -13,15 +13,15 @@ import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.domain.LookupItemAddition
 import com.leoho.buyledger.shared.domain.LookupKind
 import com.leoho.buyledger.shared.presentation.EffectKey
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.StoreTester
-import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
 import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
+import com.leoho.buyledger.shared.presentation.lookups.MockLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.emptyLookupAddForm
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.testStore
@@ -37,7 +37,7 @@ import kotlin.test.assertEquals
 class PaymentMethodManagementStoreTest {
 
     /** 由測試送出結果的主檔查詢；每個測試各有一個 */
-    private val source = FakeLedgerQuerySource<LookupCatalogReadResult>()
+    private val source = MockLedgerQuerySource<LookupCatalogReadResult>()
 
     /** 沒有任何分類的付款方式 */
     private val creditCard = method("信用卡")
@@ -49,7 +49,7 @@ class PaymentMethodManagementStoreTest {
     private val catalog = LookupCatalog(paymentMethods = listOf(creditCard, transfer))
 
     /** 記下讀寫的替身 */
-    private val edits = FakeLookupEdits(catalog)
+    private val edits = MockLookupEdits(catalog)
 
     /** 讀寫失敗時的原因 */
     private val failure = PersistenceFailure.DatabaseUnavailable

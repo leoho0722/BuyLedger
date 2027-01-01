@@ -5,15 +5,15 @@ import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListOutput
-import com.leoho.buyledger.testing.FakeBiometricAuthenticator
-import com.leoho.buyledger.testing.FakePreferences
+import com.leoho.buyledger.testing.MockBiometricAuthenticator
+import com.leoho.buyledger.testing.MockPreferences
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestGate
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.openOrder
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.ui.navigation.AppTab
 import com.leoho.buyledger.ui.navigation.TestScreenIntent
 import com.leoho.buyledger.ui.navigation.TestScreenReducer
@@ -40,7 +40,7 @@ class LateFailureNoticeTest {
     private val gate = TestGate()
 
     /** 保存的偏好設定，一開始沒有啟用 App 鎖定 */
-    private val preferences = FakePreferences()
+    private val preferences = MockPreferences()
 
     /** 離開的畫面與正式的畫面共用的行程 */
     private lateinit var process: TestProcess
@@ -231,7 +231,7 @@ class LateFailureNoticeTest {
     private fun startProcess() {
         process = installation.start(
             overrides = {
-                withFakePlatform(biometric = FakeBiometricAuthenticator(gate = gate), preferences = preferences)
+                withMockPlatform(biometric = MockBiometricAuthenticator(gate = gate), preferences = preferences)
             },
         )
     }

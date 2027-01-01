@@ -245,7 +245,7 @@ private extension MoreCoordinatorTests {
             makeMigrationStatusModel: {
                 MigrationStatusModel(
                     viewState: MigrationStatusViewState(openedFrom: nil),
-                    migrationService: FakeMigrationService().service
+                    migrationService: MockMigrationService().service
                 )
             },
             navigate: { destinations.append($0) }

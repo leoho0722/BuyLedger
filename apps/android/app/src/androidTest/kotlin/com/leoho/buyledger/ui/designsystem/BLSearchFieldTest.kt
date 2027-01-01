@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import com.leoho.buyledger.R
-import com.leoho.buyledger.testing.FakeInputMethod
+import com.leoho.buyledger.testing.MockInputMethod
 import com.leoho.buyledger.testing.ScreenDriver
 import org.junit.Rule
 import kotlin.test.Test
@@ -52,7 +52,7 @@ class BLSearchFieldTest {
     @Test
     fun compose_逐鍵組字_游標在選定的字之後() {
         // Given
-        val inputMethod = FakeInputMethod()
+        val inputMethod = MockInputMethod()
         val screen = component.show { inputMethod.Content { SearchField() } }
         screen.tapFieldStart(LABEL)
         val input = ImeInput(composeRule, screen, inputMethod.waitForConnection(screen), LABEL) { query }

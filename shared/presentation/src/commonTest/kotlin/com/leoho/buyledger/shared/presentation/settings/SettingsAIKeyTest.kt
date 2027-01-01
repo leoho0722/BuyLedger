@@ -16,7 +16,7 @@ import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreTester
-import com.leoho.buyledger.shared.presentation.currency.FakeCurrencyCatalogProvider
+import com.leoho.buyledger.shared.presentation.currency.MockCurrencyCatalogProvider
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.testStore
 import kotlinx.coroutines.CompletableDeferred
@@ -35,10 +35,10 @@ import kotlin.time.Clock
 class SettingsAIKeyTest {
 
     /** 保存自填金鑰的安全儲存，一開始沒有金鑰 */
-    private val userCredentials = FakeSecureCredentialStorage()
+    private val userCredentials = MockSecureCredentialStorage()
 
     /** 快取的幣別清單，讀取不會結束，不影響自填金鑰 */
-    private val catalog = FakeCurrencyCatalogProvider()
+    private val catalog = MockCurrencyCatalogProvider()
 
     /** 依 UTF-16 的順序比較，讓結果不受平台的名稱排序影響 */
     private val collator = NameCollator { lhs, rhs -> lhs.compareTo(rhs) }
@@ -395,8 +395,8 @@ class SettingsAIKeyTest {
         runningEffects = runningEffects,
         makeReducer = {
             SettingsReducer(
-                preferencesRepository = PreferencesRepository(FakePreferenceStorage(), backgroundScope),
-                authenticator = FakeBiometricAuthenticator(),
+                preferencesRepository = PreferencesRepository(MockPreferenceStorage(), backgroundScope),
+                authenticator = MockBiometricAuthenticator(),
                 currencyCatalog = catalog,
                 nameCollator = collator,
                 menus = makeMenus(),
@@ -416,8 +416,8 @@ class SettingsAIKeyTest {
      */
     private fun TestScope.openStore(): Store<SettingsState, SettingsIntent, SettingsOutput> = makeSettingsStore(
         runtime = makeTestRuntime(),
-        preferencesRepository = PreferencesRepository(FakePreferenceStorage(), backgroundScope),
-        authenticator = FakeBiometricAuthenticator(),
+        preferencesRepository = PreferencesRepository(MockPreferenceStorage(), backgroundScope),
+        authenticator = MockBiometricAuthenticator(),
         currencyCatalog = catalog,
         nameCollator = collator,
         menus = makeMenus(),
@@ -433,7 +433,7 @@ class SettingsAIKeyTest {
      * @return 還沒收到選單的 [AIModelMenuRepository]
      */
     private fun TestScope.makeMenus(): AIModelMenuRepository =
-        AIModelMenuRepository(SilentBackend, FakePreferenceStorage(), backgroundScope, Clock.System)
+        AIModelMenuRepository(SilentBackend, MockPreferenceStorage(), backgroundScope, Clock.System)
 
     /** 開啟輸入畫面 */
     private fun StoreTester<SettingsState, SettingsIntent, SettingsOutput>.openEditor() {

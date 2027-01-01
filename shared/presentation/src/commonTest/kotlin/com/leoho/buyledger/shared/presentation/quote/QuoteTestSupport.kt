@@ -15,11 +15,11 @@ import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
 import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.presentation.EffectKey
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.StoreTester
-import com.leoho.buyledger.shared.presentation.currency.FakeCurrencyCatalogProvider
-import com.leoho.buyledger.shared.presentation.fx.FakeExchangeRateProvider
+import com.leoho.buyledger.shared.presentation.currency.MockCurrencyCatalogProvider
+import com.leoho.buyledger.shared.presentation.fx.MockExchangeRateProvider
 import com.leoho.buyledger.shared.presentation.testStore
 import kotlinx.coroutines.test.TestResult
 
@@ -44,9 +44,9 @@ internal val quoteCollator = NameCollator { lhs, rhs -> lhs.compareTo(rhs) }
  */
 internal fun testQuote(
     draft: QuoteDraft = QuoteDraft(),
-    lookups: LedgerQuerySource<LookupCatalogReadResult> = FakeLedgerQuerySource(),
-    exchangeRates: ExchangeRateProvider = FakeExchangeRateProvider(),
-    currencyCatalog: CurrencyCatalogProvider = FakeCurrencyCatalogProvider(),
+    lookups: LedgerQuerySource<LookupCatalogReadResult> = MockLedgerQuerySource(),
+    exchangeRates: ExchangeRateProvider = MockExchangeRateProvider(),
+    currencyCatalog: CurrencyCatalogProvider = MockCurrencyCatalogProvider(),
     runningEffects: Set<EffectKey> = emptySet(),
     body: suspend QuoteTester.() -> Unit,
 ): TestResult = testStore(

@@ -10,12 +10,12 @@ import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.domain.LookupItemAddition
 import com.leoho.buyledger.shared.domain.LookupKind
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
-import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.LookupAddForm
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
 import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
+import com.leoho.buyledger.shared.presentation.lookups.MockLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.emptyLookupAddForm
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlin.test.Test
@@ -25,10 +25,10 @@ import kotlin.test.assertEquals
 class OrderSourceManagementStoreTest {
 
     /** 由測試決定結果的主檔操作；每個測試各有一個 */
-    private val edits = FakeLookupEdits(sourceCatalog)
+    private val edits = MockLookupEdits(sourceCatalog)
 
     /** 由測試送出結果的主檔查詢；每個測試各有一個 */
-    private val lookups = FakeLedgerQuerySource<LookupCatalogReadResult>()
+    private val lookups = MockLedgerQuerySource<LookupCatalogReadResult>()
 
     /** 尚未讀取時的狀態 */
     private val unloaded = loadedSources().copy(content = OrderSourceManagementContent.Loading)

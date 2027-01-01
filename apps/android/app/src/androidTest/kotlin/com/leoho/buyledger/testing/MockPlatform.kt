@@ -73,17 +73,17 @@ import kotlin.time.Instant
  * @param telemetry 收集紀錄的開關
  * @return 換成替身的平台功能，後端發放的憑證是固定的文字
  */
-fun AndroidPlatformBindings.withFakePlatform(
-    rates: ExchangeRateProvider = FakeExchangeRates(),
-    currencies: CurrencyCatalogProvider = FakeCurrencyCatalog(),
-    biometric: BiometricAuthenticator = FakeBiometricAuthenticator(),
-    calendar: CalendarReminderScheduler = FakeCalendarReminders(),
-    aiSummary: AISummaryGenerator = FakeAISummaryGenerator(),
-    backendAI: BackendAIService = FakeBackendAI(),
-    userCredentials: SecureCredentialStorage = FakeUserCredentials(),
-    preferences: PreferenceStorage = FakePreferences(),
-    systemSettings: SystemSettingsOpener = FakeSystemSettings(),
-    telemetry: TelemetryCollector = FakeTelemetry(),
+fun AndroidPlatformBindings.withMockPlatform(
+    rates: ExchangeRateProvider = MockExchangeRates(),
+    currencies: CurrencyCatalogProvider = MockCurrencyCatalog(),
+    biometric: BiometricAuthenticator = MockBiometricAuthenticator(),
+    calendar: CalendarReminderScheduler = MockCalendarReminders(),
+    aiSummary: AISummaryGenerator = MockAISummaryGenerator(),
+    backendAI: BackendAIService = MockBackendAI(),
+    userCredentials: SecureCredentialStorage = MockUserCredentials(),
+    preferences: PreferenceStorage = MockPreferences(),
+    systemSettings: SystemSettingsOpener = MockSystemSettings(),
+    telemetry: TelemetryCollector = MockTelemetry(),
 ): AndroidPlatformBindings = AndroidPlatformBindings(
     nameCollator = nameCollator,
     storeFaultReporter = storeFaultReporter,
@@ -123,7 +123,7 @@ val emptyBackendSettings: BackendSettings = BackendSettings(
  * @property failure 不是 `null` 時每次都失敗，可以在途中改變
  * @property gate 每次回覆之前等待的關卡
  */
-class FakeExchangeRates(
+class MockExchangeRates(
     private val ratesFromTwd: Map<String, BigDecimal> = defaultRatesFromTwd,
     private val timestamp: Instant = SeedFixtures.NOW,
     private val source: String? = null,
@@ -183,8 +183,8 @@ class FakeExchangeRates(
  * @property failure 不是 `null` 時每次刷新都失敗，快取仍照常讀取，可以在途中改變
  * @property gate 每次刷新回覆之前等待的關卡
  */
-class FakeCurrencyCatalog(
-    private val codes: List<String> = FakeExchangeRates.defaultRatesFromTwd.keys.sorted(),
+class MockCurrencyCatalog(
+    private val codes: List<String> = MockExchangeRates.defaultRatesFromTwd.keys.sorted(),
     @Volatile var failure: NetworkFailure? = null,
     private val gate: TestGate = TestGate(),
 ) : CurrencyCatalogProvider {
@@ -216,7 +216,7 @@ class FakeCurrencyCatalog(
  * @property result 驗證的結果，可以在途中改變
  * @property gate 每次驗證回覆之前等待的關卡
  */
-class FakeBiometricAuthenticator(
+class MockBiometricAuthenticator(
     private val kind: BiometryKind = BiometryKind.FINGERPRINT,
     @Volatile var canAuthenticate: Boolean = true,
     @Volatile var result: AuthenticationResult = AuthenticationResult.SUCCESS,
@@ -265,7 +265,7 @@ class FakeBiometricAuthenticator(
  * @property creationFailure 不是 `null` 時建立提醒回覆這個失敗，可以在途中改變
  * @property gate 詢問、建立與移除回覆之前等待的關卡
  */
-class FakeCalendarReminders(
+class MockCalendarReminders(
     private val grantedAccess: CalendarAccess = CalendarAccess.GRANTED,
     isDetermined: Boolean = true,
     @Volatile var creationFailure: CalendarReminderCreation? = null,
@@ -353,7 +353,7 @@ class FakeCalendarReminders(
  * @property result 全部送出之後的結果，可以在途中改變
  * @property gate 送出第一段之前等待的關卡
  */
-class FakeAISummaryGenerator(
+class MockAISummaryGenerator(
     private val chunks: List<String> = defaultChunks,
     @Volatile var result: AISummaryResult = AISummaryResult.Completed,
     private val gate: TestGate = TestGate(),
@@ -407,7 +407,7 @@ class FakeAISummaryGenerator(
  *
  * @param initialValues 開啟 App 之前已經保存的值，鍵名使用 `PreferencesCodec` 的常數，值是 `String`、`Boolean` 或 `Double`
  */
-class FakePreferences(initialValues: Map<String, Any> = emptyMap()) : PreferenceStorage {
+class MockPreferences(initialValues: Map<String, Any> = emptyMap()) : PreferenceStorage {
 
     /** 鍵名與保存的值 */
     private val values = ConcurrentHashMap(
@@ -498,7 +498,7 @@ fun PreferenceStorage.withTelemetryDeclined(): PreferenceStorage = apply {
 }
 
 /** 只記下使用者的選擇，不收集任何紀錄 */
-class FakeTelemetry : TelemetryCollector {
+class MockTelemetry : TelemetryCollector {
 
     /** 依序記下執行期間套用過的選擇 */
     val appliedConsents: List<TelemetryConsent>
@@ -518,7 +518,7 @@ class FakeTelemetry : TelemetryCollector {
 }
 
 /** 只記錄有沒有要求開啟系統設定，不離開 App */
-class FakeSystemSettings : SystemSettingsOpener {
+class MockSystemSettings : SystemSettingsOpener {
 
     /** 要求開啟的次數 */
     val openCount: Int
@@ -534,7 +534,7 @@ class FakeSystemSettings : SystemSettingsOpener {
 }
 
 /** 只放在記憶體的自填金鑰，不會動到這台裝置真正的安全儲存 */
-class FakeUserCredentials : SecureCredentialStorage {
+class MockUserCredentials : SecureCredentialStorage {
 
     /** 目前存著的金鑰，以帳號名稱為鍵 */
     val saved = ConcurrentHashMap<String, SecretText>()
@@ -593,7 +593,7 @@ val issuedAICredential: AICredential =
  * @property isMenuReachable 是否取得到模型選單，可以在途中改變
  * @property menuGate 每次回覆模型選單之前等待的關卡
  */
-class FakeBackendAI(@Volatile var isMenuReachable: Boolean = true, private val menuGate: TestGate = TestGate()) :
+class MockBackendAI(@Volatile var isMenuReachable: Boolean = true, private val menuGate: TestGate = TestGate()) :
     BackendAIService {
 
     /**

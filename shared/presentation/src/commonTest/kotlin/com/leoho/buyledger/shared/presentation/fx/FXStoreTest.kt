@@ -11,7 +11,7 @@ import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreTester
-import com.leoho.buyledger.shared.presentation.currency.FakeCurrencyCatalogProvider
+import com.leoho.buyledger.shared.presentation.currency.MockCurrencyCatalogProvider
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.testStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,10 +30,10 @@ class FXStoreTest {
     private val collator = NameCollator { lhs, rhs -> lhs.compareTo(rhs) }
 
     /** 由測試送出結果的匯率；每個測試各有一個 */
-    private val exchangeRates = FakeExchangeRateProvider()
+    private val exchangeRates = MockExchangeRateProvider()
 
     /** 由測試送出內容的幣別清單；每個測試各有一個 */
-    private val currencyCatalog = FakeCurrencyCatalogProvider()
+    private val currencyCatalog = MockCurrencyCatalogProvider()
 
     /** 1 新台幣可換 0.2 日圓或 0.125 韓元的匯率表 */
     private val rateTable = makeRateTable("TWD" to "1", "JPY" to "0.2", "KRW" to "0.125")

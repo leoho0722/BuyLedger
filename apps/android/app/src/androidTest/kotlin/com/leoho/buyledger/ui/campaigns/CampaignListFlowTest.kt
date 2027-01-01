@@ -5,8 +5,8 @@ import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.debugsupport.LedgerQueryTarget
 import com.leoho.buyledger.shared.debugsupport.SeedProfile
-import com.leoho.buyledger.testing.FakeCalendarReminders
 import com.leoho.buyledger.testing.LedgerFaults
+import com.leoho.buyledger.testing.MockCalendarReminders
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.ScriptedQueryFault
 import com.leoho.buyledger.testing.SeedFixtures
@@ -164,7 +164,7 @@ class CampaignListFlowTest {
     @Test
     fun confirmDelete_沒有行事曆權限_開團已刪除而且只告知一次() {
         // Given
-        val calendar = FakeCalendarReminders()
+        val calendar = MockCalendarReminders()
         val screen = launch(calendar = calendar)
         screen.addKoreaReminder()
         calendar.revokeAccess()
@@ -192,7 +192,7 @@ class CampaignListFlowTest {
     @Test
     fun turnOffReminder_沒有行事曆權限_提醒已關閉而且只告知一次() {
         // Given
-        val calendar = FakeCalendarReminders()
+        val calendar = MockCalendarReminders()
         val screen = launch(calendar = calendar)
         screen.addKoreaReminder()
         calendar.revokeAccess()
@@ -294,7 +294,7 @@ class CampaignListFlowTest {
      */
     private fun launch(
         profile: SeedProfile = SeedProfile.CAMPAIGNS_WITH_ORDERS,
-        calendar: CalendarReminderScheduler = FakeCalendarReminders(),
+        calendar: CalendarReminderScheduler = MockCalendarReminders(),
         faults: LedgerFaults = LedgerFaults(),
     ): ScreenDriver = app.launch(profile, calendar = calendar, faults = faults)
 

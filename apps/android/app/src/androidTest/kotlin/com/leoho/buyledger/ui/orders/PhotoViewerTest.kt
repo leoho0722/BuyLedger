@@ -11,7 +11,7 @@ import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.debugsupport.SeedProfile
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditPhoto
-import com.leoho.buyledger.testing.FakeBiometricAuthenticator
+import com.leoho.buyledger.testing.MockBiometricAuthenticator
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.TestGate
@@ -111,7 +111,7 @@ class PhotoViewerTest {
         val screen = app.launch(
             SeedProfile.PHOTOS,
             preferences = mapOf(PreferencesCodec.APP_LOCK_KEY to true),
-            biometric = FakeBiometricAuthenticator(gate = gate),
+            biometric = MockBiometricAuthenticator(gate = gate),
         )
         screen.openOrderForm(SeedFixtures.Orders.WITH_PHOTOS)
         composeRule.waitForThumbnails(screen, count = 5)

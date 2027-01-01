@@ -33,7 +33,7 @@ KMP 遷移第 13 個 change (Phase 6 唯一的 change)，工作分支 `kmp/phase
   - **四個主檔管理 Store 的狀態形狀、通知與意圖名稱** (`11`，在 2.2 之後)：收斂成同一種，在 Android 開始寫主檔畫面之前完成。完成條件：四個 Store 的契約檔逐項相同，iOS 的 `ViewState` 測試通過。
   - **只剩測試引用、但有色彩規格的舊元件** (`12` 的 D43，在 5.3 之前)：`BLStatusPill`、`BLTagPill`、`BLAvatar`、`BLTone` 和它們的色彩資源一起移除。完成條件：`design-system-color-contrast` 與 `color-system-foundation` 的語意色軌、狀態膠囊與頭像條文改成現在使用的 LeoKit 標記，`grep` 在 `apps/ios` 找不到這四個名稱。
   - **架構圖停在遷移之前** (`12`，和文件同步的 task 一起做)：`.archify/` 的整體與各 Feature 架構圖還畫著 TCA 與 SwiftData 為主的資料流。完成條件：依最終的程式碼重畫，`apps/ios/README.md`「架構速覽」拿掉「遷移完成後重畫」的說明。
-  - **測試替身在多個模組各有一份** (`10`、`11`，在 5.3 之前)：`FakeLedgerQuerySource`、失敗回報與偏好設定的替身收斂。完成條件：同一個模組內沒有用途重複的替身；跨模組各自保留的替身在紀錄寫明理由。
+  - **測試替身在多個模組各有一份** (`10`、`11`，在 5.3 之前)：`MockLedgerQuerySource`、失敗回報與偏好設定的替身收斂。完成條件：同一個模組內沒有用途重複的替身；跨模組各自保留的替身在紀錄寫明理由。
   - **還靠畫面或 Swift 端處理、兩個平台要各寫一次的流程** (`12`，在 3.1 之前)：介面語言由 `AppSessionStore` 提供，不在 Swift 另外保存一份；資料不能使用時由 `AppSession` 直接通知各視窗關閉 Store，不靠 `RootView` 的變更回呼。完成條件：`AppSessionStoreTest` 與 `AppCoordinatorSessionTests` 各有對應的案例，`RootView` 不再觸發關閉。
   - **Store 工廠的寫法** (`12`，在 4.2 之前)。問題：14 個工廠有三種寫法，靠 `MainActor.assumeIsolated` 才能編譯，而且每個 Coordinator 都拿得到所有工廠。完成條件：工廠統一成標示主執行緒的 `live(environment:)`，`AppStoreFactories` 依分頁拆小，`grep` 在 `apps/ios/BuyLedger` 找不到 `MainActor.assumeIsolated` 用在工廠。
   - **Swift 測試直接使用資料層的寫入** (`12`，在 2.2 之前)：`Shared*TestAccess` 改用 `:debug-support` 的種子，照片暫存目錄由共用環境提供。完成條件：`BuyLedgerTests` 不再直接呼叫資料層的寫入函式。

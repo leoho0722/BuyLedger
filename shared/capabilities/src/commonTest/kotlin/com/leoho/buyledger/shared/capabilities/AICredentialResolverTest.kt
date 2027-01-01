@@ -17,7 +17,7 @@ class AICredentialResolverTest {
     fun resolve_存過自己的金鑰_直接使用而且不詢問後端() = runTest {
         // Given
         val accounts = mutableListOf<String>()
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val resolver = makeResolver(service) { account ->
             accounts += account
             CredentialReadResult.Found(ownKey)
@@ -38,7 +38,7 @@ class AICredentialResolverTest {
     fun resolve_清除自己的金鑰_沿用記憶體內發放的憑證() = runTest {
         // Given
         var saved: CredentialReadResult = CredentialReadResult.Missing
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val resolver = makeResolver(service) { saved }
 
         // When
@@ -66,7 +66,7 @@ class AICredentialResolverTest {
         )
 
         for (read in reads) {
-            val resolver = makeResolver(FakeBackendAIService { makeIssued("example-token-$it") }, read)
+            val resolver = makeResolver(MockBackendAIService { makeIssued("example-token-$it") }, read)
 
             // When
             val result = resolver.resolve("anthropic")
@@ -80,7 +80,7 @@ class AICredentialResolverTest {
     @Test
     fun resolveOwn_有或沒有自己的金鑰_不詢問後端() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val saved = makeResolver(service) { CredentialReadResult.Found(ownKey) }
         val missing = makeResolver(service)
 
@@ -96,7 +96,7 @@ class AICredentialResolverTest {
     @Test
     fun resolve_後端發放憑證_回傳憑證與來源() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val resolver = makeResolver(service)
 
         // When
@@ -111,7 +111,7 @@ class AICredentialResolverTest {
     @Test
     fun resolve_取得失敗_回傳失敗的類別() = runTest {
         // Given
-        val service = FakeBackendAIService { AICredentialIssueResult.Failed(NetworkFailure.Http(503)) }
+        val service = MockBackendAIService { AICredentialIssueResult.Failed(NetworkFailure.Http(503)) }
         val resolver = makeResolver(service)
 
         // When
@@ -125,7 +125,7 @@ class AICredentialResolverTest {
     @Test
     fun resolve_供應商不存在_不詢問後端() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val resolver = makeResolver(service)
 
         // When
@@ -140,7 +140,7 @@ class AICredentialResolverTest {
     @Test
     fun replaceIssued與discardIssued_依序呼叫_每次都不再使用被拒絕的憑證() = runTest {
         // Given
-        val service = FakeBackendAIService { makeIssued("example-token-$it") }
+        val service = MockBackendAIService { makeIssued("example-token-$it") }
         val resolver = makeResolver(service)
         resolver.resolve("anthropic")
 

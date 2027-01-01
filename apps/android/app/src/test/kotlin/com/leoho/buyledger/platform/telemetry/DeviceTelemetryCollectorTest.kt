@@ -46,7 +46,7 @@ class DeviceTelemetryCollectorTest {
 
         // When
         val callsByBackend = (disabled + collecting).map { backend ->
-            val sdk = FakeTelemetrySdk(isCrashCollectionEnabled = true)
+            val sdk = MockTelemetrySdk(isCrashCollectionEnabled = true)
             var createdCount = 0
             startTelemetry(
                 backend = backend,
@@ -69,7 +69,7 @@ class DeviceTelemetryCollectorTest {
     fun start_沒有同意_不啟動SDK() = runTest {
         for (consent in listOf(TelemetryConsent.UNDECIDED, TelemetryConsent.DENIED)) {
             // Given
-            val sdk = FakeTelemetrySdk()
+            val sdk = MockTelemetrySdk()
             val collector = makeCollector(sdk)
 
             // When
@@ -86,7 +86,7 @@ class DeviceTelemetryCollectorTest {
     @Test
     fun start_已經同意而且當機紀錄是開啟_返回之前三種都收集() = runTest {
         // Given
-        val sdk = FakeTelemetrySdk(isCrashCollectionEnabled = true, hasUnsentReports = { true })
+        val sdk = MockTelemetrySdk(isCrashCollectionEnabled = true, hasUnsentReports = { true })
 
         // When
         makeCollector(sdk).start(TelemetryConsent.GRANTED)
@@ -102,7 +102,7 @@ class DeviceTelemetryCollectorTest {
     fun applyConsent_使用中同意_先刪除舊的當機紀錄而且不收集執行速度() = runTest {
         // Given
         val check = CompletableDeferred<Boolean>()
-        val sdk = FakeTelemetrySdk(hasUnsentReports = { check.await() })
+        val sdk = MockTelemetrySdk(hasUnsentReports = { check.await() })
         val collector = makeCollector(sdk)
         collector.start(TelemetryConsent.UNDECIDED)
 
@@ -126,7 +126,7 @@ class DeviceTelemetryCollectorTest {
     @Test
     fun applyConsent_沒有舊的當機紀錄_直接開始送出() = runTest {
         // Given
-        val sdk = FakeTelemetrySdk()
+        val sdk = MockTelemetrySdk()
 
         // When
         makeCollector(sdk).applyConsent(TelemetryConsent.GRANTED)
@@ -142,7 +142,7 @@ class DeviceTelemetryCollectorTest {
     @Test
     fun start_已經同意但是當機紀錄還沒開啟_先刪除舊的紀錄() = runTest {
         // Given
-        val sdk = FakeTelemetrySdk(hasUnsentReports = { true })
+        val sdk = MockTelemetrySdk(hasUnsentReports = { true })
 
         // When
         makeCollector(sdk).start(TelemetryConsent.GRANTED)
@@ -159,7 +159,7 @@ class DeviceTelemetryCollectorTest {
     @Test
     fun applyConsent_收集中改成不同意再同意_停止之後恢復() = runTest {
         // Given
-        val sdk = FakeTelemetrySdk(isCrashCollectionEnabled = true)
+        val sdk = MockTelemetrySdk(isCrashCollectionEnabled = true)
         val collector = makeCollector(sdk)
         collector.start(TelemetryConsent.GRANTED)
         sdk.calls.clear()
@@ -189,7 +189,7 @@ class DeviceTelemetryCollectorTest {
         val stopped = listOf("usage=false", "performance=false", "crash=false", "deleteUsage", "deleteCrash")
         for (failingCall in stopped) {
             // Given
-            val sdk = FakeTelemetrySdk(isCrashCollectionEnabled = true)
+            val sdk = MockTelemetrySdk(isCrashCollectionEnabled = true)
             val collector = makeCollector(sdk)
             collector.start(TelemetryConsent.GRANTED)
             sdk.calls.clear()
@@ -210,7 +210,7 @@ class DeviceTelemetryCollectorTest {
     fun applyConsent_等待刪除時改成不同意_立刻停止而且不送出當機紀錄() = runTest {
         // Given
         val check = CompletableDeferred<Boolean>()
-        val sdk = FakeTelemetrySdk(hasUnsentReports = { check.await() })
+        val sdk = MockTelemetrySdk(hasUnsentReports = { check.await() })
         val collector = makeCollector(sdk)
         collector.applyConsent(TelemetryConsent.GRANTED)
         runCurrent()
@@ -232,7 +232,7 @@ class DeviceTelemetryCollectorTest {
     @Test
     fun applyConsent_等不到舊的當機紀錄_不送出而且之後仍能改成不同意() = runTest {
         // Given
-        val sdk = FakeTelemetrySdk(hasUnsentReports = { CompletableDeferred<Boolean>().await() })
+        val sdk = MockTelemetrySdk(hasUnsentReports = { CompletableDeferred<Boolean>().await() })
         val collector = makeCollector(sdk)
 
         // When
@@ -252,7 +252,7 @@ class DeviceTelemetryCollectorTest {
     @Test
     fun start_SDK啟動失敗_只記錄種類() = runTest {
         // Given
-        val sdk = FakeTelemetrySdk(onStart = { error("customer") })
+        val sdk = MockTelemetrySdk(onStart = { error("customer") })
 
         // When
         makeCollector(sdk).start(TelemetryConsent.GRANTED)
@@ -269,7 +269,7 @@ class DeviceTelemetryCollectorTest {
     @Test
     fun start_取消快照失敗_仍能停止而且再同意時重做() = runTest {
         // Given
-        val sdk = FakeTelemetrySdk(isCrashCollectionEnabled = true)
+        val sdk = MockTelemetrySdk(isCrashCollectionEnabled = true)
         sdk.failingCall = "cancelSnapshots"
         val collector = makeCollector(sdk)
 
@@ -305,7 +305,7 @@ class DeviceTelemetryCollectorTest {
     @Test
     fun applyConsent_刪除舊的使用情形失敗_不收集而且再同意時先刪除() = runTest {
         // Given
-        val sdk = FakeTelemetrySdk()
+        val sdk = MockTelemetrySdk()
         sdk.failingCall = "deleteUsage"
         val collector = makeCollector(sdk)
 
@@ -332,7 +332,7 @@ class DeviceTelemetryCollectorTest {
     fun applyConsent_SDK啟動失敗後改成不同意再同意_先刪除使用情形() = runTest {
         // Given
         var canStart = false
-        val sdk = FakeTelemetrySdk(isCrashCollectionEnabled = true, onStart = { check(canStart) })
+        val sdk = MockTelemetrySdk(isCrashCollectionEnabled = true, onStart = { check(canStart) })
         val collector = makeCollector(sdk)
         collector.start(TelemetryConsent.GRANTED)
         collector.applyConsent(TelemetryConsent.DENIED)
@@ -353,7 +353,7 @@ class DeviceTelemetryCollectorTest {
     fun applyConsent_停止使用情形失敗_再同意時先刪除() = runTest {
         for (failingCall in listOf("usage=false", "deleteUsage")) {
             // Given
-            val sdk = FakeTelemetrySdk(isCrashCollectionEnabled = true)
+            val sdk = MockTelemetrySdk(isCrashCollectionEnabled = true)
             val collector = makeCollector(sdk)
             collector.start(TelemetryConsent.GRANTED)
             sdk.failingCall = failingCall
@@ -388,7 +388,7 @@ class DeviceTelemetryCollectorTest {
      * @property hasUnsentReports 檢查舊紀錄的結果
      * @property onStart 啟動時執行的內容
      */
-    private class FakeTelemetrySdk(
+    private class MockTelemetrySdk(
         override var isCrashCollectionEnabled: Boolean = false,
         private val hasUnsentReports: suspend () -> Boolean = { false },
         private val onStart: () -> Unit = {},

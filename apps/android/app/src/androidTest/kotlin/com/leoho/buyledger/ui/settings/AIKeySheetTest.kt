@@ -12,7 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.CredentialStorageFailure
 import com.leoho.buyledger.shared.capabilities.SecretText
-import com.leoho.buyledger.testing.FakeUserCredentials
+import com.leoho.buyledger.testing.MockUserCredentials
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
@@ -20,7 +20,7 @@ import com.leoho.buyledger.testing.namesOfFilesContaining
 import com.leoho.buyledger.testing.openSettings
 import com.leoho.buyledger.testing.simulateProcessDeath
 import com.leoho.buyledger.testing.useSavedState
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -39,7 +39,7 @@ class AIKeySheetTest {
     private val installation = TestInstallation("AIKeySheetTest")
 
     /** 只放在記憶體的自填金鑰 */
-    private val credentials = FakeUserCredentials()
+    private val credentials = MockUserCredentials()
 
     /** 目前的畫面 */
     private var openedScreen: ScreenDriver? = null
@@ -237,7 +237,7 @@ class AIKeySheetTest {
      * @return 顯示著設定的畫面，測試結束時關閉
      */
     private fun launch(): ScreenDriver {
-        installation.start(overrides = { withFakePlatform(userCredentials = credentials) })
+        installation.start(overrides = { withMockPlatform(userCredentials = credentials) })
         val screen = composeRule.launchMainActivity().also { openedScreen = it }
         screen.openSettings()
         return screen

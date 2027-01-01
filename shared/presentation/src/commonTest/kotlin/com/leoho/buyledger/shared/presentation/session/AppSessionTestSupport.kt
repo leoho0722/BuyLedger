@@ -11,9 +11,9 @@ import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.StoreTester
-import com.leoho.buyledger.shared.presentation.currency.FakeCurrencyCatalogProvider
+import com.leoho.buyledger.shared.presentation.currency.MockCurrencyCatalogProvider
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
-import com.leoho.buyledger.shared.presentation.settings.FakePreferenceStorage
+import com.leoho.buyledger.shared.presentation.settings.MockPreferenceStorage
 import com.leoho.buyledger.shared.presentation.testStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,18 +82,18 @@ internal fun blocked(
 internal class AppSessionFixture {
 
     /** 平台的啟動準備 */
-    val preparer: FakeSessionLaunchPreparer = FakeSessionLaunchPreparer()
+    val preparer: MockSessionLaunchPreparer = MockSessionLaunchPreparer()
 
     /** 解鎖時的本機驗證 */
-    val authenticator: FakeUnlockAuthenticator = FakeUnlockAuthenticator()
+    val authenticator: MockUnlockAuthenticator = MockUnlockAuthenticator()
 
     /** 幣別清單的快取 */
-    val currencyCatalog: FakeCurrencyCatalogProvider = FakeCurrencyCatalogProvider()
+    val currencyCatalog: MockCurrencyCatalogProvider = MockCurrencyCatalogProvider()
     /** 平台收集紀錄的功能 */
-    val telemetryCollector: FakeTelemetryCollector = FakeTelemetryCollector()
+    val telemetryCollector: MockTelemetryCollector = MockTelemetryCollector()
 
     /** 保存設定的地方 */
-    val storage: FakePreferenceStorage = FakePreferenceStorage()
+    val storage: MockPreferenceStorage = MockPreferenceStorage()
 
     /** 關閉後失敗的寫入總數 */
     val lateFailureCounts: MutableStateFlow<Long> = MutableStateFlow(0L)

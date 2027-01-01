@@ -10,7 +10,7 @@ import com.leoho.buyledger.shared.coremodel.IdGenerator
 import com.leoho.buyledger.shared.data.CampaignSaveOutcome
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
@@ -43,19 +43,19 @@ class CampaignEditFormStoreTest {
     private val calendarSource = AdjustableCalendarSource()
 
     /** 由測試送出結果的提醒查詢 */
-    private val linkSource = FakeLedgerQuerySource<Map<String, CampaignReminderLink>>()
+    private val linkSource = MockLedgerQuerySource<Map<String, CampaignReminderLink>>()
 
     /** 編輯中的開團，結單日 2026-05-20 */
     private val campaign = makeCampaign("A團").copy(closeDate = taipeiTime("2026-05-20T12:00:00"), notes = "備註")
 
     /** 開團寫入的替身 */
-    private val edits = FakeCampaignEdits(listOf(campaign))
+    private val edits = MockCampaignEdits(listOf(campaign))
 
     /** 處理提醒時的讀寫，和表單的寫入分開，沒有要求提醒時就沒有任何呼叫 */
-    private val reminderEdits = FakeCampaignEdits(listOf(campaign))
+    private val reminderEdits = MockCampaignEdits(listOf(campaign))
 
     /** 和 [reminderEdits] 共用呼叫紀錄的行事曆 */
-    private val scheduler = FakeCalendarReminderScheduler(reminderEdits.calls)
+    private val scheduler = MockCalendarReminderScheduler(reminderEdits.calls)
 
     /** [campaign] 的提醒 */
     private val oldLink = CampaignReminderLink(campaign.id, "event-old", taipeiTime("2026-05-19T20:15:00"))

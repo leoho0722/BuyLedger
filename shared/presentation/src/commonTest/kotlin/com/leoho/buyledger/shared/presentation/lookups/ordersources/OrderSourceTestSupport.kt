@@ -18,10 +18,10 @@ import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.data.LookupEdits
 import com.leoho.buyledger.shared.presentation.EffectKey
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.StoreTester
-import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
+import com.leoho.buyledger.shared.presentation.lookups.MockLookupEdits
 import com.leoho.buyledger.shared.presentation.testStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
@@ -163,7 +163,7 @@ internal fun editingSources(
 internal fun startingSourceReducer(
     edits: LookupEdits,
     initial: OrderSourceManagementState = loadedSources(),
-    lookups: LedgerQuerySource<LookupCatalogReadResult> = FakeLedgerQuerySource(),
+    lookups: LedgerQuerySource<LookupCatalogReadResult> = MockLedgerQuerySource(),
 ): Reducer<OrderSourceManagementState, OrderSourceManagementIntent, OrderSourceManagementOutput> =
     StartingReducer(OrderSourceManagementReducer(lookups, edits, orderSourceCollator), initial)
 
@@ -180,7 +180,7 @@ internal fun startingSourceReducer(
 internal fun testOrderSources(
     edits: LookupEdits,
     initial: OrderSourceManagementState = loadedSources(),
-    lookups: LedgerQuerySource<LookupCatalogReadResult> = FakeLedgerQuerySource(),
+    lookups: LedgerQuerySource<LookupCatalogReadResult> = MockLedgerQuerySource(),
     runningEffects: Set<EffectKey> = emptySet(),
     body: suspend OrderSourceTester.() -> Unit,
 ): TestResult = testStore(
@@ -197,7 +197,7 @@ internal fun testOrderSources(
  * @param catalog 開啟表單時讀到的主檔
  */
 internal fun OrderSourceTester.openEditing(
-    edits: FakeLookupEdits,
+    edits: MockLookupEdits,
     base: OrderSourceInfo = shop,
     catalog: LookupCatalog = sourceCatalog,
 ) {

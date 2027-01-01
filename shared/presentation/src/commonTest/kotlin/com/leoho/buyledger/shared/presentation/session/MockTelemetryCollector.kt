@@ -4,7 +4,7 @@ import com.leoho.buyledger.shared.capabilities.TelemetryCollector
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 
 /** 記下套用過的選擇、由測試決定會不會失敗的平台收集功能 */
-internal class FakeTelemetryCollector : TelemetryCollector {
+internal class MockTelemetryCollector : TelemetryCollector {
 
     /** 依順序記下的選擇 */
     val applied: MutableList<TelemetryConsent> = mutableListOf()

@@ -3,7 +3,7 @@ package com.leoho.buyledger.shared.presentation.orderedit
 import com.leoho.buyledger.shared.data.photo.StagedPhotos
 
 /** 由測試決定內容、並記下刪除要求的暫存照片 */
-internal class FakeStagedPhotos : StagedPhotos {
+internal class MockStagedPhotos : StagedPhotos {
 
     /** 還在的暫存照片路徑 */
     val existing = mutableSetOf<String>()

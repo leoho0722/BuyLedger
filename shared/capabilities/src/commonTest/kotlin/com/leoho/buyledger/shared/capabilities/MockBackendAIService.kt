@@ -6,7 +6,7 @@ package com.leoho.buyledger.shared.capabilities
  * @property menu 產生選單的回應，參數是第幾次請求 (從 1 開始)
  * @property issue 產生憑證的回應，參數是第幾次請求 (從 1 開始)
  */
-internal class FakeBackendAIService(
+internal class MockBackendAIService(
     private val menu: suspend (Int) -> AIModelMenuResult = { error("測試沒有準備模型選單") },
     private val issue: suspend (Int) -> AICredentialIssueResult = { error("測試沒有準備憑證") },
 ) : BackendAIService {

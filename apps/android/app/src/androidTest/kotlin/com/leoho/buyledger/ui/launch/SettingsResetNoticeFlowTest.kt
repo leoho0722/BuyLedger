@@ -5,13 +5,13 @@ import androidx.lifecycle.Lifecycle
 import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
-import com.leoho.buyledger.testing.FakePreferences
+import com.leoho.buyledger.testing.MockPreferences
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.simulateProcessDeath
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -115,7 +115,7 @@ class SettingsResetNoticeFlowTest {
         // Given
         assertTrue(installation.directories.settingsResetRecord.createNewFile(), "測試沒有建立紀錄")
         val locked = mapOf(PreferencesCodec.APP_LOCK_KEY to true)
-        installation.start(overrides = { withFakePlatform(preferences = FakePreferences(locked)) })
+        installation.start(overrides = { withMockPlatform(preferences = MockPreferences(locked)) })
 
         // When
         val screen = composeRule.launchMainActivity().also { openedScreen = it }
@@ -207,5 +207,5 @@ class SettingsResetNoticeFlowTest {
      * @return 還沒顯示畫面的行程
      */
     private fun startWithRealPreferences(): TestProcess =
-        installation.start(overrides = { withFakePlatform(preferences = device.preferences) })
+        installation.start(overrides = { withMockPlatform(preferences = device.preferences) })
 }

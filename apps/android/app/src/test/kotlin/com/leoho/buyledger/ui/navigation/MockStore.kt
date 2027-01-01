@@ -21,7 +21,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
  * @property trigger 任意一個意圖，用來讓 [store] 接受測試指定的狀態與輸出，不會記錄在 [received]
  * @property onReceive 收到意圖時呼叫，用來記錄幾個 Store 之間的先後
  */
-internal class FakeStore<S : Any, I : Any, O : Any>(
+internal class MockStore<S : Any, I : Any, O : Any>(
     private val initialState: S,
     private val trigger: I,
     private val onReceive: (I) -> Unit = {},

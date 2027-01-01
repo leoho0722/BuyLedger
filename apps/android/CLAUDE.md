@@ -137,8 +137,8 @@
 - 共用的公式與 Store 規則在 `shared/` 測試，這裡不重複。
 - 需要模擬器的測試在 CI 只編譯不執行，改到相關程式時在本機跑。
 - 開啟正式畫面的測試先以 `TestInstallation.start` 開始行程，使用自己的檔案；沒有開始時 `MainActivity` 取用物件就會丟出錯誤，不會退回裝置上已有的帳本。
-  - `overrides` 一定要指定：一般測試用 `withFakePlatform(...)`，驗證正式實作的測試只傳那一項，例如 `withFakePlatform(preferences = device.preferences)`。
-  - 新增平台能力時，`withFakePlatform` 會編譯失敗，在那裡決定用替身或沿用正式的實作。
+  - `overrides` 一定要指定：一般測試用 `withMockPlatform(...)`，驗證正式實作的測試只傳那一項，例如 `withMockPlatform(preferences = device.preferences)`。
+  - 新增平台能力時，`withMockPlatform` 會編譯失敗，在那裡決定用替身或沿用正式的實作。
   - 先寫入種子資料再開啟畫面的測試用 `testing/SeededAppRule`。
   - 時區由 `TestProcess.timeZone` 設定，畫面與共用模組一起改變。
 - 檢查文字有沒有被截斷用 `testing/TextLayouts.kt` 的 `isTruncated`，不用 `hasVisualOverflow`：從語意樹取得的排版結果以可用的最大寬度計算，完整顯示的文字也會被當成超出。
@@ -146,7 +146,7 @@
   - 對話框與 sheet 在截圖裡是空白的，列在它的 `dialogPreviews`，外觀在模擬器上確認。
   - 容許的差異只在 `app/build.gradle.kts` 的 `testEngineInput.threshold` 設定，不為單一畫面放寬。
   - 截圖會拍到的大面積內容要變淡時，用 `Box` 疊一層半透明的背後底色 (整頁的內容是 `bgCanvas`)，不用 `Modifier.alpha`：圖層混合的捨入在 Mac 與 CI 不同，整塊會差一個色階，本機錄的參考圖在 CI 比對失敗。
-- 逐鍵組字的測試不使用裝置的輸入法，它會結束不是自己開始的組字：單獨顯示的欄位用 `testing/FakeInputMethod`，完整流程用 `openInputConnection()`，它會先停用裝置的輸入法，關閉畫面時還原。
+- 逐鍵組字的測試不使用裝置的輸入法，它會結束不是自己開始的組字：單獨顯示的欄位用 `testing/MockInputMethod`，完整流程用 `openInputConnection()`，它會先停用裝置的輸入法，關閉畫面時還原。
 - 檢查剛寫入的內容時直接讀帳本 (例如 `TestProcess.orderIds()`)：新建立的 Store 可能先收到其他畫面上一次讀到的內容。
 - 只給測試使用的共用模組 (`:debug-support`) 以 `androidTestImplementation` 依賴；直接或間接進入 release 時，`checkReleaseModules` 會讓 release 建置失敗。
 - **升級 Ktor 或 LKAIKit 時，全部 `io.ktor` 的函式庫要是同一個版本**：engine 由 App 依 `shared/` 的版本目錄宣告，`HttpClient` 由共用模組與 LKAIKit 帶進來，LKAIKit 使用較新的版本時只有它會提高；版本不同時編譯得過，執行時才失敗。由 `checkReleaseModules` 檢查。

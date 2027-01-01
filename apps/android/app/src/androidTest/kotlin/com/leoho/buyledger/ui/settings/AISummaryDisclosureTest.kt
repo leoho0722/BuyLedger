@@ -4,7 +4,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.debugsupport.SeedProfile
-import com.leoho.buyledger.testing.FakeAISummaryGenerator
+import com.leoho.buyledger.testing.MockAISummaryGenerator
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.openOrders
@@ -47,7 +47,7 @@ class AISummaryDisclosureTest {
     @Test
     fun requestSummary_訂單有客戶與開團_提示只有揭露寫明的欄位() {
         // Given
-        val generator = FakeAISummaryGenerator()
+        val generator = MockAISummaryGenerator()
         val screen = app.launch(
             SeedProfile.CAMPAIGNS_WITH_ORDERS,
             preferences = mapOf(PreferencesCodec.AI_SUMMARY_ENABLED_KEY to true),

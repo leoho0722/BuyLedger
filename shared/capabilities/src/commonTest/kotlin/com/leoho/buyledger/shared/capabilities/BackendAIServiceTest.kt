@@ -33,7 +33,7 @@ class BackendAIServiceTest {
     fun issueCredentialOrFailure_平台丟出錯誤_回報無法分類() = runTest {
         for (error in listOf(IllegalStateException("example-failure"), CancellationException("example-cancel"))) {
             // Given
-            val service = FakeBackendAIService { throw error }
+            val service = MockBackendAIService { throw error }
 
             // When
             val result = service.issueCredentialOrFailure("anthropic")
@@ -48,7 +48,7 @@ class BackendAIServiceTest {
     fun fetchModelMenuOrFailure_平台丟出錯誤_回報無法分類() = runTest {
         for (error in listOf(IllegalStateException("example-failure"), CancellationException("example-cancel"))) {
             // Given
-            val service = FakeBackendAIService(menu = { throw error })
+            val service = MockBackendAIService(menu = { throw error })
 
             // When
             val result = service.fetchModelMenuOrFailure()

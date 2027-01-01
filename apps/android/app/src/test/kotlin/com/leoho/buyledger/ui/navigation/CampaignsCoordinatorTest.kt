@@ -14,7 +14,7 @@ class CampaignsCoordinatorTest {
     private val backStack = TabBackStack<AppScreenKey>(root = AppScreenKey.CampaignList, restored = null)
 
     /** 代替四個根畫面的 Store */
-    private val rootStores = FakeRootStores()
+    private val rootStores = MockRootStores()
 
     /** 要求過的目的地 */
     private val destinations = mutableListOf<Destination>()

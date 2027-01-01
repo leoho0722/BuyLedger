@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
  *
  * @param T 查詢讀到的內容型別
  */
-internal class FakeLedgerQuerySource<T : Any> : LedgerQuerySource<T> {
+internal class MockLedgerQuerySource<T : Any> : LedgerQuerySource<T> {
 
     /** 送出的結果；緩衝讓訂閱端還沒處理完時也能再送 */
     private val mutableResults = MutableSharedFlow<LedgerQueryResult<T>>(replay = 1, extraBufferCapacity = 16)

@@ -1,5 +1,5 @@
 //
-//  FakeMigrationService.swift
+//  MockMigrationService.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/25.
@@ -12,7 +12,7 @@ import Synchronization
 /// 由測試決定關卡與模式的遷移操作，並記下收到的工作
 ///
 /// 串流的規則和正式的引擎相同：先送出目前的值，之後每次改變送出一次，主內容可以出現時關卡的串流結束
-final class FakeMigrationService: Sendable {
+final class MockMigrationService: Sendable {
 
     // MARK: - Properties
 
@@ -47,7 +47,7 @@ final class FakeMigrationService: Sendable {
 
 // MARK: - Nested Types
 
-private extension FakeMigrationService {
+private extension MockMigrationService {
 
     /// 由鎖保護的狀態
     struct State {
@@ -71,7 +71,7 @@ private extension FakeMigrationService {
 
 // MARK: - Computed Properties
 
-extension FakeMigrationService {
+extension MockMigrationService {
 
     /// 交給受測程式的操作
     var service: MigrationService {
@@ -96,7 +96,7 @@ extension FakeMigrationService {
 
 // MARK: - Internal Method
 
-extension FakeMigrationService {
+extension MockMigrationService {
 
     /// 換成新的狀態，送給所有還在接收的串流
     ///
@@ -137,7 +137,7 @@ extension FakeMigrationService {
 
 // MARK: - Private Method
 
-private extension FakeMigrationService {
+private extension MockMigrationService {
 
     /// 開始準備，先送出目前的關卡
     ///

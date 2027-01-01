@@ -9,7 +9,7 @@ import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.SeenOrder
 import com.leoho.buyledger.shared.presentation.Destination
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreRuntime
@@ -32,10 +32,10 @@ private typealias DetailTester = StoreTester<OrderDetailState, OrderDetailIntent
 class OrderDetailStoreTest {
 
     /** 由測試送出結果的訂單查詢 */
-    private val source = FakeLedgerQuerySource<List<LedgerOrder>>()
+    private val source = MockLedgerQuerySource<List<LedgerOrder>>()
 
     /** 決定寫入結果的訂單操作 */
-    private val edits = FakeOrderEdits()
+    private val edits = MockOrderEdits()
 
     /** 詳情顯示的訂單 */
     private val order = testOrder(id = "A", status = OrderStatus.CONFIRMED, itemCost = "100")

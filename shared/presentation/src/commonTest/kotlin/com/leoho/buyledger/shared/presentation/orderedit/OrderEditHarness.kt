@@ -10,14 +10,14 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.data.OrderSnapshot
-import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
-import com.leoho.buyledger.shared.presentation.currency.FakeCurrencyCatalogProvider
-import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
+import com.leoho.buyledger.shared.presentation.currency.MockCurrencyCatalogProvider
+import com.leoho.buyledger.shared.presentation.lookups.MockLookupEdits
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
-import com.leoho.buyledger.shared.presentation.settings.FakePreferenceStorage
+import com.leoho.buyledger.shared.presentation.settings.MockPreferenceStorage
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableCalendarSource
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableClock
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
@@ -48,24 +48,24 @@ internal class OrderEditHarness(
     private val scope: TestScope,
     seed: OrderEditSeed,
     preferenceCurrency: String?,
-    val lookups: FakeLedgerQuerySource<LookupCatalogReadResult> = FakeLedgerQuerySource(),
-    val lookupEdits: FakeLookupEdits = FakeLookupEdits(formCatalog),
+    val lookups: MockLedgerQuerySource<LookupCatalogReadResult> = MockLedgerQuerySource(),
+    val lookupEdits: MockLookupEdits = MockLookupEdits(formCatalog),
 ) {
 
     /** 訂單清單的查詢 */
-    val orders = FakeLedgerQuerySource<List<LedgerOrder>>()
+    val orders = MockLedgerQuerySource<List<LedgerOrder>>()
 
     /** 開團清單的查詢 */
-    val campaigns = FakeLedgerQuerySource<List<Campaign>>()
+    val campaigns = MockLedgerQuerySource<List<Campaign>>()
 
     /** 訂單的讀取與寫入 */
-    val orderEdits = FakeOrderFormEdits()
+    val orderEdits = MockOrderFormEdits()
 
     /** 幣別清單 */
-    val currencyCatalog = FakeCurrencyCatalogProvider()
+    val currencyCatalog = MockCurrencyCatalogProvider()
 
     /** 暫存照片的查詢與刪除 */
-    val stagedPhotos = FakeStagedPhotos()
+    val stagedPhotos = MockStagedPhotos()
 
     /** 現在時間 */
     val clock = AdjustableClock(taipeiTime("2026-05-12T10:00:42"))
@@ -83,7 +83,7 @@ internal class OrderEditHarness(
     val store: Store<OrderEditState, OrderEditIntent, OrderEditOutput>
 
     init {
-        val storage = FakePreferenceStorage()
+        val storage = MockPreferenceStorage()
         if (preferenceCurrency != null) storage.values[PreferencesCodec.DEFAULT_CURRENCY_KEY] = preferenceCurrency
         store = makeOrderEditStore(
             runtime = runtime,

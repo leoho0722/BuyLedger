@@ -33,7 +33,7 @@ class ExchangeRateProviderTest {
     fun fetchLatestOrFailure_取得成功_回傳匯率表() = runTest {
         // Given
         val requestedBases = mutableListOf<String>()
-        val provider = FakeExchangeRateProvider { base ->
+        val provider = MockExchangeRateProvider { base ->
             requestedBases += base
             ExchangeRateResult.Success(table)
         }
@@ -61,7 +61,7 @@ class ExchangeRateProviderTest {
         )
         for (failure in failures) {
             // Given
-            val provider = FakeExchangeRateProvider { ExchangeRateResult.Failed(failure) }
+            val provider = MockExchangeRateProvider { ExchangeRateResult.Failed(failure) }
 
             // When
             val result = provider.fetchLatestOrFailure("TWD")
@@ -77,7 +77,7 @@ class ExchangeRateProviderTest {
     fun fetchLatestOrFailure_平台丟出錯誤_回傳無法分類() = runTest {
         for (error in listOf(IllegalStateException("error"), CancellationException("cancelled"))) {
             // Given
-            val provider = FakeExchangeRateProvider { throw error }
+            val provider = MockExchangeRateProvider { throw error }
 
             // When
             val result = provider.fetchLatestOrFailure("TWD")
@@ -93,7 +93,7 @@ class ExchangeRateProviderTest {
         // Given
         var isCancelled = false
         var result: ExchangeRateResult? = null
-        val provider = FakeExchangeRateProvider {
+        val provider = MockExchangeRateProvider {
             try {
                 awaitCancellation()
             } finally {
@@ -117,7 +117,7 @@ class ExchangeRateProviderTest {
         // Given
         val release = CompletableDeferred<Unit>()
         var result: ExchangeRateResult? = null
-        val provider = FakeExchangeRateProvider {
+        val provider = MockExchangeRateProvider {
             withContext(NonCancellable) { release.await() }
             ExchangeRateResult.Success(table)
         }
@@ -138,7 +138,7 @@ class ExchangeRateProviderTest {
      *
      * @property script 收到要求時執行的內容
      */
-    private class FakeExchangeRateProvider(private val script: suspend (String) -> ExchangeRateResult) :
+    private class MockExchangeRateProvider(private val script: suspend (String) -> ExchangeRateResult) :
         ExchangeRateProvider {
 
         /**

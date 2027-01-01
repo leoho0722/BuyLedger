@@ -7,9 +7,9 @@ import androidx.lifecycle.Lifecycle
 import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
-import com.leoho.buyledger.testing.FakeBiometricAuthenticator
-import com.leoho.buyledger.testing.FakePreferences
-import com.leoho.buyledger.testing.FakeTelemetry
+import com.leoho.buyledger.testing.MockBiometricAuthenticator
+import com.leoho.buyledger.testing.MockPreferences
+import com.leoho.buyledger.testing.MockTelemetry
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestGate
 import com.leoho.buyledger.testing.TestInstallation
@@ -17,7 +17,7 @@ import com.leoho.buyledger.testing.hasClickLabel
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.openedAddresses
 import com.leoho.buyledger.testing.simulateProcessDeath
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -36,7 +36,7 @@ class TelemetryConsentFlowTest {
     private val installation = TestInstallation("TelemetryConsentFlowTest")
 
     /** 收集紀錄的開關 */
-    private val telemetry = FakeTelemetry()
+    private val telemetry = MockTelemetry()
 
     /** 目前的畫面 */
     private var openedScreen: ScreenDriver? = null
@@ -174,8 +174,8 @@ class TelemetryConsentFlowTest {
         val gate = TestGate().apply { hold() }
         installation.start(
             overrides = {
-                withFakePlatform(
-                    biometric = FakeBiometricAuthenticator(gate = gate),
+                withMockPlatform(
+                    biometric = MockBiometricAuthenticator(gate = gate),
                     preferences = undecidedPreferences(PreferencesCodec.APP_LOCK_KEY to true),
                 )
             },
@@ -198,8 +198,8 @@ class TelemetryConsentFlowTest {
      * @param preferences 還沒選擇過的偏好設定；重新啟動時沿用同一份，內容才會留著
      * @return 停在同意頁的物件
      */
-    private fun launchUndecided(preferences: FakePreferences = undecidedPreferences()): ScreenDriver {
-        installation.start(overrides = { withFakePlatform(preferences = preferences, telemetry = telemetry) })
+    private fun launchUndecided(preferences: MockPreferences = undecidedPreferences()): ScreenDriver {
+        installation.start(overrides = { withMockPlatform(preferences = preferences, telemetry = telemetry) })
         return composeRule.launchMainActivity().also {
             openedScreen = it
             it.waitForText(R.string.launch_onboarding_label_title)
@@ -212,8 +212,8 @@ class TelemetryConsentFlowTest {
      * @param values 另外保存的值
      * @return 只存在記憶體的偏好設定
      */
-    private fun undecidedPreferences(vararg values: Pair<String, Any>): FakePreferences {
+    private fun undecidedPreferences(vararg values: Pair<String, Any>): MockPreferences {
         val undecided = PreferencesCodec.TELEMETRY_CONSENT_KEY to TelemetryConsent.UNDECIDED.storedValue
-        return FakePreferences(mapOf(undecided, *values))
+        return MockPreferences(mapOf(undecided, *values))
     }
 }

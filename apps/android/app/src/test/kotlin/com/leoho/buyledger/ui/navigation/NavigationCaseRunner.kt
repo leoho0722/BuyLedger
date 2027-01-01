@@ -12,7 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 
 /**
- * 以正式的 Coordinator 執行一個導覽案例；每一層畫面都有自己的假 Store，建立與關閉的時機和顯示導覽的元件相同
+ * 以正式的 Coordinator 執行一個導覽案例；每一層畫面都有自己的模擬 Store，建立與關閉的時機和顯示導覽的元件相同
  *
  * @param start 一開始的狀態
  * @property scope 執行案例的測試
@@ -20,12 +20,12 @@ import kotlinx.coroutines.test.runCurrent
 internal class NavigationCaseRunner(start: NavigationStart, private val scope: TestScope) {
 
     /** 代替 App 層級的 Store */
-    private val session = FakeAppSession(
+    private val session = MockAppSession(
         if (start.isDataAvailable) LaunchPhase.DataAvailable else LaunchPhase.Preparing(isUpdatingData = false),
     )
 
     /** 代替四個根畫面的 Store */
-    private val rootStores = FakeRootStores(orderListState(start.listedOrders))
+    private val rootStores = MockRootStores(orderListState(start.listedOrders))
 
     /** 受測的導覽 */
     private val coordinator = AppCoordinator(
@@ -176,7 +176,7 @@ internal class NavigationCaseRunner(start: NavigationStart, private val scope: T
         (openScreens + closedScreens.asReversed()).first { it.entry.key == key }
 
     /**
-     * 建立一層的假 Store，並接上正式的輸出處理
+     * 建立一層的模擬 Store，並接上正式的輸出處理
      *
      * @param layer 新的一層
      * @return 開著的畫面
@@ -224,10 +224,10 @@ internal class NavigationCaseRunner(start: NavigationStart, private val scope: T
             get() = layer.entry
 
         /** 沒有邏輯的 Store */
-        private val fake = FakeStore<Unit, Unit, O>(initialState = Unit, trigger = Unit)
+        private val mock = MockStore<Unit, Unit, O>(initialState = Unit, trigger = Unit)
 
         /** 取走輸出與關閉的規則 */
-        private val handle = StoreHandle(fake.store, handleOutput)
+        private val handle = StoreHandle(mock.store, handleOutput)
 
         /**
          * 送出一個輸出；已經關閉時直接交給輸出處理，代表寫入等工作在離開之後才完成
@@ -236,11 +236,11 @@ internal class NavigationCaseRunner(start: NavigationStart, private val scope: T
          */
         fun send(event: NavigationEvent.ScreenOutput) {
             val output = parseOutput(event.output, event.value)
-            if (fake.isClosed) {
+            if (mock.isClosed) {
                 handleOutput(output)
                 return
             }
-            fake.emit(output)
+            mock.emit(output)
             if (event.isTaken) handle.deliverOutputs()
         }
 

@@ -25,7 +25,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
-import com.leoho.buyledger.testing.FakeInputMethod
+import com.leoho.buyledger.testing.MockInputMethod
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.assertFullyShownBelow
 import com.leoho.buyledger.testing.useSavedState
@@ -51,7 +51,7 @@ class BLTextFieldTest {
     private var text by mutableStateOf("林書宇")
 
     /** 代替裝置的輸入法，逐鍵組字時使用 */
-    private val inputMethod = FakeInputMethod()
+    private val inputMethod = MockInputMethod()
 
     // spectra-scenario: text-input-ergonomics / Typing appends to an existing name
     /** 驗證點選欄位左側時游標仍在最後，輸入的文字接在原文後面 */
@@ -319,7 +319,7 @@ class BLTextFieldTest {
      * @param inputMethod 代替裝置的輸入法；`null` 表示使用裝置的
      * @return 操作畫面的物件
      */
-    private fun showField(lineCount: Int = 1, inputMethod: FakeInputMethod? = null): ScreenDriver {
+    private fun showField(lineCount: Int = 1, inputMethod: MockInputMethod? = null): ScreenDriver {
         val field = @Composable {
             Column {
                 BLTextField(

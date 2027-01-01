@@ -7,7 +7,7 @@ import com.leoho.buyledger.shared.capabilities.SecretText
 import com.leoho.buyledger.shared.capabilities.SecureCredentialStorage
 
 /** 記憶體內的安全儲存，讀取與寫入的失敗由測試決定 */
-internal class FakeSecureCredentialStorage : SecureCredentialStorage {
+internal class MockSecureCredentialStorage : SecureCredentialStorage {
 
     /** 依帳號名稱存過的金鑰 */
     val credentials = mutableMapOf<String, SecretText>()

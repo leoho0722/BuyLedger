@@ -7,7 +7,7 @@ import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -37,7 +37,7 @@ class DeviceBiometricAuthenticatorTest {
     /** 正式的本機驗證，其他能力是替身 */
     private val authenticator =
         installation
-            .start(overrides = { withFakePlatform(biometric = device.biometrics) })
+            .start(overrides = { withMockPlatform(biometric = device.biometrics) })
             .bindings.device.biometrics
 
     /** 等待驗證結果的工作 */

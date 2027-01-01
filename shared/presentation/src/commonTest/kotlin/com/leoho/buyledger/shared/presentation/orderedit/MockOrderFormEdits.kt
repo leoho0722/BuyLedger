@@ -55,7 +55,7 @@ internal sealed interface OrderWriteCall {
 }
 
 /** 由測試決定結果的訂單操作 */
-internal class FakeOrderFormEdits : OrderEdits {
+internal class MockOrderFormEdits : OrderEdits {
 
     /** 依編號讀得到的訂單 */
     val snapshots = mutableMapOf<String, OrderSnapshot>()

@@ -284,3 +284,4 @@
 - **讀取對照檔的模組套用 `buyledger.parity-fixtures` 外掛**，載入與比對的程式共用 `parity-support/`，不在模組裡另寫一份。
   - Android 的名稱排序由 App 實作，共用模組在 Android 的對照測試改用只支援英數名稱的 `NaturalAsciiCollator`，正式程式不可使用它。
 - 測試命名與結構比照 iOS：`方法_情境_預期結果`，本體分 Given / When / Then。
+- **通用的測試替身以 `Mock` 開頭，不用 `Fake`**，例如 `MockLedgerQuerySource`；只做一件特定的事時照它做的事命名，例如 `Recording…`、`Scripted…`、`InMemory…`、`Failing…`。

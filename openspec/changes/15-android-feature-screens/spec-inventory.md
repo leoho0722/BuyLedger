@@ -109,7 +109,7 @@
 | `shadow-dual-write` | 規範 iOS 影子期 SwiftData 與共用資料庫的雙寫與比對，Android 只有一個資料庫；13 會移除大部分需求 | 無 |
 | `swift-export-interop` | 只規範 Swift 與 Kotlin 的邊界：匯出的型別、執行緒與 iOS 的建置檢查 | Android 直接使用 Kotlin 的共用模組，不經過 Swift 匯出 |
 | `test-guard-effectiveness` | 規範 iOS 測試的寫法：TestStore、依賴覆寫、snapshot 與 UI 測試的命名掃描，不是 App 行為。Android 的掃描測試依 android-app 與 leokit-adoption 規格建立 | SourceRulesTest、LocalizedTextScanTest、AndroidVisualTokenScanTest (同類原則的 Android 掃描測試) |
-| `ui-test-launch-harness` | 規範 iOS UI 測試的啟動參數、種子資料與固定時間。Android 的測試和 App 在同一個行程，直接注入替身與種子資料，不需要啟動參數 | TestInstallation、SeededAppRule、TestGate、LedgerFaults、FakeBiometricAuthenticator (Android 的測試工具) |
+| `ui-test-launch-harness` | 規範 iOS UI 測試的啟動參數、種子資料與固定時間。Android 的測試和 App 在同一個行程，直接注入替身與種子資料，不需要啟動參數 | TestInstallation、SeededAppRule、TestGate、LedgerFaults、MockBiometricAuthenticator (Android 的測試工具) |
 | `ui-test-support-layer` | 規範 XCUITest 的測試基底、page object 與 test plan；Android 另有自己的測試工具，iOS UI 測試的對照由 15 的對照表記錄 | Android 的對應：ScreenDriver、LedgerFlow、SeededAppRule、TestInstallation、TestGate |
 
 ## 還沒封存的 change 新增的規格 (2)

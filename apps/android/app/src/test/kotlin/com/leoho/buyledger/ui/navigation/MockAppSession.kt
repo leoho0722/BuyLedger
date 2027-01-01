@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * @param phase 一開始的啟動階段
  */
-internal class FakeAppSession(phase: LaunchPhase = LaunchPhase.DataAvailable) {
+internal class MockAppSession(phase: LaunchPhase = LaunchPhase.DataAvailable) {
 
     /** 收到的意圖 */
     val received = mutableListOf<AppSessionIntent>()

@@ -11,7 +11,7 @@ import kotlin.time.Instant
  * @property stored 目前的幣別
  * @property updatedAt 目前的更新時間；沒有快取時為 `null`
  */
-internal class FakeCurrencyCodeCache(var stored: List<String> = emptyList(), var updatedAt: Instant? = null) :
+internal class MockCurrencyCodeCache(var stored: List<String> = emptyList(), var updatedAt: Instant? = null) :
     CurrencyCodeCache {
 
     /** 讀取時回傳的失敗；`null` 時成功 */

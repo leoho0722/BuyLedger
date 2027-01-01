@@ -22,7 +22,7 @@ class AppLaunchPreparerTest {
     @Test
     fun launchReadiness_平台送完返回_依序交付後結束() = runTest {
         // Given
-        val platform = FakeAppLaunchPreparer()
+        val platform = MockAppLaunchPreparer()
         val expected = listOf(
             LaunchReadiness.Preparing(isUpdatingData = true),
             LaunchReadiness.DataAvailable(LegacyDataState.PENDING_IMPORT),
@@ -41,7 +41,7 @@ class AppLaunchPreparerTest {
     @Test
     fun launchReadiness_平台丟出錯誤_串流正常結束() = runTest {
         // Given
-        val platform = FakeAppLaunchPreparer()
+        val platform = MockAppLaunchPreparer()
         platform.source.trySend(LaunchReadiness.Preparing(isUpdatingData = false))
         platform.source.close(IllegalStateException("error"))
 
@@ -56,7 +56,7 @@ class AppLaunchPreparerTest {
     @Test
     fun launchReadiness_收集端取消_平台收到取消且不再交付() = runTest {
         // Given
-        val platform = FakeAppLaunchPreparer()
+        val platform = MockAppLaunchPreparer()
         val results = mutableListOf<LaunchReadiness>()
         val job = launch { platform.launchReadiness().toList(results) }
         platform.source.trySend(LaunchReadiness.Preparing(isUpdatingData = true))
@@ -74,7 +74,7 @@ class AppLaunchPreparerTest {
     @Test
     fun resolveOrFailure_平台正常返回_回傳成功且原樣交回() = runTest {
         // Given
-        val platform = FakeAppLaunchPreparer()
+        val platform = MockAppLaunchPreparer()
 
         // When
         val isFinished = platform.resolveOrFailure("retry", "reason")
@@ -88,7 +88,7 @@ class AppLaunchPreparerTest {
     @Test
     fun resolveOrFailure_平台丟出錯誤_回傳失敗() = runTest {
         // Given
-        val platform = FakeAppLaunchPreparer()
+        val platform = MockAppLaunchPreparer()
         platform.resolutionFailure = IllegalStateException("error")
 
         // When
@@ -102,7 +102,7 @@ class AppLaunchPreparerTest {
     @Test
     fun resolveOrFailure_平台自行丟出取消例外_回傳失敗() = runTest {
         // Given
-        val platform = FakeAppLaunchPreparer()
+        val platform = MockAppLaunchPreparer()
         platform.resolutionFailure = CancellationException("platform")
 
         // When
@@ -116,7 +116,7 @@ class AppLaunchPreparerTest {
     @Test
     fun resolveOrFailure_呼叫端被取消_往外拋出取消() = runTest {
         // Given
-        val platform = FakeAppLaunchPreparer()
+        val platform = MockAppLaunchPreparer()
         platform.holdsResolution = true
         var result: Boolean? = null
         val job = launch { result = platform.resolveOrFailure("retry", "reason") }

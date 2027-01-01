@@ -21,7 +21,7 @@ import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.openOrders
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.ui.orders.waitForOrderCount
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -128,7 +128,7 @@ class FirebaseInitializationTest {
         val network = makeNetworkBindings(context, makeHttpEngine(), unreachableBackend, Dispatchers.IO)
         val process = installation.start(
             overrides = {
-                withFakePlatform().copy(
+                withMockPlatform().copy(
                     network = network.copy(
                         makeCurrencyCatalog = { repository, clock ->
                             RecordingCurrencyCatalog(network.makeCurrencyCatalog(repository, clock), refreshResults)

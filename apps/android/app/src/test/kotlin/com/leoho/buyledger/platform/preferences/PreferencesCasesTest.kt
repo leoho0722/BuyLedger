@@ -61,7 +61,7 @@ class PreferencesCasesTest {
      * @return 讀到的偏好與檔案的內容
      */
     private suspend fun run(input: CaseInput, file: File): CaseOutput {
-        val appLanguage = FakeAppLanguage(
+        val appLanguage = MockAppLanguage(
             findLanguage(input.stored.strings[PreferencesCodec.LANGUAGE_KEY]) ?: Preferences.defaults.language,
         )
         val telemetryConsentFile = File("${file.path}.telemetry-consent")

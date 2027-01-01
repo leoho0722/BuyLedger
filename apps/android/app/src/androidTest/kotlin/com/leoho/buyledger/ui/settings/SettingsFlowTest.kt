@@ -23,9 +23,9 @@ import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
-import com.leoho.buyledger.testing.FakeBiometricAuthenticator
-import com.leoho.buyledger.testing.FakePreferences
-import com.leoho.buyledger.testing.FakeTelemetry
+import com.leoho.buyledger.testing.MockBiometricAuthenticator
+import com.leoho.buyledger.testing.MockPreferences
+import com.leoho.buyledger.testing.MockTelemetry
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.assertCenteredAtMaxWidth
@@ -34,7 +34,7 @@ import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.openSettings
 import com.leoho.buyledger.testing.openedAddresses
 import com.leoho.buyledger.testing.simulateProcessDeath
-import com.leoho.buyledger.testing.withFakePlatform
+import com.leoho.buyledger.testing.withMockPlatform
 import com.leoho.buyledger.testing.withTelemetryDeclined
 import com.leoho.buyledger.ui.format.currencyName
 import com.leoho.buyledger.ui.format.currencySearchName
@@ -58,7 +58,7 @@ class SettingsFlowTest {
     private val installation = TestInstallation("SettingsFlowTest")
 
     /** 保存設定的位置 */
-    private val preferences = FakePreferences()
+    private val preferences = MockPreferences()
 
     /** 目前的畫面 */
     private var openedScreen: ScreenDriver? = null
@@ -91,9 +91,9 @@ class SettingsFlowTest {
     @Test
     fun toggleTelemetry_關閉再開啟_立刻套用而且保存() {
         // Given
-        val telemetry = FakeTelemetry()
+        val telemetry = MockTelemetry()
         preferences.setString(PreferencesCodec.TELEMETRY_CONSENT_KEY, TelemetryConsent.GRANTED.storedValue)
-        val screen = launch { withFakePlatform(preferences = preferences, telemetry = telemetry) }
+        val screen = launch { withMockPlatform(preferences = preferences, telemetry = telemetry) }
         screen.openSettings()
         val labelId = R.string.settings_preference_label_share_usage_records
         settingToggle(screen, labelId).performScrollTo().assertIsOn()
@@ -149,9 +149,9 @@ class SettingsFlowTest {
     @Test
     fun toggleTelemetry_關閉後旋轉_維持關閉() {
         // Given
-        val telemetry = FakeTelemetry()
+        val telemetry = MockTelemetry()
         preferences.setString(PreferencesCodec.TELEMETRY_CONSENT_KEY, TelemetryConsent.GRANTED.storedValue)
-        val screen = launch { withFakePlatform(preferences = preferences, telemetry = telemetry) }
+        val screen = launch { withMockPlatform(preferences = preferences, telemetry = telemetry) }
         screen.openSettings()
         val labelId = R.string.settings_preference_label_share_usage_records
         settingToggle(screen, labelId).performScrollTo().performClick()
@@ -274,7 +274,7 @@ class SettingsFlowTest {
     @Test
     fun toggleAppLock_通過驗證_開啟並保存() {
         // Given
-        val authenticator = FakeBiometricAuthenticator()
+        val authenticator = MockBiometricAuthenticator()
         val screen = launchSettings(authenticator)
 
         // When
@@ -290,7 +290,7 @@ class SettingsFlowTest {
     @Test
     fun toggleAppLock_沒有通過驗證_說明原因而且維持關閉() {
         // Given
-        val screen = launchSettings(FakeBiometricAuthenticator(result = AuthenticationResult.CANCELLED))
+        val screen = launchSettings(MockBiometricAuthenticator(result = AuthenticationResult.CANCELLED))
 
         // When
         settingToggle(screen, R.string.app_lock_unlock_fingerprint).performScrollTo().performClick()
@@ -307,7 +307,7 @@ class SettingsFlowTest {
     @Test
     fun toggleAppLock_裝置不能驗證_說明原因而且維持關閉() {
         // Given
-        val screen = launchSettings(FakeBiometricAuthenticator(BiometryKind.UNAVAILABLE, canAuthenticate = false))
+        val screen = launchSettings(MockBiometricAuthenticator(BiometryKind.UNAVAILABLE, canAuthenticate = false))
 
         // When
         settingToggle(screen, R.string.settings_preference_label_unlock).performScrollTo().performClick()
@@ -355,9 +355,9 @@ class SettingsFlowTest {
      * @return 顯示著設定的畫面，測試結束時關閉
      */
     private fun launchSettings(
-        authenticator: FakeBiometricAuthenticator = FakeBiometricAuthenticator(),
+        authenticator: MockBiometricAuthenticator = MockBiometricAuthenticator(),
     ): ScreenDriver {
-        val screen = launch { withFakePlatform(biometric = authenticator, preferences = preferences) }
+        val screen = launch { withMockPlatform(biometric = authenticator, preferences = preferences) }
         screen.openSettings()
         return screen
     }
@@ -368,7 +368,7 @@ class SettingsFlowTest {
      * @return 操作畫面的物件，測試結束時關閉
      */
     private fun launchWithRealPreferences(): ScreenDriver =
-        launch { withFakePlatform(preferences = device.preferences.withTelemetryDeclined()) }
+        launch { withMockPlatform(preferences = device.preferences.withTelemetryDeclined()) }
 
     /**
      * 搜尋日圓並選為預設幣別，等到選擇器關閉

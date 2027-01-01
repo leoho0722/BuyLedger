@@ -51,7 +51,7 @@ class DevicePreferenceStorageTest {
     @Test
     fun write_整份偏好_語言與收集的選擇不在設定檔(): Unit = runBlocking {
         // Given
-        val appLanguage = FakeAppLanguage()
+        val appLanguage = MockAppLanguage()
         val storage = DevicePreferenceStorage(file.preferences, telemetryConsent, appLanguage)
         val preferences = Preferences.defaults.copy(
             language = PreferredLanguage.ENGLISH,
@@ -76,7 +76,7 @@ class DevicePreferenceStorageTest {
     @Test
     fun observeExternalChanges_在系統設定更改語言_通知時已經是新的語言(): Unit = runBlocking {
         // Given
-        val appLanguage = FakeAppLanguage()
+        val appLanguage = MockAppLanguage()
         val storage = DevicePreferenceStorage(file.preferences, telemetryConsent, appLanguage)
         val languages = mutableListOf<PreferredLanguage>()
         val emitter = object : PreferenceChangeEmitter {
@@ -169,7 +169,7 @@ class DevicePreferenceStorageTest {
      * @return 已經讀過一次偏好的入口
      */
     private fun makeRepository(launch: PreferencesFile) = PreferencesRepository(
-        DevicePreferenceStorage(launch.preferences, telemetryConsent, FakeAppLanguage()),
+        DevicePreferenceStorage(launch.preferences, telemetryConsent, MockAppLanguage()),
         repositoryScope,
     )
 
