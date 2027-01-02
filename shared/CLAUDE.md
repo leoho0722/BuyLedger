@@ -34,14 +34,14 @@
 
 ## 帳本資料庫 (`:data`)
 
-- **改資料表時，`.sq`、新的 `.sqm` 與新版本的快照一起提交**，步驟見 [`README.md`](README.md#修改資料表)；已經隨 build 發出的版本不可改寫 `.sqm` 與快照，否則使用者的資料庫升級後會和程式預期的結構不同。新增第一個 `.sqm` 之前，先讓 iOS 區分升級失敗與檔案毀損，否則會引導使用者移開完好的帳本。
+- **改資料表時，`.sq`、新的 `.sqm` 與新版本的快照一起提交**，步驟見 [`README.md`](README.md#修改資料表)；已經隨 build 發出的版本不可改寫 `.sqm` 與快照，否則使用者的資料庫升級後會和程式預期的結構不同。
   - `.sq` 與 `.sqm` 只用 SQLite 3.32 以前的語法，dialect 不可高於 `sqlite-3-30-dialect`：這是規格訂的上限，低於兩個平台內建的版本；需要較新的語法時先改規格，並確認最低支援的 Android 與 iOS 都能執行。
   - 原生的 `PRAGMA` 只寫在 `DatabaseHandle` 與各平台的 `DriverFactory` (連線的設定)。
   - 連線的 `synchronous = FULL` 與 iOS 的 `fullfsync` 不可拿掉：照片在提交後立刻刪除，提交還沒寫進儲存裝置就斷電時，訂單會指向已經刪除的照片。
   - Android 在開啟之前就指定 WAL，不在 `onConfigure` 切換：切換會在每次開啟時改寫檔頭，只是讀取也會改變檔案。
   - Android 在開啟之前檢查帳本用唯讀的連線：可寫的連線關閉時會把 WAL 併入主檔，毀損或版本較新的檔案就會改變。只有 `-journal` 還有內容時例外，要由可寫的連線復原。
 - **連線只由 `DatabaseHandle` 擁有**，repository 每次操作都向它取用，不保存連線或查詢物件：資料庫會在 App 執行中關閉再開啟，保存的連線會寫進已經搬走的檔案。
-  - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration`、只給 Debug 建置與測試使用的 `:debug-support`，以及 `:data` 的 `LaunchLedger.kt` 使用，其他共用模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗；`apps/android` 由它的 `SourceRulesTest` 檢查。
+  - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給專供 Debug 建置與測試使用的 `:debug-support`，以及 `:data` 的 `LaunchLedger.kt` 使用，其他共用模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗；`apps/android` 由它的 `SourceRulesTest` 檢查。
   - **平台的啟動準備只經 `LaunchLedger` 開啟、建立與移開帳本**，原因與可以選的處置由 `LaunchFailureReason` 決定，平台不另外對照；`LaunchFailureReason` 的名稱會寫進移開的紀錄，不可改名。`LaunchLedger` 是公開介面而不需要 opt in，所以由各平台的原始碼掃描限制誰可以使用，`:presentation` 由 `checkModuleLayers` 擋下。
   - `:data` 不提供刪除資料庫檔案的操作。
 - **`DatabaseHandle`、寫入器、repository 與 `StoreRuntime` 只由 `:bridge` 建立**，其他模組以參數接收：另外建立的寫入器不和原本那一個排隊。
@@ -49,12 +49,10 @@
 - **帳本的寫入一律包在 `LedgerWriter.write` 內**，不在外面呼叫 `DatabaseHandle` 的寫入函式：繞過它的寫入不排隊，畫面也不會重新讀取。
   - 會寫資料庫的檔案都要登記在 `build-logic` 的 `LedgerWriteCallers`，否則 `checkModuleLayers` 失敗；帳本的 repository 與不屬於帳本的內容 (例如快取) 分開列。
   - 新增帳本的 repository 時，另外加進 `WriteFunctionTable` 與 `WriteFunctionRegistrationTest`：這兩處漏加時沒有檢查會提醒。
-- **iOS 清空或移開帳本一律經 `:migration` 的 `LedgerReset`**，不另寫刪除資料表或檔案的程式：它會擋下仍是主要來源的帳本，清掉後資料救不回來。
-  - 移開時 (`moveAside` 與 `moveAsideWithoutOpening` 都是) 呼叫端要交出平台狀態檔中有效的退役時間，沒有時才傳 `null`：舊檔讀不到或沒有這筆紀錄時，新的資料庫就不知道平台資料庫已經退役，之後遺失平台的狀態檔會自動匯入過期的資料。
 - **移開帳本一律用 `moveLedgerAside`，兩個平台都不自己組合關閉連線、改名與建立**：它不開啟也不讀取被移開的資料庫，檔案毀損時也能用，中斷後可以重做。
-  - 移開前先把目標記在資料庫目錄之外 (iOS 是遷移狀態檔)，回傳 `MOVED` 之前不清除紀錄：順序相反時，App 中斷後不知道要接著做，會把新的空資料庫當成原本的帳本。
+  - 移開前先把目標記在資料庫目錄之外 (iOS 是 `LaunchRecord`)，回傳 `MOVED` 之前不清除紀錄：順序相反時，App 中斷後不知道要接著做，會把新的空資料庫當成原本的帳本。
   - 重做要在開啟資料庫之前，用紀錄的同一個目標：換成新的目標時，剛建立的資料庫會再被移開一次。
-  - `LedgerReset` 與 `moveLedgerAside` 新增步驟時，一起補中斷後重做的測試。
+  - `moveLedgerAside` 新增步驟時，一起補中斷後重做的測試。
 - **複製或搬移資料庫檔案時，`-wal` 與 `-shm` 一起處理**，而且先關閉連線：最近的寫入可能只在 `-wal`。
 - **金額、費率與比例的欄位一律是 `TEXT`，內容是 `CanonicalDecimal` 的字串**；讀不懂的值回報資料毀損，不以 0 代替。
 - **repository 的公開函式不出現 SQLDelight 的型別**，失敗以 `PersistenceResult` 回傳，不丟出例外。

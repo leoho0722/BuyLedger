@@ -2,17 +2,10 @@ package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
 import com.leoho.buyledger.shared.capabilities.PhotoNormalizationSpec
-import com.leoho.buyledger.shared.data.CampaignLedger
 import com.leoho.buyledger.shared.data.CurrencyCache
 import com.leoho.buyledger.shared.data.LaunchLedger
 import com.leoho.buyledger.shared.data.LedgerInspector
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
-import com.leoho.buyledger.shared.data.LookupLedger
-import com.leoho.buyledger.shared.data.OrderLedger
-import com.leoho.buyledger.shared.migration.LedgerReset
-import com.leoho.buyledger.shared.migration.LegacyImportSession
-import com.leoho.buyledger.shared.migration.MigrationLedger
-import com.leoho.buyledger.shared.migration.PrimarySwitchJournal
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.aisummary.AISummaryStore
 import com.leoho.buyledger.shared.presentation.aisummary.wrapAISummaryStore
@@ -77,27 +70,6 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * @return 這個環境唯一的 [LaunchLedger]；剛建立環境時帳本還沒有開啟
      */
     public fun launchLedger(): LaunchLedger = koin.get()
-
-    /**
-     * 共用資料庫的開啟與遷移狀態
-     *
-     * @return 這個環境唯一的 [MigrationLedger]
-     */
-    public fun migrationLedger(): MigrationLedger = koin.get()
-
-    /**
-     * 移開共用資料庫的入口
-     *
-     * @return 這個環境唯一的 [LedgerReset]
-     */
-    public fun ledgerReset(): LedgerReset = koin.get()
-
-    /**
-     * 建立一次匯入用的物件
-     *
-     * @return 每次呼叫都是新的 [LegacyImportSession]；一個實例只匯入一次
-     */
-    public fun makeLegacyImportSession(): LegacyImportSession = koin.get()
 
     /**
      * 建立客戶頁的 Store 並立刻開始讀取訂單；在主執行緒呼叫
@@ -284,27 +256,6 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
     public fun photoStagingDirectory(): String = koin.get<LedgerStorageLocation>().photoStagingDirectory
 
     /**
-     * 讀取訂單
-     *
-     * @return 這個環境唯一的 [OrderLedger]
-     */
-    public fun orderLedger(): OrderLedger = koin.get()
-
-    /**
-     * 讀取開團與行事曆提醒的對應
-     *
-     * @return 這個環境唯一的 [CampaignLedger]
-     */
-    public fun campaignLedger(): CampaignLedger = koin.get()
-
-    /**
-     * 讀取主檔
-     *
-     * @return 這個環境唯一的 [LookupLedger]
-     */
-    public fun lookupLedger(): LookupLedger = koin.get()
-
-    /**
      * 讀寫幣別清單的快取
      *
      * @return 這個環境唯一的 [CurrencyCache]
@@ -317,13 +268,6 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * @return 這個環境唯一的 [LedgerInspector]
      */
     public fun ledgerInspector(): LedgerInspector = koin.get()
-
-    /**
-     * 改變主要來源的紀錄
-     *
-     * @return 這個環境唯一的 [PrimarySwitchJournal]
-     */
-    public fun primarySwitchJournal(): PrimarySwitchJournal = koin.get()
 
     /**
      * 等到畫面的 Store 啟動的寫入全部結束；App 進入背景時呼叫

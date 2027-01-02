@@ -222,8 +222,6 @@ public class AndroidSharedEnvironment internal constructor(internal val koin: Ko
     /**
      * 以保存的設定建立設定頁的 Store；在主執行緒呼叫
      *
-     * Android 沒有舊版資料，畫面不會出現資料遷移的入口
-     *
      * @param appVersion App 的版本與建置號
      * @return 每次呼叫都是新的 [Store]，用完要呼叫 [Store.close]
      */

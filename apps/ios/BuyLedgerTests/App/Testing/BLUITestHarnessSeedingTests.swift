@@ -33,13 +33,8 @@ struct BLUITestHarnessSeedingTests {
             await harness.seedLedgerIfNeeded(in: environment)
 
             // Then
-            let ledger = KotlinReference(environment.object.orderLedger())
-            let fetchedOrders = try await ledger.object.fetchOrders()
-            guard case .loaded(let orders) = fetchedOrders.sealedType() else {
-                Issue.record("讀不到寫入的種子：\(fetchedOrders)")
-                return
-            }
-            #expect(orders.value.orders.count == 3)
+            let content = try await SharedContentTestReader(environment: environment).read()
+            #expect(content.object.orders.count == 3)
         }
     }
 

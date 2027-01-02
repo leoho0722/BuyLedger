@@ -1,7 +1,6 @@
 package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.data.LaunchFailure
-import com.leoho.buyledger.shared.migration.SharedFindingCode
 import org.koin.core.module.Module
 import org.koin.mp.KoinPlatform
 
@@ -44,18 +43,11 @@ public fun makeSharedEnvironment(
 public fun decodeLaunchFailure(explanation: String): LaunchFailure? = LaunchFailure.decode(explanation)
 
 /**
- * 共用模組自己會寫進問題紀錄的代碼，平台要為每一個準備說明
- *
- * @return 全部代碼，依 [SharedFindingCode] 的宣告順序
- */
-public fun sharedFindingCodes(): List<String> = SharedFindingCode.entries.map { it.code }
-
-/**
  * 只有 iOS 使用的模組；全域容器與獨立環境要相同
  *
  * @param configuration 由平台決定的設定
  * @param bindings 由 App 實作的平台功能
- * @return 新建立的平台、能力、帳本與遷移模組
+ * @return 新建立的平台、能力、與帳本模組
  */
 private fun iosModules(configuration: SharedConfiguration, bindings: IosPlatformBindings): List<Module> =
-    listOf(iosPlatformModule(bindings), capabilityModule(configuration), ledgerModule(), migrationModule())
+    listOf(iosPlatformModule(bindings), capabilityModule(configuration), ledgerModule())

@@ -8,7 +8,6 @@
 import BuyLedgerSharedCapabilities
 import BuyLedgerSharedCoreModel
 import BuyLedgerSharedData
-import BuyLedgerSharedMigration
 import BuyLedgerSharedPresentation
 
 /// 平台能力介面模組的命名空間
@@ -19,9 +18,6 @@ typealias SharedCoreModel = ExportedKotlinPackages.com.leoho.buyledger.shared.co
 
 /// 共用資料庫模組的命名空間
 typealias SharedData = ExportedKotlinPackages.com.leoho.buyledger.shared.data
-
-/// 從 SwiftData 遷移到共用資料庫的模組的命名空間
-typealias SharedMigration = ExportedKotlinPackages.com.leoho.buyledger.shared.migration
 
 /// 共用畫面邏輯模組的命名空間
 typealias SharedPresentation = ExportedKotlinPackages.com.leoho.buyledger.shared.presentation

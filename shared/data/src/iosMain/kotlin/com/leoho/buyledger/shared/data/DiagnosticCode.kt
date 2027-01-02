@@ -2,7 +2,7 @@ package com.leoho.buyledger.shared.data
 
 import co.touchlab.sqliter.interop.SQLiteExceptionErrorCode
 
-/** 失敗原因的代碼，寫進遷移紀錄供診斷；不含例外的訊息，它可能帶有路徑或資料的內容 */
+/** 失敗原因的代碼，寫進系統紀錄供診斷；不含例外的訊息，它可能帶有路徑或資料的內容 */
 public val PersistenceFailure.diagnosticCode: String
     get() = when (this) {
         PersistenceFailure.DatabaseUnavailable -> "databaseUnavailable"

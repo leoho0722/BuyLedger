@@ -14,14 +14,13 @@ class ModuleLayersTest {
     fun violations_所有模組的組合_只允許列出的依賴() {
         // Given
         val belowData = setOf(":core-model", ":domain", ":capabilities")
-        val belowBridge = belowData + ":data" + ":migration" + ":presentation" + ":network"
+        val belowBridge = belowData + ":data" + ":presentation" + ":network"
         val allowedDependencies = mapOf(
             ":core-model" to emptySet(),
             ":domain" to setOf(":core-model"),
             ":capabilities" to setOf(":core-model"),
             ":interop-probe" to setOf(":core-model"),
             ":data" to belowData,
-            ":migration" to belowData + ":data",
             ":presentation" to belowData + ":data",
             ":network" to belowData + ":data",
             ":debug-support" to belowData + ":data",
@@ -47,7 +46,7 @@ class ModuleLayersTest {
         // Given
         val dependencies = mapOf(
             ":domain" to setOf(":data", ":capabilities"),
-            ":presentation" to setOf(":migration"),
+            ":presentation" to setOf(":network"),
         )
 
         // When
@@ -57,7 +56,7 @@ class ModuleLayersTest {
         val expected = listOf(
             ":domain 不可依賴 :capabilities",
             ":domain 不可依賴 :data",
-            ":presentation 不可依賴 :migration",
+            ":presentation 不可依賴 :network",
         )
         assertEquals(expected, violations)
     }
@@ -92,7 +91,7 @@ class ModuleLayersTest {
     fun canUse_帳本資料層_只有自己與較高層() {
         // Given
         val modules = listOf(
-            ":core-model", ":domain", ":capabilities", ":interop-probe", ":data", ":migration", ":presentation",
+            ":core-model", ":domain", ":capabilities", ":interop-probe", ":data", ":presentation",
             ":network", ":debug-support", ":bridge",
         )
 
@@ -100,18 +99,17 @@ class ModuleLayersTest {
         val users = modules.filter { ModuleLayers.canUse(it, ":data") }
 
         // Then
-        val expected = listOf(":data", ":migration", ":presentation", ":network", ":debug-support", ":bridge")
+        val expected = listOf(":data", ":presentation", ":network", ":debug-support", ":bridge")
         assertEquals(expected, users)
     }
 
     // spectra-scenario: kmp-shared-module / A module depends on a higher layer / shared module table
-    /** 驗證單一平台的模組只有列出的三個，其餘都編譯兩種平台 */
+    /** 驗證單一平台的模組只有列出的兩個，其餘都編譯兩種平台 */
     @Test
     fun platforms_每個模組_和列出的平台相同() {
         // Given
         val singlePlatformModules = mapOf(
             ":interop-probe" to setOf(ModulePlatform.IOS),
-            ":migration" to setOf(ModulePlatform.IOS),
             ":network" to setOf(ModulePlatform.ANDROID),
         )
         val sharedModules = listOf(

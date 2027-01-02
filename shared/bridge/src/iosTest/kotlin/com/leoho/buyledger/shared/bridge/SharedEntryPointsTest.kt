@@ -15,7 +15,6 @@ import com.leoho.buyledger.shared.data.LedgerQueries
 import com.leoho.buyledger.shared.data.LedgerQueryResult
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.PersistenceResult
-import com.leoho.buyledger.shared.migration.OpenLedgerResult
 import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.Store
@@ -70,15 +69,8 @@ class SharedEntryPointsTest {
         // App 用到的物件都在全域容器取得到；只取得物件，不會建立資料庫
         appSharedEnvironment().run {
             launchLedger()
-            migrationLedger()
-            ledgerReset()
-            makeLegacyImportSession()
-            orderLedger()
-            campaignLedger()
-            lookupLedger()
             currencyCache()
             ledgerInspector()
-            primarySwitchJournal()
             photoStagingDirectory()
             close()
         }
@@ -159,24 +151,6 @@ class SharedEntryPointsTest {
         NSFileManager.defaultManager.removeItemAtPath(directory, null)
     }
 
-    // spectra-scenario: kmp-shared-module / Calling every accessor on iOS
-    /** 驗證遷移用的物件都取得到，狀態與移開各只有一個，每次匯入都是新的 */
-    @Test
-    fun migrationLedger_獨立環境_取得遷移用的物件() = runTest {
-        // Given
-        val environment = makeSharedEnvironment(makeConfiguration(), makeBindings())
-
-        // When
-        val sessions = List(2) { environment.makeLegacyImportSession() }
-
-        // Then
-        assertEquals(OpenLedgerResult.Missing, environment.migrationLedger().open())
-        assertSame(environment.migrationLedger(), environment.migrationLedger())
-        assertSame(environment.ledgerReset(), environment.ledgerReset())
-        assertSame(environment.primarySwitchJournal(), environment.primarySwitchJournal())
-        assertNotSame(sessions.first(), sessions.last())
-    }
-
     // spectra-scenario: android-app / The iOS entry point
     // spectra-scenario: kmp-shared-module / Calling every accessor on iOS
     /** 驗證一個環境的每個取得函式都建得起物件，每個畫面的 Store 都能建立與關閉，而且沒有回報程式錯誤 */
@@ -190,15 +164,8 @@ class SharedEntryPointsTest {
         environment.run {
             clock()
             launchLedger()
-            migrationLedger()
-            ledgerReset()
-            makeLegacyImportSession()
-            orderLedger()
-            campaignLedger()
-            lookupLedger()
             currencyCache()
             ledgerInspector()
-            primarySwitchJournal()
             photoNormalizationSpec()
             photoStagingDirectory()
             makeCustomersStore().close()

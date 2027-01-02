@@ -266,3 +266,16 @@
 - 驗證：
   - iOS 單元測試在 CI 的範圍內 1653 個全部通過；4.3 是 2113 個，少掉的是只測試已刪除程式的案例 (測試函式刪除 464 個、新增 1 個)。
   - Android 的 `CrossPlatformTextTest` 13 個通過：刪除 iOS 文字後，兩個平台仍然對得上。
+
+### 4.5 刪除 `:migration` 模組與它的入口
+
+- 刪除模組本身、`:bridge` 的遷移入口與 `sharedFindingCodes`，以及給 Swift 讀原始帳本的 `OrderLedger`、`CampaignLedger`、`LookupLedger`。`Raw*` 紀錄留下，repository 的比對與測試仍在使用。
+- `@LedgerLifecycleApi` 的使用名單只剩 `:debug-support`，以及 `:data` 的 `LaunchLedger.kt`。
+- `mapSuccess` 與 `flatMapSuccess` 只剩幣別快取使用，搬進 `CurrencyCache.kt` 並改成私有。
+- `:bridge` 的 iOS 入口少了七個取得函式，Swift 介面清單只有刪除、沒有新增，也沒有遷移用的型別。
+- UI 測試種子的單元測試改用測試專用的讀取物件；「資料庫沒有開啟時以結果回報失敗」仍由 `SharedLedgerBridgeTests` 驗證。
+- `shared/README.md` 與 `shared/CLAUDE.md` 刪除匯入、清空與 `LedgerReset` 的說明；iOS 已經能區分升級失敗與檔案毀損，所以「新增第一個 `.sqm` 之前」的前提也一起刪除。
+- 驗證：
+  - `:bridge:allTests` 與建置設定的測試共 167 個通過，KDoc、排版、分層與 Swift 介面檢查通過；`:data` 只重跑改到的三個測試類別，通過。
+  - Android 的 Debug 建置通過。
+  - iOS 單元測試在 CI 的範圍內 1641 個全部通過，比 4.4 少的 12 個是遷移與原始帳本入口的測試。

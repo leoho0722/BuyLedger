@@ -36,7 +36,7 @@ class AssemblyApiUsersTest {
     fun violations_註解與字串提到_沒有違規() {
         // Given
         val sources = mapOf(
-            "migration/src/iosMain/kotlin/Notes.kt" to
+            "network/src/androidMain/kotlin/Notes.kt" to
                 "// @OptIn(LedgerAssemblyApi::class)\n/* @file:OptIn(LedgerAssemblyApi::class) */\n" +
                 "/** 不要寫 `@OptIn(LedgerAssemblyApi::class)` */\nval note = \"@OptIn(LedgerAssemblyApi::class)\"",
             "build.gradle.kts" to "// 測試的 LedgerAssemblyApi 由外掛 opt in\n/* LedgerAssemblyApi */",
@@ -56,7 +56,7 @@ class AssemblyApiUsersTest {
         val qualified = "com.leoho.buyledger.shared.data.LedgerAssemblyApi"
         val sources = mapOf(
             "presentation/src/commonMain/kotlin/Store.kt" to "package p\n\n$optIn",
-            "migration/src/iosMain/kotlin/Reset.kt" to
+            "network/src/androidMain/kotlin/Reset.kt" to
                 "@file:OptIn(\n    LedgerLifecycleApi::class,\n    $qualified::class,\n)",
             "data/src/commonMain/kotlin/Alias.kt" to "import $qualified as Api",
             "data/src/commonMain/kotlin/TypeAlias.kt" to "private typealias Api = $qualified",
@@ -73,7 +73,7 @@ class AssemblyApiUsersTest {
             message(":data", "data/src/commonMain/kotlin/Alias.kt:1"),
             message(":data", "data/src/commonMain/kotlin/TypeAlias.kt:1"),
             message(":domain", "domain/build.gradle.kts:1"),
-            message(":migration", "migration/src/iosMain/kotlin/Reset.kt:3"),
+            message(":network", "network/src/androidMain/kotlin/Reset.kt:3"),
             message(":presentation", "presentation/src/commonMain/kotlin/Store.kt:3"),
         )
         assertEquals(expected, violations)

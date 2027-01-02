@@ -51,7 +51,6 @@ shared/
 ├── domain/                         # 財務公式、統計與主檔規則
 ├── capabilities/                   # 平台能力介面、偏好設定規則、AI 供應商目錄、憑證與模型選單的使用規則
 ├── data/                           # 共用帳本資料庫、照片檔案與 repository；資料表在 src/commonMain/sqldelight/
-├── migration/                      # 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果
 ├── presentation/                   # 畫面的 Store：每個畫面一個套件，含狀態、意圖、輸出與 reducer
 ├── network/                        # Android 的後端用戶端：匯率、幣別清單、AI 摘要的憑證與模型選單；iOS 用 Swift 的 Service
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
@@ -71,7 +70,6 @@ shared/
 | 1 | `:capabilities` | iOS、Android | 平台能力介面與值型別、偏好設定規則、AI 供應商目錄、憑證與模型選單的使用規則 |
 | 1 | `:interop-probe` | iOS | 驗證 Swift Export 行為的型別，只有 Debug 建置的 `:bridge` 會依賴它 |
 | 2 | `:data` | iOS、Android | 共用帳本資料庫、照片檔案與 repository |
-| 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換、比對結果與舊資料退役的時間 |
 | 3 | `:presentation` | iOS、Android | 畫面的 Store：狀態、意圖、輸出與 reducer，以及兩個平台共用的導覽目的地 |
 | 3 | `:network` | Android | 後端的用戶端與回應的解碼、匯率與幣別清單的能力，以及取得 AI 摘要的憑證與模型選單的能力 |
 | 3 | `:debug-support` | iOS、Android | UI 測試的種子資料、讓測試寫入與讀回內容的入口，與讓讀取或寫入失敗的替身，只有 iOS Debug 建置的 `:bridge` 與 Android App 的 instrumented 測試會依賴它 |
@@ -81,7 +79,7 @@ shared/
 
 ## 共用帳本資料庫
 
-`:data` 以 SQLDelight 存取 `BuyLedger-shared.db`，是 iOS 的正式資料。裝置上有之前版本留下的 SwiftData 時，App 第一次以它為主之前從 SwiftData 匯入；之後畫面都讀寫這裡，不再使用 SwiftData。
+`:data` 以 SQLDelight 存取 `BuyLedger-shared.db`，兩個平台的訂單、開團與主檔都存在這裡。
 
 | 目錄 | 內容 |
 | --- | --- |
@@ -119,24 +117,7 @@ shared/
 
 ### 移開帳本
 
-`:data` 的 `moveLedgerAside` 關閉連線，把整個資料庫目錄改名，再建立空的資料庫，不刪除檔案，也不開啟被移開的資料庫。iOS 由 `LedgerReset` 呼叫，Android 由 App 的 `AndroidLaunchPreparer` 呼叫。中斷後以同一個目標再呼叫一次就會接著做，呼叫的順序寫在它的 KDoc。
-
-### 匯入與清空
-
-`:migration` 的物件由 `:bridge` 的 `SharedEnvironment` 交給 Swift：
-
-| 物件 | 用途 |
-| --- | --- |
-| `MigrationLedger` | 開啟或建立共用資料庫、讀取遷移狀態、記下沒有舊資料或從空白開始的標記、記錄問題、清理照片 |
-| `LegacyImportSession` | 一次匯入：`begin` 清空帳本，`append…` 依序交付資料，`finish` 在一個交易內寫入並比對 checksum |
-| `LedgerReset` | iOS 清空帳本或移開整個資料庫目錄的唯一入口 |
-| `PrimarySwitchJournal` | 記錄切換前比對的結果，以及切換與舊資料退役的時間 |
-
-- **照片以檔案路徑交付**：Swift 把照片寫進 `photoStagingDirectory`，`appendPhoto` 移進照片目錄。
-- **checksum 相同才算完成**；不同時清空帳本，並把不同的地方記進 `MigrationIssue`。
-- **中斷後重新開始**：沒有完成標記的帳本不會被使用，下次匯入先清空再重做，已經放好的照片會沿用。
-
-完整規則見 `openspec/` 的 `legacy-store-import` 規格。
+`:data` 的 `moveLedgerAside` 關閉連線，把整個資料庫目錄改名，再建立空的資料庫，不刪除檔案，也不開啟被移開的資料庫。兩個平台的啟動準備都經 `LaunchLedger` 呼叫它。中斷後以同一個目標再呼叫一次就會接著做，呼叫的順序寫在它的 KDoc。
 
 ### 修改資料表
 
@@ -145,8 +126,6 @@ shared/
 3. 執行 `./gradlew :data:check`：它把每個舊版本的快照升級到最新版，再和 `.sq` 比對，少寫遷移或少一個快照都會失敗。
 
 版本較舊的檔案先檢查再升級，毀損的檔案不會升級。升級失敗時 `OpenDatabaseResult.Unreadable` 的 `reason` 是 `NOT_UPGRADED`，檔案維持原本的版本與內容，釋出空間或更新 App 後重試就能開啟；`DAMAGED` 才代表檔案毀損，`NOT_OPENED` 是這次打不開。畫面不要引導使用者移開或刪除升級失敗的帳本。測試以 `fileDriverFactory` 傳入別的 schema，模擬升級成功與失敗。
-
-iOS 目前的啟動流程還沒有區分這幾種：`:migration` 的 `OpenLedgerResult.Unreadable` 只帶診斷代碼，已經切換的裝置在阻擋畫面提供移開帳本，還沒有切換而舊資料有訂單的裝置會自動移開再重新匯入。新增第一個 `.sqm` 之前，先改用 `LaunchLedger` 回報的 `LaunchFailureReason`。
 
 ## 對照測試
 
@@ -205,7 +184,7 @@ let result = initKoin(                                         // App 啟動時�
     configuration: configuration,
     bindings: bindings
 )
-let ledger = appSharedEnvironment().migrationLedger()          // 取用 App 的物件
+let cache = appSharedEnvironment().currencyCache()             // 取用 App 的物件
 let store = appSharedEnvironment().makeDashboardStore()        // 每次呼叫建立一個畫面的 Store，用完要 `close()`
 let environment = makeSharedEnvironment(                       // 測試用的獨立環境
     configuration: configuration,

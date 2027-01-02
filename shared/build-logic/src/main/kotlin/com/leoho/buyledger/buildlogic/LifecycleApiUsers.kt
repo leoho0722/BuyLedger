@@ -18,7 +18,7 @@ internal object LifecycleApiUsers {
      *
      * `:debug-support` 替 UI 測試建立資料庫並寫入種子，只給 Debug 建置使用，正式的 App 不含它
      */
-    private val allowedModules = setOf(":migration", ":debug-support")
+    private val allowedModules = setOf(":debug-support")
 
     /** [OWNER] 裡可以在內部使用的檔案：啟動準備的入口，由各平台的掃描限制誰可以呼叫它 */
     private val launchEntry = Regex("""data/src/commonMain/.*/LaunchLedger\.kt""")

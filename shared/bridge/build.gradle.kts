@@ -64,9 +64,6 @@ kotlin {
             api(projects.network)
             api(projects.presentation)
         }
-        iosMain.dependencies {
-            implementation(projects.migration)
-        }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
         }

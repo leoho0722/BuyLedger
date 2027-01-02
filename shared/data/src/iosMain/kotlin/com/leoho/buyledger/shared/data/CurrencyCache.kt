@@ -69,3 +69,32 @@ public sealed interface CurrencyCacheReadResult {
      */
     public data class Failed(val failure: LedgerFailure) : CurrencyCacheReadResult
 }
+
+/**
+ * 串接下一個可能失敗的操作
+ *
+ * @param T 原本內容的型別
+ * @param R 下一個操作的內容型別
+ * @param transform 成功時以內容執行的操作
+ * @return 成功時是 [transform] 的結果，失敗時是原本的失敗原因
+ */
+private inline fun <T, R> PersistenceResult<T>.flatMapSuccess(
+    transform: (T) -> PersistenceResult<R>,
+): PersistenceResult<R> = when (this) {
+    is PersistenceResult.Success -> transform(value)
+    is PersistenceResult.Failure -> PersistenceResult.Failure(failure)
+}
+
+/**
+ * 成功時轉換內容，轉換丟出的例外轉成失敗
+ *
+ * @param T 原本內容的型別
+ * @param R 轉換後內容的型別
+ * @param makeFailure 不是 [PersistenceFailureException] 的例外對應的失敗原因
+ * @param transform 轉換內容的函式
+ * @return 轉換後的內容；原本就失敗時是原本的失敗原因
+ */
+private inline fun <T, R> PersistenceResult<T>.mapSuccess(
+    makeFailure: (Throwable) -> PersistenceFailure,
+    transform: (T) -> R,
+): PersistenceResult<R> = flatMapSuccess { catchingFailure(makeFailure) { transform(it) } }

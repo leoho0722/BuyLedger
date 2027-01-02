@@ -22,7 +22,7 @@ class LedgerWriteCallersTest {
             "$packageDirectory/ReminderRepository.kt" to "fun save() = writer.write { orders.commit() }",
             "$packageDirectory/ReminderReader.kt" to "/** 不呼叫 handle.write */\nsuspend fun fetch() = handle.read { }",
             "data/src/commonTest/kotlin/DatabaseHandleTest.kt" to directWrite,
-            "migration/src/iosMain/kotlin/LedgerReset.kt" to directWrite,
+            "debug-support/src/commonMain/kotlin/LedgerSeeder.kt" to directWrite,
         )
 
         // When / Then

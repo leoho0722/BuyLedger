@@ -14,7 +14,6 @@ class LifecycleApiUsersTest {
     fun violations_負責的模組與測試_沒有違規() {
         // Given
         val sources = mapOf(
-            "migration/src/iosMain/kotlin/LedgerReset.kt" to "@file:OptIn(LedgerLifecycleApi::class)",
             "debug-support/src/commonMain/kotlin/LedgerSeeder.kt" to optIn,
             "data/src/commonMain/kotlin/DatabaseHandle.kt" to "@LedgerLifecycleApi\nfun create() = Unit",
             "data/src/commonMain/kotlin/LaunchLedger.kt" to "@file:OptIn(LedgerLifecycleApi::class)",
@@ -47,7 +46,7 @@ class LifecycleApiUsersTest {
         val violations = LifecycleApiUsers.violations(sources)
 
         // Then
-        val users = "只有 :migration、:debug-support"
+        val users = "只有 :debug-support"
         val expected = listOf(
             ":bridge 不可使用 @LedgerLifecycleApi (bridge/build.gradle.kts)，$users 可以",
             ":bridge 不可使用 @LedgerLifecycleApi (bridge/src/iosMain/kotlin/Reset.kt)，$users 可以",

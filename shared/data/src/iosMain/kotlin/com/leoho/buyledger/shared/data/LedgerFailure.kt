@@ -1,7 +1,7 @@
 package com.leoho.buyledger.shared.data
 
 /**
- * 交給平台的失敗原因；不含例外、名稱與欄位的值，可以寫進遷移紀錄
+ * 交給平台的失敗原因；不含例外、名稱與欄位的值，可以寫進系統紀錄
  *
  * @property entity 資料表；和特定紀錄無關時是空字串
  * @property reference 訂單或開團的編號；主檔的鍵是使用者取的名稱，一律是空字串

@@ -17,7 +17,7 @@ import com.leoho.buyledger.shared.presentation.StoreFaultReporter
 /**
  * 由 iOS App 實作、建立容器時交給共用模組的平台功能
  *
- * 容器比平台的資料庫早建立，所以實作在被呼叫時才取用底層的 Service，也不可以依賴帳本或遷移狀態
+ * 容器比平台的資料庫早建立，所以實作在被呼叫時才取用底層的 Service，也不可以依賴帳本
  *
  * @property storeFaultReporter 記錄畫面 Store 的錯誤
  * @property network 需要網路的能力
