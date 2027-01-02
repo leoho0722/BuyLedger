@@ -19,7 +19,7 @@ $B stop
 
 | 改動 | 至少要驗 |
 | --- | --- |
-| 身分驗證 | `call GET /v1/currencies <token>` 的 `none`、`expired`、`other-app`、`other-project`、`forged` 都是 401，回應不說明哪一項檢查沒過，原因只在 `log` |
+| 身分驗證 | `call GET /v1/currencies <token>` 的 `none` 是 401 `app_check_required`；`expired`、`other-app`、`other-project`、`forged` 都是 401 `app_check_invalid`，回應不說明哪一項檢查沒過，原因只在 `log` |
 | 匯率 | 更新前後各讀一次；`fault rates-down` 之後 `refresh '{"force":true}'` 失敗，但原本的資料仍讀得到 |
 | AI 摘要的憑證 | `smoke`；重新 `start` 之後先 `fault ai-provider` 再送請求，應回 503 (已經換到的 token 會留在記憶體，不重新啟動看不出失敗) |
 | 請求內容的檢查 | `call POST /v1/ai-credentials valid '<內容>'`，可以用的內容見契約的 `ai-credentials-request.json` |
@@ -27,11 +27,13 @@ $B stop
 
 `refresh` 預設的 `{}` 和排程相同，資料沒有到期就不查詢匯率服務；要觀察查詢的結果時用 `{"force":true}`。
 
-每一項都留下請求、完整的回應 (狀態碼、標頭、內容) 與對應的 log，例如 `$B call … | tee "$BL_OUT/01-rates.txt"`。log 與回應不可以出現 token、Key 或雲端資源的名稱：替身的這些值都以 `example-` 開頭，或是 `arn:` 開頭的字串，所以這個指令應該沒有輸出：
+每一項都留下請求、完整的回應 (狀態碼、標頭、內容) 與對應的 log，例如 `$B call … | tee "$BL_OUT/01-rates.txt"`。log 與回應不可以出現 token、Key 或雲端資源的名稱。替身的 Key 與資源名稱都以 `example-` 或 `arn:` 開頭，App Check token 以 `eyJ` 開頭，所以下面的指令應該沒有輸出；存下來的回應也同樣檢查，只有 AI 摘要換到的憑證例外：
 
 ```bash
-$B log | grep -E 'example-|arn:'
+$B log | grep -E 'example-|arn:|eyJ'
 ```
+
+`app-check-keys`、`identity` 與 `ai-provider` 換到的公鑰和 token 會留在記憶體，這三種失敗要在 `start` 之後、第一次請求之前設定，否則看不出效果。
 
 ## 做不到的部分
 

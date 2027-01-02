@@ -5,7 +5,7 @@
 # ///
 """在本機以和 CloudFront 相同的網址與標頭提供官網，再用 Chrome 開啟檢查；用法見 --help 或 ../website.md
 
-使用電腦已安裝的 Chrome 與暫時的設定檔，不會動到使用者開著的瀏覽器視窗。
+使用電腦已安裝的 Chrome 與暫時的設定檔，不會動到使用者開著的瀏覽器視窗
 
 環境變數：
   BL_OUT  存放截圖的資料夾 (必填，放在 repo 之外)
@@ -50,10 +50,11 @@ def read_deployment():
     security = resources["SecurityHeaders"]["Properties"]["ResponseHeadersPolicyConfig"]["SecurityHeadersConfig"]
     headers = {
         "Content-Security-Policy": security["ContentSecurityPolicy"]["ContentSecurityPolicy"].strip(),
-        "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": security["FrameOptions"]["FrameOption"],
         "Referrer-Policy": security["ReferrerPolicy"]["ReferrerPolicy"],
     }
+    if "ContentTypeOptions" in security:
+        headers["X-Content-Type-Options"] = "nosniff"
     not_found = distribution["CustomErrorResponses"][0]
     if not pages:
         sys.exit("錯誤：deploy.sh 的 upload 寫法已經改變，請更新這個腳本")
@@ -115,14 +116,22 @@ def main():
                 problems.append(f"要求外部網址：{route.request.url}")
                 route.abort()
 
+        def record_response(response):
+            print(f"{response.status} {response.url.removeprefix(address)}")
+            if response.status >= 400 and not response.request.is_navigation_request():
+                problems.append(f"{response.status}：{response.url.removeprefix(address)}")
+
         def record_console(message):
+            # 讀不到的檔案由 record_response 記錄；找不到頁面的 404 是預期的結果
+            if "status of 404" in message.text:
+                return
             if message.type in ("error", "warning"):
                 problems.append(f"{message.type}：{message.text}")
 
         page.route("**/*", block_external)
         page.on("console", record_console)
         page.on("pageerror", lambda error: problems.append(f"例外：{error}"))
-        page.on("response", lambda response: print(f"{response.status} {response.url.removeprefix(address)}"))
+        page.on("response", record_response)
         if arguments.text_scale != 100:
             # 和使用者在 Chrome 設定更改字級相同：改變 rem 的基準
             session = page.context.new_cdp_session(page)
@@ -154,8 +163,6 @@ def main():
         page.screenshot(path=file, full_page=arguments.full)
         report["path"] = page.url.removeprefix(address)
         browser.close()
-    # 找不到頁面的 404 由 Chrome 記成錯誤，是預期的結果
-    problems = [item for item in problems if "status of 404" not in item]
     print(json.dumps({**report, "problems": problems}, ensure_ascii=False, indent=2))
     print(file)
 

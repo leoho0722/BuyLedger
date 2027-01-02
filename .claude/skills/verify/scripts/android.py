@@ -4,7 +4,7 @@
 # ///
 """在 Android 模擬器上建置、操作 BuyLedger 並留下證據；用法見 --help 或 ../android.md
 
-模擬器以唯讀方式開啟：安裝的 App、帳本、設定與時間在關閉後全部消失，不會改到 AVD。
+模擬器以唯讀方式開啟：安裝的 App、帳本、設定與時間在關閉後全部消失，不會改到 AVD
 
 環境變數：
   BL_OUT        存放截圖、畫面內容與 log 的資料夾 (必填，放在 repo 之外)
@@ -92,9 +92,31 @@ def emulator_pid():
 
 
 def boot(arguments):
-    if emulator_pid():
-        print(f"模擬器已經開啟：{SERIAL}")
-        return
+    """開啟模擬器並等到可以操作；上一次中途停止時接著等，不另外開一台"""
+    pid = emulator_pid()
+    if pid:
+        command = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout
+        if f"-avd {arguments.avd} " not in command:
+            fail("自己開啟的模擬器是另一個 AVD，先執行 stop")
+    else:
+        start_emulator(arguments)
+    deadline = time.monotonic() + 300
+    while adb("shell", "getprop sys.boot_completed", check=False).stdout.strip() != b"1":
+        if not emulator_pid():
+            fail(f"模擬器沒有開啟，見 {output_directory() / 'emulator.log'}")
+        if time.monotonic() > deadline:
+            stop(arguments)
+            fail("5 分鐘內沒有開完機")
+        time.sleep(2)
+    # 畫面靜止時才讀得到內容，轉場也會讓截圖拍到一半
+    for name in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
+        shell(f"settings put global {name} 0")
+    # 電腦忙碌時，系統的「沒有回應」視窗會蓋住 App；App 自己當掉或沒有回應時由 logs 列出
+    shell("settings put global hide_error_dialogs 1")
+    print(f"已開啟 {arguments.avd} ({SERIAL})，Android {shell('getprop ro.build.version.release')}，時區 {shell('getprop persist.sys.timezone')}")
+
+
+def start_emulator(arguments):
     devices = subprocess.run([ADB, "devices"], capture_output=True, text=True, check=True).stdout.splitlines()[1:]
     if running := [line.split()[0] for line in devices if line.startswith("emulator-")]:
         fail(f"已經有模擬器在執行 ({'、'.join(running)})，可能是其他工作開的；不要關掉它，等它結束再開始")
@@ -106,26 +128,14 @@ def boot(arguments):
     command = [
         SDK / "emulator/emulator", "-avd", arguments.avd, "-port", str(PORT),
         "-read-only", "-no-snapshot", "-no-audio", "-no-boot-anim",
+        # 種子的日期以 UTC 推算，iOS 的測試模式也固定在 GMT
+        "-timezone", "Etc/UTC",
     ]
     if not arguments.window:
         command.append("-no-window")
     with open(output / "emulator.log", "w") as log:
         process = subprocess.Popen(command, stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
     (output / "emulator.pid").write_text(str(process.pid))
-    deadline = time.monotonic() + 300
-    while adb("shell", "getprop sys.boot_completed", check=False).stdout.strip() != b"1":
-        if process.poll() is not None:
-            fail(f"模擬器沒有開啟，見 {output / 'emulator.log'}")
-        if time.monotonic() > deadline:
-            stop(arguments)
-            fail("5 分鐘內沒有開完機")
-        time.sleep(2)
-    # 畫面靜止時才讀得到內容，轉場也會讓截圖拍到一半
-    for name in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
-        shell(f"settings put global {name} 0")
-    # 電腦忙碌時，系統的「沒有回應」視窗會蓋住 App；App 自己當掉或沒有回應時由 logs 列出
-    shell("settings put global hide_error_dialogs 1")
-    print(f"已開啟 {arguments.avd} ({SERIAL})，Android {shell('getprop ro.build.version.release')}")
 
 
 def stop(_):
@@ -148,6 +158,7 @@ def require_emulator():
 
 def clock(arguments):
     """固定模擬器的時間；帳本的「今天」與「本月」依它決定"""
+    require_emulator()
     moment = datetime.fromisoformat(arguments.time)
     if moment.tzinfo is None:
         fail("時間要有時區，例如 2026-04-30T00:00:00Z")
@@ -177,10 +188,15 @@ def build(_):
     if result.returncode != 0:
         lines = [line for line in log.read_text().splitlines() if re.match(r"e: |\* What|> |FAILURE", line)]
         fail("建置失敗，完整內容在 " + str(log) + "\n" + "\n".join(line[:300] for line in lines[-15:]))
+    require_no_backend()
+    print("建置完成")
+
+
+def require_no_backend():
+    """其他建置使用同一個輸出位置，而且可能帶入測試環境的設定，所以安裝之前也要檢查"""
     config = ANDROID / "app/build/generated/source/buildConfig/debug/com/leoho/buyledger/BuildConfig.java"
     if re.search(r'String (BACKEND_HOST|FIREBASE_\w+) = "[^"]', config.read_text()):
-        fail("建置出來的 App 有後端或 Firebase 的設定，不可以用來驗證")
-    print("建置完成")
+        fail("建置出來的 App 有後端或 Firebase 的設定，不可以用來驗證；重新執行 build")
 
 
 def version_key(path):
@@ -222,6 +238,8 @@ def install(_):
     for apk in ("debug/app-debug.apk", "androidTest/debug/app-debug-androidTest.apk"):
         if not (outputs / apk).exists():
             fail("還沒有建置，先執行 build")
+    require_no_backend()
+    for apk in ("debug/app-debug.apk", "androidTest/debug/app-debug-androidTest.apk"):
         adb("install", "-r", "-t", outputs / apk, timeout=300)
     set_language("zh-TW")
     print("已安裝，App 的語言是正體中文")
@@ -281,10 +299,12 @@ def import_ledger(arguments):
 
 def export_ledger(arguments):
     require_emulator()
-    shell(f"am force-stop {PACKAGE}")
     destination = Path(arguments.directory)
     if destination.exists():
-        shutil.rmtree(destination) if (destination / "BuyLedger-shared.db").exists() else fail(f"{destination} 已經存在")
+        fail(f"{destination} 已經存在，換一個名稱")
+    shell(f"am force-stop {PACKAGE}")
+    if "BuyLedger-shared.db" not in shell(f"run-as {PACKAGE} ls {LEDGER}", check=False):
+        fail("App 沒有安裝，或還沒有帳本")
     destination.mkdir(parents=True)
     archive = adb("exec-out", f"run-as {PACKAGE} tar -C {LEDGER} -cf - .").stdout
     subprocess.run(["tar", "-C", destination, "-xf", "-"], input=archive, check=True)
@@ -296,7 +316,7 @@ def export_ledger(arguments):
 
 def read_screen(text=None):
     """由 ScreenReader 讀取畫面；有 text 時先以它取代輸入中欄位的內容"""
-    option = f"-e text {base64.b64encode(text.encode()).decode()} " if text is not None else ""
+    option = f"-e text '{base64.b64encode(text.encode()).decode()}' " if text is not None else ""
     result = shell(f"am instrument -w -r {option}{READER}/.ScreenReader")
     if problem := re.search(r"INSTRUMENTATION_RESULT: problem=(.*)", result):
         return None, problem[1]

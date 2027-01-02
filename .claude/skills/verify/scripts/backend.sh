@@ -16,7 +16,7 @@ usage() {
   smoke                        以部署後使用的檢查走完四條路由，包含解開 AI 摘要的憑證
   fault <種類>                 讓一個替身失敗：database、identity、ai-provider、app-check-keys、
                                rates-down、rates-quota、rates-malformed，none 恢復正常
-  log                          印出 API 的 log
+  log                          印出 API 與匯率更新的 log
   stop                         停止並刪除執行檔
 USAGE
 }
@@ -61,6 +61,7 @@ stop() {
 start() {
   stop
   mkdir -p "$work"
+  : >"$work/refresh.log"
   # 以 overlay 換掉三個進入點，才能使用 package main 與 internal/ 的程式，又不必在 apps/backend/ 放檔案
   jq -n --arg backend "$backend" --arg skill "$skill" '{Replace: {
     ($backend + "/cmd/api/main.go"): ($skill + "/backend/api_main.go"),
@@ -93,7 +94,7 @@ refresh() {
     AWS_ACCESS_KEY_ID=example AWS_SECRET_ACCESS_KEY=example \
     RATES_TABLE="$(address table)" EXCHANGE_RATE_SECRET_ID="$(address secretId)" \
     VERIFY_RATES_ENDPOINT="$(address control)/rates" \
-    "$work/refresh" -input "${1:-"{}"}"
+    "$work/refresh" -input "${1:-"{}"}" 2> >(tee -a "$work/refresh.log" >&2)
 }
 
 call() {
@@ -123,6 +124,6 @@ case "$command" in
   call) [ $# -ge 2 ] || { usage; exit 2; }; call "$@" ;;
   smoke) smoke ;;
   fault) [ $# -eq 1 ] || { usage; exit 2; }; curl --silent --show-error --request POST "$(address control)/fault/$1"; echo ;;
-  log) cat "$work/api.log" ;;
+  log) cat "$work/api.log" "$work/refresh.log" ;;
   stop) stop; echo "已停止" ;;
 esac
