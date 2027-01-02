@@ -87,10 +87,12 @@ BuyLedger (repo)/
 | 2 | 影子期：匯入並同時寫入共用資料庫 | `05-shared-ledger-database`、`06-legacy-store-import`、`07-shadow-dual-write` | `kmp/phase-2-shadow` | 2.7.0 |
 | 3 | 改以共用資料庫為主 | `08-primary-store-switch` | `kmp/phase-3-primary-switch` | 2.8.0 |
 | 4 | 畫面狀態移到共用程式碼 | `09-shared-store-core-and-pilot`、`10-migrate-leaf-features`、`11-migrate-lookups-campaigns`、`12-migrate-orders-and-app-coordinator` | `kmp/phase-4-shared-presentation` | 3.0.0 |
-| 6 | 收尾與 App Store 上架 | `13-finalize-ios-3-0-0` | `kmp/phase-6-finalize` | 3.0.0 |
+| 6 | 收尾：停止寫回 SwiftData，出 3.0.0 的 build | `13-finalize-ios-3-0-0` | `kmp/phase-6-finalize` | 3.0.0 |
 | 5 | Android：共用程式碼的改動在 iOS 送審前併入並重出 build，Android App 接著合併 | `14-android-app-foundation`、`15-android-feature-screens` | `kmp/phase-5-android`、`kmp/phase-5-shared` | 3.0.0 (共用程式碼的改動) |
 
-- **分支**：所有工作經 PR 進 `features/kmp-3.0.0`。每個階段一條分支，每個 change 完成後開一個 PR 合回；前一個 PR 還沒合併時，下一個 change 從它的分支接著開發，不停下來等。3.0.0 上架時才合回 `main`。`main` 在這段期間只收必要的修正，合併後以 PR 併進 `features/kmp-3.0.0`。合回之後從 build 的 tag 切出 `release/ios-3.0`，Android 的後續工作從 `main` 切出、合回 `main`。
+階段 0 至 4 與階段 6 的 change 都已封存，在 `openspec/changes/archive/`；階段 5 還在進行。
+
+- **分支**：所有工作經 PR 進 `features/kmp-3.0.0`。每個階段一條分支，每個 change 完成後開一個 PR 合回；前一個 PR 還沒合併時，下一個 change 從它的分支接著開發，不停下來等。3.0.0 的 build 在手機上確認之後才合回 `main`，不等送審或上架。`main` 在這段期間只收必要的修正，合併後以 PR 併進 `features/kmp-3.0.0`。合回之後從 build 的 tag 切出 `release/ios-3.0`，Android 的後續工作從 `main` 切出、合回 `main`。
 - **build**：TestFlight build 只從 `features/kmp-3.0.0` 出，上傳後在該提交標 `ios-v<版號>-b<build>`。停止寫回 SwiftData 的第一個 build 標 tag 之後，feature branch 凍結到合回 `main` 為止，只收那個 build 的修正、送審前決定的改動 (包含階段 5)，以及沒有改到 iOS App 建置輸入的改動 (Android App、文件與 change 的封存)；改到建置輸入時要重出 build，凍結從新的 tag 起算；合回之後 iOS 3.0.x 的 build 只從 `release/ios-3.0` 出，不從 `main` 出，因為 `main` 會先收進還沒在 TestFlight 確認過的改動。
 - **收尾順序**：PR 同時帶實作與版號 → 合併 → 打包、上傳並標 tag → 在有正式資料的手機上確認 → 封存 (archive) change，不等 feature branch 合回 `main`；封存之後的調整另開 change 或 PR。Android 的 build 在沒有手機時以模擬器確認即可封存，不必先上傳到 Google Play；公開發佈前仍要在手機上確認。`09` 至 `12` 共用 `12` 的 build：依序合併後只出一個 build，一次確認，再依序封存。
 - **進場條件**：每個階段的第一個 change 先核對規格列出的條件 (例如影子期走完一輪完整代購，而且比對沒有不符)，不成立就不合併、不出 build。`08` 之後的 change 可以在條件成立之前先在自己的分支開發。
