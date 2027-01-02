@@ -1447,10 +1447,9 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 
 ### 還沒勾選的項目
 
-- **1.4**：三項設定都已完成，剩下使用者在主控台確認 Google Analytics 的資料串流、Google 信號與 Crashlytics 的記憶體快照收集。
 - **6.3**：剩下以自填金鑰產生一次摘要，以及清除後回到發放的憑證；使用自填金鑰期間要確認沒有向後端取憑證。金鑰由使用者輸入。少交一個能力時編譯失敗的紀錄在 `14` 的 `decisions.md`「突變檢查」。
 - **7.1 至 7.3**：開 PR 前的文件、測試與審查都已完成。7.1 排在 6.4 至 6.6 之後，這幾項都已勾選，剩下核對文件和目前的程式相符；7.2 與 7.3 要先核對 2026-12-28 之後的改動 (排版、改名與型別調整) 有沒有需要補跑的裝置測試與複查，再一起勾選。
-- **7.4、7.5 與 7.7**：feature branch 併回 `main` 之後的內部測試與封存。
+- **7.4、7.5 與 7.7**：使用者確認新增的差異、release 在模擬器的確認，以及封存。封存不等 feature branch 合併回 `main`，見 `13` 的 `decisions.md`「封存不等合併回 `main`」。上傳已移出，見「上傳到 Google Play 不作為 task」。
 
 ### 正式版的發佈不作為 task (2027-01-01)
 
@@ -1462,7 +1461,7 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 
 - **Firebase**：使用者同意後，主對話以 Firebase CLI 登記 Android App (顯示名稱 BuyLedger Android)，不必在主控台操作。App ID 存進 GitHub 的 `backend-test`，重新執行後端的部署流程；測試環境的 job 成功，列出的平台是 iOS、Android 與部署測試。正式環境的內容沒有改變，由使用者退回，沒有部署。
 - **本機**：六個 Gradle 屬性由腳本寫入使用者層級的設定檔，過程不顯示值。模擬器的 debug token 由使用者下指令登記，指令從 log 讀取，不顯示內容。
-- **還要使用者在主控台確認**：Android App 有自己的 Google Analytics 資料串流，Google 信號與 Crashlytics 的記憶體快照收集都是關閉。
+- **主控台的設定** (2027-01-02，使用者同意由主對話查看，沒有更動設定)：Android App 有自己的 Google Analytics 資料串流；Google 信號沒有啟用；Crashlytics 的記憶體快照收集是關閉，以 Firebase CLI 的 `crashlytics:heapdumps:status` 查得，也沒有設定儲存空間。1.4 依此勾選。
 
 ### 結果
 
@@ -1556,6 +1555,14 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
   | Block Store 的雲端還原與直傳 | 模擬器解除安裝再重裝 | 換手機後可能要重新輸入自填的金鑰 |
 
 - **維持不變** (主對話代選)：公開發佈前，使用者仍要在 Android 手機上確認同一個 build。Play Integrity 在模擬器無法確認，直接發佈時，正式版的匯率可能從第一天就不能使用。替代做法是發佈也不要求手機；沒有採用，因為使用者略過的是任務的驗證，放寬發佈條件要另外決定。
+
+## 上傳到 Google Play 不作為 task (2027-01-02)
+
+- **決定** (使用者)：`14` 的 4.7 與 `15` 的 7.5 只留 release 在模擬器的確認；建立 Play Console 的 App、簽章、上傳內部測試軌、上傳 mapping 與標 tag 移出 task，在準備上架時一次做完。7.4 中連結 Google Cloud 專案、登記 Play Integrity 與設定正式環境的 `FIREBASE_ANDROID_APP_ID` 一併移出，只留使用者確認和 iOS 的差異。
+- **理由**：當初保留上傳，是為了從 Google Play 安裝到手機實測 Play Integrity；略過 Android 實機之後，上傳了也沒有手機可以裝。兩個 change 又各上傳一次，內容重複。三項設定只有從 Google Play 安裝的 App 用得到，而且登記 Play Integrity 要先有 Google Play 產生的簽章憑證。
+- **替代做法**：維持原樣，先把簽章與上傳走通。沒有採用，因為封存會一直等使用者在 Play Console 的操作。代價是簽章、上傳或正式環境的設定有誤時，到準備上架才會發現；iOS 不受影響。
+- **規格** (主對話提出，使用者同意)：`kmp-migration-governance`「Each phase closes in a fixed order」原本要求 build 從 `main` 出並標 tag 之後才封存。補上：不上傳的 Android build 可以在合併回 `main` 之前從審查過的提交建出，不標 tag，但封存前 `main` 要有相同的程式 (這個條件已由 `13` 的「封存不等合併回 `main`」取代)；上傳到 Google Play 不作為 task。現行規格與 `13` 的 delta 同步。上傳的 build 只能從 `main` 出、公開發佈前要在手機上確認，都沒有改變。
+- **步驟的位置**：正式環境的三項設定寫進 `apps/android/README.md` 的「發佈」，封存之後仍找得到。
 
 ## 審查：最低支援版本改為 Android 16 與 431 的版號 (2027-01-02)
 

@@ -304,6 +304,8 @@ jarsigner -verify app/build/outputs/bundle/release/app-release.aab   # 要顯示
 adb install app/build/outputs/apk/release/app-release.apk            # 裝到模擬器，確認 App 能開啟
 ```
 
+還沒有上傳金鑰時，`assembleRelease` 產生的是未簽章的 `app-release-unsigned.apk`；只在模擬器確認時，可以用 SDK 的 `apksigner` 以 `~/.android/debug.keystore` 簽署再安裝，不可以用來發佈。
+
 模擬器上有 Debug 版時要先移除：套件名稱相同而簽章不同，不能直接覆蓋。
 
 第一個指令產生要上傳到 Google Play 的 AAB，並把它的 mapping 上傳到 Crashlytics，當機紀錄才看得到原本的類別與行號。之後修改過程式就要把 `versionCode` 加 1 並重新執行整個指令，不可以只上傳 mapping：Crashlytics 以版號辨識 mapping，內容不同時會還原成錯誤的位置。
@@ -314,6 +316,14 @@ adb install app/build/outputs/apk/release/app-release.apk            # 裝到模
 2. 選擇同意，兩者都開始有紀錄；重新開啟後以自己的金鑰產生一次 AI 摘要，稍後 Firebase 主控台的 Performance 出現這次的網路請求。執行速度的收集預設不寫 log，只能在主控台確認。
 3. 執行 `adb shell am crash com.leoho.buyledger`，重新開啟後，Firebase 主控台的 Crashlytics 出現這次當機。
 4. 在設定頁關閉收集，再讓 App 當掉一次；重新開啟後再同意，主控台沒有這次當機。
+
+### 讓正式環境接受 Android App
+
+三項各設定一次，都要在第一次從 Google Play 安裝測試之前完成：第 1 項在建立 Play Console 的 App 之後，第 2 項在設定 Play App Signing、看得到憑證之後 (建立 App 與設定簽章見下一節)。沒有完成時，從 Google Play 安裝的 App 取不到匯率，也沒有後端提供的 AI 摘要，其他功能不受影響：
+
+1. **Google Play Console**：把 App 連結到 Firebase 專案的 Google Cloud 專案，操作的帳號要是該專案的擁有者。
+2. **Firebase**：在 App Check 以 Play Integrity 登記 Android App，填 Play App Signing 憑證的 SHA-256，`PLAY_RECOGNIZED` 與 `LICENSED` 都設為必要。登記錯誤時，修正後要重新開啟 App：SDK 驗證失敗後會停止嘗試一天。
+3. **GitHub**：在 `backend-production` 新增 secret `FIREBASE_ANDROID_APP_ID`，從 `main` 手動執行後端的部署並核准正式環境，job 摘要列出的平台要有 iOS 與 Android；再依 [`apps/backend/README.md`](../backend/README.md) 確認已安裝的 iOS App 仍能取得匯率。
 
 ### 上傳到內部測試軌
 
