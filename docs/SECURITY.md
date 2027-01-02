@@ -67,7 +67,7 @@ repo 是公開的，所以這裡只寫原則，以及其他公開文件已經寫
 ### CI、部署與發佈
 
 - **GitHub 不保存長期有效的雲端憑證**：部署以 OpenID Connect 取得短效憑證，每個環境的部署身分只信任這個 repo 對應的 GitHub environment；部署 workflow 的第三方 action 都固定在 commit。詳見 [`backend-deployment`](../openspec/specs/backend-deployment/spec.md)。
-- **上傳前檢查供應商的 Key 沒有進入 App**，不為了讓打包通過而放寬；iOS 也檢查打包的 log。詳見 [iOS 外部服務規則](../.claude/rules/ios-integrations.md)的「外部 API」、[iOS README](../apps/ios/README.md) 的「發佈 TestFlight」與 [Android README](../apps/android/README.md) 的「建置與測試」。
+- **上傳前檢查 Key 沒有進入 App**：iOS 檢查兩家供應商的 Key，也檢查打包的 log，不為了讓打包通過而放寬；Android 檢查 AI 供應商的金鑰。詳見 [iOS 外部服務規則](../.claude/rules/ios-integrations.md)的「外部 API」、[iOS README](../apps/ios/README.md) 的「發佈 TestFlight」與 [Android README](../apps/android/README.md) 的「建置與確認」。
 - **App Store Connect 的 `.p8` 與 Android 的上傳金鑰不進 repo**。詳見 [iOS README](../apps/ios/README.md) 與 [Android README](../apps/android/README.md) 的「上傳金鑰」。
 
 ### 公開的 repo 與 log
@@ -85,7 +85,7 @@ repo、issue、PR 與 workflow 的 log 都當成公開的：不寫憑證、帳�
 - **正式環境使用 API Gateway 的預設主機名稱，不用自訂網域** (2026-12-27 接受)：更換 AWS 帳號或 API 類型後，已安裝的 App 要更新才連得到後端。依據：[`13-finalize-ios-3-0-0` 的決策](../openspec/changes/archive/2027-01-02-13-finalize-ios-3-0-0/decisions.md)的「正式主機名稱與 Kotlin」。
 - **Android 的偏好設定檔毀損時回到預設值，包含關閉帳本保護** (2026-12-27 接受)：下次進入 App 時說明一次。依據：[`15-android-feature-screens` 的決策](../openspec/changes/15-android-feature-screens/decisions.md)的 B3。
 - **暫時讀不到偏好設定時，iOS 不會因此鎖定** (2027-01-02 接受)：iOS 分辨不出「讀不到」與「沒有開啟」；Android 在裝置能驗證時先鎖定。依據：同一份決策的「暫時讀不到偏好設定檔時的 App 鎖定」。
-- **3.0.0 (427) 與更早的版本內建 ExchangeRate-API 的 Key，後端沿用同一把，不換新** (2027-01-02 接受)：外洩時查詢額度可能用完，匯率暫時不更新，到時再換新。前提是這些版本沒有公開上架，在 TestFlight 也已過期；它們的打包 log 與 archive 不可分享。依據：[`13-finalize-ios-3-0-0` 的決策](../openspec/changes/archive/2027-01-02-13-finalize-ios-3-0-0/decisions.md)的「舊版 build 與內建的 Key」。
+- **3.0.0 (427) 與更早的版本內建 ExchangeRate-API 的 Key，後端沿用同一把，不換新** (2027-01-02 接受)：外洩時查詢額度可能用完，匯率暫時不更新，到時再換新。前提是這些版本沒有公開上架，在 TestFlight 也已過期；它們的打包 log 與 archive 不可分享。依據：[`13-finalize-ios-3-0-0` 的決策](../openspec/changes/archive/2027-01-02-13-finalize-ios-3-0-0/decisions.md)的「舊版 build 與內建的 Key」，以及 [iOS README](../apps/ios/README.md) 的「內建 Key 的舊版 App」。
 
 ## 已知但還沒接受的風險
 
