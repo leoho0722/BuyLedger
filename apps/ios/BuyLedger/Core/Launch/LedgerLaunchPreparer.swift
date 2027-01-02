@@ -1,0 +1,162 @@
+//
+//  LedgerLaunchPreparer.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2027/1/2.
+//
+
+import BuyLedgerSharedCapabilities
+import BuyLedgerSharedData
+import KotlinRuntime
+import Synchronization
+
+/// 把開啟帳本的結果交給共用的啟動階段，並執行使用者在阻擋畫面選的處置
+final class LedgerLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPreparer {
+
+    // MARK: - Properties
+
+    /// 開啟帳本與各種處置的步驟
+    private let procedure: LedgerLaunchProcedure
+
+    /// 由鎖保護的結果與接收端
+    private let lockedState = Mutex(State())
+
+    // MARK: - Init
+
+    /// 指定開啟帳本的步驟，建立時不開始準備
+    ///
+    /// - Parameter procedure: 開啟帳本與各種處置的步驟
+    init(procedure: LedgerLaunchProcedure) {
+        self.procedure = procedure
+        super.init()
+    }
+
+    // MARK: - Internal Method
+
+    /// 目前的結果，第一個畫面與處置做完時使用
+    ///
+    /// - Returns: 目前的結果，開始準備之前是還在判斷
+    func currentReadiness() -> any SharedCapabilities.LaunchReadiness {
+        lockedState.withLock { $0.result }.sharedReadiness
+    }
+
+    /// 開始準備並送出每次改變的結果，帳本可以使用時返回
+    ///
+    /// - Parameter emitter: 接收結果的物件
+    /// - Throws: 呼叫端被取消時丟出 `CancellationError`
+    func prepare(emitter: any SharedCapabilities.LaunchReadinessEmitter) async throws {
+        let receiver = KotlinReference(emitter)
+        let untilUsable = AsyncStream<Never> { continuation in
+            lockedState.withLock { $0.attach(receiver, continuation) }
+        }
+        defer {
+            lockedState.withLock { $0.detach() }
+        }
+
+        let result = try await procedure.start()
+        lockedState.withLock { $0.change(to: result) }
+        // 之後的結果由 `resolve` 送出，所以接收端要留到帳本可以使用
+        for await _ in untilUsable {}
+        try Task.checkCancellation()
+    }
+
+    /// 執行使用者選的處置，做完才返回；目前的原因和說明的不同，或沒有提供這個處置時不執行
+    ///
+    /// - Parameters:
+    ///   - resolutionCode: `LaunchResolution` 的代碼
+    ///   - explanation: 使用者做選擇時的說明
+    /// - Throws: 呼叫端被取消時丟出 `CancellationError`
+    func resolve(resolutionCode: String, explanation: String) async throws {
+        let problem = lockedState.withLock {
+            $0.beginResolving(resolutionCode, for: explanation)
+        }
+        guard let problem else {
+            return
+        }
+
+        do {
+            let result = try await procedure.retry(problem)
+            lockedState.withLock { $0.change(to: result) }
+        } catch {
+            lockedState.withLock { $0.change(to: .unusable(problem)) }
+            throw error
+        }
+    }
+}
+
+// MARK: - Nested Types
+
+private extension LedgerLaunchPreparer {
+
+    /// 由鎖保護的結果與接收端
+    ///
+    /// 在鎖裡送出結果，順序才會一致，`prepare(emitter:)` 返回之後也不會再送出；接收端只把結果放進佇列，不會等待
+    struct State: Sendable {
+
+        /// 目前的結果
+        private(set) var result = LedgerLaunchResult.preparing(isResolving: false)
+
+        /// 接收結果的物件，沒有在觀察時為 `nil`
+        private var receiver: KotlinReference<any SharedCapabilities.LaunchReadinessEmitter>?
+
+        /// 帳本可以使用時結束的串流
+        private var untilUsable: AsyncStream<Never>.Continuation?
+
+        /// 換成新的接收端，先送出目前的結果
+        ///
+        /// - Parameters:
+        ///   - receiver: 接收結果的物件
+        ///   - untilUsable: 帳本可以使用時結束的串流
+        mutating func attach(
+            _ receiver: KotlinReference<any SharedCapabilities.LaunchReadinessEmitter>,
+            _ untilUsable: AsyncStream<Never>.Continuation
+        ) {
+            self.receiver = receiver
+            self.untilUsable = untilUsable
+            send()
+        }
+
+        /// 不再送出結果
+        mutating func detach() {
+            receiver = nil
+            untilUsable = nil
+        }
+
+        /// 換成新的結果並送出
+        ///
+        /// - Parameter result: 新的結果
+        mutating func change(to result: LedgerLaunchResult) {
+            self.result = result
+            send()
+        }
+
+        /// 可以執行處置時換成執行中，同一個處置因此不會執行兩次
+        ///
+        /// - Parameters:
+        ///   - resolutionCode: 處置的代碼
+        ///   - explanation: 使用者做選擇時的說明
+        /// - Returns: 使用者做選擇時的原因；不能執行時為 `nil`
+        mutating func beginResolving(
+            _ resolutionCode: String,
+            for explanation: String
+        ) -> LedgerLaunchResult.LedgerProblem? {
+            guard case .unusable(let problem) = result,
+                  problem.explanation == explanation,
+                  problem.reason.choices.contains(where: { $0.resolution.code == resolutionCode })
+            else {
+                return nil
+            }
+
+            change(to: .preparing(isResolving: true))
+            return problem
+        }
+
+        /// 送出目前的結果
+        private func send() {
+            receiver?.object.emit(readiness: result.sharedReadiness)
+            if case .usable = result {
+                untilUsable?.finish()
+            }
+        }
+    }
+}

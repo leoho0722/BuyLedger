@@ -22,7 +22,7 @@
 
 ## 3. iOS 啟動準備
 
-- [ ] 3.1 [after: 2.4] (需要完整的開啟結果與原因) 依「iOS 啟動準備改成小型的 Swift 實作」與「有舊檔案而沒有帳本時，不當成第一次安裝」，新增 `Core/Launch/` 的啟動準備：檢查並清理照片後才回報可以使用；帳本遺失時擋住，不建立也不刪除任何檔案 (「The iOS launch opens, upgrades and checks the ledger before the normal interface」)。驗證：單元測試涵蓋該需求除了實際升級以外的每個情況，實際升級由 5.2 驗證；原始碼掃描確認開啟入口只出現在允許的位置
+- [x] 3.1 [after: 2.4] (需要完整的開啟結果與原因) 依「iOS 啟動準備改成小型的 Swift 實作」與「有舊檔案而沒有帳本時，不當成第一次安裝」，新增 `Core/Launch/` 的啟動準備：檢查並清理照片後才回報可以使用；帳本遺失時擋住，不建立也不刪除任何檔案 (「The iOS launch opens, upgrades and checks the ledger before the normal interface」)。驗證：單元測試涵蓋該需求除了實際升級以外的每個情況，實際升級由 5.2 驗證；原始碼掃描確認開啟入口只出現在允許的位置
 - [ ] 3.2 [after: 3.1] (接在同一個型別) 依「帳本打不開時的移開改用新的目錄與紀錄檔」「連續三次中斷的保護兩個平台都有」與「iOS 啟動紀錄讀不懂與備份時的處理」，完成三次中斷的保護、確認後移開、中斷後接著做與取消移開，移開沒有完成時的說明和 Android 相同並由螢幕閱讀器讀出，以及沒有帳本目錄時從空白帳本開始；紀錄不含個人內容 (「A ledger is moved aside only after confirmation and is kept」「A ledger that cannot be used is recorded without personal content」)。驗證：單元測試逐列涵蓋 design 的處置表，模擬每一步中斷與紀錄寫不進去，包含確認後只留下空的資料庫檔案、確認記不下來、取消移開之後帳本不見，以及次數是三而且有還沒做完的移開，照片與資料庫檔的雜湊不變
 - [ ] 3.3 [after: 3.2] (使用同一份啟動紀錄) 依「依固定清單刪除舊檔案」，帳本確認可用，而且之前已經有另一次啟動確認過時，在背景刪除清單上的檔案；舊檔案可能是唯一的資料時標記保留 (「Files of the removed SwiftData store are deleted after the ledger is confirmed usable」)。驗證：在暫存目錄測試該需求的每個情況 (包含標記寫不進去)、清除移開的紀錄後標記仍在、紀錄讀不懂後啟動三次都不刪、清單每一項都刪除、清單以外與名稱相近的檔案不刪
 

@@ -174,3 +174,13 @@
 - iOS (iPhone 17、27.2)：`LaunchLedgerBridgeTests` 與 `SharedLedgerBridgeTests` 共 11 個通過；`:bridge` 的 iOS 測試 35 個通過；`:data` 的 300 個中 289 個通過，其餘 11 個以較小的組別執行都通過。
 - 那 11 個失敗是因為檔案描述元用完：在已開機的模擬器執行時上限是 256，既有的照片與讀取測試沒有關閉資料庫，累積後超過。新增的升級、移開與毀損流程執行後沒有殘留開啟的檔案，正式程式也沒有。CI 以獨立模式執行，不受這個上限影響，所以這次不改既有的測試。
 - Android (API 36 與 37.2)：`:data` 的裝置測試、`LedgerFailureFlowTest` 20 個與備份的測試都通過。兩個「移開途中中斷」的測試直接改目錄名稱，現在也先刪除開啟過帳本的紀錄，和 App 移開時相同；另外新增帳本不見之後從空白帳本開始的完整流程。
+
+### 3.1 iOS 的啟動準備
+
+- 分成四個型別：`LedgerLaunchPreparer` 只和共用的啟動階段溝通，`LedgerLaunchProcedure` 是開啟與處置的步驟，`LaunchRecordStore` 讀寫啟動紀錄，`LegacyStoreFiles` 是舊檔案的清單。Android 全部寫在一個型別；iOS 多了紀錄檔共用與舊檔案的規則，合在一起太長。
+- 帳本可以使用時 `prepare` 就返回，和 Android 相同。處置被取消時回到原本的原因，不停在準備中。
+- 啟動紀錄寫進檔案但無法確認已經存到儲存裝置時，回報沒有存下；取消移開遇到這種情況時，記憶體仍當成移開存在，下一次再試會重新寫入，不會先開啟帳本。
+- 列不出 Application Support 的內容時當成有舊檔案：寧可說明帳本遺失，也不在看不清楚時建立空的帳本。
+- 紀錄的錯誤只寫 `domain` 與 `code`，不寫訊息，因為訊息會有檔案路徑。
+- 新的啟動準備還沒有接上 App，舊的流程不變，4.2 才更換。
+- 驗證：新增的單元測試與守門測試，加上 `LayerBoundaryTests`、`UncheckedSendableScanTests`、`DependencyConventionScanTests`，在 iPhone 17 (27.2) 通過。測試抓到一個錯誤：寫入失敗時仍回報已經存下，已修正。
