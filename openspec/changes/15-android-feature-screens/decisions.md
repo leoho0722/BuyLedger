@@ -1720,7 +1720,7 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 | 建議：其他視窗改了同一個開團的提醒時，這個視窗的舊提示沒有收回 | 由佇列一起收回 |
 | 建議：`CampaignView` 多餘的 import、開團識別碼的說明不正確 | 移除 import；失敗的通知不再帶識別碼 |
 
-- **第二次複查** (同一位審查者，只看第一次複查之後的差異，`xhigh`)：沒有必修，建議 2 項留到 7.9 的 PR 一起做，不在這裡再改程式：`CampaignReminderQueue.reconciler` 改成 `private`；補「其他視窗成功更新提醒時收回舊提示」的測試。
+- **第二次複查** (同一位審查者，只看第一次複查之後的差異，`xhigh`)：沒有必修，建議 2 項：`CampaignReminderQueue.reconciler` 改成 `private`，依使用者 2027-01-02 的要求在這個 PR 改；補「其他視窗成功更新提醒時收回舊提示」的測試，留到 7.9 的 PR。
 - **文案改寫之後的驗證**：iOS 的 `LaunchBlockTests`、`LaunchBlockReasonTests`、字串目錄與掃描守門通過；重錄 28 張快照，看過淺色與最大字級的每一張和五張深色，再跑一次全部通過；`LaunchRecoveryUITests` 2 個通過。Android 的單元測試 (含跨平台文字比對)、Lint 與截圖比對通過，重錄 4 張參考圖；API 37 模擬器的 `LedgerFailureFlowTest` 19 個通過。沒有最大字級下新按鈕的截圖，同一種按鈕較長的文字已有截圖，會完整換行。
 - **第三次複查** (同一位審查者，只看文案改寫的差異，`xhigh`)：沒有必修，建議 6 項全部採用：「不還原並繼續」的確認視窗補上後果；有舊資料時的說法改成每種情況都成立；補充說明改回「仍無法使用」，較新版本寫入時不提重試；沒有做完時改說還沒準備好新的帳本；README 的標題和程式一致；測試確認視窗的標題。其中「找不到帳本」時仍寫原本的檔案會留著，不另外改：照片可能還在，也沒有檔案會被刪除。
 - **第三次複查的修正之後重跑**：iOS 的 `LaunchBlockTests`、`LaunchBlockReasonTests`、`SnapshotLaunchBlockTests` (重錄 12 張) 與字串目錄通過，`LaunchRecoveryUITests` 2 個通過；Android 的單元測試、Lint 與 `LedgerFailureFlowTest` 19 個通過。

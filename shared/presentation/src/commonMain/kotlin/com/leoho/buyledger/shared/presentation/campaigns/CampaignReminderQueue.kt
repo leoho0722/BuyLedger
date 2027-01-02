@@ -34,8 +34,8 @@ public class CampaignReminderQueue(
     /** 還沒告知的結果與正在收取的清單 */
     private val board = MutableStateFlow(Board())
 
-    /** 寫入系統行事曆的部分；清單與詳情刪除開團時也用它，和提醒的要求排在同一個順序 */
-    internal val reconciler = CampaignReminderReconciler(edits, scheduler, turns)
+    /** 寫入系統行事曆的部分；直接使用時不會收回其他視窗的提示，所以其他程式只經 [request] 與 [deleteCampaign] */
+    private val reconciler = CampaignReminderReconciler(edits, scheduler, turns)
 
     /** 有工作正在處理或等待的開團數量，供測試確認 */
     internal val activeCampaignCount: Int
