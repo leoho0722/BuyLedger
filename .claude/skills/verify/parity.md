@@ -2,7 +2,7 @@
 
 兩個 App 的資料庫由同一個共用模組讀寫，檔案格式相同。做法是把 iOS 的測試帳本原封不動放進 Android，兩邊固定在同一個時間，再比對同一個畫面的文字與數字。公式本身由 `shared/` 的測試與對照檔確認，這裡確認的是畫面實際顯示的結果。
 
-兩台模擬器不同時開，先做 iOS。
+兩台模擬器不同時操作，先做 iOS，停止 App 之後才開 Android。
 
 ## 1. iOS：記錄畫面並取出帳本
 
@@ -21,10 +21,11 @@ $UI launch -BLUITest -BLUITestSeed campaignsWithOrders -BLUITestLanguage traditi
 mobilebuildmcp simulator stop --simulator-id "$BL_SIM" --bundle-id com.leoho.BuyLedger
 find "$HOME/Library/Developer/CoreSimulator/Devices/$BL_SIM/data/Containers/Data/Application" \
   -path '*BuyLedgerUITest*' -name BuyLedger-shared.db -exec ls -lT {} +
-cp -R <最新的那一個所在的目錄>/ "$BL_OUT/ios-ledger-1"   # 每次換一個新的名稱，目的地已經存在時會留下舊的帳本
+# 目的地已經存在時不複製，兩份帳本會混在一起；換一個名稱
+[ ! -e "$BL_OUT/ios-ledger-1" ] && cp -R <最新的那一個所在的目錄>/ "$BL_OUT/ios-ledger-1"
 ```
 
-`.db` 只有幾 KB 是正常的，內容多半還在旁邊的 `-wal`，所以要複製整個目錄。路徑一定要含 `BuyLedgerUITest`：沒有的那一份是正式模式的帳本，不可以取出。完成後只關閉自己開啟的那一台：`xcrun simctl shutdown "$BL_SIM"` (`mobilebuildmcp` 沒有關機指令)。
+`.db` 只有幾 KB 是正常的，內容多半還在旁邊的 `-wal`，所以要複製整個目錄。路徑一定要含 `BuyLedgerUITest`：沒有的那一份是正式模式的帳本，不可以取出。iOS 的模擬器不關機，原因見 `SKILL.md`。
 
 ## 2. Android：放進同一份帳本
 

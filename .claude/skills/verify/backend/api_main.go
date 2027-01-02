@@ -83,7 +83,7 @@ func serve(statePath string) error {
 	}
 	d.ratesFault.Store("")
 	d.appCheck = appchecktest.New(process{}, d.key)
-	d.aws.SetSecret(secretID, awstest.Secret{Value: ratesKey, VersionID: "example-version"})
+	d.aws.SetSecret(secretID, awstest.Secret{Value: ratesKey, VersionID: "1"})
 
 	menu, err := aimodels.Load()
 	if err != nil {

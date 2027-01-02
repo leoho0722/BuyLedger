@@ -35,6 +35,10 @@ SERIAL = f"emulator-{PORT}"
 
 SKILL = Path(__file__).resolve().parent.parent
 ANDROID = SKILL.parents[2] / "apps/android"
+APKS = [
+    ANDROID / "app/build/outputs/apk" / name
+    for name in ("debug/app-debug.apk", "androidTest/debug/app-debug-androidTest.apk")
+]
 SDK = Path(os.environ.get("ANDROID_HOME") or Path.home() / "Library/Android/sdk")
 ADB = SDK / "platform-tools/adb"
 
@@ -113,7 +117,10 @@ def boot(arguments):
         shell(f"settings put global {name} 0")
     # 電腦忙碌時，系統的「沒有回應」視窗會蓋住 App；App 自己當掉或沒有回應時由 logs 列出
     shell("settings put global hide_error_dialogs 1")
-    print(f"已開啟 {arguments.avd} ({SERIAL})，Android {shell('getprop ro.build.version.release')}，時區 {shell('getprop persist.sys.timezone')}")
+    zone = shell("getprop persist.sys.timezone")
+    if zone not in ("Etc/UTC", "UTC", "GMT"):
+        fail(f"模擬器的時區是 {zone}，不是 UTC，日期會和種子與 iOS 不同")
+    print(f"已開啟 {arguments.avd} ({SERIAL})，Android {shell('getprop ro.build.version.release')}，時區 {zone}")
 
 
 def start_emulator(arguments):
@@ -181,6 +188,9 @@ def build(_):
         f"-Dbuyledger.verify.seed={sources / 'seed'}", *NO_BACKEND,
         ":app:assembleDebug", ":app:assembleDebugAndroidTest",
     ]
+    # 建置失敗時不留下舊的 App，否則 install 會裝到它
+    for apk in APKS:
+        apk.unlink(missing_ok=True)
     with open(log, "w") as file:
         result = subprocess.run(
             command, cwd=ANDROID, stdout=file, stderr=file, env={**os.environ, "ANDROID_HOME": str(SDK)}
@@ -234,13 +244,12 @@ def install(_):
     # 每次編譯的簽章都不同，不能直接覆蓋
     adb("uninstall", READER, check=False)
     adb("install", "-t", build_reader(), timeout=300)
-    outputs = ANDROID / "app/build/outputs/apk"
-    for apk in ("debug/app-debug.apk", "androidTest/debug/app-debug-androidTest.apk"):
-        if not (outputs / apk).exists():
+    for apk in APKS:
+        if not apk.exists():
             fail("還沒有建置，先執行 build")
     require_no_backend()
-    for apk in ("debug/app-debug.apk", "androidTest/debug/app-debug-androidTest.apk"):
-        adb("install", "-r", "-t", outputs / apk, timeout=300)
+    for apk in APKS:
+        adb("install", "-r", "-t", apk, timeout=300)
     set_language("zh-TW")
     print("已安裝，App 的語言是正體中文")
 
