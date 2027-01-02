@@ -215,16 +215,8 @@ class MigrationStateRepositoryTest {
     fun edit_交易中途失敗_值與問題都沒有寫入() = runTest {
         // Given
         lateinit var driver: FailingQueryDriver
-        val factory = object : DriverFactory() {
-            private val base = memoryDriverFactory()
-
-            override fun readSchemaVersion(location: LedgerStorageLocation) = base.readSchemaVersion(location)
-
-            override fun open(location: LedgerStorageLocation) =
-                FailingQueryDriver(base.open(location)).also { driver = it }
-
-            override fun indicatesDamage(error: Throwable) = base.indicatesDamage(error)
-        }
+        val factory =
+            WrappingDriverFactory(memoryDriverFactory()) { opened -> FailingQueryDriver(opened).also { driver = it } }
         val handle = DatabaseHandle(factory, Clock.System, Dispatchers.Default)
         val temporary = TemporaryLedger()
         assertEquals(CreateDatabaseResult.Created, handle.create(temporary.location))

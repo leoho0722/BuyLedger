@@ -56,6 +56,9 @@ public enum class LaunchFailureReason(vararg resolutions: LaunchResolution) {
     /** 檔案毀損：內容不是資料庫、完整性檢查沒有通過，或原本的內容不見了；再試一次不會改變檔案 */
     DAMAGED(LaunchResolution.RETRY, LaunchResolution.MOVE_ASIDE),
 
+    /** 檔案沒有毀損，但沒有更新成這個版本的格式；內容沒有改變，不提供移開，以免移走完好的帳本 */
+    NOT_UPGRADED(LaunchResolution.RETRY),
+
     /** 沒有帳本，也建立不出新的，例如空間不足；沒有帳本可以移開 */
     NOT_CREATED(LaunchResolution.RETRY),
 

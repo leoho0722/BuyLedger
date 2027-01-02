@@ -6,7 +6,9 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteDatabaseCorruptException
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 import java.io.File
@@ -15,8 +17,19 @@ import java.io.File
  * Android 的資料庫連線
  *
  * @property context 開啟資料庫使用的 Android context
+ * @param schema 建立與升級資料庫使用的 schema
  */
-public class AndroidDriverFactory(private val context: Context) : DriverFactory() {
+public class AndroidDriverFactory internal constructor(
+    private val context: Context,
+    schema: SqlSchema<QueryResult.Value<Unit>>,
+) : DriverFactory(schema) {
+
+    /**
+     * 使用目前版本的 schema
+     *
+     * @param context 開啟資料庫使用的 Android context
+     */
+    public constructor(context: Context) : this(context, LedgerDatabase.Schema)
 
     /**
      * 以 [SQLiteDatabase] 讀取資料庫檔案記錄的 schema 版本
@@ -27,6 +40,16 @@ public class AndroidDriverFactory(private val context: Context) : DriverFactory(
      */
     override fun readSchemaVersion(location: LedgerStorageLocation): Long =
         openUnchanged(location).use { it.version.toLong() }
+
+    /**
+     * 以唯讀的連線執行 `quick_check`
+     *
+     * @param location 資料庫與照片的位置，檔案必須存在
+     * @return 每一頁都讀得出來時為 `true`
+     * @throws Exception 檔案讀不出來，或檢查沒有執行完時
+     */
+    override fun isIntact(location: LedgerStorageLocation): Boolean =
+        openUnchanged(location).use { DatabaseUtils.stringForQuery(it, "PRAGMA quick_check(1)", null) == "ok" }
 
     /**
      * 確認既有的檔案沒有毀損，再以 [AndroidSqliteDriver] 開啟資料庫
@@ -41,16 +64,18 @@ public class AndroidDriverFactory(private val context: Context) : DriverFactory(
      */
     override fun open(location: LedgerStorageLocation): SqlDriver {
         // 還沒有內容的檔案由系統建立
-        if (File(location.databasePath).length() > 0) openUnchanged(location).use(::requireIntact)
+        if (File(location.databasePath).length() > 0 && !isIntact(location)) {
+            throw SQLiteDatabaseCorruptException("quick_check 沒有通過")
+        }
         return AndroidSqliteDriver(
-            schema = LedgerDatabase.Schema,
+            schema = schema,
             context = context,
             name = location.databasePath,
             factory = { configuration ->
                 // 沒有先指定時，系統開啟後會換成別的日誌模式，之後才換回 WAL，每次開啟都改寫檔案
                 FrameworkSQLiteOpenHelperFactory().create(configuration).apply { setWriteAheadLoggingEnabled(true) }
             },
-            callback = LedgerDatabaseCallback(),
+            callback = LedgerDatabaseCallback(schema),
         )
     }
 
@@ -88,18 +113,12 @@ public class AndroidDriverFactory(private val context: Context) : DriverFactory(
     }
 
     /**
-     * 確認資料庫的每一頁都讀得出來
+     * 開啟資料庫時套用連線設定，並避免毀損的檔案被刪除
      *
-     * @param database [openUnchanged] 開啟的連線
-     * @throws SQLiteDatabaseCorruptException 有一頁毀損時
+     * @param schema 建立與升級資料庫使用的 schema
      */
-    private fun requireIntact(database: SQLiteDatabase) {
-        val report = DatabaseUtils.stringForQuery(database, "PRAGMA quick_check(1)", null)
-        if (report != "ok") throw SQLiteDatabaseCorruptException("quick_check 沒有通過")
-    }
-
-    /** 開啟資料庫時套用連線設定，並避免毀損的檔案被刪除 */
-    private class LedgerDatabaseCallback : AndroidSqliteDriver.Callback(LedgerDatabase.Schema) {
+    private class LedgerDatabaseCallback(schema: SqlSchema<QueryResult.Value<Unit>>) :
+        AndroidSqliteDriver.Callback(schema) {
 
         /**
          * 開啟外鍵檢查，並把同步模式設為 `FULL`；WAL 在建立連線時已經開啟

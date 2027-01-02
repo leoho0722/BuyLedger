@@ -135,6 +135,22 @@ class AndroidLaunchPreparerTest {
         assertEquals(listOf("openAndCheck"), ledger.calls)
     }
 
+    // spectra-scenario: android-app / The upgrade does not complete
+    /** 驗證沒有更新完成時只提供再試一次，不提供移開，也不建立帳本 */
+    @Test
+    fun prepare_沒有更新完成_只提供再試一次() = runTest {
+        // Given
+        val failure = LaunchLedgerResult.Failed(LaunchFailureReason.NOT_UPGRADED, errorType = "SQLiteFullException")
+        val ledger = MockLaunchLedger(openResult = failure)
+
+        // When
+        val readiness = prepare(makePreparer(ledger))
+
+        // Then
+        assertFailure(readiness.last(), LaunchFailureReason.NOT_UPGRADED, LaunchResolution.RETRY)
+        assertEquals(listOf("openAndCheck"), ledger.calls)
+    }
+
     /** 驗證帳本由較新版本寫入時說明原因，不修改帳本 */
     @Test
     fun prepare_帳本的版本較新_說明原因() = runTest {

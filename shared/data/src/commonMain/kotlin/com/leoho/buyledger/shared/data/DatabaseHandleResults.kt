@@ -26,10 +26,10 @@ public sealed interface OpenDatabaseResult {
     /**
      * 檔案存在但沒有開啟
      *
-     * @property reason 檔案確定毀損，或只是這次沒有開啟
-     * @property cause 原本的例外
+     * @property reason 檔案確定毀損、只是這次沒有開啟，或升級沒有完成
+     * @property cause 原本的例外；檢查執行完而沒有通過時為 `null`
      */
-    public data class Unreadable(val reason: UnreadableReason, val cause: Throwable) : OpenDatabaseResult
+    public data class Unreadable(val reason: UnreadableReason, val cause: Throwable?) : OpenDatabaseResult
 
     /** 已經開啟，沒有做任何事 */
     public data object AlreadyOpen : OpenDatabaseResult
@@ -41,8 +41,11 @@ public enum class UnreadableReason {
     /** SQLite 回報檔案的內容不正確，再試一次也打不開 */
     DAMAGED,
 
-    /** 沒有判定檔案毀損，例如空間不足、讀寫錯誤、檔案被鎖住或升級失敗；再試一次可能會成功 */
+    /** 沒有判定檔案毀損，例如空間不足、讀寫錯誤或檔案被鎖住；再試一次可能會成功 */
     NOT_OPENED,
+
+    /** 檔案沒有毀損，但 schema 沒有升級完成；檔案維持原本的版本與內容 */
+    NOT_UPGRADED,
 }
 
 /** [DatabaseHandle.create] 的結果 */

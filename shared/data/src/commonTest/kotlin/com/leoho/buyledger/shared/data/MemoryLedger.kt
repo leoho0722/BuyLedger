@@ -34,15 +34,7 @@ internal class MemoryLedger(val handle: DatabaseHandle, val driver: SqlDriver) {
 @OptIn(LedgerLifecycleApi::class)
 internal suspend fun makeMemoryLedger(dispatcher: CoroutineDispatcher = Dispatchers.Default): MemoryLedger {
     lateinit var openedDriver: SqlDriver
-    val factory = object : DriverFactory() {
-        private val base = memoryDriverFactory()
-
-        override fun readSchemaVersion(location: LedgerStorageLocation) = base.readSchemaVersion(location)
-
-        override fun open(location: LedgerStorageLocation) = base.open(location).also { openedDriver = it }
-
-        override fun indicatesDamage(error: Throwable) = base.indicatesDamage(error)
-    }
+    val factory = WrappingDriverFactory(memoryDriverFactory()) { opened -> opened.also { openedDriver = it } }
     val handle = DatabaseHandle(factory, Clock.System, dispatcher)
     val temporary = TemporaryLedger()
     assertEquals(CreateDatabaseResult.Created, handle.create(temporary.location))

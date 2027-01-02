@@ -21,7 +21,7 @@ public interface LaunchLedger {
     public fun hasDatabaseFile(): Boolean
 
     /**
-     * 開啟既有的帳本並檢查有沒有毀損；沒有帳本時不建立任何檔案
+     * 開啟既有的帳本，版本較舊時先升級，再檢查有沒有毀損；沒有帳本時不建立任何檔案
      *
      * @return 可以使用、沒有帳本，或不能使用的原因
      */
@@ -134,6 +134,7 @@ private class SharedLaunchLedger(private val handle: DatabaseHandle, private val
         is OpenDatabaseResult.Unreadable -> when (opened.reason) {
             UnreadableReason.DAMAGED -> makeFailure(LaunchFailureReason.DAMAGED, opened.cause)
             UnreadableReason.NOT_OPENED -> makeFailure(LaunchFailureReason.UNREADABLE, opened.cause)
+            UnreadableReason.NOT_UPGRADED -> makeFailure(LaunchFailureReason.NOT_UPGRADED, opened.cause)
         }
     }
 

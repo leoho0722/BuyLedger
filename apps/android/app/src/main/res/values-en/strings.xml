@@ -19,6 +19,8 @@
     <string name="launch_block_message_shared_unreadable">Your ledger and photo files are still on this device. Retry, or reopen the app. If it still won\'t open, free up some storage space and try again.</string>
     <string name="launch_block_label_ledger_needs_attention">Your Ledger Needs Your Attention</string>
     <string name="launch_block_message_shared_damaged">Some of the ledger\'s contents may be incomplete, so the app hasn\'t opened it. All existing files stay on this device. You can retry, or use a new ledger.</string>
+    <string name="launch_block_label_ledger_not_updated">Your Ledger Hasn\'t Finished Updating</string>
+    <string name="launch_block_message_ledger_not_updated">The app needs to update your ledger before opening it, and the update didn\'t finish this time. Your ledger and photo files are still on this device and haven\'t been changed. Make sure there is enough storage space, then retry.</string>
     <string name="launch_block_message_newer_state">Your data was written by a newer version of the app, and this version can\'t open it. Install the newer version. The data on this device hasn\'t been changed.</string>
     <string name="ledger_failure_not_created">The new ledger hasn\'t been created yet. Make sure there is enough storage space, then try again.</string>
     <string name="ledger_failure_move_message">The original files and photos stay on this device and aren\'t deleted.</string>

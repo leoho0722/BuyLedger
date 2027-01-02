@@ -20,6 +20,14 @@ private fun LedgerFailureScreenUnreadableScreenshot() {
     LedgerFailureScreenUnreadablePreview()
 }
 
+/** 帳本沒有更新完成 */
+@PreviewTest
+@ScreenScreenshots
+@Composable
+private fun LedgerFailureScreenNotUpgradedScreenshot() {
+    LedgerFailureScreenNotUpgradedPreview()
+}
+
 /** 帳本建立不了 */
 @PreviewTest
 @ScreenScreenshots

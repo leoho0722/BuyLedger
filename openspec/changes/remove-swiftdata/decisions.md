@@ -144,3 +144,10 @@
 - 移開時帳本目錄不存在就不建立 `LedgerMovedAside/`，只建立空的帳本。這一點在 `DatabaseHandle.moveDirectory` 修正，iOS 現有的移開也一起改變。
 - `AndroidSharedEnvironment.databaseHandle()` 改成只給測試使用，正式程式由 `SourceRulesTest` 擋下，所以開啟帳本只剩 `LaunchLedger` 一個入口。
 - 驗證：`:data` 的 `LaunchLedgerTest`、`LaunchFailureTest`、`LedgerMoveAsideTest`、`DatabaseHandleTest`，`:bridge` 與 `:build-logic` 的測試，`checkModuleLayers`、`checkKDoc`、`ktlintCheck`，Android 全部單元測試與截圖比對都通過。Swift 的橋接測試編譯通過，還沒有執行：指定的 iPhone 17 模擬器已經不存在，等使用者決定用哪一台。
+
+### 2.2 升級失敗與檔案毀損分開回報
+
+- 升級前的檢查由 `DatabaseHandle` 決定時機，兩個平台的 `DriverFactory.isIntact` 各自以不會升級的連線執行。Android 每次開啟前原本就會檢查，升級那一次因此多檢查一次；帳本很小，不為它另外分支。
+- 檢查通過之後的失敗都回報 `NOT_UPGRADED`，包含升級之前連線就打不開的情況：剛確認過檔案完好，不該提供移開。SQLite 回報毀損時仍是 `DAMAGED`。
+- 升級不成功的測試 schema 在失敗之前先刪除全部訂單，才能確認交易真的復原。
+- 驗證：拿掉升級前的檢查與新的原因時，`SchemaUpgradeTest` 的五個測試有四個失敗；恢復後 `:data` 的電腦測試全部通過。Android 單元測試通過，新增兩張參考圖並看過淺色的那一張。iOS 與 Android 系統內建 SQLite 的測試編譯通過，還沒有執行。

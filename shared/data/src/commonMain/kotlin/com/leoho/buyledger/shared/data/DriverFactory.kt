@@ -1,9 +1,15 @@
 package com.leoho.buyledger.shared.data
 
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlSchema
 
-/** 建立資料庫連線，由各平台實作；只有 [DatabaseHandle] 可以呼叫 */
-public abstract class DriverFactory internal constructor() {
+/**
+ * 建立資料庫連線，由各平台實作；只有 [DatabaseHandle] 可以呼叫
+ *
+ * @property schema 建立與升級資料庫使用的 schema；測試傳入較新的版本，才能確認升級沒有完成時的結果
+ */
+public abstract class DriverFactory internal constructor(internal val schema: SqlSchema<QueryResult.Value<Unit>>) {
 
     /**
      * 讀取資料庫檔案記錄的 schema 版本
@@ -15,6 +21,15 @@ public abstract class DriverFactory internal constructor() {
      * @throws Exception 檔案讀不出來時
      */
     internal abstract fun readSchemaVersion(location: LedgerStorageLocation): Long
+
+    /**
+     * 以不會升級的連線檢查既有的檔案有沒有毀損；毀損的檔案升級之後會被改寫，所以要先檢查
+     *
+     * @param location 資料庫與照片的位置，檔案必須存在
+     * @return `quick_check` 沒有發現問題時為 `true`
+     * @throws Exception 檔案讀不出來，或檢查沒有執行完時
+     */
+    internal abstract fun isIntact(location: LedgerStorageLocation): Boolean
 
     /**
      * 開啟資料庫，沒有 schema 時建立、版本較舊時升級；外鍵檢查與 WAL 一律開啟

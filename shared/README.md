@@ -144,9 +144,9 @@ shared/
 2. 執行 `./gradlew :data:generateCommonMainLedgerDatabaseSchema` 產生新版本的快照 `databases/<新版本>.db`，一起提交。
 3. 執行 `./gradlew :data:check`：它把每個舊版本的快照升級到最新版，再和 `.sq` 比對，少寫遷移或少一個快照都會失敗。
 
-升級失敗時 `OpenDatabaseResult.Unreadable` 的 `reason` 是 `NOT_OPENED`，檔案沒有毀損，釋出空間或更新 App 後重試就能開啟；`DAMAGED` 才代表檔案毀損。畫面不要引導使用者移開或刪除升級失敗的帳本。
+版本較舊的檔案先檢查再升級，毀損的檔案不會升級。升級失敗時 `OpenDatabaseResult.Unreadable` 的 `reason` 是 `NOT_UPGRADED`，檔案維持原本的版本與內容，釋出空間或更新 App 後重試就能開啟；`DAMAGED` 才代表檔案毀損，`NOT_OPENED` 是這次打不開。畫面不要引導使用者移開或刪除升級失敗的帳本。測試以 `fileDriverFactory` 傳入別的 schema，模擬升級成功與失敗。
 
-iOS 還沒有區分這兩種：`:migration` 的 `OpenLedgerResult.Unreadable` 只帶診斷代碼，已經切換的裝置在阻擋畫面提供移開帳本，還沒有切換而舊資料有訂單的裝置會自動移開再重新匯入。新增第一個 `.sqm` 之前，先讓它帶出 `UnreadableReason`，`NOT_OPENED` 時不提供移開，也不自動移開。
+iOS 目前的啟動流程還沒有區分這幾種：`:migration` 的 `OpenLedgerResult.Unreadable` 只帶診斷代碼，已經切換的裝置在阻擋畫面提供移開帳本，還沒有切換而舊資料有訂單的裝置會自動移開再重新匯入。新增第一個 `.sqm` 之前，先改用 `LaunchLedger` 回報的 `LaunchFailureReason`。
 
 ## 對照測試
 

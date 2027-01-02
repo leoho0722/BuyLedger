@@ -46,8 +46,9 @@ public class MigrationLedger internal constructor(
         is OpenDatabaseResult.NewerSchema -> OpenLedgerResult.NewerSchema(result.version)
 
         // 和讀寫失敗採用同一套代碼；例外的訊息可能帶有路徑或資料的內容，不交給平台
-        is OpenDatabaseResult.Unreadable ->
-            OpenLedgerResult.Unreadable(PersistenceFailure.FetchFailed(result.cause).diagnosticCode)
+        is OpenDatabaseResult.Unreadable -> OpenLedgerResult.Unreadable(
+            result.cause?.let { PersistenceFailure.FetchFailed(it).diagnosticCode } ?: result.reason.name,
+        )
     }
 
     /**

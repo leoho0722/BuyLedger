@@ -3539,6 +3539,22 @@
         }
       }
     },
+    "launch.block.label.ledgerNotUpdated" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Ledger Hasn't Finished Updating"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帳本還沒更新完成"
+          }
+        }
+      }
+    },
     "launch.block.label.ledgerOrders" : {
       "localizations" : {
         "en" : {
@@ -3631,6 +3647,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這台裝置上沒有訂單"
+          }
+        }
+      }
+    },
+    "launch.block.label.openingInterrupted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening Your Ledger Was Interrupted"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟帳本時中斷了好幾次"
           }
         }
       }
@@ -3887,6 +3919,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App 要先備份資料才能繼續，需要 %@ 的可用空間。請清出空間後重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.ledgerNotUpdated" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app needs to update your ledger before opening it, and the update didn't finish this time. Your ledger and photo files are still on this device and haven't been changed. Make sure there is enough storage space, then retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 要先更新帳本才能開啟，這次沒有更新完成。帳本和照片的檔案都還在這台裝置上，內容沒有變更。請確認儲存空間足夠，再重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.ledgerOpeningInterrupted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app was interrupted several times while opening the ledger, so it hasn't opened it this time. Your ledger and photo files are still on this device. You can retry, or use a new ledger."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 開啟帳本時中斷了好幾次，所以這次先不開啟。帳本和照片的檔案都還在這台裝置上。你可以重試，或改用新的帳本。"
           }
         }
       }

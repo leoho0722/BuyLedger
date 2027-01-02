@@ -270,7 +270,7 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
     }
 
     /**
-     * 依檔案的 schema 版本決定是否開啟，開啟成功後補建照片暫存目錄
+     * 依檔案的 schema 版本決定直接開啟、先升級或不開啟
      *
      * @param location 資料庫與照片的位置
      * @return 開啟的結果；檔案不存在或 schema 版本是 0 時，是 [OpenDatabaseResult.Missing] 或 [OpenDatabaseResult.ContentLost]
@@ -282,20 +282,46 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
             if (recordedVersion == 0L) return withoutSchema(location)
             recordedVersion
         } catch (error: Exception) {
-            return makeUnreadable(error)
+            return makeUnreadable(error, undamagedReason = UnreadableReason.NOT_OPENED)
         }
         return when {
-            version > LedgerDatabase.Schema.version -> OpenDatabaseResult.NewerSchema(version)
-
-            else -> connect(location).fold(
-                onSuccess = {
-                    createStagingDirectory(location)
-                    OpenDatabaseResult.Opened
-                },
-                onFailure = ::makeUnreadable,
-            )
+            version > driverFactory.schema.version -> OpenDatabaseResult.NewerSchema(version)
+            version < driverFactory.schema.version -> upgradeFile(location)
+            else -> connectFile(location, undamagedReason = UnreadableReason.NOT_OPENED)
         }
     }
+
+    /**
+     * 確認版本較舊的檔案沒有毀損，再升級並開啟
+     *
+     * @param location 資料庫與照片的位置
+     * @return 開啟的結果；沒有通過檢查時不升級，升級失敗時檔案維持原本的版本與內容
+     */
+    private fun upgradeFile(location: LedgerStorageLocation): OpenDatabaseResult {
+        val isIntact = try {
+            driverFactory.isIntact(location)
+        } catch (error: Exception) {
+            return makeUnreadable(error, undamagedReason = UnreadableReason.NOT_OPENED)
+        }
+        if (!isIntact) return OpenDatabaseResult.Unreadable(UnreadableReason.DAMAGED, cause = null)
+        return connectFile(location, undamagedReason = UnreadableReason.NOT_UPGRADED)
+    }
+
+    /**
+     * 開啟既有的檔案，成功後補建照片暫存目錄
+     *
+     * @param location 資料庫與照片的位置
+     * @param undamagedReason 失敗而檔案沒有毀損時的原因
+     * @return 開啟的結果
+     */
+    private fun connectFile(location: LedgerStorageLocation, undamagedReason: UnreadableReason): OpenDatabaseResult =
+        connect(location).fold(
+            onSuccess = {
+                createStagingDirectory(location)
+                OpenDatabaseResult.Opened
+            },
+            onFailure = { makeUnreadable(it, undamagedReason) },
+        )
 
     /**
      * 判斷檔案不存在或沒有 schema，是還沒有建立完，還是原本的內容不見了
@@ -324,15 +350,17 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
         (SystemFileSystem.metadataOrNull(Path(location.databasePath))?.size ?: 0L) == 0L
 
     /**
-     * 既有的檔案沒有開啟，原因由平台的驅動判斷
+     * 既有的檔案沒有開啟，是不是毀損由平台的驅動判斷
      *
-     * @param error 開啟或讀取時丟出的例外
+     * @param error 開啟、檢查或升級時丟出的例外
+     * @param undamagedReason 檔案沒有毀損時的原因
      * @return 帶有原因的結果
      */
-    private fun makeUnreadable(error: Throwable): OpenDatabaseResult = OpenDatabaseResult.Unreadable(
-        reason = if (driverFactory.indicatesDamage(error)) UnreadableReason.DAMAGED else UnreadableReason.NOT_OPENED,
-        cause = error,
-    )
+    private fun makeUnreadable(error: Throwable, undamagedReason: UnreadableReason): OpenDatabaseResult =
+        OpenDatabaseResult.Unreadable(
+            reason = if (driverFactory.indicatesDamage(error)) UnreadableReason.DAMAGED else undamagedReason,
+            cause = error,
+        )
 
     /**
      * 判斷 [location] 是否已有不可以更動的資料庫

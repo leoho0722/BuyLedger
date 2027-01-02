@@ -115,6 +115,9 @@ private fun FailureHeader(reason: LaunchFailureReason) {
         LaunchFailureReason.DAMAGED ->
             R.string.launch_block_label_ledger_needs_attention to R.string.launch_block_message_shared_damaged
 
+        LaunchFailureReason.NOT_UPGRADED ->
+            R.string.launch_block_label_ledger_not_updated to R.string.launch_block_message_ledger_not_updated
+
         LaunchFailureReason.NEWER_SCHEMA ->
             R.string.launch_block_label_newer_version_required to R.string.launch_block_message_newer_state
 
@@ -275,6 +278,23 @@ internal fun LedgerFailureScreenUnreadablePreview() {
             phase = makePreviewPhase(
                 failure = LaunchFailure(LaunchFailureReason.UNREADABLE, hasUnfinishedMove = false),
                 hasFailedResolution = true,
+            ),
+            isScreenLockMissing = false,
+            onIntent = {},
+            modifier = Modifier.background(LKTheme.colors.bgCanvas),
+        )
+    }
+}
+
+/** 帳本沒有更新完成的預覽 */
+@PreviewLightDark
+@Composable
+internal fun LedgerFailureScreenNotUpgradedPreview() {
+    LKTheme {
+        LedgerFailureScreen(
+            phase = makePreviewPhase(
+                failure = LaunchFailure(LaunchFailureReason.NOT_UPGRADED, hasUnfinishedMove = false),
+                hasFailedResolution = false,
             ),
             isScreenLockMissing = false,
             onIntent = {},

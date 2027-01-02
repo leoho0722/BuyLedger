@@ -4,7 +4,6 @@ package com.leoho.buyledger.shared.data.photo
 
 import com.leoho.buyledger.shared.coremodel.PhotoRef
 import com.leoho.buyledger.shared.data.DatabaseHandle
-import com.leoho.buyledger.shared.data.DriverFactory
 import com.leoho.buyledger.shared.data.FailingQueryDriver
 import com.leoho.buyledger.shared.data.LedgerLifecycleApi
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
@@ -13,6 +12,7 @@ import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceFailureException
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.TemporaryLedger
+import com.leoho.buyledger.shared.data.WrappingDriverFactory
 import com.leoho.buyledger.shared.data.failureOrFail
 import com.leoho.buyledger.shared.data.fileDriverFactory
 import com.leoho.buyledger.shared.data.fileExists
@@ -296,16 +296,8 @@ class PhotoStorageTest {
     fun write_提交後查不到照片的引用_仍然成功並留下檔案() = runTest {
         // Given
         lateinit var driver: FailingQueryDriver
-        val factory = object : DriverFactory() {
-            private val base = fileDriverFactory()
-
-            override fun readSchemaVersion(location: LedgerStorageLocation) = base.readSchemaVersion(location)
-
-            override fun open(location: LedgerStorageLocation) =
-                FailingQueryDriver(base.open(location)).also { driver = it }
-
-            override fun indicatesDamage(error: Throwable) = base.indicatesDamage(error)
-        }
+        val factory =
+            WrappingDriverFactory(fileDriverFactory()) { opened -> FailingQueryDriver(opened).also { driver = it } }
         val handle = DatabaseHandle(factory, clock, Dispatchers.Default)
         handle.create(ledger.location)
         save("A1", stage("1", photoA), on = handle).valueOrFail()

@@ -21,6 +21,8 @@
     <string name="launch_block_message_shared_unreadable">帳本和照片的檔案都還在這台裝置上。請重試，或重新開啟 App。如果還是打不開，請先清出一些儲存空間再試。</string>
     <string name="launch_block_label_ledger_needs_attention">帳本需要你處理</string>
     <string name="launch_block_message_shared_damaged">帳本的部分內容可能不完整，所以 App 先不開啟它。現有的檔案都會保留在這台裝置上。你可以重試，或改用新的帳本。</string>
+    <string name="launch_block_label_ledger_not_updated">帳本還沒更新完成</string>
+    <string name="launch_block_message_ledger_not_updated">App 要先更新帳本才能開啟，這次沒有更新完成。帳本和照片的檔案都還在這台裝置上，內容沒有變更。請確認儲存空間足夠，再重試。</string>
     <string name="launch_block_message_newer_state">資料由較新版本的 App 寫入，這個版本無法開啟。請安裝較新的版本。這台裝置上的資料沒有變更。</string>
     <string name="ledger_failure_not_created">還沒有建立新的帳本。請確認儲存空間足夠，再試一次。</string>
     <string name="ledger_failure_move_message">原本的檔案和照片會留在這台裝置上，不會刪除。</string>

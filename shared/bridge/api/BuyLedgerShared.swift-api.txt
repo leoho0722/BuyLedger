@@ -1420,6 +1420,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
         case UNREADABLE
         case NEWER_SCHEMA
         case DAMAGED
+        case NOT_UPGRADED
         case NOT_CREATED
         public final class Companion: KotlinRuntime.KotlinBase {
             public static var shared: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LaunchFailureReason.Companion { get }
