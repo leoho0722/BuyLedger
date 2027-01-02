@@ -65,6 +65,7 @@ internal class MockRootStores(orders: OrderListState = orderListState()) {
             grouping = CampaignGrouping.DAY,
             deletionCandidate = null,
             notice = null,
+            reminderFeedback = null,
         ),
         trigger = CampaignListIntent.ScreenAppeared,
         onReceive = { if (it is CampaignListIntent.TabVisibilityChanged) record(AppTab.CAMPAIGNS, it.isVisible) },

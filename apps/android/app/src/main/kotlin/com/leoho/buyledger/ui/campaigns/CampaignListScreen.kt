@@ -26,6 +26,7 @@ import com.leoho.buyledger.ui.designsystem.BLIcons
 import com.leoho.buyledger.ui.designsystem.BLLoadFailure
 import com.leoho.buyledger.ui.designsystem.BLMenu
 import com.leoho.buyledger.ui.designsystem.BLScreen
+import com.leoho.buyledger.ui.designsystem.BLToastState
 import io.github.leoho0722.leokit.LKTheme
 import io.github.leoho0722.leokit.components.LKEmptyState
 import io.github.leoho0722.leokit.components.LKIcons
@@ -38,12 +39,14 @@ import io.github.leoho0722.leokit.components.LKSpinner
  * @param state 畫面的狀態；確認框與通知由 [CampaignDialogs] 顯示
  * @param onIntent 送出畫面的意圖
  * @param modifier 外部傳入的 modifier
+ * @param toast 底部短暫顯示的訊息
  */
 @Composable
 fun CampaignListScreen(
     state: CampaignListState,
     onIntent: (CampaignListIntent) -> Unit,
     modifier: Modifier = Modifier,
+    toast: BLToastState? = null,
 ) {
     BLScreen(
         title = stringResource(R.string.orders_detail_title_campaigns),
@@ -56,6 +59,7 @@ fun CampaignListScreen(
                 onClick = { onIntent(CampaignListIntent.CreateTapped) },
             )
         },
+        toast = toast,
     ) { padding ->
         when (val content = state.content) {
             CampaignListContent.Loading -> BLCenteredContent(padding) {
@@ -156,7 +160,14 @@ private fun FilterMenu(
  * @return 沒有篩選與通知的狀態
  */
 private fun previewState(content: CampaignListContent, grouping: CampaignGrouping = CampaignGrouping.DAY) =
-    CampaignListState(content, statusFilter = null, grouping, deletionCandidate = null, notice = null)
+    CampaignListState(
+        content = content,
+        statusFilter = null,
+        grouping = grouping,
+        deletionCandidate = null,
+        notice = null,
+        reminderFeedback = null,
+    )
 
 /** 預覽使用的清單內容，按年分組而且訂單沒有讀到 */
 private val previewContent = CampaignListContent.Loaded(

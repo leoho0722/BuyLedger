@@ -15,16 +15,17 @@
     <string name="relaunch_message">關閉 App 再開啟，才能繼續使用。</string>
 
     <!-- 資料庫不能使用 -->
-    <string name="common_general_label_unable_open_data">資料無法開啟</string>
     <string name="launch_block_label_newer_version_required">需要較新版本的 App</string>
     <string name="ledger_failure_not_created_title">無法建立帳本</string>
-    <string name="ledger_failure_unreadable">這次無法開啟帳本，但沒有發現檔案毀損。請確認儲存空間足夠，再重試或重新開啟 App。原本的檔案都會保留在這台裝置上。</string>
-    <string name="ledger_failure_damaged">帳本的資料庫已經毀損或遺失內容，為了不顯示錯誤的內容，App 沒有開啟它。原本的檔案都會保留在這台裝置上。</string>
+    <string name="launch_block_label_ledger_not_opened">這次沒能開啟帳本</string>
+    <string name="launch_block_message_shared_unreadable">帳本和照片的檔案都還在這台裝置上。請重試，或重新開啟 App。如果還是打不開，請先清出一些儲存空間再試。</string>
+    <string name="launch_block_label_ledger_needs_attention">帳本需要你處理</string>
+    <string name="launch_block_message_shared_damaged">帳本的部分內容可能不完整，所以 App 先不開啟它。現有的檔案都會保留在這台裝置上。你可以重試，或移開這份帳本後重新開始。</string>
     <string name="launch_block_message_newer_state">資料由較新版本的 App 寫入，這個版本無法開啟。請安裝較新的版本。這台裝置上的資料沒有變更。</string>
     <string name="ledger_failure_not_created">還沒有建立新的帳本。請確認儲存空間足夠，再試一次。</string>
     <string name="ledger_failure_move_title">移開並以空白帳本開始</string>
     <string name="ledger_failure_move_message">帳本的檔案和照片會改名保留，不會刪除。</string>
-    <string name="ledger_failure_move_action">移開這份帳本</string>
+    <string name="launch_block_button_move_aside">移開目前的帳本</string>
     <string name="ledger_failure_move_confirm_title">要移開目前的帳本嗎？</string>
     <string name="launch_block_message_confirm_move_aside_then_empty">帳本的檔案和照片會改名保留，不會刪除。接著可以用空白帳本開始。</string>
     <string name="ledger_failure_move_confirm_action">移開</string>
@@ -367,6 +368,9 @@
     <string name="campaigns_general_message_reminder_event_removal_failed">提醒已關閉，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。</string>
     <string name="campaigns_general_message_old_reminder_event_removal_failed">提醒已更新，但舊的行事曆事件移除失敗，請自行到行事曆刪除。</string>
     <string name="campaigns_general_message_deleted_campaign_reminder_removal_failed">開團已刪除，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。</string>
+    <string name="campaigns_reminder_message_added">已將訂購提醒加入行事曆。</string>
+    <string name="campaigns_reminder_message_updated">已更新行事曆上的訂購提醒。</string>
+    <string name="campaigns_reminder_message_removed">已從行事曆移除訂購提醒。</string>
     <string name="orders_general_message_receipt_status_update_failed">收款狀態更新失敗，請稍後再試。</string>
     <string name="orders_general_label_open_settings">前往設定</string>
     <string name="orders_detail_label_campaign_name">開團名稱</string>

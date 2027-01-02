@@ -27,6 +27,7 @@
   - 清單與詳情都要顯示時各放一份，由 Coordinator 的 `openDetailId` 與 `isPresentingItem` 決定只由最上面的畫面顯示，不用 `LocalLifecycleOwner` 判斷：開啟動畫期間下層的畫面仍是 STARTED，會疊成兩層，或蓋在剛開啟的表單上。
   - 要等畫面自己的 sheet 關閉時，把 sheet 是否還在當成函式的參數；要等關閉動畫播完時，照 `LookupPresentations` 用巢狀的 `PresentationTracker` 取得。
   - 疊在 sheet 上的確認框 (捨棄修改、合併) 屬於那個 sheet，不列入這個函式。
+  - 短暫顯示的訊息用 `BLToastState` 傳給 `BLScreen`，不直接用 `LKToastHost` 或 `SnackbarHostState`；有確認框或通知時等它關閉才顯示，照 `ui/campaigns/CampaignReminderToast.kt` 的寫法。
 - **四個根畫面的 Store 由 `AppCoordinator` 在帳本可以使用時一起建立，不跟著畫面建立或關閉**；其他畫面才用 `storeViewModel`。分頁還沒開過時，訂單分頁的徽章、自動收單、帶著篩選前往訂單與開團提醒的結果都已經要用到它們。
   - 分頁的顯示與隱藏只由 `AppCoordinator` 告知，畫面不送 `TabVisibilityChanged`；切換分頁一律用 `select`，不直接呼叫 `navigation.selectTab`：漏掉顯示的那一次，畫面會停在離開時的內容。
   - 輸出由 `CollectRootOutputs` 收取，Route 不收：分頁不在畫面上時，輸出仍要處理。

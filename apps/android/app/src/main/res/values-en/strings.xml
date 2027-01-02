@@ -13,22 +13,23 @@
     <string name="relaunch_message">Close the app and open it again to continue.</string>
 
     <!-- 資料庫不能使用 -->
-    <string name="common_general_label_unable_open_data">Unable to Open Data</string>
     <string name="launch_block_label_newer_version_required">Newer Version Required</string>
     <string name="ledger_failure_not_created_title">Unable to Create the Ledger</string>
-    <string name="ledger_failure_unreadable">Your ledger couldn\'t be opened this time, but no damage was found in the file. Make sure there is enough storage space, then retry or reopen the app. The original files stay on this device.</string>
-    <string name="ledger_failure_damaged">Your ledger database is damaged or has lost its content, so the app didn\'t open it to avoid showing wrong information. The original files stay on this device.</string>
+    <string name="launch_block_label_ledger_not_opened">Your Ledger Couldn\'t Be Opened This Time</string>
+    <string name="launch_block_message_shared_unreadable">Your ledger and photo files are still on this device. Retry, or reopen the app. If it still won\'t open, free up some storage space and try again.</string>
+    <string name="launch_block_label_ledger_needs_attention">Your Ledger Needs Your Attention</string>
+    <string name="launch_block_message_shared_damaged">Some of the ledger\'s contents may be incomplete, so the app hasn\'t opened it. All existing files stay on this device. You can retry, or set this ledger aside and start over.</string>
     <string name="launch_block_message_newer_state">Your data was written by a newer version of the app, and this version can\'t open it. Install the newer version. The data on this device hasn\'t been changed.</string>
     <string name="ledger_failure_not_created">The new ledger hasn\'t been created yet. Make sure there is enough storage space, then try again.</string>
-    <string name="ledger_failure_move_title">Move Aside and Start with an Empty Ledger</string>
+    <string name="ledger_failure_move_title">Set Aside and Start with an Empty Ledger</string>
     <string name="ledger_failure_move_message">The ledger\'s files and photos are renamed and kept, not deleted.</string>
-    <string name="ledger_failure_move_action">Move This Ledger Aside</string>
-    <string name="ledger_failure_move_confirm_title">Move the Current Ledger Aside?</string>
+    <string name="launch_block_button_move_aside">Set the Current Ledger Aside</string>
+    <string name="ledger_failure_move_confirm_title">Set the Current Ledger Aside?</string>
     <string name="launch_block_message_confirm_move_aside_then_empty">The ledger\'s files and photos are renamed and kept, not deleted. You can then start with an empty ledger.</string>
-    <string name="ledger_failure_move_confirm_action">Move Aside</string>
+    <string name="ledger_failure_move_confirm_action">Set Aside</string>
     <string name="ledger_failure_resolution_failed">That didn\'t finish. Make sure there is enough storage space, then try again.</string>
-    <string name="ledger_failure_move_unfinished">The ledger hasn\'t been moved aside yet. The app will continue the move the next time it opens. Make sure there is enough storage space, then try again.</string>
-    <string name="ledger_failure_move_unfinished_retry">The ledger hasn\'t been moved aside yet. The app will continue the move the next time it opens. To keep using the original ledger, tap Retry.</string>
+    <string name="ledger_failure_move_unfinished">The ledger hasn\'t been set aside yet. The app will finish setting it aside the next time it opens. Make sure there is enough storage space, then try again.</string>
+    <string name="ledger_failure_move_unfinished_retry">The ledger hasn\'t been set aside yet. The app will finish setting it aside the next time it opens. To keep using the original ledger, tap Retry.</string>
 
     <!-- 帳本可以使用之後、一般介面之前的說明 -->
     <string name="settings_reset_title">Your Settings Were Reset</string>
@@ -360,6 +361,9 @@
     <string name="campaigns_general_message_reminder_event_removal_failed">The reminder was turned off, but removing its calendar event failed. Please remove it manually from Calendar.</string>
     <string name="campaigns_general_message_old_reminder_event_removal_failed">The reminder was updated, but removing the previous calendar event failed. Please remove it manually from Calendar.</string>
     <string name="campaigns_general_message_deleted_campaign_reminder_removal_failed">The campaign was deleted, but removing its calendar reminder failed. Please remove it manually from Calendar.</string>
+    <string name="campaigns_reminder_message_added">Order reminder added to Calendar.</string>
+    <string name="campaigns_reminder_message_updated">Order reminder updated in Calendar.</string>
+    <string name="campaigns_reminder_message_removed">Order reminder removed from Calendar.</string>
     <string name="orders_general_message_receipt_status_update_failed">The receipt status could not be updated. Try again later.</string>
     <string name="orders_general_label_open_settings">Open Settings</string>
     <string name="orders_detail_label_campaign_name">Campaign Name</string>

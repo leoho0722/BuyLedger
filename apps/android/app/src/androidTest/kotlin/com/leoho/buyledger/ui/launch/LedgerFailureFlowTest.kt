@@ -1,7 +1,6 @@
 package com.leoho.buyledger.ui.launch
 
 import android.database.sqlite.SQLiteDatabase
-import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -65,28 +64,28 @@ class LedgerFailureFlowTest {
     /** 驗證檔頭毀損時顯示失敗畫面，資料庫檔案不變 */
     @Test
     fun launch_檔頭毀損_顯示失敗畫面而且檔案不變() {
-        assertFailureScreenKeepsDatabase(R.string.ledger_failure_damaged) { it.overwriteDatabaseHeader() }
+        assertFailureScreenKeepsDatabase { it.overwriteDatabaseHeader() }
     }
 
     // spectra-scenario: android-app / Launching with a damaged page
     /** 驗證檔頭完好但有一頁毀損時，顯示失敗畫面而不是總覽，資料庫檔案不變 */
     @Test
     fun launch_其中一頁毀損_顯示失敗畫面而且檔案不變() {
-        assertFailureScreenKeepsDatabase(R.string.ledger_failure_damaged) { it.damageDatabasePage("OrderPhoto") }
+        assertFailureScreenKeepsDatabase { it.damageDatabasePage("OrderPhoto") }
     }
 
     // spectra-scenario: android-app / Launching with a corrupted database file
     /** 驗證檔案被截斷時顯示失敗畫面，資料庫檔案不變 */
     @Test
     fun launch_檔案被截斷_顯示失敗畫面而且檔案不變() {
-        assertFailureScreenKeepsDatabase(R.string.ledger_failure_damaged) { it.truncateDatabase() }
+        assertFailureScreenKeepsDatabase { it.truncateDatabase() }
     }
 
     // spectra-scenario: android-app / The database file lost its content but photos remain
     /** 驗證資料庫變成空檔但照片還在時顯示失敗畫面，不建立新的帳本，也不刪除照片 */
     @Test
     fun launch_資料庫變成空檔但有照片_顯示失敗畫面而且保留照片() {
-        assertFailureScreenKeepsDatabase(R.string.ledger_failure_damaged) { it.writeBytes(ByteArray(0)) }
+        assertFailureScreenKeepsDatabase { it.writeBytes(ByteArray(0)) }
         assertEquals("photo", File(installation.paths.photosDirectory, PHOTO_NAME).readText())
     }
 
@@ -120,7 +119,7 @@ class LedgerFailureFlowTest {
 
         // Then
         composeRule
-            .onNodeWithText(screen.string(R.string.ledger_failure_move_action))
+            .onNodeWithText(screen.string(R.string.launch_block_button_move_aside))
             .performScrollTo()
             .assertIsDisplayed()
         assertFalse(screen.isShown(screen.string(R.string.common_action_button_retry)), "提供了沒有用的重試")
@@ -140,7 +139,7 @@ class LedgerFailureFlowTest {
         val screen = launch()
 
         // Then
-        screen.waitForText(R.string.ledger_failure_unreadable)
+        screen.waitForText(R.string.launch_block_label_ledger_not_opened)
         val retryTop = topOf(screen.string(R.string.common_action_button_retry))
         val moveTop = topOf(screen.string(R.string.ledger_failure_move_title))
         assertTrue(retryTop < moveTop, "移開排在重試的上方")
@@ -155,7 +154,7 @@ class LedgerFailureFlowTest {
         denyReading()
         startProcess()
         val screen = launch()
-        screen.waitForText(R.string.ledger_failure_unreadable)
+        screen.waitForText(R.string.launch_block_label_ledger_not_opened)
         assertTrue(databaseFile.setReadable(true), "測試沒有恢復讀取權限")
 
         // When
@@ -175,7 +174,7 @@ class LedgerFailureFlowTest {
         denyReading()
         startProcess()
         val screen = launch()
-        screen.waitForText(R.string.ledger_failure_unreadable)
+        screen.waitForText(R.string.launch_block_label_ledger_not_opened)
         val message = screen.string(R.string.ledger_failure_resolution_failed)
         val isShownBeforeRetrying = screen.isShown(message)
 
@@ -200,10 +199,10 @@ class LedgerFailureFlowTest {
         val originalHash = databaseFile.sha256()
         startProcess()
         val screen = launch()
-        screen.waitForText(R.string.common_general_label_unable_open_data)
+        screen.waitForText(R.string.launch_block_label_ledger_needs_attention)
 
         // When
-        screen.scrollAndClick(screen.string(R.string.ledger_failure_move_action))
+        screen.scrollAndClick(screen.string(R.string.launch_block_button_move_aside))
         screen.waitForText(R.string.launch_block_message_confirm_move_aside_then_empty)
         val isMovedBeforeConfirming = installation.paths.movedAsideDirectory.exists()
         screen.click(screen.string(R.string.ledger_failure_move_confirm_action))
@@ -223,8 +222,8 @@ class LedgerFailureFlowTest {
         val originalHash = databaseFile.sha256()
         startProcess()
         val screen = launch()
-        screen.waitForText(R.string.common_general_label_unable_open_data)
-        screen.scrollAndClick(screen.string(R.string.ledger_failure_move_action))
+        screen.waitForText(R.string.launch_block_label_ledger_needs_attention)
+        screen.scrollAndClick(screen.string(R.string.launch_block_button_move_aside))
         screen.waitForText(R.string.launch_block_message_confirm_move_aside_then_empty)
 
         // When
@@ -234,7 +233,7 @@ class LedgerFailureFlowTest {
         // Then
         assertEquals(originalHash, databaseFile.sha256(), "取消之後帳本改變了")
         assertFalse(installation.paths.movedAsideDirectory.exists(), "取消之後仍移開了帳本")
-        screen.scrollAndClick(screen.string(R.string.ledger_failure_move_action))
+        screen.scrollAndClick(screen.string(R.string.launch_block_button_move_aside))
         screen.waitForText(R.string.launch_block_message_confirm_move_aside_then_empty)
     }
 
@@ -385,7 +384,7 @@ class LedgerFailureFlowTest {
         // When
         val screen = launch()
         // 重做一次移開時，原因會是沒有建立新的帳本
-        screen.waitForText(R.string.ledger_failure_unreadable)
+        screen.waitForText(R.string.launch_block_label_ledger_not_opened)
         assertTrue(databaseFile.setReadable(true), "測試沒有恢復讀取權限")
         screen.scrollAndClick(screen.string(R.string.common_action_button_retry))
 
@@ -407,7 +406,7 @@ class LedgerFailureFlowTest {
         val screen = launch()
 
         // Then
-        screen.waitForText(R.string.ledger_failure_damaged)
+        screen.waitForText(R.string.launch_block_label_ledger_needs_attention)
         assertFalse(databaseFile.exists(), "建立了新的帳本")
         assertEquals("photo", File(installation.paths.photosDirectory, PHOTO_NAME).readText())
     }
@@ -415,10 +414,9 @@ class LedgerFailureFlowTest {
     /**
      * 毀損帳本再啟動，確認顯示失敗畫面，沒有顯示總覽，而且資料庫檔案不變
      *
-     * @param messageId 預期的原因
      * @param damage 毀損資料庫檔案
      */
-    private fun assertFailureScreenKeepsDatabase(@StringRes messageId: Int, damage: (File) -> Unit) {
+    private fun assertFailureScreenKeepsDatabase(damage: (File) -> Unit) {
         // Given
         createLedger()
         damage(databaseFile)
@@ -427,10 +425,10 @@ class LedgerFailureFlowTest {
 
         // When
         val screen = launch()
-        screen.waitForText(R.string.common_general_label_unable_open_data)
+        screen.waitForText(R.string.launch_block_label_ledger_needs_attention)
 
         // Then
-        assertTrue(screen.isShown(screen.string(messageId)), "原因不同：${screen.texts}")
+        assertTrue(screen.isShown(screen.string(R.string.common_action_button_retry)), "沒有提供重試：${screen.texts}")
         assertFalse(screen.isShown(screen.string(R.string.dashboard_overview_title_overview)))
         assertEquals(originalHash, databaseFile.sha256(), "資料庫檔案改變了")
         assertFalse(installation.paths.movedAsideDirectory.exists(), "沒有確認就移開了")
@@ -529,7 +527,7 @@ class LedgerFailureFlowTest {
             overrides = { withMockPlatform(biometric = authenticator, preferences = preferences) },
         )
         val screen = launch()
-        screen.waitForText(R.string.common_general_label_unable_open_data)
+        screen.waitForText(R.string.launch_block_label_ledger_needs_attention)
         screen.waitUntil { process.dependencies.session.state.value.lock.hasFailedAuthentication }
         return screen
     }
@@ -540,7 +538,7 @@ class LedgerFailureFlowTest {
      * @receiver 顯示帳本失敗畫面的物件
      */
     private fun ScreenDriver.confirmMove() {
-        scrollAndClick(string(R.string.ledger_failure_move_action))
+        scrollAndClick(string(R.string.launch_block_button_move_aside))
         waitForText(R.string.launch_block_message_confirm_move_aside_then_empty)
         click(string(R.string.ledger_failure_move_confirm_action))
     }

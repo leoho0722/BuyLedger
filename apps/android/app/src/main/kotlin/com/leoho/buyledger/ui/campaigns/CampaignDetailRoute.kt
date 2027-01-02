@@ -2,6 +2,7 @@ package com.leoho.buyledger.ui.campaigns
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailIntent
@@ -10,6 +11,7 @@ import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailState
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignListIntent
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignListOutput
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignListState
+import com.leoho.buyledger.ui.designsystem.BLToastState
 import com.leoho.buyledger.ui.navigation.CampaignsCoordinator
 import com.leoho.buyledger.ui.navigation.StoreHandle
 import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
@@ -43,7 +45,14 @@ fun CampaignDetailRoute(
     )
     val state by model.collectStateAndOutputs()
     val listState by list.state.collectAsStateWithLifecycle()
-    CampaignDetailScreen(state = state, timeZone = timeZone, onIntent = model.store::send, onBack = onBack)
+    val toast = remember { BLToastState() }
+    CampaignDetailScreen(
+        state = state,
+        timeZone = timeZone,
+        toast = toast,
+        onIntent = model.store::send,
+        onBack = onBack,
+    )
     // 詳情與表單開關的動畫期間兩個畫面都在，只由上面的那一個顯示
     if (coordinator.openDetailId == campaignId && !coordinator.isPresentingItem) {
         CampaignDialogs(
@@ -52,5 +61,8 @@ fun CampaignDetailRoute(
             detail = state,
             onDetailIntent = model.store::send,
         )
+        CampaignReminderToast(campaignReminderFeedback(listState, state), toast) {
+            list.send(CampaignListIntent.ReminderFeedbackShown(it))
+        }
     }
 }

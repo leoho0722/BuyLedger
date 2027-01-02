@@ -107,10 +107,10 @@ fun LedgerFailureScreen(
 private fun FailureHeader(reason: LedgerFailure.Reason) {
     val (titleId, messageId) = when (reason) {
         LedgerFailure.Reason.UNREADABLE ->
-            R.string.common_general_label_unable_open_data to R.string.ledger_failure_unreadable
+            R.string.launch_block_label_ledger_not_opened to R.string.launch_block_message_shared_unreadable
 
         LedgerFailure.Reason.DAMAGED ->
-            R.string.common_general_label_unable_open_data to R.string.ledger_failure_damaged
+            R.string.launch_block_label_ledger_needs_attention to R.string.launch_block_message_shared_damaged
 
         LedgerFailure.Reason.NEWER_SCHEMA ->
             R.string.launch_block_label_newer_version_required to R.string.launch_block_message_newer_state
@@ -154,7 +154,7 @@ private fun MoveAsideSection(
             )
         }
         LKButton(
-            label = stringResource(R.string.ledger_failure_move_action),
+            label = stringResource(R.string.launch_block_button_move_aside),
             onClick = onSelect,
             variant = LKButtonVariant.Destructive,
             enabled = phase.resolvingCode == null,
@@ -255,7 +255,7 @@ internal fun LedgerFailureScreenDamagedPreview() {
         LedgerFailureScreen(
             phase = makePreviewPhase(
                 failure = LedgerFailure(LedgerFailure.Reason.DAMAGED),
-                resolutions = listOf(LedgerResolution.MOVE_ASIDE),
+                resolutions = listOf(LedgerResolution.RETRY, LedgerResolution.MOVE_ASIDE),
                 hasFailedResolution = false,
             ),
             isScreenLockMissing = false,

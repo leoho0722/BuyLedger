@@ -6,6 +6,7 @@ import com.leoho.buyledger.shared.coremodel.CampaignStatus
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignFormProblem
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignGrouping
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignNotice
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderChange
 import io.github.leoho0722.leokit.components.LKBadgeTone
 
 /** 開團狀態顯示的名稱 */
@@ -90,6 +91,15 @@ internal val CampaignNotice.messageId: Int
         CampaignNotice.RECEIPT_CHANGE_FAILED -> R.string.orders_general_message_receipt_status_update_failed
 
         CampaignNotice.RECEIPT_ORDER_CHANGED_ELSEWHERE -> R.string.orders_general_message_order_changed_elsewhere
+    }
+
+/** 提醒完成時的訊息 */
+@get:StringRes
+internal val CampaignReminderChange.messageId: Int
+    get() = when (this) {
+        CampaignReminderChange.ADDED -> R.string.campaigns_reminder_message_added
+        CampaignReminderChange.UPDATED -> R.string.campaigns_reminder_message_updated
+        CampaignReminderChange.REMOVED -> R.string.campaigns_reminder_message_removed
     }
 
 /** 表單沒有完成的原因 */

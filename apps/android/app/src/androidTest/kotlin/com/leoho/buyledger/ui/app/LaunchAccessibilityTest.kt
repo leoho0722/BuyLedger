@@ -102,13 +102,13 @@ class LaunchAccessibilityTest {
 
         // When
         screen.setFontScale(2f)
-        screen.waitForText(R.string.ledger_failure_move_action)
+        screen.waitForText(R.string.launch_block_button_move_aside)
 
         // Then
         listOf(
-            R.string.common_general_label_unable_open_data,
+            R.string.launch_block_label_ledger_not_opened,
             R.string.common_action_button_retry,
-            R.string.ledger_failure_move_action,
+            R.string.launch_block_button_move_aside,
         ).forEach { screen.assertNotTruncated(screen.string(it)) }
     }
 
@@ -206,7 +206,7 @@ class LaunchAccessibilityTest {
         installation.stop()
         assertTrue(installation.paths.databaseFile.setReadable(false), "測試沒有移除讀取權限")
         installation.start(overrides = { withMockPlatform() })
-        return launch().also { it.waitForText(R.string.ledger_failure_move_action) }
+        return launch().also { it.waitForText(R.string.launch_block_button_move_aside) }
     }
 
     /**
