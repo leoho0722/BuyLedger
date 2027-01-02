@@ -56,13 +56,19 @@ AI 摘要把目前篩選出來的商品明細整理成好讀的文字，是輔�
 
 - **帳號與網頁版**：曾經做過，產品方向改變後[移除](../openspec/changes/archive/2026-07-10-remove-web-backend/proposal.md)。[現在的後端](../openspec/changes/archive/2026-12-25-01-backend-service/proposal.md)不做帳號，也不接收帳本的內容。
 - **macOS 版**：已經[移除](../openspec/changes/archive/2026-07-10-remove-macos/proposal.md)，以減少維護的範圍。
-- **App 內的匯出、備份與雲端同步**：3.0.0 不提供，備份交給系統；之後的版本再討論。見 [iOS 規則](../apps/ios/CLAUDE.md)的「已裁定的產品決策」與 [`android-backup-and-transfer`](../openspec/specs/android-backup-and-transfer/spec.md)。
 - **廣告、追蹤與出售資料**：[隱私權政策](../apps/website/public/privacy.html)的承諾。
 - **重做系統已經有的設定**，例如外觀切換與自己的密碼。見 [`system-setting-deference`](../openspec/specs/system-setting-deference/spec.md)；App 內的[語言設定](../openspec/specs/app-localization/spec.md)是例外。
 
+**還沒決定**：App 內的匯出、備份與雲端同步在 3.0.0 不提供，備份交給系統；之後的版本再討論，不算刻意不做，也還沒有規劃 (repo 擁有者 2027-01-02 決定)。見 [iOS 規則](../apps/ios/CLAUDE.md)的「已裁定的產品決策」與 [`android-backup-and-transfer`](../openspec/specs/android-backup-and-transfer/spec.md)。
+
 ## 新功能要符合的條件
 
-由上面的原則整理，提案時逐項確認：
+先看值不值得加，符合一種就可以 (repo 擁有者 2027-01-02 決定)：
+
+- repo 擁有者自己的代購流程真的遇到過。
+- 上架後有其他使用者要求。
+
+值得加的功能，下面的條件仍然都要成立：
 
 1. 兩個平台都能提供。
 2. 沒有資料、失敗或離線時，畫面能誠實說明，記帳不受影響。
