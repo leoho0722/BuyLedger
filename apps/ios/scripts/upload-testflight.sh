@@ -190,7 +190,9 @@ require_test_notes_inputs() {
     local file="$1"
     [[ -n "$file" ]] || fail "上傳時要以 --test-notes=<檔案> 指定測試內容"
     [[ -f "$file" && -r "$file" ]] || fail "讀不到測試內容的檔案：${file}"
-    iconv -f UTF-8 -t UTF-8 "$file" >/dev/null 2>&1 || fail "測試內容不是 UTF-8 的文字檔：${file}"
+    # 不用系統的 iconv：輸出導向 /dev/null 時，較長的中文內容會被誤判
+    jq -Rse 'contains("\ufffd") | not' "$file" >/dev/null 2>&1 \
+        || fail "測試內容不是 UTF-8 的文字檔：${file}"
     grep -q '[^[:space:]]' "$file" || fail "測試內容是空的：${file}"
     [[ -n "${ASC_KEY_PATH:-}" && -n "${ASC_KEY_ID:-}" && -n "${ASC_ISSUER_ID:-}" ]] \
         || fail "寫入測試內容需要 ASC_KEY_PATH、ASC_KEY_ID、ASC_ISSUER_ID，三個都要設定"

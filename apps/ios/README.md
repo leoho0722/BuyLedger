@@ -363,7 +363,7 @@ apps/ios/scripts/upload-testflight.sh --export-only
 - 打包與上傳使用 Xcode Settings › Accounts 已登入的帳號，該帳號要能發佈 team `23JEQ2524P`。
 - 測試內容是 TestFlight 的「測試內容」，用正體中文寫這個 build 改了什麼、要試哪些操作，上傳時一定要指定。Xcode 的上傳不能附帶它，腳本在上傳後等 build 出現 (最多 30 分鐘)，再以 App Store Connect API 寫入。
   - API key 只用來寫入測試內容：在 App Store Connect 的「使用者與存取權限 › 整合」建立團隊金鑰，角色選「App 管理」。`.p8` 只能下載一次，不放進 repo。
-  - 打包前先確認金鑰可以使用；上傳後才失敗時不必重新上傳，用 `--notes-only` 重做。它寫到目前專案檔的版號與 build 號，要在打包的那個提交執行。
+  - 打包前先確認金鑰可以使用；上傳後才失敗時不必重新上傳，用 `--notes-only` 重做；只有 build 處理失敗時要換 build 號重新上傳。`--notes-only` 寫到目前專案檔的版號與 build 號，要在打包的那個提交執行。
 - 腳本不遞增 build 號，上傳時也關閉 Xcode 的自動改號，上傳的版號與 build 號就是提交的值；同一版號的 build 號不可重複上傳。
 - `BuyLedger/`、`BuyLedger.xcodeproj/`、`BuyLedgerAccessibilityIDs/`、`scripts/embed-kotlin-shared.sh` 或 repo 根目錄的 `shared/` 有未提交變更，目前不在 `features/kmp-3.0.0` 或 `release/ios-3.0`，或本機的分支和遠端不同時，腳本拒絕打包。
 - 腳本確認供應商的 Key 沒有進入 App，不通過就停止；訊息只寫設定的名稱，不寫值：

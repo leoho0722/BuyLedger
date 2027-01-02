@@ -110,7 +110,7 @@ STUB
 
 # 建立假的 App Store Connect：xcrun 產生 JWT，curl 依案例的檔案回應並記錄請求，sleep 不等待
 #
-# 回應檔的最後一行是 HTTP 狀態碼；builds.<次數> 與 saved.<次數> 只用於那一次請求，沒有時用 builds 與 saved
+# 回應檔的最後一行是 HTTP 狀態碼；檔名加上 .<次數> 的只用於那一次請求
 create_app_store_connect() {
     cat >"$WORK_DIR/bin/xcrun" <<'STUB'
 #!/bin/bash
@@ -147,7 +147,10 @@ case "$method $url" in
         name="builds.$(grep -c '^GET builds$' "$CASE_DIR/requests")"
         [[ -e "$CASE_DIR/$name" ]] || name="builds"
         ;;
-    "GET builds/"*) name="localizations" ;;
+    "GET builds/"*)
+        name="localizations.$(grep -c '^GET builds/' "$CASE_DIR/requests")"
+        [[ -e "$CASE_DIR/$name" ]] || name="localizations"
+        ;;
     *)
         name="saved.$(grep -cE '^(POST|PATCH) ' "$CASE_DIR/requests")"
         [[ -e "$CASE_DIR/$name" ]] || name="saved"
@@ -510,6 +513,7 @@ prepare_upload
 printf '%s\n' '{"errors":[{"title":"Forbidden","detail":"role"}]}' 403 >"$CASE_DIR/saved"
 run_script --test-notes="$NOTES_FILE" --yes
 expect "$name" 1 "$UPLOADED" "Forbidden：role"
+expect_requests "$name" "${LOOKUP}、${LOCALIZATIONS}、POST betaBuildLocalizations"
 
 name="寫入時暫時連不上就重新查詢再寫入"
 prepare_upload
@@ -517,6 +521,15 @@ printf '%s\n' '' 503 >"$CASE_DIR/saved.1"
 run_script --test-notes="$NOTES_FILE" --yes
 expect "$name" 0 "$UPLOADED" "已寫入 3.0.0 (442) 的測試內容"
 expect_requests "$name" "${LOOKUP}、${LOCALIZATIONS}、POST betaBuildLocalizations、${LOCALIZATIONS}、POST betaBuildLocalizations"
+
+name="取代內容時暫時連不上就重試"
+prepare_upload
+printf '%s\n' '{"data":[{"id":"OLD","attributes":{"locale":"zh-Hant"}}]}' 200 >"$CASE_DIR/localizations"
+printf '%s\n' '' 503 >"$CASE_DIR/localizations.1"
+printf '%s\n' '' 503 >"$CASE_DIR/saved.1"
+run_script --test-notes="$NOTES_FILE" --yes
+expect "$name" 0 "$UPLOADED" "已寫入 3.0.0 (442) 的測試內容"
+expect_requests "$name" "${LOOKUP}、${LOCALIZATIONS}、${LOCALIZATIONS}、PATCH betaBuildLocalizations/OLD、${LOCALIZATIONS}、PATCH betaBuildLocalizations/OLD"
 
 name="寫入一直連不上時停止"
 prepare_upload
@@ -553,8 +566,10 @@ expect "沒有辦法詢問時不打包" 1 "Release Debug" "非互動執行請加
 name="只寫入測試內容時不打包，也不限分支與 build 號"
 prepare_case
 use_branch other
+rm "$RESOURCES/GoogleService-Info.plist"
 run_script --notes-only --test-notes="$NOTES_FILE" --yes
 expect "$name" 0 "Release" "已寫入 3.0.0 (428) 的測試內容"
+touch "$RESOURCES/GoogleService-Info.plist"
 use_branch features/kmp-3.0.0
 
 for option in --yes --notes-only; do
@@ -574,6 +589,15 @@ prepare_upload
 printf ' \n\n' >"$WORK_DIR/empty.txt"
 run_script --test-notes="$WORK_DIR/empty.txt" --yes
 expect "測試內容是空的時不打包" 1 "" "測試內容是空的"
+
+# 多位元組字元落在緩衝區邊界時也要判斷正確，所以試三種起始位置
+for prefix in "" a ab; do
+    prepare_case
+    printf '%s' "$prefix" >"$WORK_DIR/long.txt"
+    printf '測%.0s' {1..700} >>"$WORK_DIR/long.txt"
+    run_script --notes-only --test-notes="$WORK_DIR/long.txt" --yes
+    expect "開頭有 ${#prefix} 個英文字母的長內容可以寫入" 0 "Release" "已寫入"
+done
 
 prepare_upload
 printf '測試\xff\n' >"$WORK_DIR/invalid.txt"
