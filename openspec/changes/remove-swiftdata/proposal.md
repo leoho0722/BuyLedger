@@ -10,16 +10,16 @@
 
 ## Proposed Solution
 
-- **啟動**：iOS 的啟動準備改成「開啟或升級帳本 → 完整性檢查 → 清理照片 → 顯示主內容 → 刪除舊檔案」。帳本打不開時保留現有的處理方式：說明原因、再試一次、確認後移開並保留。
-- **升級失敗與毀損分開**：帳本升級失敗時只提供再試一次，兩個平台都不引導使用者移開完好的帳本。
+- **啟動**：iOS 的啟動準備改成「開啟或升級帳本 → 完整性檢查 → 清理照片 → 顯示主內容」，舊檔案在之後的啟動於背景刪除。開啟帳本的入口改由共用模組提供，兩個平台共用。帳本打不開時保留現有的處理方式：說明原因、再試一次、確認後移開並保留。
+- **升級失敗與毀損分開**：升級之前先檢查毀損；帳本升級失敗時只提供再試一次，兩個平台都不提供移開。
 - **帳本資料庫第 2 版**：移除 `MigrationMeta` 與 `MigrationIssue` 兩張表，其他資料表與照片不變。兩個平台使用同一份升級。
 - **畫面**：移除「更多 > 設定 > 資料遷移」頁與它的入口、遷移用的阻擋畫面、中英文文字。Android 原本就沒有這個入口，畫面不變。
-- **舊檔案**：帳本成功開啟、通過檢查而且有訂單時，依固定清單刪除 SwiftData 資料庫、冷備份、切換期間移開的帳本與狀態檔。有問題時一個檔案都不刪。
+- **舊檔案**：帳本通過檢查、有訂單、照片檔都在，而且之前已經有一次啟動符合時，依固定清單刪除 SwiftData 資料庫、冷備份、切換期間移開的帳本與狀態檔。有問題時一個檔案都不刪。
 - **程式與工具**：刪除 `Core/Persistence`、`Core/Migration`、`:migration` 模組、資料集 checksum、`legacy-store-audit.sh` 與 `swiftdata-schema-migration` skill，規則與文件同步改寫。
 
 ### 資料安全條件
 
-- 安裝 433 之前，iPhone 要有當天的 Finder 備份，而且確認備份裡的共用資料庫打得開、有訂單、照片都在；並在 431 或 432 的資料遷移頁確認移開的帳本份數是 0，不是 0 時先停下來由使用者決定。
+- 安裝 433 之前，iPhone 要有當天的 Finder 備份，而且確認備份裡的共用資料庫打得開、有訂單、照片都在；並在 432 的資料遷移頁確認沒有移開的帳本，有的話先停下來由使用者決定。
 - 升級在一次交易內完成，失敗時檔案維持第 1 版的內容。
 - 刪除只在上述條件成立之後進行，清單以外的檔案不刪。
 
@@ -58,7 +58,14 @@
     - apps/ios/README.md
     - apps/android/app/src/main/kotlin/com/leoho/buyledger/launch/
     - apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/launch/
+    - apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/app/
+    - apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/settings/SettingsScreen.kt
+    - apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/navigation/AppCoordinator.kt
     - apps/android/app/src/test/
+    - apps/android/app/src/androidTest/
+    - apps/android/app/src/screenshotTest/
+    - apps/android/README.md
+    - shared/fixtures/platform/navigation-cases.json
     - apps/android/CLAUDE.md
     - shared/data/
     - shared/capabilities/
@@ -75,13 +82,17 @@
     - CLAUDE.md
     - README.md
   - Removed:
-    - apps/ios/BuyLedger/Core/Persistence/
+    - apps/ios/BuyLedger/Core/Persistence/ (`PersistenceError` 與 `CurrencyMetadataPersistenceError` 先搬到 `Core/Currency/`)
     - apps/ios/BuyLedger/Core/Migration/
     - apps/ios/BuyLedger/App/Migration/
     - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/
     - apps/ios/BuyLedger/Features/App/Data/PersistenceRecoveryService.swift
     - apps/ios/BuyLedger/Core/Currency/SwiftDataCurrencyCache.swift
     - apps/ios/BuyLedger/Core/Extensions/ModelContext+Extensions.swift
+    - apps/ios/BuyLedger/Core/SharedBridge/SharedRecordDecoder.swift
+    - apps/ios/BuyLedger/Features/App/Presentation/PersistenceFailure/
+    - apps/ios/BuyLedger/App/Testing/Seed/
+    - apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/launch/RelaunchRequiredScreen.kt
     - apps/ios/BuyLedger/Shared/SharedStore/LegacyDataState.swift
     - apps/ios/scripts/legacy-store-audit.sh
     - shared/migration/

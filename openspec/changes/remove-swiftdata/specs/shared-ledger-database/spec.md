@@ -54,6 +54,77 @@ Cancelling the caller SHALL NOT stop a requested write, and the caller SHALL rec
 
 ## MODIFIED Requirements
 
+### Requirement: Repository writes match the Swift services
+
+The shared repositories SHALL provide one operation for each operation that the Swift `OrderService`, `CampaignService` and `LookupService` had, with the same name, the same failure cases, the same returned content and the same resulting data, with photo parameters and photo results expressed as file paths. Those Swift services have been removed, so their behavior is defined by the results that were recorded from them. Orders SHALL be read by date in descending order and campaigns by open date in descending order, and records with equal dates SHALL be ordered by identifier in ascending byte order. The catalog SHALL be ordered by the injected name collator, and callers SHALL NOT need to sort any read again. Names SHALL be matched, checked for conflicts and counted by Unicode canonical equivalence in every operation, including the operations in which the Swift services compared the stored bytes in a database query, and SHALL be stored and returned unchanged. When a name matches an existing category, payment method, order source, reconciliation status or fee item, the record SHALL keep its stored form, and the references that the operation rewrites SHALL use that stored form. A campaign, which is identified by its identifier, SHALL store its name in the submitted form. The fee and payment method names in the settings submitted by an order source edit SHALL be stored in the submitted form, except that merging into an existing order source SHALL keep the settings that the existing order source already stores. A payment method added to the accepted payment methods of an order source SHALL use the stored form of that payment method. The recorded scenarios SHALL NOT contain two names that differ only in their Unicode form, because the Swift services treated them as equal in some operations and as different in others, and SHALL NOT contain a write that the shared repositories reject and the Swift services did not: a write that is based on outdated content, a write that changes an order, a campaign or a lookup item that does not exist, a campaign saved under the name of another campaign, or a reminder saved for a campaign that does not exist. The Swift services accepted these writes, so no comparable result was recorded for them. Each write operation SHALL run in one database transaction and SHALL return failures as values. The shared repositories SHALL differ from the recorded services in four cases: an order write that is based on outdated content SHALL be rejected as defined by "A whole-order save is checked against the content it was based on" and "A status update changes one field inside its transaction", a write of a campaign or a lookup item that is based on outdated content SHALL be rejected as defined by "Campaigns and lookup items are written on top of the content the caller saw", saving a campaign under the name of another campaign and saving a reminder for a campaign that was deleted SHALL be rejected inside the write transaction with an outcome of their own, and an operation that rewrites an order whose stored values cannot be parsed SHALL fail as a whole and name that order. Renaming or removing reference data SHALL update the affected orders through the shared order transformations. The currency metadata repository SHALL provide only data primitives, namely reading the last update time, replacing all records and reading all records, and SHALL NOT decide staleness or access the network. The fixture subject `repository-scenarios` SHALL hold sequences of operations with their results, including the returned content, and the final dataset snapshot. The snapshot SHALL have one line for each record with every stored attribute of that record, and a test SHALL fail when a stored attribute has no counterpart in the line. They were recorded from the Swift services running on an in-memory SwiftData store before those services were removed, and the Kotlin repositories SHALL reproduce every result and snapshot on every target. The fixture SHALL NOT be recorded again; a change of a write rule SHALL change the expected results in the same pull request, and a check SHALL fail when a scenario is missing.
+
+#### Scenario: Creating an order with an existing identifier
+
+- **GIVEN** an order with identifier `A0001` exists
+- **WHEN** another order with identifier `A0001` is created
+- **THEN** the repository returns the identifier collision failure for `A0001` and the stored orders are unchanged, as in the recorded Swift scenario
+
+#### Scenario: Renaming a fee item used by orders
+
+- **GIVEN** orders that contain fee entries named `Fee A` and `Fee B` with the same calculation, rate base and rounding
+- **WHEN** the fee item `Fee B` is renamed to `Fee A`
+- **THEN** the final dataset snapshot equals the snapshot recorded from the Swift services for the same scenario
+
+#### Scenario: A name stored in two Unicode forms
+
+- **GIVEN** a payment method whose name is stored in NFC and an order that stores the same name in NFD
+- **WHEN** the orders of the payment method are counted and the payment method is renamed
+- **THEN** the count includes the order and the order carries the new name
+
+#### Scenario: Merging into a name stored in another Unicode form
+
+- **GIVEN** a payment method stored in NFD and an order that refers to a payment method `old`
+- **WHEN** `old` is renamed to the NFC form of the stored name
+- **THEN** one payment method remains with its NFD form, and the order refers to the NFD form
+
+#### Scenario: Renaming a campaign to another Unicode form
+
+- **GIVEN** a campaign stored in NFC and an order that carries its name in NFC
+- **WHEN** the campaign is renamed to the NFD form of the same name
+- **THEN** the campaign is stored in NFD, and the order keeps the NFC form
+
+#### Scenario: Renaming a category used by a damaged order
+
+- **GIVEN** an order `A0001` that uses the category `Snacks` and whose stored charged amount cannot be parsed
+- **WHEN** `Snacks` is renamed
+- **THEN** the operation fails and names `A0001`, and the category and all orders are unchanged
+
+#### Scenario: A read returns a different order
+
+- **GIVEN** the Kotlin order fetch returns orders in a different order than the Swift service
+- **WHEN** the Kotlin repository scenario tests run
+- **THEN** the scenario that fetches orders fails on the returned content
+
+#### Scenario: Orders with the same date
+
+- **GIVEN** orders `A0003`, `A0001` and `A0002` saved in that sequence with the same date
+- **WHEN** the orders are fetched
+- **THEN** they are returned as `A0001`, `A0002`, `A0003`, as in the recorded Swift scenario
+
+#### Scenario: A Kotlin write rule diverges
+
+- **GIVEN** the Kotlin campaign removal no longer removes the campaign name from orders
+- **WHEN** the Kotlin repository scenario tests run
+- **THEN** the scenario for campaign removal fails and names the first differing record
+
+#### Scenario: Saving an order with its photos
+
+- **GIVEN** an order `A0009` with one photo
+- **WHEN** it is saved with another photo and its stored content as the base
+- **THEN** the order has only the new photo, as in the recorded Swift scenario
+
+#### Scenario: A stored attribute is missing from the snapshot
+
+- **GIVEN** a new attribute of the stored order that the snapshot line does not contain
+- **WHEN** the Kotlin tests run
+- **THEN** a test fails and names the attribute
+
+---
 ### Requirement: The shared database represents every ledger record without loss
 
 The shared database SHALL store every order, category, payment method, order source with its fee values and accepted payment methods, reconciliation status, campaign, campaign reminder link and fee item of the domain model, so that every value written can be read back equal field by field, including the order of items, fee entries, categories, campaigns, merged source identifiers and photos within an order. The identifier of an order item SHALL be kept as it was written. Text containing U+0000 SHALL be refused with a save failure instead of being truncated. Monetary values, rates and ratios SHALL be stored as canonical decimal strings, instants as integer milliseconds since the Unix epoch, and enumerations as fixed raw value strings. Tables and columns SHALL use CamelCase names. Campaign reminder links SHALL have no uniqueness constraint. A stored value that cannot be parsed, or an enumeration value that matches no known case, SHALL fail the read and SHALL NOT be replaced by a default.
@@ -154,7 +225,7 @@ Each order photo SHALL be stored as one file in the photo directory named by the
 ---
 ### Requirement: One handle owns the database connection and can be closed and reopened
 
-The data module SHALL own the database connection in one handle, and every repository SHALL obtain the connection from that handle for each operation and SHALL NOT keep it. Opening SHALL be split into two operations: opening an existing database, which SHALL decide by the existence of the file and by the schema version stored in it before the ledger database is opened, SHALL report a missing file as missing without creating any file, SHALL report a file in which no schema was ever created as missing without creating a table, except that it SHALL report both as lost content when photo files exist or when the file is missing or empty while its write-ahead log has content, SHALL NOT open an empty file, and SHALL report a file that cannot be read or that has a newer schema version as a value; and creating a new database, which SHALL refuse when a file that has a schema or cannot be read exists, SHALL complete a file in which no schema was created, and SHALL be available only to code that opts in to the ledger lifecycle operations. Opening an existing database with an older schema version SHALL upgrade it in one transaction, and a failed upgrade SHALL leave the file with its previous schema version and content. The result for a file that cannot be read SHALL state whether SQLite reported the file as damaged, the file was only not opened this time, or the file is intact and its upgrade did not complete, and the integrity check SHALL distinguish a check that found damage from a check that did not complete. Both operations SHALL report success only after a query on the database has succeeded. Closing the handle SHALL wait for running operations; while it is closed, repository operations SHALL return an unavailable failure as a value. After the handle is opened again, existing repository instances SHALL use the new connection. No failure while opening or checking a damaged file SHALL terminate the process.
+The data module SHALL own the database connection in one handle, and every repository SHALL obtain the connection from that handle for each operation and SHALL NOT keep it. Opening SHALL be split into two operations: opening an existing database, which SHALL decide by the existence of the file and by the schema version stored in it before the ledger database is opened, SHALL report a missing file as missing without creating any file, SHALL report a file in which no schema was ever created as missing without creating a table, except that it SHALL report both as lost content when photo files exist or when the file is missing or empty while its write-ahead log has content, SHALL NOT open an empty file, and SHALL report a file that cannot be read or that has a newer schema version as a value; and creating a new database, which SHALL refuse when a file that has a schema or cannot be read exists, SHALL complete a file in which no schema was created, and SHALL be available only to code that opts in to the ledger lifecycle operations. Opening an existing database with an older schema version SHALL first run a quick integrity check through a connection that does not upgrade the file, SHALL NOT upgrade a file that does not pass it, and SHALL then upgrade the file in one transaction; a failed upgrade SHALL leave the file with its previous schema version and content. The result for a file that cannot be read SHALL state whether SQLite reported the file as damaged, the file was only not opened this time, or the check passed and the upgrade did not complete, and the integrity check SHALL distinguish a check that found damage from a check that did not complete. Both operations SHALL report success only after a query on the database has succeeded. Closing the handle SHALL wait for running operations; while it is closed, repository operations SHALL return an unavailable failure as a value. After the handle is opened again, existing repository instances SHALL use the new connection. No failure while opening or checking a damaged file SHALL terminate the process.
 
 #### Scenario: Opening a missing database
 
@@ -224,9 +295,9 @@ The data module SHALL own the database connection in one handle, and every repos
 
 #### Scenario: A damaged file with an older version
 
-- **GIVEN** a damaged database file of schema version 1
-- **WHEN** an existing database is opened there and SQLite reports corruption during the upgrade
-- **THEN** the result reports damage, and does not report an upgrade that did not complete
+- **GIVEN** a database file of schema version 1 with a damaged page that the upgrade does not read
+- **WHEN** an existing database is opened there
+- **THEN** the result reports damage, and the file still has schema version 1
 
 ---
 ### Requirement: Every change of the ledger content advances one change sequence

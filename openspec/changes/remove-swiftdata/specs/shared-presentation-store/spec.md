@@ -2,7 +2,7 @@
 
 ### Requirement: Resident shared stores exist only while the ledger is ready
 
-The shared stores of the resident tabs of a window SHALL be created when the shared session reports that the ledger is ready, or when the window opens after that, and SHALL NOT exist in any other launch phase, because the shared database is not open before that. Receiving ready again SHALL NOT replace the stores, and when the session leaves ready or the window is closed, each store SHALL be closed exactly once. Once the ledger is ready, no later result of the launch preparation SHALL make the launch phase leave ready during the same launch, so that no open screen loses its database.
+The shared stores of the resident tabs of a window SHALL be created when the shared session reports that the ledger is ready, or when the window opens after that, and SHALL NOT exist in any other launch phase, because the shared database is not open before that. Receiving ready again SHALL NOT replace the stores, and when the session leaves ready or the window is closed, each store SHALL be closed exactly once. Once the ledger is ready, the shared session store SHALL ignore every later result of the launch preparation during the same launch, so that no open screen loses its database.
 
 #### Scenario: The gate is not ready yet
 
@@ -18,7 +18,7 @@ The shared stores of the resident tabs of a window SHALL be created when the sha
 #### Scenario: Work after the launch
 
 - **GIVEN** a launch whose ledger is ready
-- **WHEN** the files of the removed SwiftData store are deleted, and a second preparation is requested
+- **WHEN** the files of the removed SwiftData store are deleted, and the launch preparation then reports that it is preparing or needs a decision
 - **THEN** the launch phase stays ready
 
 ---

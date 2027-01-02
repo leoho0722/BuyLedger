@@ -72,6 +72,12 @@ Every Swift service operation that reads or writes stored data and can throw SHA
 - **THEN** the operation signature exposes CurrencyMetadataServiceError
 - **AND** the caller can distinguish API and persistence cases without inspecting an untyped error
 
+##### Example: Distinguishing API and cache failures
+
+- **GIVEN** the API can throw `.api` and the cache can throw `.persistence`
+- **WHEN** the caller invokes `refreshIfStale`
+- **THEN** the caller can pattern-match both cases on `CurrencyMetadataServiceError`
+
 ## REMOVED Requirements
 
 ### Requirement: Store quarantine uses a separate typed recovery error

@@ -58,7 +58,7 @@
 
 ### iOS 啟動準備改成小型的 Swift 實作
 
-`Core/Launch/` 新增啟動準備，實作共用模組的 `AppLaunchPreparer`，流程與 Android 相同：
+`Core/Launch/` 新增啟動準備，實作共用模組的 `AppLaunchPreparer`。它只負責紀錄檔、移開的目錄名稱、刪除舊檔案與呼叫的順序；開啟和檢查帳本由下一節的共用入口負責：
 
 1. 有還沒做完的移開時，先以紀錄的目標做完。
 2. 開啟既有的帳本，需要時升級；只有第一次安裝才建立。
@@ -66,19 +66,40 @@
 4. 回報可以使用，顯示主內容。
 5. 在背景刪除舊檔案。
 
-替代做法：把 `AndroidLaunchPreparer` 搬成 Kotlin 共用實作。沒有採用：檔案系統、時間與紀錄的存取各平台不同，要先抽出介面，會讓這個刪除用的 change 同時重寫 Android 的啟動。兩邊的判斷由同一份規格約束，合併留給之後的 change。
+替代做法：把整個 `AndroidLaunchPreparer` 搬成 Kotlin 共用實作。技術上做得到，這次沒有採用，因為 iOS 另有三次中斷的保護與舊檔案的處理，這個 change 也已經要換掉啟動流程。等清理舊檔案的程式移除，或下一次要新增帳本打不開的原因時，再合併成一份。
+
+### 開啟帳本的入口與處置對照放在共用模組
+
+Swift 現在只能經 `:migration` 開啟、建立與移開帳本，它的結果也分不出遺失、毀損與打不開。刪除它之前，先在 `:data` 的 commonMain 提供兩個平台共用的入口：
+
+- 把 Android 的 `LaunchLedger` 與 `SharedLaunchLedger` 搬到 `:data`。入口提供：開啟並檢查、建立、移開、訂單筆數，以及訂單引用的照片檔是否都在。
+- 開啟並檢查的結果是「可以使用」「沒有帳本」或一個原因，另附錯誤的型別名稱，不帶 `Throwable`，也不用泛型結果，Swift 才能使用。
+- 原因的列舉、每個原因可以做的事，以及對應的代碼都定義在這裡，兩個平台不各寫一份。
+- 帳本目錄不存在時，移開等於直接建立空的帳本，不先造一個空目錄。
+- `:bridge` 只提供取得入口的函式，不使用 `@LedgerLifecycleApi`。`LifecycleApiUsers` 的名單最後只剩 `:debug-support`。
+- Swift 看不到 opt-in 標註，所以另以原始碼掃描限定這個入口只出現在 `App/` 的組裝處與 `Core/Launch/`。
+
+替代做法：在 `:bridge` 直接使用生命週期操作。沒有採用，現行的守門規則禁止，而且 Android 無法共用。
 
 ### 有舊檔案而沒有帳本時，不當成第一次安裝
 
-帳本檔案不存在而且沒有照片時，共用模組回報 `Missing`。如果這時 Application Support 還有清單上的舊檔案，代表這台裝置用過 App，帳本是不見了，不是還沒建立。啟動準備會顯示「帳本遺失」的阻擋畫面，不建立空帳本，也不刪除任何檔案。
+帳本檔案不存在而且沒有照片時，共用模組回報 `Missing`。如果這時 Application Support 還有清單上的舊檔案，代表這台裝置用過 App，帳本是不見了，不是還沒建立。啟動準備會顯示「帳本遺失」的阻擋畫面，不建立空帳本，也不刪除任何檔案。沒有舊檔案但有照片時，共用模組回報 `ContentLost`，處理方式相同。
 
-這也涵蓋兩種少見的情況：432 的移開做到一半就更新到 433，以及從切換前的備份還原。使用者確認移開後才從空白帳本開始；帳本目錄不存在時，移開之前先建立空目錄，讓後續步驟和其他情況相同。
+這也涵蓋兩種少見的情況：432 的移開做到一半就更新到 433，以及從切換前的備份還原。使用者確認後才從空白帳本開始，舊檔案從此不自動刪除。
 
 ### 升級失敗與檔案毀損分開回報
 
-`UnreadableReason` 新增 `NOT_UPGRADED`：檔案的版本比 App 舊、檔案沒有毀損，而升級沒有完成。升級在一次交易內進行，失敗時檔案維持原本的版本。
+第 1 版的檔案在升級之前，先以不會升級的連線做一次 `quick_check`。Android 已經這樣做，iOS 這次補上。少了這一步，毀損的帳本會先被升級改寫，之後才發現毀損。
 
-兩個平台遇到它時只提供再試一次，不提供移開。`NOT_OPENED` 維持 Android 現在的做法：先列出再試一次，再列出確認後移開。
+依結果回報：
+
+- 檢查發現毀損：`DAMAGED`，不升級。
+- 檔案打不開或檢查沒有完成：`NOT_OPENED`。
+- 檢查通過而升級沒有完成：新的 `NOT_UPGRADED`。升級在一次交易內進行，檔案維持原本的版本與內容。
+
+`NOT_UPGRADED` 在兩個平台都只提供再試一次，不提供移開。畫面寫「沒有發現毀損」。`NOT_OPENED` 維持 Android 現在的做法：先列出再試一次，再列出確認後移開。
+
+`1.sqm` 只有兩個 `DROP TABLE`，無法讓它以真實的原因失敗，所以目標版本與 schema 要能由測試傳入 (`internal`)，用來放一個中途失敗的升級。這個測試點之後每次升版都用得到。升級途中空間不足以注入的失敗模擬，不是實際把空間用完。
 
 替代做法：沿用 `NOT_OPENED`。沒有採用：它提供移開，使用者可能因為空間不足或升級程式的錯誤，把完好的帳本移開。
 
@@ -114,15 +135,22 @@
 | 打不開而隔離的 SwiftData 資料庫 | `Recovered-<正整數>/` |
 | 冷備份 | `MigrationBackups/` |
 | 切換期間移開的帳本 | 名稱以 `BuyLedger-shared-retired-` 開頭的目錄 |
-| 狀態檔 | `BuyLedger-migration-state.json`、`BuyLedger-migration-sequence.json` |
+| 狀態檔 | `BuyLedger-migration-state.json`、`BuyLedger-migration-sequence.json`，以及名稱以 `BuyLedger-migration-state-unreadable-` 開頭、`.json` 結尾的檔案 |
 
 下列條件都成立才刪除：
 
 - 這次啟動開啟的是既有的帳本，完整性檢查通過
-- 帳本至少有一筆訂單
-- `LedgerMovedAside/` 不存在，也沒有還沒做完的移開
+- 帳本至少有一筆訂單，而且訂單引用的照片檔都在
+- 之前已經有另一次啟動符合以上條件，並記在啟動紀錄
+- 啟動紀錄沒有標記「保留舊檔案」
 
-後兩項避免使用者剛從空白帳本開始時，把最後一份舊資料也刪掉。刪除在背景執行，某一項失敗時記錄原因、繼續下一項，下次啟動再試。清單上沒有東西時不做任何事。
+也就是第一次以 433 啟動只做升級與記錄，第二次啟動才刪除。這樣全新的啟動程式、不能退回的升級與刪除不會發生在同一次啟動。
+
+有舊檔案時，如果帳本沒有訂單、帳本遺失，或使用者移開了帳本，就在啟動紀錄標記「保留舊檔案」，之後都不自動刪除：這時舊檔案可能是唯一的一份資料，不能因為使用者後來新增一筆訂單就刪掉。照片檔不齊時只是這次不刪，不標記。
+
+刪除在背景執行，某一項失敗時記錄原因、繼續下一項，下次啟動再試。清單上沒有東西時不做任何事。
+
+使用者的裝置都清理完之後，這份清單、刪除程式與「有舊檔案就不當成第一次安裝」的判斷就沒有用途：使用者確認手機上已經沒有舊檔案後，由下一個 change 移除。
 
 `default.store*`、外部儲存目錄與 `Recovered-<n>` 沒有在討論時逐項列給使用者，依「所有跟 SwiftData 相關的內容全數移除，不留任何檔案」納入。
 
@@ -134,29 +162,63 @@
 
 **Supersedes**: 06-legacy-store-import / 單一清空入口
 
-移開的帳本放在 Application Support 的 `LedgerMovedAside/<UTC 時間>/`，和 Android 相同，也不會被舊檔案的清單比對到。移開直接使用 `:data` 的 `moveLedgerAside`，不再經過 `:migration` 的 `LedgerReset`。
+移開的帳本放在 Application Support 的 `LedgerMovedAside/<UTC 時間>/`，和 Android 相同，也不會被舊檔案的清單比對到。移開使用共用入口，不再經過 `:migration` 的 `LedgerReset`。
 
-`BuyLedger-launch.json` 只記兩件事：還沒做完的移開 (目標名稱與原因)，以及連續幾次在開啟帳本途中被中斷。連續三次中斷就不再自動開啟，改成提供再試一次與確認後移開；這是現有的保護，繼續保留。紀錄檔讀不懂時當成沒有紀錄：兩種內容都能從檔案的現況重新判斷，不會造成資料遺失。
+`BuyLedger-launch.json` 記三件事：
+
+- 還沒做完的移開：目標名稱與原因
+- 連續幾次在開啟帳本途中被中斷
+- 舊檔案的狀態：還沒確認、已經確認過一次、保留不刪
+
+移開的規則和 Android 相同：
+
+- 先寫好紀錄才移動任何檔案；中斷後以同一個目標接著做。
+- 目標目錄與新的帳本都存在就是已經做完，紀錄刪不掉也照常開啟。
+- 使用者改選再試一次時，先清掉紀錄並寫進儲存裝置，清不掉就不開啟帳本。否則使用者繼續記帳之後，下次啟動會照舊紀錄把使用中的帳本移走。
+
+連續三次中斷就不再自動開啟，改成提供再試一次與確認後移開。這是 iOS 現有的保護，繼續保留。中斷可能發生在升級途中，帳本其實是好的，所以再試一次排在前面；仍提供移開，是因為每次都中斷時沒有其他出口，而且移開的檔案會保留。
+
+紀錄檔讀不懂時，移開的狀態從檔案的現況判斷，中斷次數重新計算，舊檔案一律當成「保留不刪」。
+
+紀錄檔進裝置備份：iOS 的備份包含帳本、移開的目錄與舊檔案，紀錄要和它們同一個時間點。Android 的紀錄不備份，是因為它的雲端備份不含移開的目錄。
 
 ### 移除資料集 checksum，保留寫入種子用的資料型別
 
 **Supersedes**: 05-shared-ledger-database / 資料集 checksum 的正規化序列化
 
-checksum 只用來證明匯入前後的內容相同，移除匯入之後沒有使用者。刪除計算程式、`shared/fixtures/dataset/`、parity 主題與 `ledger-dataset-checksum` 規格。
+checksum 只用來證明匯入前後的內容相同。刪除雜湊、合計、報告、`shared/fixtures/dataset/`、parity 主題與 `ledger-dataset-checksum` 規格，以及依賴它的 `LedgerInspector`、`LedgerSnapshot` 與 `RawDatasetReport`。
 
-`LedgerDataset` 與 `DatasetEntity` 仍由 `LedgerDatasetRepository`、`LedgerContentWriter` 與 `LedgerSeeder` 使用，搬出 `checksum` 套件後保留。
+正規化序列化還有使用者：`repository-scenarios` 的期望值以 `LedgerDataset.lines()` 與 `readDataset()` 產生，是 repository 寫入規則的回歸保護。這兩個函式、欄位對照與它的測試搬到測試來源集，案例檔一個字都不改；快照格式的規則併入 `shared-ledger-database`。
+
+`LedgerDataset` 與 `DatasetEntity` 仍由 `LedgerDatasetRepository`、`LedgerContentWriter` 與 `LedgerSeeder` 使用，搬出 `checksum` 套件後留在 `:data`。
+
+### 一併移除只為 SwiftData 存在的介面
+
+刪除匯入、切換與比對之後，下列項目不再有正式的使用者，一起移除：
+
+| 範圍 | 項目 |
+| --- | --- |
+| 共用的啟動介面 | `LaunchReadiness.RelaunchRequired`、`LaunchPhase.RelaunchRequired`、`hidesContentWhileLocked` |
+| 共用的導覽 | `Destination.MigrationStatus`、設定與啟動 Store 的遷移頁意圖與狀態、`navigation-cases.json` 的案例 |
+| `:data` 與 `:bridge` 給 Swift 讀原始帳本的入口 | `OrderLedger`、`CampaignLedger`、`LookupLedger`、`RawLookupCatalog`；`Raw*` 紀錄留下，由 repository 的比對與測試寫入使用 |
+| iOS | `PersistenceFailure/`、`SharedRecordDecoder` 與它的擴充、`SharedLookupConverter`、`StorageFailureWrapping`、`App/Testing/Seed/` 的 Swift 種子 |
+| Android | `RelaunchRequiredScreen` |
+
+阻擋畫面只留 `LaunchBlock/` 這一套。
+
+要刪的目錄裡有仍在使用的型別，先搬走再刪：`PersistenceError` 與 `CurrencyMetadataPersistenceError` 搬到 `Core/Currency/`，`ResultCodeReporting` 搬到 `Core/SharedBridge/`。Preview 改用記憶體內的幣別快取，檔案位置與背景時間改由新的啟動組裝提供。
 
 ### 種子以帳本有沒有內容判斷是否寫過
 
-`LedgerSeeder` 目前以 `IMPORT_COMPLETED_AT` 標記寫過種子。改成資料庫裡有任何帳本紀錄就視為寫過；`LedgerDatasetRepository.insertAll` 在一次交易內寫入整份種子，所以不會有只寫一半的紀錄。照片檔在交易之前放好，中斷時只會留下沒有引用的檔案。
-
-測試把所有紀錄 (包含主檔) 都刪除再重新啟動時會再寫入一次。種子帶有主檔，只刪除訂單的測試不受影響。
+`LedgerSeeder` 目前以 `IMPORT_COMPLETED_AT` 標記寫過種子。改成資料庫裡有任何帳本紀錄就視為寫過。`LedgerDatasetRepository.insertAll` 在一次交易內寫入整份種子，所以不會有只寫一半的紀錄。照片檔在交易之前放好，中斷時只會留下沒有引用的檔案。
 
 替代做法：在資料庫加一張種子標記表。沒有採用，正式的資料表不該為了測試存在。
 
 ### UI 測試改用空的種子組合代表第一次安裝
 
-移除 `-BLUITestMigration`。空的種子組合不建立資料庫，讓 App 走和第一次安裝相同的路徑。`-BLUITestDamageSharedDatabase` 改成只需要檔案資料庫，不再要求先切換。
+移除 `-BLUITestMigration`。空的種子組合不建立資料庫，讓 App 走和第一次安裝相同的路徑。
+
+UI 測試模式只在目錄裡還沒有資料庫檔案時寫入種子。所以弄壞帳本之後啟動不會先撞上種子寫入失敗，移開之後重新啟動也不會再放一次種子。`-BLUITestDamageSharedDatabase` 只需要檔案資料庫，不再要求先切換。
 
 ### 舊規格中仍有效的兩項規則搬到新的位置
 
@@ -169,7 +231,7 @@ checksum 只用來證明匯入前後的內容相同，移除匯入之後沒有�
 
 ### 用一個 change 與一個 PR，提交分成可以單獨審查的步驟
 
-`kmp-migration-governance` 規定一個 change 一個 PR，而且刪除舊程式與換掉啟動流程分開合併時，中間的版本會有兩套啟動流程。提交依 tasks 的順序切開，每個提交都能建置，審查時先看啟動與升級，再看刪除。
+`kmp-migration-governance` 規定一個 change 一個 PR，而且刪除舊程式與換掉啟動流程分開合併時，中間的版本會有兩套啟動流程。提交依 tasks 的順序切開，每個提交都能建置。審查分三段：新的開啟入口與啟動準備、移除舊程式、資料庫第 2 版。
 
 替代做法：拆成兩個 change。沒有採用：兩者共用同一個 build 與同一次手機確認，拆開只會多一次合併與 CI。
 
@@ -183,7 +245,7 @@ checksum 只用來證明匯入前後的內容相同，移除匯入之後沒有�
 
 | 原因 | 畫面說明 | 可以做的事 |
 | --- | --- | --- |
-| 升級沒有完成 | 帳本沒有毀損，更新沒有完成，請確認儲存空間 | 再試一次 |
+| 升級沒有完成 | 沒有發現毀損，更新沒有完成，請確認儲存空間 | 再試一次 |
 | 這次打不開 | 沒有發現毀損，請確認儲存空間 | 再試一次、確認後移開 |
 | 連續三次中斷 | 前幾次開啟帳本時 App 被中斷 | 再試一次、確認後移開 |
 | 毀損或遺失內容 | 帳本毀損或不見了，原本的檔案留在裝置上 | 確認後移開 |
@@ -194,7 +256,8 @@ checksum 只用來證明匯入前後的內容相同，移除匯入之後沒有�
 
 - `UnreadableReason` 有 `DAMAGED`、`NOT_OPENED`、`NOT_UPGRADED` 三個值。
 - 帳本資料庫的 `user_version` 是 2，沒有 `MigrationMeta` 與 `MigrationIssue`。
-- `LaunchReadiness.DataAvailable` 沒有參數；`LaunchReadiness.NeedsResolution` 沒有 `offersMigrationStatus`。
+- `LaunchReadiness` 只有 `Preparing`、`NeedsResolution` 與 `DataAvailable`；`DataAvailable` 沒有參數，`NeedsResolution` 沒有 `offersMigrationStatus` 與 `hidesContentWhileLocked`。
+- 共用的啟動 Store 進入 `DataAvailable` 之後忽略之後的啟動結果，開著的畫面不會失去帳本。
 - `BuyLedger-launch.json` 的內容如「帳本打不開時的移開改用新的目錄與紀錄檔」。
 
 **失敗時**
@@ -207,7 +270,7 @@ checksum 只用來證明匯入前後的內容相同，移除匯入之後沒有�
 
 - 從第 1 版升級的測試逐表比對升級前後的內容，涵蓋訂單、主檔、開團、提醒與照片紀錄。
 - 啟動準備的測試涵蓋上表每個原因、移開中斷後接著做，以及刪除舊檔案的每個條件。
-- 在 `apps/`、`shared/`、`.claude/`、`.github/` 與根目錄文件搜尋 `SwiftData`、`ModelContext`、`MigrationMeta`、`LegacyDataState`、`BuyLedger.store`，只在舊檔案清單與它的測試，以及說明這份清單的文件出現。
+- 在 `apps/`、`shared/`、`.claude/`、`.github/` 與根目錄文件搜尋 `SwiftData`、`ModelContext`、`MigrationMeta`、`LegacyDataState`、`BuyLedger.store`、`RelaunchRequired`、`資料遷移`，只在舊檔案清單與它的測試、禁止 `import SwiftData` 的守門測試、`1.sqm` 與說明它們的文件出現。再以 `Migration`、`Legacy`、`遷移`、`匯入`、`退役`、`checksum` 搜尋一次，逐項確認留下的和 SwiftData 無關。`.archify/` 是標有日期的架構圖，不更新。
 - 手機安裝 433 之後，由使用者確認訂單數、照片與主檔。
 
 **範圍**
@@ -217,8 +280,8 @@ checksum 只用來證明匯入前後的內容相同，移除匯入之後沒有�
 
 ## Risks / Trade-offs
 
-- [升級程式有錯，讓使用者的帳本打不開] → 升級只有兩個 `DROP TABLE`，在交易內執行；以第 1 版快照和從模擬器 432 取得的資料庫測試；安裝前有 Finder 備份；失敗時只提供再試一次。
-- [刪除之後才發現帳本少了資料] → 刪除前要通過完整性檢查而且有訂單；安裝前先在 431 或 432 確認移開份數是 0，備份裡也有全部舊檔案。
+- [升級程式有錯，讓使用者的帳本打不開] → 升級只有兩個 `DROP TABLE`，在交易內執行；升級前先檢查毀損；以第 1 版快照和從模擬器 432 取得的資料庫測試；安裝前有 Finder 備份；失敗時只提供再試一次。
+- [刪除之後才發現帳本少了資料] → 刪除前要通過完整性檢查、有訂單、照片檔都在，而且不在第一次啟動刪除；安裝前先在 432 確認沒有移開的帳本，備份裡也有全部舊檔案。
 - [不能退回 432] → 已告知使用者。問題以新的 build 修正。
 - [啟動流程重寫造成現有保護消失] → 刪除舊的啟動判斷之前，先逐項對照它的測試，列出仍適用的情況並移到新測試。
 - [改動很大，審查容易漏看] → 提交依步驟切開；審查等級 `xhigh` 並加派架構審查。
@@ -230,8 +293,8 @@ checksum 只用來證明匯入前後的內容相同，移除匯入之後沒有�
 1. 432 完成並由使用者在手機確認，它的改動合併進 `features/kmp-3.0.0`。
 2. 把 `features/kmp-3.0.0` 併入本分支後開始實作，通過測試與審查後開 PR。
 3. 使用者同意後合併。
-4. 上傳之前：使用者關閉這個 App 的 TestFlight 自動更新，做 Finder 備份並核對內容；在資料遷移頁確認移開份數是 0。自動更新開著時，上傳之後手機可能在備份之前就裝上 433。
-5. 使用者同意後上傳 433 並安裝，備份要和安裝在同一天；確認訂單、照片、主檔，並重走受影響的操作。
+4. 上傳之前：使用者關閉這個 App 的 TestFlight 自動更新，做 Finder 備份並核對內容；在資料遷移頁確認沒有移開的帳本 (沒有移開過時不會顯示這一欄)。自動更新開著時，上傳之後手機可能在備份之前就裝上 433。
+5. 使用者同意後上傳 433 並安裝，備份要和安裝在同一天；第一次啟動先確認訂單、照片、主檔，再重新啟動 App (這時才刪除舊檔案)，並重走受影響的操作。
 6. 確認後 `features/kmp-3.0.0` 合併進 `main` (PR #78)，由使用者決定。
 
 回退：433 安裝後不能裝回 432。問題以新的 build 修正；帳本無法修復時，由使用者決定是否還原安裝前的 Finder 備份。

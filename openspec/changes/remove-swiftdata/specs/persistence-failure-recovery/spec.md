@@ -2,9 +2,9 @@
 
 ### Requirement: The iOS launch opens, upgrades and checks the ledger before the normal interface
 
-On launch, the iOS app SHALL finish an interrupted move of the ledger, SHALL open the existing shared database and upgrade it to the schema version of the app, and SHALL run a quick integrity check before the normal interface appears. After the check has passed, it SHALL clean up photo files that no order uses. The app SHALL create an empty ledger only when the database is reported as missing and none of the files listed in "Files of the removed SwiftData store are deleted after the ledger is confirmed usable" exists. When such a file exists and the database is missing, the app SHALL treat the ledger as lost, SHALL NOT create a database and SHALL NOT delete any file.
+On launch, the iOS app SHALL finish an interrupted move of the ledger, SHALL open the existing shared database and upgrade it to the schema version of the app, and SHALL run a quick integrity check before the normal interface appears. A database with an older schema version SHALL pass a quick integrity check before it is upgraded. After the check has passed, it SHALL clean up photo files that no order uses. The app SHALL create an empty ledger only when the database is reported as missing and none of the files listed in "Files of the removed SwiftData store are deleted after the ledger is confirmed usable" exists. When such a file exists and the database is missing, the app SHALL treat the ledger as lost, SHALL NOT create a database and SHALL NOT delete any file.
 
-The app SHALL keep a launch record outside the ledger directory. The record SHALL contain only an unfinished move and the number of launches in a row that ended while the ledger was being opened. A record that cannot be read SHALL be treated as absent.
+The app SHALL keep a launch record outside the ledger directory. The record SHALL contain only an unfinished move, the number of launches in a row that ended while the ledger was being opened, and the state of the files of the removed SwiftData store. When the record cannot be read, the app SHALL decide from the files on the device, SHALL start counting again, and SHALL keep the files of the removed SwiftData store.
 
 #### Scenario: Launching with a ledger of the previous version
 
@@ -24,6 +24,18 @@ The app SHALL keep a launch record outside the ledger directory. The record SHAL
 - **WHEN** the app launches
 - **THEN** the blocking screen states that the ledger is missing, no database is created, and no file is deleted
 
+#### Scenario: A damaged ledger of the previous version
+
+- **GIVEN** a ledger of schema version 1 with a damaged page that belongs to neither migration table
+- **WHEN** the app launches
+- **THEN** the ledger is reported as damaged and is not upgraded, and its schema version is still 1
+
+#### Scenario: The ledger database is missing but photos remain
+
+- **GIVEN** no file of an earlier version, no shared database, and a photo file in the photo directory
+- **WHEN** the app launches
+- **THEN** the blocking screen states that the ledger lost its content, no database is created, and the photo file is unchanged
+
 #### Scenario: The launch record cannot be read
 
 - **GIVEN** a launch record that is not valid, and a usable ledger
@@ -33,7 +45,7 @@ The app SHALL keep a launch record outside the ledger directory. The record SHAL
 ---
 ### Requirement: A ledger that cannot be used blocks the normal interface
 
-When the ledger cannot be used, the iOS app SHALL keep the database files and the photos unchanged and SHALL show a blocking screen instead of any ledger screen or navigation element. The screen SHALL state the reason and what the user can do next, without naming a database technology. It SHALL NOT suggest deleting the app. The offered actions SHALL depend on the reason as listed in the example below, with a retry listed before a move. The screen SHALL NOT offer to move the ledger aside when an upgrade did not complete, because the ledger is then intact.
+When the ledger cannot be used, the iOS app SHALL NOT upgrade, repair, replace, move or delete the database files and the photos, and SHALL show a blocking screen instead of any ledger screen or navigation element. The screen SHALL state the reason and what the user can do next, without naming a database technology. It SHALL NOT suggest deleting the app. The reasons and the actions that each of them offers SHALL be defined once in the shared code for both platforms, as listed in the example below, with a retry listed before a move; only iOS reports interrupted launches. The screen SHALL NOT offer to move the ledger aside when an upgrade did not complete, because no damage was found.
 
 After three launches in a row have ended while the ledger was being opened, the app SHALL NOT open the ledger by itself and SHALL show the blocking screen. A retry SHALL open the ledger once more. When a retry fails for the same reason, the screen SHALL state that the action did not finish. A launch that opens the ledger and passes the check SHALL reset the count.
 
@@ -41,7 +53,7 @@ After three launches in a row have ended while the ledger was being opened, the 
 
 - **GIVEN** a ledger of schema version 1 and no free space for the upgrade
 - **WHEN** the app launches
-- **THEN** the blocking screen states that the ledger is not damaged and offers only a retry, and the database file still has schema version 1
+- **THEN** the blocking screen states that no damage was found and offers only a retry, and the database file still has schema version 1
 
 #### Scenario: Retrying after the cause is gone
 
@@ -53,7 +65,7 @@ After three launches in a row have ended while the ledger was being opened, the 
 
 - **GIVEN** the shared database file is truncated
 - **WHEN** the app launches
-- **THEN** the blocking screen is shown, no order list and no navigation element appears, and the files are unchanged
+- **THEN** the blocking screen is shown, no order list and no navigation element appears, and no file is moved, replaced or deleted
 
 #### Scenario: Three interrupted launches
 
@@ -75,7 +87,7 @@ After three launches in a row have ended while the ledger was being opened, the 
 ---
 ### Requirement: A ledger is moved aside only after confirmation and is kept
 
-Moving the ledger aside SHALL require explicit confirmation, and SHALL require authentication first while app lock is on. The confirmation SHALL state that the files and the photos are kept under another name and that the app starts with an empty ledger. The app SHALL write the target and the reason to the launch record before it moves anything, SHALL rename the whole ledger directory to a directory named by the UTC time under `LedgerMovedAside/` in Application Support, and SHALL then create an empty ledger. It SHALL NOT open the database that is moved and SHALL NOT delete any of its files. An interrupted move SHALL be completed with the same target at the next launch before a database is opened. When the user retries before the directory was moved, the app SHALL cancel the recorded move and open the original ledger.
+Moving the ledger aside SHALL require explicit confirmation, and SHALL require authentication first while app lock is on. The confirmation SHALL state that the files and the photos are kept under another name and that the app starts with an empty ledger. The app SHALL write the target and the reason to the launch record before it moves anything, SHALL rename the whole ledger directory to a directory named by the UTC time under `LedgerMovedAside/` in Application Support, and SHALL then create an empty ledger. It SHALL NOT open the database that is moved and SHALL NOT delete any of its files. An interrupted move SHALL be completed with the same target at the next launch before a database is opened. When the recorded target and a database at the original location both exist, the move is complete, and the app SHALL open the ledger even when the record cannot be cleared. When the user retries before the directory was moved, the app SHALL cancel the recorded move, and SHALL NOT open the ledger when the record cannot be cleared or the change was not written to the storage device. When no ledger directory exists, the confirmed move SHALL create an empty ledger without creating a moved directory.
 
 #### Scenario: Confirming the move
 
@@ -100,15 +112,37 @@ Moving the ledger aside SHALL require explicit confirmation, and SHALL require a
 - **WHEN** the user retries
 - **THEN** the original ledger is opened and the recorded move is removed
 
+#### Scenario: The recorded move cannot be cancelled
+
+- **GIVEN** a recorded move whose directory could not be renamed, and a launch record that cannot be written
+- **WHEN** the user retries
+- **THEN** the ledger is not opened, and the blocking screen states that the action did not finish
+
+#### Scenario: The record of a completed move remains
+
+- **GIVEN** the directory was moved, an empty ledger was created, and the app was terminated before the record was cleared
+- **WHEN** the user adds an order after the next launch and launches the app again
+- **THEN** the ledger with that order is shown, and nothing is moved
+
 ---
 ### Requirement: Files of the removed SwiftData store are deleted after the ledger is confirmed usable
 
-The iOS app SHALL delete the files that earlier versions left in Application Support, as listed in the example below. It SHALL delete them only in a launch that opened an existing ledger, passed the quick integrity check and found at least one order, and only while no ledger is moved aside under `LedgerMovedAside/` and no move is unfinished. When one of these conditions does not hold, it SHALL NOT delete any of them. The deletion SHALL run after the normal interface is available and SHALL NOT delay it. It SHALL match only the listed names directly inside Application Support, and SHALL NOT delete any other file. When one item cannot be deleted, the app SHALL record the failure, SHALL continue with the next item and SHALL try again at the next launch. The user SHALL NOT be notified.
+The iOS app SHALL delete the files that earlier versions left in Application Support, as listed in the example below. A launch confirms the ledger when it opened an existing ledger, passed the quick integrity check, found at least one order, and found every photo file that the orders refer to. The app SHALL record the first launch that confirms the ledger and SHALL delete the files only in a later launch that confirms it again.
 
-#### Scenario: Files are deleted after the upgrade
+When listed files exist and the ledger has no orders, is missing or lost its content, or the user moves the ledger aside, the app SHALL record that the files are kept, and SHALL NOT delete them in any later launch, because they can be the only copy of the data. A launch that does not confirm the ledger for another reason SHALL NOT delete any of them.
 
-- **GIVEN** a device with a usable ledger that contains orders, a SwiftData store, cold backups, a ledger moved aside by an earlier version and both state files
-- **WHEN** the app launches
+The deletion SHALL run after the normal interface is available and SHALL NOT delay it. It SHALL match only the listed names directly inside Application Support, and SHALL NOT delete any other file. When one item cannot be deleted, the app SHALL record the failure, SHALL continue with the next item and SHALL try again at the next launch. The user SHALL NOT be notified.
+
+#### Scenario: The first launch after the upgrade
+
+- **GIVEN** a device with a usable ledger that contains orders and all their photos, a SwiftData store, cold backups, a ledger moved aside by an earlier version and both state files
+- **WHEN** the app launches for the first time with this version
+- **THEN** the ledger is upgraded, and none of the files is deleted
+
+#### Scenario: The second launch
+
+- **GIVEN** the same device after that launch
+- **WHEN** the app launches again and confirms the ledger
 - **THEN** all of these files are deleted, and the ledger, its photos and every other file in Application Support are unchanged
 
 #### Scenario: The ledger cannot be used
@@ -117,16 +151,22 @@ The iOS app SHALL delete the files that earlier versions left in Application Sup
 - **WHEN** the app launches
 - **THEN** none of the files is deleted
 
-#### Scenario: The ledger has no orders
+#### Scenario: The ledger has no orders at first
 
 - **GIVEN** the same files and a usable ledger without orders
-- **WHEN** the app launches
+- **WHEN** the app launches, the user adds an order, and the app launches three more times
 - **THEN** none of the files is deleted
 
-#### Scenario: A ledger was moved aside by this version
+#### Scenario: A photo file is missing
 
-- **GIVEN** the same files, a directory under `LedgerMovedAside/` and a usable ledger with one order
-- **WHEN** the app launches
+- **GIVEN** the same files and a usable ledger with an order whose photo file does not exist
+- **WHEN** the app launches twice
+- **THEN** none of the files is deleted
+
+#### Scenario: The user moved the ledger aside
+
+- **GIVEN** the same files, and the user confirmed moving the ledger aside with this version
+- **WHEN** the user adds an order and the app launches twice
 - **THEN** none of the files is deleted
 
 #### Scenario: One item cannot be deleted
@@ -145,7 +185,7 @@ The iOS app SHALL delete the files that earlier versions left in Application Sup
 | Quarantined stores | `Recovered-<positive integer>/` |
 | Cold backups | `MigrationBackups/` |
 | Ledgers moved aside by 3.0.0 (432) or earlier | directories whose name starts with `BuyLedger-shared-retired-` |
-| State files | `BuyLedger-migration-state.json`, `BuyLedger-migration-sequence.json` |
+| State files | `BuyLedger-migration-state.json`, `BuyLedger-migration-sequence.json`, and files whose name starts with `BuyLedger-migration-state-unreadable-` and ends with `.json` |
 
 ---
 ### Requirement: A ledger that cannot be used is recorded without personal content
