@@ -436,3 +436,9 @@ Android App 合併之後，經過 ktlint 排版與 PR #80 至 #90 的改名及�
 ## 封存不等合併回 `main` (2027-01-02)
 
 使用者決定：4.8 只等 `13` 封存，不再要求 `main` 有相同的程式。理由、替代做法與規格的調整見 `13` 的 `decisions.md` 同名的段落。
+
+### 封存時的處理 (2027-01-02)
+
+- **Purpose 手動同步**：`leokit-adoption` 與 `monorepo-layout` 依 delta 改寫；`shared-ledger-database` 與 `kmp-migration-governance` 的內容在 `13` 封存後已經相同。
+- **封存順序**：在 `13` 的封存之後套用，`ci-guardrails` 等修改 `13` 需求的 delta 才找得到目標。
+- root `README.md` 的遷移進度改成只剩 `15` 還在進行。
