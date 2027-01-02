@@ -374,7 +374,7 @@ apps/ios/scripts/upload-testflight.sh --export-only
   - 從沒有這個設定的 tag 續期時仍要手動回答：標準加密演算法、不在法國上架。
 - 修改腳本後執行 `apps/ios/scripts/upload-testflight-tests.sh`：它在暫存的 repo 以假的 `xcodebuild` 測試分支、設定、產物與 build 號的檢查，並以假的 App Store Connect 測試寫入測試內容，不會打包、上傳或連線。
 - 上傳成功後腳本印出 tag 名稱 `ios-v<版號>-b<build>`，在同一個提交標上並推送。
-- 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag> --test-notes=<檔案>` (3.0.0 (431) 與更早的 tag 內是舊的腳本，不加 `--test-notes`，測試內容到 App Store Connect 手動填)；除了 build 號還有其他差異時腳本會拒絕。只續期「[回退用的 build](#回退用的-build)」列出的版本；表內的版本都不能使用時，才以同樣的步驟重新上傳 3.0.0 (428) 或 2.7.0 (425)。2.6.0 以下不可以再上傳，裝回後新增的資料之後會被共用資料庫的內容取代。
+- 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag> --test-notes=<檔案>` (3.0.0 (431) 與更早的 tag 內是舊的腳本，先執行 `unset ASC_KEY_PATH ASC_KEY_ID ASC_ISSUER_ID`，否則會改用這把金鑰簽章；也不加 `--test-notes`，測試內容到 App Store Connect 手動填)；除了 build 號還有其他差異時腳本會拒絕。只續期「[回退用的 build](#回退用的-build)」列出的版本；表內的版本都不能使用時，才以同樣的步驟重新上傳 3.0.0 (428) 或 2.7.0 (425)。2.6.0 以下不可以再上傳，裝回後新增的資料之後會被共用資料庫的內容取代。
 - build 號一律取所有 `ios-v*-b*` tag 中最大的加 1：續期的 build 號只留在 tag，`features/kmp-3.0.0` 的專案檔看不到。上傳時腳本先取得遠端的 tag，build 號沒有大於它們就拒絕；改版號前自己先執行 `git fetch --tags`。
 - 遷移期間在 iPhone 的 TestFlight 關閉 BuyLedger 的自動更新：續期的舊程式碼會有較新的 build 號，開著可能自動換成它。
 - archive 放在 `~/Library/Developer/Xcode/Archives/` (Xcode Organizer 看得到)；每次執行的 `ExportOptions.plist`、log 與匯出的 .ipa 放在 `apps/ios/build/testflight/<版號>-<build>-<時間>/` (已 gitignore)。

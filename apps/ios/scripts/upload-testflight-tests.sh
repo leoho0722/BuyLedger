@@ -76,6 +76,7 @@ action=""
 configuration=""
 while (($#)); do
     case "$1" in
+        -authenticationKey*) exit 65 ;;
         -showBuildSettings) action="settings" ;;
         archive) action="archive" ;;
         -exportArchive) action="export" ;;
@@ -109,13 +110,13 @@ STUB
 
 # 建立假的 App Store Connect：xcrun 產生 JWT，curl 依案例的檔案回應並記錄請求，sleep 不等待
 #
-# 回應檔的最後一行是 HTTP 狀態碼；builds.<次數> 只用於那一次查詢，沒有時用 builds
+# 回應檔的最後一行是 HTTP 狀態碼；builds.<次數> 與 saved.<次數> 只用於那一次請求，沒有時用 builds 與 saved
 create_app_store_connect() {
     cat >"$WORK_DIR/bin/xcrun" <<'STUB'
 #!/bin/bash
 [[ "$1 $2" == "altool --generate-jwt" ]] || exit 64
-[[ ! -e "$CASE_DIR/jwt-failure" ]] || exit 1
 printf 'Running altool...\n\n%s\n' "$FAKE_JWT" >&2
+[[ ! -e "$CASE_DIR/jwt-failure" ]] || exit 1
 STUB
     cat >"$WORK_DIR/bin/curl" <<'STUB'
 #!/bin/bash
@@ -147,7 +148,10 @@ case "$method $url" in
         [[ -e "$CASE_DIR/$name" ]] || name="builds"
         ;;
     "GET builds/"*) name="localizations" ;;
-    *) name="saved" ;;
+    *)
+        name="saved.$(grep -cE '^(POST|PATCH) ' "$CASE_DIR/requests")"
+        [[ -e "$CASE_DIR/$name" ]] || name="saved"
+        ;;
 esac
 [[ -s "$CASE_DIR/$name" ]] || exit 7
 printf '%s' "$(cat "$CASE_DIR/$name")"
@@ -462,7 +466,8 @@ expect_requests "$name" "${LOOKUP}、${LOCALIZATIONS}、POST betaBuildLocalizati
 expect_body "$name" '.data | .attributes == {locale: "zh-Hant", whatsNew: $notes}
     and .relationships.build.data.id == "BUILD"'
 for filter in "filter%5Bapp%5D=APP&" "filter%5Bversion%5D=442&" \
-    "filter%5BpreReleaseVersion.version%5D=3.0.0&"; do
+    "filter%5BpreReleaseVersion.version%5D=3.0.0&" \
+    "filter%5BpreReleaseVersion.platform%5D=IOS&"; do
     grep -qF "$filter" "$CASE_DIR/builds-query" || report_failure "$name" "查詢沒有 ${filter}"
 done
 
@@ -496,6 +501,8 @@ printf '%s\n' '{"data":[{"id":"BUILD","attributes":{"processingState":"INVALID"}
     >"$CASE_DIR/builds"
 run_script --test-notes="$NOTES_FILE" --yes
 expect "$name" 1 "$UPLOADED" "處理這個 build 失敗 (INVALID)"
+[[ "$output" == *"改 build 號再重新上傳"* && "$output" != *"--notes-only"* ]] \
+    || report_failure "$name" "接下來的做法不正確"
 expect_requests "$name" "$LOOKUP"
 
 name="寫入被拒絕時說明原因"
@@ -503,6 +510,45 @@ prepare_upload
 printf '%s\n' '{"errors":[{"title":"Forbidden","detail":"role"}]}' 403 >"$CASE_DIR/saved"
 run_script --test-notes="$NOTES_FILE" --yes
 expect "$name" 1 "$UPLOADED" "Forbidden：role"
+
+name="寫入時暫時連不上就重新查詢再寫入"
+prepare_upload
+printf '%s\n' '' 503 >"$CASE_DIR/saved.1"
+run_script --test-notes="$NOTES_FILE" --yes
+expect "$name" 0 "$UPLOADED" "已寫入 3.0.0 (442) 的測試內容"
+expect_requests "$name" "${LOOKUP}、${LOCALIZATIONS}、POST betaBuildLocalizations、${LOCALIZATIONS}、POST betaBuildLocalizations"
+
+name="寫入一直連不上時停止"
+prepare_upload
+printf '%s\n' '' 503 >"$CASE_DIR/saved"
+run_script --test-notes="$NOTES_FILE" --yes
+expect "$name" 1 "$UPLOADED" "以 --notes-only 重做這一步"
+[[ "$(grep -c '^POST ' "$CASE_DIR/requests")" == 5 ]] || report_failure "$name" "寫入的次數不是 5"
+
+name="回應沒有測試內容時算失敗"
+prepare_upload
+printf '%s\n' '{"data":{"id":"NOTES","attributes":{}}}' 201 >"$CASE_DIR/saved"
+run_script --test-notes="$NOTES_FILE" --yes
+expect "$name" 1 "$UPLOADED" "回應沒有測試內容"
+
+name="等待時被拒絕就不再等"
+prepare_upload
+printf '%s\n' '{"errors":[{"title":"Forbidden","detail":"role"}]}' 403 >"$CASE_DIR/builds"
+run_script --test-notes="$NOTES_FILE" --yes
+expect "$name" 1 "$UPLOADED" "Forbidden：role"
+expect_requests "$name" "$LOOKUP"
+
+for answer in n ""; do
+    name="上傳前回答「${answer}」時不打包"
+    prepare_upload
+    run_script --test-notes="$NOTES_FILE" <<<"$answer"
+    expect "$name" 1 "Release Debug" "已取消"
+    expect_requests "$name" "GET apps"
+done
+
+prepare_upload
+run_script --test-notes="$NOTES_FILE" </dev/null
+expect "沒有辦法詢問時不打包" 1 "Release Debug" "非互動執行請加 --yes"
 
 name="只寫入測試內容時不打包，也不限分支與 build 號"
 prepare_case
@@ -528,6 +574,11 @@ prepare_upload
 printf ' \n\n' >"$WORK_DIR/empty.txt"
 run_script --test-notes="$WORK_DIR/empty.txt" --yes
 expect "測試內容是空的時不打包" 1 "" "測試內容是空的"
+
+prepare_upload
+printf '測試\xff\n' >"$WORK_DIR/invalid.txt"
+run_script --test-notes="$WORK_DIR/invalid.txt" --yes
+expect "測試內容不是 UTF-8 時不打包" 1 "" "不是 UTF-8"
 
 prepare_upload
 run_script --test-notes="$WORK_DIR/missing.txt" --yes

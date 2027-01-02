@@ -190,6 +190,7 @@ require_test_notes_inputs() {
     local file="$1"
     [[ -n "$file" ]] || fail "上傳時要以 --test-notes=<檔案> 指定測試內容"
     [[ -f "$file" && -r "$file" ]] || fail "讀不到測試內容的檔案：${file}"
+    iconv -f UTF-8 -t UTF-8 "$file" >/dev/null 2>&1 || fail "測試內容不是 UTF-8 的文字檔：${file}"
     grep -q '[^[:space:]]' "$file" || fail "測試內容是空的：${file}"
     [[ -n "${ASC_KEY_PATH:-}" && -n "${ASC_KEY_ID:-}" && -n "${ASC_ISSUER_ID:-}" ]] \
         || fail "寫入測試內容需要 ASC_KEY_PATH、ASC_KEY_ID、ASC_ISSUER_ID，三個都要設定"
@@ -248,7 +249,7 @@ asc_app_id() {
     [[ -n "$id" ]] && printf '%s' "$id"
 }
 
-# 等 build 出現在 App Store Connect 並印出識別碼；出現就能寫入測試內容，不必等處理完成
+# 等 build 出現在 App Store Connect 並印出識別碼，不等處理完成；結束碼 3 代表 build 處理失敗
 wait_for_build() {
     local app="$1" version="$2" build="$3" attempt response status found
     local query="builds?filter%5Bapp%5D=$app&filter%5Bversion%5D=$build"
@@ -265,7 +266,7 @@ wait_for_build() {
                 "") ;;
                 *" FAILED" | *" INVALID")
                     echo "App Store Connect 處理這個 build 失敗 (${found#* })" >&2
-                    return 1
+                    return 3
                     ;;
                 *)
                     printf '%s' "${found% *}"
@@ -273,16 +274,16 @@ wait_for_build() {
                     ;;
             esac
         fi
-        ((attempt == BUILD_POLL_ATTEMPTS)) || sleep "$BUILD_POLL_SECONDS"
+        ((attempt == BUILD_POLL_ATTEMPTS)) || sleep "$POLL_SECONDS"
     done
-    echo "等了 $((BUILD_POLL_ATTEMPTS * BUILD_POLL_SECONDS / 60)) 分鐘，build 還沒有出現" >&2
+    echo "等了 $((BUILD_POLL_ATTEMPTS * POLL_SECONDS / 60)) 分鐘，build 還沒有出現" >&2
     return 1
 }
 
-# 把測試內容寫到指定的 build，已經有同一個語言的內容時取代它
+# 把測試內容寫到指定的 build，已經有同一個語言的內容時取代它；結束碼和 asc_request 相同
 write_test_notes() {
     local build_id="$1" notes="$2" response localization body saved
-    response="$(asc_request GET "builds/$build_id/betaBuildLocalizations?limit=200")" || return 1
+    response="$(asc_request GET "builds/$build_id/betaBuildLocalizations?limit=200")" || return $?
     localization="$(jq -r --arg locale "$NOTES_LOCALE" \
         '[.data[] | select(.attributes.locale == $locale) | .id][0] // empty' <<<"$response")" \
         || return 1
@@ -290,26 +291,37 @@ write_test_notes() {
         body="$(jq -n --arg notes "$notes" --arg id "$localization" \
             '{data: {type: "betaBuildLocalizations", id: $id, attributes: {whatsNew: $notes}}}')" \
             || return 1
-        response="$(asc_request PATCH "betaBuildLocalizations/$localization" "$body")" || return 1
+        response="$(asc_request PATCH "betaBuildLocalizations/$localization" "$body")" || return $?
     else
         body="$(jq -n --arg notes "$notes" --arg build "$build_id" --arg locale "$NOTES_LOCALE" \
             '{data: {type: "betaBuildLocalizations",
                 attributes: {locale: $locale, whatsNew: $notes},
                 relationships: {build: {data: {type: "builds", id: $build}}}}}')" || return 1
-        response="$(asc_request POST "betaBuildLocalizations" "$body")" || return 1
+        response="$(asc_request POST "betaBuildLocalizations" "$body")" || return $?
     fi
     saved="$(jq -r '.data.attributes.whatsNew // empty' <<<"$response")" || return 1
-    [[ -n "$saved" ]]
+    if [[ -z "$saved" ]]; then
+        echo "App Store Connect 的回應沒有測試內容" >&2
+        return 1
+    fi
 }
 
-# 等 build 出現並寫入測試內容，失敗時說明怎麼只重做這一步
+# 等 build 出現並寫入測試內容，失敗時說明接下來怎麼做
 attach_test_notes() {
-    local app="$1" version="$2" build="$3" notes="$4" build_id
+    local app="$1" version="$2" build="$3" notes="$4" build_id attempt status=0
+    local retry_hint="build 不必重新上傳，修正後以 --notes-only 重做這一步"
     echo "▶ 等 $version ($build) 出現在 App Store Connect，再寫入測試內容"
-    if ! build_id="$(wait_for_build "$app" "$version" "$build")" \
-        || ! write_test_notes "$build_id" "$notes"; then
-        fail "測試內容沒有寫入 $version ($build)；build 不必重新上傳，修正後以 --notes-only 重做這一步"
-    fi
+    build_id="$(wait_for_build "$app" "$version" "$build")" || status=$?
+    ((status != 3)) || fail "$version ($build) 不能使用，修正後改 build 號再重新上傳"
+    ((status == 0)) || fail "測試內容沒有寫入 $version ($build)；${retry_hint}"
+
+    for ((attempt = 1; attempt <= WRITE_ATTEMPTS; attempt++)); do
+        status=0
+        write_test_notes "$build_id" "$notes" || status=$?
+        ((status == 2 && attempt < WRITE_ATTEMPTS)) || break
+        sleep "$POLL_SECONDS"
+    done
+    ((status == 0)) || fail "測試內容沒有寫入 $version ($build)；${retry_hint}"
     echo "✅ 已寫入 $version ($build) 的測試內容"
 }
 
@@ -324,7 +336,8 @@ readonly BUNDLE_ID="com.leoho.BuyLedger"
 readonly ASC_API="https://api.appstoreconnect.apple.com/v1"
 readonly NOTES_LOCALE="zh-Hant"
 readonly BUILD_POLL_ATTEMPTS=60
-readonly BUILD_POLL_SECONDS=30
+readonly POLL_SECONDS=30
+readonly WRITE_ATTEMPTS=5
 readonly PROJECT_FILE="apps/ios/BuyLedger.xcodeproj/project.xcproj"
 
 # 允許打包的分支，增減時一併更新 usage
@@ -397,7 +410,9 @@ if [[ "$check_config_only" != true && "$notes_only" != true ]]; then
     fi
 fi
 
-for file in Config.xcconfig GoogleService-Info.plist; do
+required_files=(Config.xcconfig)
+[[ "$notes_only" == true ]] || required_files+=(GoogleService-Info.plist)
+for file in "${required_files[@]}"; do
     [[ -f "$IOS_DIR/BuyLedger/Resources/$file" ]] \
         || fail "缺少 BuyLedger/Resources/${file}，範本見同目錄的 example 檔"
 done
