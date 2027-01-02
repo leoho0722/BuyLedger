@@ -58,8 +58,10 @@ public class CampaignReminderQueue(
                 report(StoreFaultKind.EFFECT_FAILED, "${exception::class.simpleName}")
                 CampaignReminderOutcome(notice = request.failureNotice)
             }
-            val notice = outcome.notice ?: return@launch
-            hold(PendingNotice(windowId, notice), outcome.failureCode)
+            when {
+                outcome.notice != null -> holdNotice(outcome.notice, windowId, outcome.failureCode)
+                outcome.change != null -> hold(CampaignReminderResult.Changed(outcome.change), windowId)
+            }
         }
     }
 
@@ -69,7 +71,7 @@ public class CampaignReminderQueue(
      * @param windowId 刪除開團的視窗
      */
     internal fun reportReminderRemovalFailure(windowId: String) {
-        hold(PendingNotice(windowId, CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED), failureCode = null)
+        holdNotice(CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED, windowId, failureCode = null)
     }
 
     /**
@@ -81,15 +83,15 @@ public class CampaignReminderQueue(
      * @param receive 處理一個結果，返回之後才收取下一個；要立刻處理，不可以先等待
      * @throws CancellationException 呼叫端被取消時；還沒取出的結果留給下一個清單
      */
-    internal suspend fun receiveNotices(windowId: String, receive: suspend (CampaignNotice) -> Unit) {
+    internal suspend fun receiveResults(windowId: String, receive: suspend (CampaignReminderResult) -> Unit) {
         board.update { it.copy(windowIds = it.windowIds + windowId) }
         try {
             while (true) {
                 board.first { it.nextFor(windowId) != null }
                 // 等到之後可能已經交給另一個清單，以現在的內容為準
                 val next = board.value.nextFor(windowId) ?: continue
-                board.update { it.copy(notices = it.notices - next) }
-                receive(next.notice)
+                board.update { it.copy(results = it.results - next) }
+                receive(next.result)
             }
         } finally {
             board.update { it.copy(windowIds = it.windowIds - windowId) }
@@ -97,17 +99,32 @@ public class CampaignReminderQueue(
     }
 
     /**
-     * 保留一個結果，等清單收取
+     * 保留一個失敗，等清單收取
      *
-     * @param pending 要保留的結果
+     * @param notice 要告知使用者的事
+     * @param windowId 提出要求的視窗
      * @param failureCode 資料讀寫失敗的代碼；沒有時為 `null`
      */
-    private fun hold(pending: PendingNotice, failureCode: String?) {
+    private fun holdNotice(
+        notice: CampaignNotice,
+        windowId: String,
+        failureCode: String?,
+    ) {
         // 清單建立之前行程就結束時不會再告知，留下紀錄
-        if (board.value.windowIds.isEmpty() && !pending.notice.isAccessNotice) {
-            report(StoreFaultKind.LATE_COMMIT_FAILED, failureCode ?: pending.notice.name)
+        if (board.value.windowIds.isEmpty() && !notice.isAccessNotice) {
+            report(StoreFaultKind.LATE_COMMIT_FAILED, failureCode ?: notice.name)
         }
-        board.update { it.copy(notices = it.notices + pending) }
+        hold(CampaignReminderResult.NeedsNotice(notice), windowId)
+    }
+
+    /**
+     * 保留一個結果，等清單收取
+     *
+     * @param result 要保留的結果
+     * @param windowId 提出要求的視窗
+     */
+    private fun hold(result: CampaignReminderResult, windowId: String) {
+        board.update { it.copy(results = it.results + PendingResult(windowId, result)) }
     }
 
     /**
@@ -124,18 +141,18 @@ public class CampaignReminderQueue(
      * 等待告知的結果
      *
      * @property windowId 提出要求的視窗
-     * @property notice 要告知使用者的事
+     * @property result 提醒處理完的結果
      */
-    private data class PendingNotice(val windowId: String, val notice: CampaignNotice)
+    private data class PendingResult(val windowId: String, val result: CampaignReminderResult)
 
     /**
      * 結果與收取者
      *
-     * @property notices 還沒告知的結果，依完成順序排列
+     * @property results 還沒告知的結果，依完成順序排列
      * @property windowIds 正在收取的清單所屬的視窗，每個清單一筆
      */
     private data class Board(
-        val notices: List<PendingNotice> = emptyList(),
+        val results: List<PendingResult> = emptyList(),
         val windowIds: List<String> = emptyList(),
     ) {
 
@@ -145,9 +162,27 @@ public class CampaignReminderQueue(
          * @param windowId 清單所屬的視窗
          * @return 沒有要由它收取的結果時為 `null`
          */
-        fun nextFor(windowId: String): PendingNotice? =
-            notices.firstOrNull { it.windowId == windowId || it.windowId !in windowIds }
+        fun nextFor(windowId: String): PendingResult? =
+            results.firstOrNull { it.windowId == windowId || it.windowId !in windowIds }
     }
+}
+
+/** 交給清單顯示的提醒結果 */
+internal sealed interface CampaignReminderResult {
+
+    /**
+     * 有一步失敗，使用者要看過才關閉
+     *
+     * @property notice 要告知使用者的事
+     */
+    data class NeedsNotice(val notice: CampaignNotice) : CampaignReminderResult
+
+    /**
+     * 行事曆已改好，短暫提示
+     *
+     * @property change 完成的改變
+     */
+    data class Changed(val change: CampaignReminderChange) : CampaignReminderResult
 }
 
 /** 是否為沒有取得權限；什麼都沒有寫入，不算寫入失敗 */

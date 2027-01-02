@@ -86,8 +86,8 @@ extension SharedLedger {
 
     /// 檢查資料庫檔案的內容有沒有毀損，不會開啟資料庫
     ///
-    /// - Returns: 沒有毀損時為 `true`；沒有開啟或檢查失敗時為 `false`
-    func isIntact() async -> Bool {
+    /// - Returns: 檢查的結果；沒有開啟、讀寫失敗或檢查中斷時是沒有檢查完，不當成毀損
+    func checkIntegrity() async -> LaunchConditions.LedgerIntegrity {
         do {
             let result = try await environment.object.ledgerInspector().checkIntegrity()
             if result != .PASSED {
@@ -95,10 +95,19 @@ extension SharedLedger {
                     "共用資料庫沒有通過檢查：\(result.description, privacy: .public)"
                 )
             }
-            return result == .PASSED
+            return switch result {
+            case .PASSED:
+                .intact
+
+            case .DAMAGED:
+                .damaged
+
+            case .NOT_COMPLETED, .DATABASE_UNAVAILABLE:
+                .notCompleted
+            }
         } catch {
             logFailure(of: "檢查共用資料庫", error)
-            return false
+            return .notCompleted
         }
     }
 

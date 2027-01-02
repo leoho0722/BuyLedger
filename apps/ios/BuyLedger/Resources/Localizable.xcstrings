@@ -1133,6 +1133,54 @@
         }
       }
     },
+    "campaigns.reminder.message.added" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order reminder added to Calendar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已將訂購提醒加入行事曆。"
+          }
+        }
+      }
+    },
+    "campaigns.reminder.message.removed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order reminder removed from Calendar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已從行事曆移除訂購提醒。"
+          }
+        }
+      }
+    },
+    "campaigns.reminder.message.updated" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order reminder updated in Calendar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已更新行事曆上的訂購提醒。"
+          }
+        }
+      }
+    },
     "common.action.action.search" : {
       "localizations" : {
         "en" : {
@@ -3427,6 +3475,38 @@
         }
       }
     },
+    "launch.block.label.ledgerNeedsAttention" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Ledger Needs Your Attention"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帳本需要你處理"
+          }
+        }
+      }
+    },
+    "launch.block.label.ledgerNotOpened" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Ledger Couldn't Be Opened This Time"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這次沒能開啟帳本"
+          }
+        }
+      }
+    },
     "launch.block.label.ledgerOrders" : {
       "localizations" : {
         "en" : {
@@ -4136,13 +4216,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The ledger that holds your latest data is damaged."
+            "value" : "Some of the ledger's contents may be incomplete, so the app hasn't opened it. All existing files stay on this device. You can retry, or set this ledger aside and start over."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "存放最新資料的帳本已經毀損。"
+            "value" : "帳本的部分內容可能不完整，所以 App 先不開啟它。現有的檔案都會保留在這台裝置上。你可以重試，或移開這份帳本後重新開始。"
           }
         }
       }
@@ -4232,13 +4312,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The ledger that holds your latest data can't be read."
+            "value" : "Your ledger and photo files are still on this device. Retry, or reopen the app. If it still won't open, free up some storage space and try again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法讀取存放最新資料的帳本。"
+            "value" : "帳本和照片的檔案都還在這台裝置上。請重試，或重新開啟 App。如果還是打不開，請先清出一些儲存空間再試。"
           }
         }
       }

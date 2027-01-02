@@ -59,6 +59,9 @@ extension LaunchConditions {
 
         /// 已經毀損
         case damaged
+
+        /// 這次沒有檢查完，不知道有沒有毀損
+        case notCompleted
     }
 
     /// 計算 SwiftData 訂單的結果

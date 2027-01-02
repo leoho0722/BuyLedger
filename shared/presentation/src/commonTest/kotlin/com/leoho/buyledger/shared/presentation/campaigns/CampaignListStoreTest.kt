@@ -850,6 +850,33 @@ class CampaignListStoreTest {
         expectOutputs(CampaignListOutput.CampaignDeleted("A團"))
     }
 
+    /** 驗證成功提示和說明互不取代，同一種成功再次發生時序號不同，只有目前的提示顯示完才清除 */
+    @Test
+    fun send_提醒改好_提示到顯示完而且不取代說明() = testList {
+        // Given
+        loadLedger(listOf(campaign))
+        send(ReminderNoticeReceived(CampaignNotice.REMINDER_CREATION_FAILED)) {
+            copy(notice = CampaignNotice.REMINDER_CREATION_FAILED)
+        }
+
+        // When / Then
+        send(ReminderChangeReceived(CampaignReminderChange.UPDATED)) {
+            copy(
+                reminderFeedback = CampaignReminderFeedback(1, CampaignReminderChange.UPDATED),
+                inputs = inputs.copy(reminderFeedbackCount = 1),
+            )
+        }
+        send(CampaignListIntent.NoticeDismissed) { copy(notice = null) }
+        send(ReminderChangeReceived(CampaignReminderChange.UPDATED)) {
+            copy(
+                reminderFeedback = CampaignReminderFeedback(2, CampaignReminderChange.UPDATED),
+                inputs = inputs.copy(reminderFeedbackCount = 2),
+            )
+        }
+        send(CampaignListIntent.ReminderFeedbackShown(1))
+        send(CampaignListIntent.ReminderFeedbackShown(2)) { copy(reminderFeedback = null) }
+    }
+
     /** 驗證詳情刪除開團後事件沒有移除成功時顯示通知 */
     @Test
     fun results_詳情回報事件移除失敗_顯示通知() = testList {
@@ -1084,25 +1111,30 @@ class CampaignListStoreTest {
 
         // Then
         assertEquals(CampaignNotice.OLD_REMINDER_REMOVAL_FAILED, store.state.value.notice)
+        assertNull(store.state.value.reminderFeedback)
         assertEquals("event-new", edits.reminderLinks[campaign.id]?.eventIdentifier)
     }
 
     // spectra-scenario: campaign-calendar-reminder / New campaign with intent set creates the reminder on save
-    /** 驗證提醒要求詢問權限後只建立一個事件並保存識別碼，同樣的要求再來不重建 */
+    // spectra-scenario: campaign-calendar-reminder / Saving without changing the reminder
+    /** 驗證提醒要求詢問權限後只建立一個事件並保存識別碼，同樣的要求再來不重建也不再提示 */
     @Test
     fun reminder_新增提醒_詢問權限後建立一次() = runTest {
         // Given
         scheduler.isAccessUndetermined = true
-        openStore(listOf(campaign))
+        val store = openStore(listOf(campaign))
         val request = makeRequest()
 
         // When
         reminderQueue.request(request, TEST_WINDOW)
         testScheduler.runCurrent()
+        val feedback = CampaignReminderFeedback(1, CampaignReminderChange.ADDED)
+        assertEquals(feedback, store.state.value.reminderFeedback)
         reminderQueue.request(request, TEST_WINDOW)
         testScheduler.runCurrent()
 
         // Then
+        assertEquals(feedback, store.state.value.reminderFeedback)
         assertEquals(1, scheduler.accessRequestCount)
         assertEquals(1, scheduler.added.size)
         assertEquals(listOf("addReminder", "saveReminderLink"), edits.writes.map { it.first() })
@@ -1123,6 +1155,7 @@ class CampaignListStoreTest {
 
         // Then
         assertEquals(CampaignNotice.CALENDAR_ACCESS_DENIED, store.state.value.notice)
+        assertNull(store.state.value.reminderFeedback)
         assertEquals(emptyList(), edits.writes)
         store.send(CampaignListIntent.OpenSettingsTapped)
         testScheduler.runCurrent()
@@ -1159,13 +1192,14 @@ class CampaignListStoreTest {
     @Test
     fun reminder_沒有提醒也不需要_不處理() = runTest {
         // Given
-        openStore(listOf(campaign))
+        val store = openStore(listOf(campaign))
 
         // When
         reminderQueue.request(makeRequest().copy(wantsReminder = false), TEST_WINDOW)
         testScheduler.runCurrent()
 
         // Then
+        assertNull(store.state.value.reminderFeedback)
         assertEquals(0, scheduler.accessRequestCount)
         assertEquals(emptyList(), edits.writes)
     }
@@ -1175,7 +1209,7 @@ class CampaignListStoreTest {
     @Test
     fun reminder_移除提醒_不詢問權限() = runTest {
         // Given
-        openStore(listOf(campaign))
+        val store = openStore(listOf(campaign))
         edits.reminderLinks[campaign.id] = oldLink
 
         // When
@@ -1183,6 +1217,11 @@ class CampaignListStoreTest {
         testScheduler.runCurrent()
 
         // Then
+        assertEquals(
+            CampaignReminderChange.REMOVED,
+            store.state.value.reminderFeedback
+                ?.change,
+        )
         assertEquals(0, scheduler.accessRequestCount)
         assertEquals(listOf("removeReminder", "removeReminderLink"), edits.writes.map { it.first() })
         assertEquals(listOf("event-old"), scheduler.removed)
@@ -1195,7 +1234,7 @@ class CampaignListStoreTest {
     @Test
     fun reminder_改名_重建提醒() = runTest {
         // Given
-        openStore(listOf(campaign))
+        val store = openStore(listOf(campaign))
         edits.reminderLinks[campaign.id] = oldLink
 
         // When
@@ -1203,6 +1242,11 @@ class CampaignListStoreTest {
         testScheduler.runCurrent()
 
         // Then
+        assertEquals(
+            CampaignReminderChange.UPDATED,
+            store.state.value.reminderFeedback
+                ?.change,
+        )
         assertEquals(listOf("addReminder", "saveReminderLink", "removeReminder"), edits.writes.map { it.first() })
         assertEquals(listOf("event-old"), scheduler.removed)
     }

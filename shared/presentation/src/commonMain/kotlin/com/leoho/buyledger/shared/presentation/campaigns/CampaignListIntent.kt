@@ -70,6 +70,13 @@ public sealed interface CampaignListIntent {
     /** 使用者關閉說明 */
     public data object NoticeDismissed : CampaignListIntent
 
+    /**
+     * 提醒的成功提示已經顯示完
+     *
+     * @property sequence 顯示完的提示；目前的提示已經換成新的一次時不清除
+     */
+    public data class ReminderFeedbackShown(val sequence: Int) : CampaignListIntent
+
     /** 使用者在權限被拒的說明上選擇前往系統設定 */
     public data object OpenSettingsTapped : CampaignListIntent
 }
@@ -136,3 +143,10 @@ internal data class CampaignDeletionFailed(val campaignId: String) : CampaignLis
  * @property notice 要告知使用者的事
  */
 internal data class ReminderNoticeReceived(val notice: CampaignNotice) : CampaignListIntent
+
+/**
+ * 依使用者的要求改好了行事曆上的提醒
+ *
+ * @property change 完成的改變
+ */
+internal data class ReminderChangeReceived(val change: CampaignReminderChange) : CampaignListIntent

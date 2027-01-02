@@ -94,6 +94,37 @@ struct LaunchBlockReasonTests {
         }
     }
 
+    // spectra-scenario: primary-store-switch / The integrity check does not complete
+    /// 驗證這次打不開和內容有問題分開說明，只有後者請使用者處理；兩種都能重試與移開
+    ///
+    /// - Parameters:
+    ///   - cause: 不能使用的原因
+    ///   - titleKey: 預期的標題
+    ///   - messageKey: 預期的說明
+    @Test(
+        "打不開與內容有問題的標題和說明不同",
+        arguments: [
+            (.unreadable, "launch.block.label.ledgerNotOpened", "launch.block.message.sharedUnreadable"),
+            (.damaged, "launch.block.label.ledgerNeedsAttention", "launch.block.message.sharedDamaged"),
+        ] as [(SharedUnavailableCause, String, String)]
+    )
+    func sharedUnavailable_打不開或內容有問題_分開說明(
+        cause: SharedUnavailableCause,
+        titleKey: String,
+        messageKey: String
+    ) {
+        // Given
+        let reason = LaunchBlockReason.sharedUnavailable(cause)
+
+        // When
+        let message = reason.message(locale: Locale(identifier: "zh_TW"))
+
+        // Then
+        #expect(reason.title.key == titleKey)
+        #expect(message.key == messageKey)
+        #expect(reason.resolutions == [.retry, .moveSharedLedgerAside])
+    }
+
     /// 驗證退役的紀錄寫不進去時的標題與說明，和狀態檔不能寫入時相同
     @Test("退役的紀錄寫不進去時說明狀態檔不能寫入")
     func retirementNotRecorded_寫不進去_說明狀態檔不能寫入() {
@@ -164,7 +195,8 @@ private extension LaunchBlockReasonTests {
     /// - Returns: 補充說明的本地化 key，沒有要補充時為 `nil`
     func expectedHintKey(for reason: LaunchBlockReason) -> String? {
         switch reason {
-        case .newerState, .sharedUnavailable(.notCreated), .legacyStoreEmpty:
+        case .newerState, .sharedUnavailable(.notCreated), .sharedUnavailable(.unreadable),
+             .sharedUnavailable(.damaged), .legacyStoreEmpty:
             nil
 
         case .stateFileUnreadable, .stateFileUnwritable, .insufficientSpace,

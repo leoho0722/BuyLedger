@@ -331,6 +331,15 @@ private extension LaunchSituationCases {
                 ),
                 .block(.switchNotCompleted(.sharedLedgerUnreadable))
             ),
+            LaunchSituation(
+                "SwiftData 沒有訂單而共用資料庫有，共用資料庫沒有檢查完",
+                makePendingConditions(
+                    .readable(makeStatus()),
+                    ledgerIntegrity: .notCompleted,
+                    legacyOrders: .counted(0)
+                ),
+                .block(.switchNotCompleted(.sharedLedgerUnreadable))
+            ),
         ]
     }
 
@@ -382,6 +391,14 @@ private extension LaunchSituationCases {
                     ledgerIntegrity: .damaged
                 ),
                 .block(.sharedUnavailable(.damaged))
+            ),
+            LaunchSituation(
+                "新安裝，共用資料庫沒有檢查完",
+                makeInstallationConditions(
+                    .readable(makeStatus(importCompletedAt: nil, orderCount: 0)),
+                    ledgerIntegrity: .notCompleted
+                ),
+                .block(.sharedUnavailable(.unreadable))
             ),
             LaunchSituation(
                 "新安裝，共用資料庫是空的",
@@ -483,6 +500,11 @@ private extension LaunchSituationCases {
                 .block(.sharedUnavailable(.damaged))
             ),
             LaunchSituation(
+                "共用資料庫為主，沒有檢查完",
+                makeSharedConditions(ledgerIntegrity: .notCompleted),
+                .block(.sharedUnavailable(.unreadable))
+            ),
+            LaunchSituation(
                 "推斷以共用資料庫為主，之後讀得到它的紀錄",
                 makeSharedConditions(state: unconfirmedState, ledgerIntegrity: .unchecked),
                 .perform(.establishState)
@@ -574,6 +596,24 @@ private extension LaunchSituationCases {
                 makePendingConditions(
                     .readable(makeStatus()),
                     ledgerIntegrity: .damaged,
+                    legacyOrders: .unreadable
+                ),
+                .block(.switchNotCompleted(.legacyStoreUnavailable))
+            ),
+            LaunchSituation(
+                "還沒切換，共用資料庫沒有檢查完",
+                makePendingConditions(
+                    .readable(makeStatus()),
+                    ledgerIntegrity: .notCompleted,
+                    legacyOrders: .counted(1)
+                ),
+                .block(.switchNotCompleted(.sharedLedgerUnreadable))
+            ),
+            LaunchSituation(
+                "還沒切換，共用資料庫沒有檢查完，讀不到 SwiftData 的訂單筆數",
+                makePendingConditions(
+                    .readable(makeStatus()),
+                    ledgerIntegrity: .notCompleted,
                     legacyOrders: .unreadable
                 ),
                 .block(.switchNotCompleted(.legacyStoreUnavailable))
@@ -1025,6 +1065,24 @@ private extension LaunchSituationCases {
                     makePendingConditions(.readable(makeStatus()), ledgerIntegrity: .damaged)
                 ),
                 .perform(.countLegacyOrders)
+            ),
+            LaunchSituation.Exit(
+                "切換前沒有檢查完，重試再檢查一次",
+                makePendingConditions(
+                    .readable(makeStatus()),
+                    ledgerIntegrity: .notCompleted,
+                    legacyOrders: .counted(1)
+                ),
+                .block(.switchNotCompleted(.sharedLedgerUnreadable)),
+                resolutions: [.retry, .moveSharedLedgerAside],
+                retry: retrying(
+                    makePendingConditions(
+                        .readable(makeStatus()),
+                        ledgerIntegrity: .unchecked,
+                        legacyOrders: .counted(1)
+                    )
+                ),
+                .perform(.checkLedger)
             ),
         ]
     }

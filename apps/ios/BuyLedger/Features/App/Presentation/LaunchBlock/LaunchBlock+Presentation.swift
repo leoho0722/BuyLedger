@@ -43,6 +43,10 @@ extension LaunchBlock {
         case .newerState, .sharedUnavailable(.notCreated), .legacyStoreEmpty:
             nil
 
+        case .sharedUnavailable(.unreadable), .sharedUnavailable(.damaged):
+            // 說明已經寫明檔案都會保留
+            nil
+
         case .stateFileUnreadable, .stateFileUnwritable, .insufficientSpace,
              .retirementNotRecorded, .moveAsideUnfinished:
             "launch.block.message.filesKept"

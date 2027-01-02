@@ -368,6 +368,46 @@ class CampaignReminderQueueTest {
         assertNull(openList().state.value.notice)
     }
 
+    // spectra-scenario: campaign-calendar-reminder / The confirmation is shown by the window that made the request
+    /** 驗證提醒改好時只由提出要求的視窗短暫提示，不顯示說明也不留下錯誤紀錄 */
+    @Test
+    fun results_提醒建立成功_只由要求的視窗提示() = testQueue {
+        // Given
+        val first = openList()
+        val second = openList(OTHER_WINDOW)
+
+        // When
+        queue.request(makeRequest(campaign), OTHER_WINDOW)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(CampaignReminderFeedback(1, CampaignReminderChange.ADDED), second.state.value.reminderFeedback)
+        assertNull(second.state.value.notice)
+        assertNull(first.state.value.reminderFeedback)
+        assertEquals(emptyList(), reporter.faults.toList())
+    }
+
+    /** 驗證沒有清單時完成的提醒留給下一個清單提示一次，成功不算關閉後的失敗 */
+    @Test
+    fun results_清單建立之前提醒已建立_建立後提示一次且不記錯誤() = testQueue {
+        // Given
+        queue.request(makeRequest(campaign), TEST_WINDOW)
+        testScheduler.runCurrent()
+
+        // When
+        val list = openList()
+
+        // Then
+        assertEquals(
+            CampaignReminderChange.ADDED,
+            list.state.value.reminderFeedback
+                ?.change,
+        )
+        list.close()
+        assertNull(openList().state.value.reminderFeedback)
+        assertEquals(emptyList(), reporter.faults.toList())
+    }
+
     /** 驗證寫入丟出未預期的例外時回報錯誤，並告知建立失敗 */
     @Test
     fun results_寫入丟出例外_回報並告知建立失敗() = testQueue {

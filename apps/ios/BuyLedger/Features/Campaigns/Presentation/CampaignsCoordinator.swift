@@ -164,6 +164,14 @@ extension CampaignsCoordinator {
             detail: detailHandle?.host.viewState
         )
     }
+
+    /// 這一刻要顯示的提醒成功提示；表單還沒完全離開，或有確認框與通知時為 `nil`，等它們關閉後再顯示
+    var reminderFeedback: CampaignReminderFeedback? {
+        guard !isOccupiedBySheet, alertPlan == .empty else {
+            return nil
+        }
+        return list?.host.viewState.reminderFeedback
+    }
 }
 
 // MARK: - Internal Method

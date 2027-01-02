@@ -41,6 +41,17 @@ extension CampaignDetailScreen {
             .waitForExistence(timeout: timeout)
     }
 
+    /// 等待提醒的成功提示出現
+    ///
+    /// - Parameter timeout: 等待提示出現的秒數
+    /// - Returns: 提示是否在逾時前出現
+    /// - Note: 提示幾秒後自動消失，要在確認其他內容之前先呼叫
+    func hasReminderFeedback(timeout: TimeInterval = 10) -> Bool {
+        app.descendants(matching: .any)[BLAccessibilityID.Campaigns.reminderFeedback]
+            .firstMatch
+            .waitForExistence(timeout: timeout)
+    }
+
     /// 沿用結算數值列的讀法取得已收金額
     ///
     /// - Returns: 已收金額的 accessibility value；數值列不存在時為 `nil`

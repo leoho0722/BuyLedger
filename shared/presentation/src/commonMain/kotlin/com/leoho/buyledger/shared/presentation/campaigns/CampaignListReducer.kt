@@ -102,6 +102,7 @@ internal class CampaignListReducer(
         grouping = CampaignGrouping.DAY,
         deletionCandidate = null,
         notice = null,
+        reminderFeedback = null,
         inputs = CampaignListInputs(),
     )
 
@@ -150,6 +151,14 @@ internal class CampaignListReducer(
 
         is ReminderNoticeReceived -> Next(state.copy(notice = intent.notice))
 
+        is ReminderChangeReceived -> Next(showingFeedback(state, intent.change))
+
+        is CampaignListIntent.ReminderFeedbackShown -> if (state.reminderFeedback?.sequence == intent.sequence) {
+            Next(state.copy(reminderFeedback = null))
+        } else {
+            Next(state)
+        }
+
         CampaignListIntent.ScreenAppeared -> refresh(state, isCatchUpRunning = state.inputs.tab.isCatchingUp)
 
         CampaignListIntent.RetryRequested -> refresh(state, isCatchUpRunning = false)
@@ -177,6 +186,21 @@ internal class CampaignListReducer(
         CampaignListIntent.NoticeDismissed -> Next(state.copy(notice = null))
 
         CampaignListIntent.OpenSettingsTapped -> Next(state.copy(notice = null), effects = listOf(openSettings()))
+    }
+
+    /**
+     * 換上新的一次成功提示
+     *
+     * @param state 目前的狀態
+     * @param change 完成的改變
+     * @return 序號比上一次多一的提示
+     */
+    private fun showingFeedback(state: CampaignListState, change: CampaignReminderChange): CampaignListState {
+        val sequence = state.inputs.reminderFeedbackCount + 1
+        return state.copy(
+            reminderFeedback = CampaignReminderFeedback(sequence, change),
+            inputs = state.inputs.copy(reminderFeedbackCount = sequence),
+        )
     }
 
     /**
@@ -408,7 +432,14 @@ internal class CampaignListReducer(
         cancelInFlight = false,
         failureIntent = null,
     ) {
-        reminderQueue.receiveNotices(windowId) { emit(ReminderNoticeReceived(it)) }
+        reminderQueue.receiveResults(windowId) { result ->
+            emit(
+                when (result) {
+                    is CampaignReminderResult.NeedsNotice -> ReminderNoticeReceived(result.notice)
+                    is CampaignReminderResult.Changed -> ReminderChangeReceived(result.change)
+                },
+            )
+        }
     }
 
     /**
