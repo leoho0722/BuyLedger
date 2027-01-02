@@ -59,7 +59,7 @@ The app SHALL keep a launch record outside the ledger directory. The record SHAL
 
 When the ledger cannot be used, the iOS app SHALL NOT repair or replace the database files and the photos, SHALL NOT move or upgrade them until the user chooses an action, SHALL NOT delete them, and SHALL show a blocking screen instead of any ledger screen or navigation element. The screen SHALL state the reason and what the user can do next, without naming a database technology. It SHALL NOT suggest deleting the app. The reasons and the actions that each of them offers SHALL be defined once in the shared code for both platforms, as listed in the example below, with a retry listed before a move; only iOS reports a launch record that cannot be written. The screen SHALL NOT offer to move the ledger aside when an upgrade did not complete, because no damage was found.
 
-After three launches in a row have ended while the ledger was being opened, the app SHALL NOT open the ledger by itself and SHALL show the blocking screen. A retry SHALL open the ledger once more. When a retry fails for the same reason, the screen SHALL state that the action did not finish. An opening that finishes with any result, and a completed move, SHALL reset the count. When the count cannot be written, the app SHALL open the ledger as usual.
+The app SHALL count the launches in a row that ended after the app began to open an existing database file and before it reported whether the ledger can be used, which includes the upgrade, the integrity check and the cleanup of photos. The app SHALL write the count before it opens the ledger. When no database file exists, the app SHALL NOT count the launch and SHALL NOT apply this limit. After three such launches, the app SHALL NOT open the ledger by itself and SHALL show the blocking screen with a retry above a move. A retry SHALL count as well and SHALL open the ledger once more. Reporting whether the ledger can be used, with any result, and a completed move SHALL reset the count; the count SHALL be reset before or together with the record of that move. When the count cannot be read or written, the app SHALL open the ledger as usual. An unfinished move SHALL be completed first, whatever the count is. When a retry fails for the same reason, the screen SHALL state that the action did not finish.
 
 #### Scenario: An upgrade does not complete
 
@@ -84,6 +84,30 @@ After three launches in a row have ended while the ledger was being opened, the 
 - **GIVEN** three launches in a row ended while the ledger was being opened
 - **WHEN** the app launches again
 - **THEN** the ledger is not opened, and the blocking screen offers a retry and a move
+
+#### Scenario: The count cannot be written
+
+- **GIVEN** a usable ledger with orders, no file of an earlier version, and a launch record that cannot be written
+- **WHEN** the app launches
+- **THEN** the normal interface appears with the ledger
+
+#### Scenario: A move is unfinished after three interrupted launches
+
+- **GIVEN** a count of three and a recorded move that was interrupted
+- **WHEN** the app is launched
+- **THEN** the move is completed with the recorded target, and the app shows an empty ledger
+
+#### Scenario: The move finished but the count remains
+
+- **GIVEN** a count of three, and the recorded target directory and a new database file at the original location both exist
+- **WHEN** the app is launched
+- **THEN** the new ledger is opened without asking
+
+#### Scenario: No ledger exists
+
+- **GIVEN** a count of three and no database file and no photo file
+- **WHEN** the app is launched
+- **THEN** the app follows the rules for a missing ledger, and the screen does not state that the app was interrupted
 
 ##### Example: reasons and actions
 

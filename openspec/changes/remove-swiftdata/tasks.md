@@ -11,18 +11,18 @@
 ## 1. 開工前確認
 
 - [ ] 1.1 確認前提成立並更新規格差異：432 已合併而且使用者確認過，`15-android-feature-screens` 已封存，`features/kmp-3.0.0` 已併入本分支；本 change 每一條 MODIFIED 需求都以當時的 `openspec/specs/` 全文為底，不會把 432 或 `15` 的改動寫回舊文字。驗證：逐條比對差異只剩本 change 的修改，`spectra validate remove-swiftdata` 通過
-- [ ] 1.2 [after: 1.1] (以 432 合併後的程式為準) 盤點舊程式裡要保留的保護，寫進 `decisions.md`：`BuyLedgerTests/Core/Migration/Launch`、`PersistenceContainerTests` 與 `MigrationOwnershipScanTests` 的每個測試標明「仍適用，由哪個新測試涵蓋」或「隨 SwiftData 移除」；舊程式會在 Application Support 建立的每個名稱都和刪除清單對照。驗證：沒有未標明的測試，清單沒有缺項，仍適用的都指到 2.1 至 4.4 的測試
+- [ ] 1.2 [after: 1.1] (以 432 合併後的程式為準) 盤點舊程式裡要保留的保護，寫進 `decisions.md`：`BuyLedgerTests/Core/Migration/Launch`、`PersistenceContainerTests` 與 `MigrationOwnershipScanTests` 的每個測試標明「仍適用，由哪個新測試涵蓋」「行為改變」(只有 design 寫明的兩項：移開不計次、自動做完移開) 或「隨 SwiftData 移除」；舊程式會在 Application Support 建立的每個名稱都和刪除清單對照。驗證：沒有未標明的測試，清單沒有缺項，仍適用的都指到 2.1 至 4.4 的測試
 
 ## 2. 共用的開啟入口與升級失敗
 
 - [ ] 2.1 [after: 1.2] (先確定要保留的行為) 依「開啟帳本的入口與處置對照放在共用模組」，`:data` 提供開啟並檢查、建立、移開、訂單筆數與照片檔是否都在的入口，以及原因與處置的對照；Android 改用它，行為不變；`:bridge` 讓 Swift 取得它，生命週期操作的守門規則、Android 的原始碼掃描、`:presentation` 的引用限制、`shared/CLAUDE.md` 與 Swift API 清單同步更新。驗證：`:data` 測試涵蓋每個結果，包含沒有帳本目錄時的移開；Android 啟動測試全部通過；`checkModuleLayers` 通過；每一條守門規則以刻意違規的案例確認會失敗；Swift 的橋接測試分得出遺失、毀損與打不開
-- [ ] 2.2 [after: 2.1] (原因定義在同一個入口) 依「升級失敗與檔案毀損分開回報」，舊版本的檔案先檢查再升級，升級沒有完成時回報 `NOT_UPGRADED` 並維持原本的版本與內容；目標版本與 schema 可以由測試傳入；Android 的畫面說明沒有發現毀損，只提供再試一次 (「One handle owns the database connection and can be closed and reopened」「A corrupted ledger database is never deleted automatically」)。驗證：以注入的 schema 在兩個平台測試升級成功、中途失敗與升級前已經毀損，先確認測試失敗再通過；Android 單元測試與截圖比對通過
-- [ ] 2.3 [after: 2.2] (改同一組原因與畫面) 依「連續三次中斷的保護兩個平台都有」，原因、處置與上限放進共用入口，Android 在開啟帳本之前計數，第四次啟動顯示原因，先列出再試一次，再列出確認後移開，中英文文字和 iOS 一致 (「A corrupted ledger database is never deleted automatically」)。驗證：Android 單元測試涵蓋三次中斷、再試一次後歸零、開啟失敗也歸零、計數讀不到或寫不進去時照常開啟，以及有還沒做完的移開時先做完；截圖比對與文字目錄測試通過
+- [ ] 2.2 [after: 2.1] (原因定義在同一個入口) 依「升級失敗與檔案毀損分開回報」，舊版本的檔案先檢查再升級，升級沒有完成時回報 `NOT_UPGRADED` 並維持原本的版本與內容；目標版本與 schema 可以由測試傳入；Android 的畫面說明沒有發現毀損，只提供再試一次；這一項與 2.3 的中英文文字先加進 iOS 的 String Catalog，Android 使用同名的資源，`CrossPlatformTextTest` 才會比對 (「One handle owns the database connection and can be closed and reopened」「A corrupted ledger database is never deleted automatically」)。驗證：以注入的 schema 在兩個平台測試升級成功、中途失敗與升級前已經毀損，先確認測試失敗再通過；Android 單元測試與截圖比對通過
+- [ ] 2.3 [after: 2.2] (改同一組原因與畫面) 依「連續三次中斷的保護兩個平台都有」，原因、處置與上限放進共用入口，Android 在開啟帳本之前計數，第四次啟動顯示原因，先列出再試一次，再列出確認後移開；`AppDirectories`、它的測試與 `apps/android/README.md` 的檔案表加上計數檔，寫明不備份 (「A corrupted ledger database is never deleted automatically」)。驗證：Android 單元測試涵蓋該需求裡和中斷有關的每個情況，另外確認：開啟與清理照片的那一刻計數已經寫入而且還沒歸零、再試一次途中又中斷時下次仍擋、開啟失敗也歸零、沒有資料庫檔案時不寫計數、因中斷而移開的紀錄讀得回來；截圖比對與文字目錄測試通過
 
 ## 3. iOS 啟動準備
 
 - [ ] 3.1 [after: 2.3] (需要完整的開啟結果與原因) 依「iOS 啟動準備改成小型的 Swift 實作」與「有舊檔案而沒有帳本時，不當成第一次安裝」，新增 `Core/Launch/` 的啟動準備：檢查並清理照片後才回報可以使用；帳本遺失時擋住，不建立也不刪除任何檔案 (「The iOS launch opens, upgrades and checks the ledger before the normal interface」)。驗證：單元測試涵蓋該需求除了實際升級以外的每個情況，實際升級由 5.2 驗證；原始碼掃描確認開啟入口只出現在允許的位置
-- [ ] 3.2 [after: 3.1] (接在同一個型別) 依「帳本打不開時的移開改用新的目錄與紀錄檔」「連續三次中斷的保護兩個平台都有」與「iOS 啟動紀錄讀不懂與備份時的處理」，完成三次中斷的保護、確認後移開、中斷後接著做與取消移開，以及沒有帳本目錄時從空白帳本開始；紀錄不含個人內容 (「A ledger is moved aside only after confirmation and is kept」「A ledger that cannot be used is recorded without personal content」)。驗證：單元測試逐列涵蓋 design 的處置表，模擬每一步中斷與紀錄寫不進去，照片與資料庫檔的雜湊不變
+- [ ] 3.2 [after: 3.1] (接在同一個型別) 依「帳本打不開時的移開改用新的目錄與紀錄檔」「連續三次中斷的保護兩個平台都有」與「iOS 啟動紀錄讀不懂與備份時的處理」，完成三次中斷的保護、確認後移開、中斷後接著做與取消移開，以及沒有帳本目錄時從空白帳本開始；紀錄不含個人內容 (「A ledger is moved aside only after confirmation and is kept」「A ledger that cannot be used is recorded without personal content」)。驗證：單元測試逐列涵蓋 design 的處置表，模擬每一步中斷與紀錄寫不進去，包含次數是三而且有還沒做完的移開，照片與資料庫檔的雜湊不變
 - [ ] 3.3 [after: 3.2] (使用同一份啟動紀錄) 依「依固定清單刪除舊檔案」，帳本確認可用，而且之前已經有另一次啟動確認過時，在背景刪除清單上的檔案；舊檔案可能是唯一的資料時標記保留 (「Files of the removed SwiftData store are deleted after the ledger is confirmed usable」)。驗證：在暫存目錄測試該需求的每個情況 (包含標記寫不進去)、清除移開的紀錄後標記仍在、紀錄讀不懂後啟動三次都不刪、清單每一項都刪除、清單以外與名稱相近的檔案不刪
 
 ## 4. 移除 SwiftData 與資料遷移頁
@@ -50,7 +50,7 @@
 
 ## 8. 驗收與審查
 
-- [ ] 8.1 [after: 5.3, 7.1, 7.2] (改動全部完成) 從 432 升級的實測：在模擬器以 432 建立有訂單、照片與主檔的帳本，放入清單上的全部舊檔案，再安裝本分支的版本：第一次啟動帳本內容相同而且舊檔案都在，第二次啟動舊檔案都不見；帳本毀損、只有舊檔案、移開後新增訂單三種情況也各做一次；Android 模擬器以第 1 版的帳本升級一次，並做一次連續三次中斷。驗證：記錄每種情況升級前後的筆數、檔案清單與畫面
+- [ ] 8.1 [after: 5.3, 7.1, 7.2] (改動全部完成) 從 432 升級的實測：在模擬器以 432 建立有訂單、照片與主檔的帳本，放入清單上的全部舊檔案，再安裝本分支的版本：第一次啟動帳本內容相同而且舊檔案都在，第二次啟動舊檔案都不見；帳本毀損、只有舊檔案、移開後新增訂單三種情況也各做一次；Android 模擬器以第 1 版的帳本升級一次，並直接寫入計數檔模擬連續三次中斷，確認畫面、再試一次與下一次啟動。驗證：記錄每種情況升級前後的筆數、檔案清單與畫面
 - [ ] 8.2 [after: 8.1] (實測通過才跑完整測試) 完整測試通過一次：`cd shared && ./gradlew check`、iOS 單元測試、Android 單元測試與 lint。驗證：全部成功，測試數量寫進 `decisions.md`
 - [ ] 8.3 [after: 8.2] (審查已提交的版本) 獨立審查完整差異並修正必修項目：依「用一個 change 與一個 PR，提交分成可以單獨審查的步驟」分段審查，另做架構審查。驗證：審查者、每項發現與取捨寫進 `decisions.md`，複查沒有必修項目
 

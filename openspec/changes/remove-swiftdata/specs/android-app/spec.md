@@ -50,7 +50,7 @@ When the ledger is damaged, the screen SHALL state that the database is damaged 
 
 Except when the upgrade did not complete, the screen SHALL offer below the retry, when it is offered, a user-confirmed move of the whole ledger directory, with the database files and the photos, to a dated directory under `LedgerMovedAside/` in the app's files directory, after which the app starts with an empty ledger; the confirmation SHALL state that the files and the photos are kept under another name and are not deleted. The move SHALL NOT open or read the database that is moved. The app SHALL record the target of the move and the reason before it moves anything, and when the move is interrupted, the next launch SHALL complete it with the same target before it opens a database. When the recorded target and a database file at the original location both exist, the move is complete, and the app SHALL delete the record and SHALL open the ledger as usual, even when the record cannot be deleted. When the user retries before a recorded move has moved the directory, the app SHALL cancel the move by deleting the record, and SHALL NOT open the ledger when the record cannot be deleted or its deletion was not written to the storage device. The app SHALL NOT delete the moved files.
 
-The app SHALL count the launches in a row that ended while an existing ledger was being opened or checked, and SHALL write the count before it opens the ledger, to a file that is not part of the device backup. After three such launches, the app SHALL NOT open the ledger by itself and SHALL show the database failure screen, which SHALL state that the app was interrupted while it opened the ledger and SHALL offer a retry above the move. A retry SHALL open the ledger once more. An opening that finishes with any result, and a completed move, SHALL reset the count. When the count cannot be read or written, the app SHALL open the ledger as usual. An unfinished move SHALL be completed first, whatever the count is.
+The app SHALL count the launches in a row that ended after the app began to open an existing database file and before it reported whether the ledger can be used, which includes the upgrade, the integrity check and the cleanup of photos. The app SHALL write the count before it opens the ledger. When no database file exists, the app SHALL NOT count the launch and SHALL NOT apply this limit. After three such launches, the app SHALL NOT open the ledger by itself and SHALL show the database failure screen, which SHALL state that the app was interrupted while it opened the ledger and SHALL offer a retry above the move. A retry SHALL count as well and SHALL open the ledger once more. Reporting whether the ledger can be used, with any result, and a completed move SHALL reset the count; the count SHALL be reset before or together with the record of that move. When the count cannot be read or written, the app SHALL open the ledger as usual. An unfinished move SHALL be completed first, whatever the count is. The count SHALL NOT be part of the device backup.
 
 #### Scenario: Launching with a corrupted database file
 
@@ -165,3 +165,21 @@ The app SHALL count the launches in a row that ended while an existing ledger wa
 - **GIVEN** a usable ledger and a count file that cannot be written
 - **WHEN** the app is launched
 - **THEN** the normal interface appears with the ledger
+
+#### Scenario: A move is unfinished after three interrupted launches
+
+- **GIVEN** a count of three and a recorded move that was interrupted
+- **WHEN** the app is launched
+- **THEN** the move is completed with the recorded target, and the app shows an empty ledger
+
+#### Scenario: The move finished but the count remains
+
+- **GIVEN** a count of three, and the recorded target directory and a new database file at the original location both exist
+- **WHEN** the app is launched
+- **THEN** the new ledger is opened without asking
+
+#### Scenario: No ledger exists
+
+- **GIVEN** a count of three and no database file and no photo file
+- **WHEN** the app is launched
+- **THEN** an empty ledger is created
