@@ -142,7 +142,7 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
     func testCustomers_寫入一筆訂單_記錄畫面更新的時間() async throws {
         // Given
         try await withCustomersLedger { [self] environment, access in
-            let ledger = KotlinReference(environment.object.orderLedger())
+            let reader = SharedContentTestReader(environment: environment)
             let handle = CustomersStoreFactory(environment: environment).make()
             let window = try await showCustomers(handle)
             _ = await waitForCustomers(in: handle.host) { !$0.isEmpty }
@@ -167,7 +167,7 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
                 try await clock.sleep(for: keystrokeInterval * 3)
                 let busyTime = mainThreadTime - busyStart
                 let readStart = clock.now
-                _ = try await ledger.object.fetchOrders()
+                _ = try await reader.read()
                 let readTime = readStart.duration(to: clock.now)
                 // 第一次是暖機
                 if round > 0 {

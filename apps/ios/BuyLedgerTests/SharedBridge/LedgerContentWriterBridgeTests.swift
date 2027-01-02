@@ -40,7 +40,7 @@ struct LedgerContentWriterBridgeTests {
                 }
             }
             store.close()
-            let read = try await environment.object.lookupLedger().fetchCatalog()
+            let content = try await SharedContentTestReader(environment: environment).read()
 
             // Then
             guard case .written = result.sealedType() else {
@@ -48,7 +48,7 @@ struct LedgerContentWriterBridgeTests {
                 return
             }
             #expect(receivedNames == ["Bag"])
-            #expect(read.catalog.categories == ["Bag"])
+            #expect(content.object.categories == ["Bag"])
         }
     }
 
@@ -66,16 +66,15 @@ struct LedgerContentWriterBridgeTests {
                 order: .fixture(id: "A1", chargedAmount: "abc"),
                 stagedPhotoPaths: []
             )
-            let read = try await environment.object.orderLedger().fetchOrders()
+            let content = try await SharedContentTestReader(environment: environment).read()
 
             // Then
-            guard case .failed(let failed) = result.sealedType(),
-                  case .loaded(let orders) = read.sealedType() else {
-                Issue.record("有一個操作的結果不是預期的種類")
+            guard case .failed(let failed) = result.sealedType() else {
+                Issue.record("讀不懂的金額卻寫入了：\(result)")
                 return
             }
             #expect(!failed.value.reason.isEmpty)
-            #expect(orders.value.orders.isEmpty)
+            #expect(content.object.orders.isEmpty)
         }
     }
 

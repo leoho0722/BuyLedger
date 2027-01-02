@@ -199,6 +199,60 @@ class LedgerContentWriterTest {
             assertEquals(listOf("信用卡"), saved.acceptedPaymentMethods.map { it.paymentMethodName })
         }
     }
+
+    /** 驗證每一種內容都讀得回寫入時的值 */
+    @Test
+    fun read_寫入每一種內容_讀回相同的值() = runTest {
+        withContent {
+            // Given
+            val feeItem = RawFeeItem("手續費", "rate", "chargedAmount", "roundHalfUp", "0.05", appliesToNewOrders = true)
+            val source = RawOrderSource("蝦皮", listOf(RawFeeValue("手續費", "0.02")), emptyList())
+            val payment = RawPaymentMethod("轉帳", isCardless = false, isBankTransfer = true)
+            val savedOrder = order("A1", customer = "小明").copy(campaignNames = listOf("春季團"), chargedAmount = "12.5")
+            val link = RawReminderLink("C1", "E1", reminderEpochMillis = 1_000)
+            assertAllWritten(
+                writer.putCategory("服飾"),
+                writer.putReconciliationStatus("已對帳"),
+                writer.putPaymentMethod(payment),
+                writer.putFeeItem(feeItem),
+                writer.putOrderSource(source),
+                writer.putCampaign(campaign("C1", "春季團")),
+                writer.putReminderLink(link),
+                writer.putOrder(savedOrder, emptyList()),
+            )
+
+            // When
+            val read = contentReader.read()
+
+            // Then
+            val expected = LedgerContent(
+                orders = listOf(savedOrder),
+                campaigns = listOf(campaign("C1", "春季團")),
+                reminderLinks = listOf(link),
+                categories = listOf("服飾"),
+                paymentMethods = listOf(payment),
+                orderSources = listOf(source),
+                reconciliationStatuses = listOf("已對帳"),
+                feeItems = listOf(feeItem),
+            )
+            assertEquals(ContentReadResult.Loaded(expected), read)
+        }
+    }
+
+    /** 驗證資料庫關閉後讀取是失敗，不是空的內容 */
+    @Test
+    fun read_資料庫已經關閉_回報失敗() = runTest {
+        withContent {
+            // Given
+            close()
+
+            // When
+            val read = contentReader.read()
+
+            // Then
+            assertIs<ContentReadResult.Failed>(read)
+        }
+    }
 }
 
 /**
@@ -240,6 +294,9 @@ private class ContentLedger {
     /** 被測試的 [LedgerPhotoReader] */
     val photoReader = makePhotoReader(orders)
 
+    /** 被測試的 [LedgerContentReader] */
+    val contentReader = makeContentReader(orders, campaigns, lookups)
+
     /** 建立空的資料庫；失敗時測試失敗 */
     @OptIn(LedgerLifecycleApi::class)
     suspend fun create() {
@@ -259,9 +316,14 @@ private class ContentLedger {
         return path.toString()
     }
 
+    /** 關閉資料庫 */
+    suspend fun close() {
+        handle.close()
+    }
+
     /** 關閉資料庫並刪除暫存目錄 */
     suspend fun delete() {
-        handle.close()
+        close()
         NSFileManager.defaultManager.removeItemAtPath(root, error = null)
     }
 }

@@ -206,7 +206,7 @@
 - **給 Swift 的 `suspend` 函式不回傳要由呼叫端釋放的物件**：取消和回傳同時發生時，Swift 可能只收到取消，物件就沒有人釋放。
 - **只給 Debug 使用的入口放 `:bridge` 的 `src/iosDebugMain/kotlin`**，不放進 `iosMain`：Release 不編譯這個目錄。
   - `./gradlew check` 也不編譯它，改完要加上 `-Pbuyledger.debugBridge=true` 編譯一次。
-  - 它只留入口，種子資料、寫入內容與讀回照片的工具、讀寫失敗的替身這類和平台無關的實作放 `:debug-support`，Android 才能使用同一份。
+  - 它只留入口，種子資料、寫入與讀回內容的工具、讀寫失敗的替身這類和平台無關的實作放 `:debug-support`，Android 才能使用同一份。
   - 新增入口函式時，把名稱加進 `apps/ios/scripts/embed-kotlin-shared.sh` 最後的名單：Release 建置只檢查名單上的入口。
 
 ## 非同步、串流與檔案

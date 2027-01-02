@@ -7,7 +7,6 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedCapabilities
-import BuyLedgerSharedMigration
 import Foundation
 import Testing
 
@@ -228,7 +227,7 @@ private extension CurrencyCatalogCasesParity {
     func replay(_ input: Input) async throws -> Expected {
         let directory = try TemporaryLedgerDirectory()
         let environment = KotlinReference(SharedLedgerTestSupport().makeEnvironment(in: directory))
-        _ = try await environment.object.makeLegacyImportSession().begin()
+        try await SharedTestLedger().createLedger(in: environment)
         let cache = SharedCurrencyCache(environment: environment)
         if let codes = input.cachedCodes, let cachedAt = input.cachedAtEpochMillis {
             try await cache.replaceAll(codes, updatedAt: EpochMilliseconds(cachedAt).date)

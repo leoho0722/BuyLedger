@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import BuyLedgerSharedMigration
 import Foundation
 import Testing
 
@@ -27,7 +26,7 @@ struct CurrencyMetadataServiceSaveFailureTests {
         // Given
         let directory = try TemporaryLedgerDirectory()
         let environment = KotlinReference(SharedLedgerTestSupport().makeEnvironment(in: directory))
-        _ = try await environment.object.makeLegacyImportSession().begin()
+        try await SharedTestLedger().createLedger(in: environment)
         let cache = SharedCurrencyCache(environment: environment)
         try await cache.replaceAll(
             ["TWD", "USD"],

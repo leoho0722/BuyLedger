@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import BuyLedgerSharedData
 import BuyLedgerSharedDebugSupport
 
 @testable import BuyLedger
@@ -16,8 +15,8 @@ struct SharedLookupTestAccess: Sendable {
 
     // MARK: - Properties
 
-    /// 讀取主檔的方式，和正式程式相同
-    private let reader: SharedLookupReader
+    /// 讀回內容的方式
+    private let reader: SharedContentTestReader
 
     /// 寫入內容的方式
     private let writer: SharedContentTestWriter
@@ -28,7 +27,7 @@ struct SharedLookupTestAccess: Sendable {
     ///
     /// - Parameter environment: 共用模組的物件，資料庫要已經開啟
     init(environment: KotlinReference<SharedEnvironment>) {
-        reader = SharedLookupReader(environment: environment)
+        reader = SharedContentTestReader(environment: environment)
         writer = SharedContentTestWriter(environment: environment)
     }
 }
@@ -39,9 +38,18 @@ extension SharedLookupTestAccess {
 
     /// 讀取全部主檔
     ///
-    /// - Returns: 讀到的目錄與讀取失敗的主檔種類
-    func fetchCatalog() async -> LookupCatalogReadResult {
-        await reader.fetchCatalog()
+    /// - Returns: 主檔，各清單依畫面顯示的順序
+    /// - Throws: 有任何一種讀取失敗或有讀不懂的值時丟出錯誤
+    func fetchCatalog() async throws -> LookupCatalog {
+        let content = try await reader.read()
+        let decoder = SharedContentTestDecoder()
+        return LookupCatalog(
+            orderSourceInfos: try content.object.orderSources.map { try decoder.decode($0) },
+            categories: content.object.categories,
+            paymentMethods: content.object.paymentMethods.map { decoder.decode($0) },
+            reconciliationStatuses: content.object.reconciliationStatuses,
+            feeItems: try content.object.feeItems.map { try decoder.decode($0) }
+        )
     }
 
     /// 放進一個商品類別
@@ -80,7 +88,7 @@ extension SharedLookupTestAccess {
     /// - Throws: 內容沒有寫入時丟出錯誤
     func putPaymentMethod(_ method: PaymentMethodInfo) async throws {
         try await writer.write { writer in
-            try await writer.object.putPaymentMethod(paymentMethod: convert(method))
+            try await writer.object.putPaymentMethod(paymentMethod: SharedContentTestConverter().convert(method))
         }
     }
 
@@ -91,7 +99,7 @@ extension SharedLookupTestAccess {
     func putFeeItem(_ item: FeeItemInfo) async throws {
         try await writer.write { writer in
             try await writer.object.putFeeItem(
-                feeItem: LegacyRecordConverter().convert(LegacyFeeItem(item))
+                feeItem: SharedContentTestConverter().convert(item)
             )
         }
     }
@@ -103,7 +111,7 @@ extension SharedLookupTestAccess {
     func putOrderSource(_ source: OrderSourceInfo) async throws {
         try await writer.write { writer in
             try await writer.object.putOrderSource(
-                orderSource: LegacyRecordConverter().convert(LegacyOrderSource(source))
+                orderSource: SharedContentTestConverter().convert(source)
             )
         }
     }
@@ -131,21 +139,8 @@ extension SharedLookupTestAccess {
         try await writer.write { writer in
             try await writer.object.acceptPaymentMethod(
                 orderSourceName: orderSource,
-                paymentMethod: convert(method)
+                paymentMethod: SharedContentTestConverter().convert(method)
             )
         }
-    }
-}
-
-// MARK: - Private Method
-
-private extension SharedLookupTestAccess {
-
-    /// 轉成共用模組的付款方式
-    ///
-    /// - Parameter method: 付款方式與分類
-    /// - Returns: 交給共用模組的付款方式
-    func convert(_ method: PaymentMethodInfo) -> SharedData.RawPaymentMethod {
-        LegacyRecordConverter().convert(LegacyPaymentMethod(method))
     }
 }

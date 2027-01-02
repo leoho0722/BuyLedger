@@ -58,7 +58,7 @@ struct OrderSourceManagementStoreBridgeTests {
             store.close()
 
             // Then
-            let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
+            let catalog = try await SharedLookupTestAccess(environment: environment).fetchCatalog()
             #expect(opened.form == .addition(.makeSample()))
             #expect(
                 edited.form == .addition(
@@ -66,7 +66,7 @@ struct OrderSourceManagementStoreBridgeTests {
                 )
             )
             #expect(saved.names == ["賣貨便"])
-            #expect(catalog.catalog.orderSourceInfos == [.fixture(name: "賣貨便")])
+            #expect(catalog.orderSourceInfos == [.fixture(name: "賣貨便")])
         }
     }
 
@@ -117,7 +117,7 @@ struct OrderSourceManagementStoreBridgeTests {
             store.close()
 
             // Then
-            let catalog = await access.fetchCatalog()
+            let catalog = try await access.fetchCatalog()
             #expect(edited.form?.editing?.feeValue(of: "平台手續費") == 5)
             #expect(
                 edited.form?.editing?.paymentFeeValue(of: "金流手續費", under: "信用卡")
@@ -127,7 +127,7 @@ struct OrderSourceManagementStoreBridgeTests {
             #expect(edited.form?.editing?.canAddAcceptedPaymentMethod == false)
             #expect(edited.form?.editing?.hasUnsavedChanges == true)
             #expect(
-                catalog.catalog.orderSourceInfos == [
+                catalog.orderSourceInfos == [
                     .fixture(
                         name: "蝦皮",
                         fees: [FeeItemValue(feeItemName: "平台手續費", value: Decimal(literal: "0.05"))],

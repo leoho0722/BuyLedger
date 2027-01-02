@@ -55,7 +55,7 @@ shared/
 ├── presentation/                   # 畫面的 Store：每個畫面一個套件，含狀態、意圖、輸出與 reducer
 ├── network/                        # Android 的後端用戶端：匯率、幣別清單、AI 摘要的憑證與模型選單；iOS 用 Swift 的 Service
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
-├── debug-support/                  # 測試的種子資料、寫入內容與讀回照片的入口、讀寫失敗的替身，只給 iOS 的 Debug 建置與 Android 的 instrumented 測試使用
+├── debug-support/                  # 測試的種子資料、寫入與讀回內容的入口、讀寫失敗的替身，只給 iOS 的 Debug 建置與 Android 的 instrumented 測試使用
 ├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
 ├── parity-support/                 # 讀取與比對對照資料的測試程式，直接編進各模組的測試
 ├── backend-contract/               # App 與後端的契約與 JSON 樣本，不是模組，由 `:network` 的測試讀取，見該目錄的 README.md
@@ -74,7 +74,7 @@ shared/
 | 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換、比對結果與舊資料退役的時間 |
 | 3 | `:presentation` | iOS、Android | 畫面的 Store：狀態、意圖、輸出與 reducer，以及兩個平台共用的導覽目的地 |
 | 3 | `:network` | Android | 後端的用戶端與回應的解碼、匯率與幣別清單的能力，以及取得 AI 摘要的憑證與模型選單的能力 |
-| 3 | `:debug-support` | iOS、Android | UI 測試的種子資料、讓測試寫入內容與讀回照片的入口，與讓讀取或寫入失敗的替身，只有 iOS Debug 建置的 `:bridge` 與 Android App 的 instrumented 測試會依賴它 |
+| 3 | `:debug-support` | iOS、Android | UI 測試的種子資料、讓測試寫入與讀回內容的入口，與讓讀取或寫入失敗的替身，只有 iOS Debug 建置的 `:bridge` 與 Android App 的 instrumented 測試會依賴它 |
 | 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 與 Android App 的入口 |
 
 其他模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。

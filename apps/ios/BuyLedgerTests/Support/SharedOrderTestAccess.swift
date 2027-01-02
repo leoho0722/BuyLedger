@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import BuyLedgerSharedData
 import BuyLedgerSharedDebugSupport
 import Foundation
 
@@ -17,8 +16,8 @@ struct SharedOrderTestAccess: Sendable {
 
     // MARK: - Properties
 
-    /// 讀取全部訂單的方式，和正式程式相同
-    private let reader: SharedOrderReader
+    /// 讀回內容的方式
+    private let reader: SharedContentTestReader
 
     /// 讀回照片檔的方式
     private let photoReader: KotlinReference<SharedDebugSupport.LedgerPhotoReader>
@@ -43,7 +42,7 @@ struct SharedOrderTestAccess: Sendable {
         environment: KotlinReference<SharedEnvironment>,
         makeUUID: @escaping @Sendable () -> UUID
     ) {
-        reader = SharedOrderReader(environment: environment)
+        reader = SharedContentTestReader(environment: environment)
         photoReader = KotlinReference(makeLedgerPhotoReader(environment: environment.object))
         writer = SharedContentTestWriter(environment: environment)
         photoStagingDirectory = URL(filePath: environment.object.photoStagingDirectory())
@@ -72,9 +71,9 @@ extension SharedOrderTestAccess {
     /// 讀取全部訂單
     ///
     /// - Returns: 不含照片的訂單
-    /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying: SharedLedgerError)`
-    func fetchOrders() async throws(PersistenceError) -> [LedgerOrder] {
-        try await reader.fetchOrders()
+    /// - Throws: 讀取失敗或有讀不懂的值時丟出錯誤
+    func fetchOrders() async throws -> [LedgerOrder] {
+        try await reader.read().object.orders.map { try SharedContentTestDecoder().decode($0) }
     }
 
     /// 讀取一筆訂單的照片
@@ -110,10 +109,7 @@ extension SharedOrderTestAccess {
         }
         try await writer.write { writer in
             try await writer.object.putOrder(
-                order: try LegacyRecordConverter().convert(
-                    LegacyOrder(OrderRecord(order: order)),
-                    itemID: \.id
-                ),
+                order: SharedContentTestConverter().convert(order),
                 stagedPhotoPaths: files.map(\.url.path)
             )
         }

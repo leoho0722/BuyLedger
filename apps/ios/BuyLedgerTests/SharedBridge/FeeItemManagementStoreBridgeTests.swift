@@ -64,7 +64,7 @@ struct FeeItemManagementStoreBridgeTests {
             store.close()
 
             // Then
-            let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
+            let catalog = try await SharedLookupTestAccess(environment: environment).fetchCatalog()
             #expect(opened.form == .makeSample())
             #expect(edited.form?.showsRateBase == true)
             #expect(edited.form?.value == 5)
@@ -78,8 +78,8 @@ struct FeeItemManagementStoreBridgeTests {
                     ),
                 ]
             )
-            #expect(catalog.catalog.feeItems.map(\.name) == ["平台手續費"])
-            #expect(catalog.catalog.feeItems.map(\.defaultValue) == [Decimal(literal: "0.05")])
+            #expect(catalog.feeItems.map(\.name) == ["平台手續費"])
+            #expect(catalog.feeItems.map(\.defaultValue) == [Decimal(literal: "0.05")])
             #expect(faults.events == [])
         }
     }

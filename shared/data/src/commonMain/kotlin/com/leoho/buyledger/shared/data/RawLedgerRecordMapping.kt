@@ -140,7 +140,7 @@ public fun RawReminderLink.toCampaignReminderLink(): CampaignReminderLink =
  *
  * @return 交給平台的訂單，照片不在裡面
  */
-internal fun LedgerOrder.toRawOrder(): RawOrder = RawOrder(
+public fun LedgerOrder.toRawOrder(): RawOrder = RawOrder(
     id = id,
     customerName = customer.name,
     customerInitials = customer.initials,
@@ -181,7 +181,7 @@ internal fun LedgerOrder.toRawOrder(): RawOrder = RawOrder(
  *
  * @return 交給平台的開團
  */
-internal fun Campaign.toRawCampaign(): RawCampaign = RawCampaign(
+public fun Campaign.toRawCampaign(): RawCampaign = RawCampaign(
     id = id,
     name = name,
     openDateEpochMillis = openDate.toEpochMilliseconds(),
@@ -196,7 +196,7 @@ internal fun Campaign.toRawCampaign(): RawCampaign = RawCampaign(
  *
  * @return 交給平台的費用項目
  */
-internal fun FeeItemInfo.toRawFeeItem(): RawFeeItem = RawFeeItem(
+public fun FeeItemInfo.toRawFeeItem(): RawFeeItem = RawFeeItem(
     name = name,
     calculation = calculation.storedValue,
     rateBase = rateBase.storedValue,
@@ -210,7 +210,7 @@ internal fun FeeItemInfo.toRawFeeItem(): RawFeeItem = RawFeeItem(
  *
  * @return 交給平台的訂單來源
  */
-internal fun OrderSourceInfo.toRawOrderSource(): RawOrderSource {
+public fun OrderSourceInfo.toRawOrderSource(): RawOrderSource {
     fun convert(fees: List<FeeItemValue>) = fees.map { RawFeeValue(it.feeItemName, CanonicalDecimal.format(it.value)) }
 
     return RawOrderSource(
@@ -227,7 +227,7 @@ internal fun OrderSourceInfo.toRawOrderSource(): RawOrderSource {
  *
  * @return 交給平台的付款方式
  */
-internal fun PaymentMethodInfo.toRawPaymentMethod(): RawPaymentMethod =
+public fun PaymentMethodInfo.toRawPaymentMethod(): RawPaymentMethod =
     RawPaymentMethod(name, flags.isCardless, flags.isBankTransfer)
 
 /**
@@ -235,7 +235,7 @@ internal fun PaymentMethodInfo.toRawPaymentMethod(): RawPaymentMethod =
  *
  * @return 交給平台的行事曆提醒
  */
-internal fun CampaignReminderLink.toRawReminderLink(): RawReminderLink =
+public fun CampaignReminderLink.toRawReminderLink(): RawReminderLink =
     RawReminderLink(campaignId, eventIdentifier, reminderTimestamp.toEpochMilliseconds())
 
 /**

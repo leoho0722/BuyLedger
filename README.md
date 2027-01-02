@@ -51,7 +51,7 @@ BuyLedger (repo)/
 │   ├── presentation/                     # 畫面的 Store (狀態、意圖、輸出與 reducer)
 │   ├── network/                          # Android 向後端取得的內容：網址、回應的解碼與解開加密的金鑰
 │   ├── bridge/                           # 依賴組裝與 Swift 入口，Swift 只看得到這裡公開的內容
-│   ├── debug-support/                    # 測試的種子資料、寫入內容與讀回照片的工具、讀寫失敗的替身，只給 iOS 的 Debug 建置與 Android 的裝置測試使用
+│   ├── debug-support/                    # 測試的種子資料、寫入與讀回內容的工具、讀寫失敗的替身，只給 iOS 的 Debug 建置與 Android 的裝置測試使用
 │   ├── interop-probe/                    # 驗證 Kotlin 與 Swift 互通的實驗程式，只編進 Debug
 │   ├── build-logic/                      # 各模組共用的建置設定與檢查
 │   ├── backend-contract/                 # App 與後端的契約：路由、錯誤代碼與兩邊測試共用的 JSON 樣本

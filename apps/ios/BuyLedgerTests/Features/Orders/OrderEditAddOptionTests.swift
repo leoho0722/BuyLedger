@@ -50,8 +50,8 @@ struct OrderEditAddOptionTests {
             let afterStatus = host.viewState
 
             // Then
-            let catalog = await SharedLookupTestAccess(environment: environment)
-                .fetchCatalog().catalog
+            let catalog = try await SharedLookupTestAccess(environment: environment)
+                .fetchCatalog()
             let states = [afterCategory, afterOrderSource, afterStatus]
             #expect(categoryPath == [.picker(.category), .addOption(.category)])
             #expect(orderSourcePath == [.picker(.orderSource), .addOption(.orderSource)])
@@ -95,7 +95,7 @@ struct OrderEditAddOptionTests {
             await host.waitUntil { $0.editor?.form.paymentMethod == "無卡分期" }
 
             // Then
-            let catalog = await lookupAccess.fetchCatalog().catalog
+            let catalog = try await lookupAccess.fetchCatalog()
             let editor = host.viewState.editor
             #expect(host.viewState.visiblePath(localRoute: nil) == [])
             #expect(editor?.options.paymentMethods == ["無卡分期"])
@@ -136,7 +136,7 @@ struct OrderEditAddOptionTests {
             await host.waitUntil { $0.editor?.form.paymentMethod == "銀行匯款" }
 
             // Then
-            let catalog = await lookupAccess.fetchCatalog().catalog
+            let catalog = try await lookupAccess.fetchCatalog()
             #expect(host.viewState.editor?.flags.showsReconciliationStatus == true)
             #expect(
                 catalog.paymentMethods == [
@@ -215,8 +215,8 @@ struct OrderEditAddOptionTests {
             await host.waitUntil { $0.editor?.form.categories == ["精品"] }
 
             // Then
-            let catalog = await SharedLookupTestAccess(environment: environment)
-                .fetchCatalog().catalog
+            let catalog = try await SharedLookupTestAccess(environment: environment)
+                .fetchCatalog()
             #expect(host.viewState.addOption == nil)
             #expect(host.viewState.visiblePath(localRoute: nil) == [])
             #expect(catalog.categories == ["精品"])

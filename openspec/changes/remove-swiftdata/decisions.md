@@ -202,3 +202,13 @@
 - 刪除在送出可以使用之後以低優先順序執行。失敗時只記錯誤的 `domain` 與 `code`，不記檔名。
 - 驗證：在暫存目錄以真的檔案測試每個情況，包含標記寫不進去、紀錄讀不懂後啟動三次、清除移開的紀錄後標記仍在、一項刪除失敗與名稱相近的檔案；刻意改壞三處規則 (第一次就刪除、忽略標記寫不進去、不標記保留) 時有 6 個測試失敗，還原後全部通過。共用模組與 Android 的啟動測試也通過。
 - 守門測試發現之前匯出的查詢函式沒有測試，已補上。`decodeLaunchFailure` 看起來重複，但 `LaunchFailure` 要由 `:bridge` 提到才會匯出給 Swift，所以保留，畫面也改用它。
+
+### 4.1 iOS 測試不再依賴匯入程式
+
+- `:debug-support` 新增 `LedgerContentReader`，一次讀回照片以外的全部內容；任何一種讀不出來就是失敗，不會當成沒有資料。替代做法是訂單、開團與主檔各一個函式，會多三種結果型別，測試卻不需要分開的失敗原因，所以沒有採用。
+- 建立空帳本沒有另外加入口，直接使用 2.1 的 `LaunchLedger.create()`：它就是正式的建立方式，再包一層會有兩個做同一件事的入口。
+- App 型別和共用模組型別的互轉寫在測試支援 (`SharedContentTestConverter`、`SharedContentTestDecoder`)，不沿用正式程式的 `SharedRecordDecoder` 與 `LegacyRecordConverter`，它們在 4.4 刪除。
+- `OrderLedger`、`CampaignLedger` 與 `LookupLedger` 在 4.5 之前仍會匯出，守門測試要求每個匯出的函式都有測試，所以它們的四個測試搬到 `SharedRawLedgerBridgeTests`；匯入與切換的四個測試搬到 `SharedImportBridgeTests`。之後刪除入口時，整個檔案一起刪。
+- 測試支援建立的空帳本不再有遷移狀態，所以三個匯入程式的測試改成先開始匯入。
+- 仍使用 SwiftData 的測試只剩匯入程式、舊的啟動流程、舊的種子與 `Legacy…Reader` 自己的測試，以及 `LedgerQueryFaultTests` 裡切換的那一個，分別在 4.2 至 4.4 處理。
+- 驗證：`:debug-support` 的讀回測試 (每一種內容、資料庫已關閉) 通過；iOS 單元測試在 CI 的範圍內 2235 個通過、1 個略過，原有的測試都還在，另外新增兩個讀回內容的測試。

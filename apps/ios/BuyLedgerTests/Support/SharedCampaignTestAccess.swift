@@ -17,8 +17,8 @@ struct SharedCampaignTestAccess: Sendable {
 
     // MARK: - Properties
 
-    /// 讀取開團與提醒的方式，和正式程式相同
-    private let reader: SharedCampaignReader
+    /// 讀回內容的方式
+    private let reader: SharedContentTestReader
 
     /// 寫入內容的方式
     private let writer: SharedContentTestWriter
@@ -29,7 +29,7 @@ struct SharedCampaignTestAccess: Sendable {
     ///
     /// - Parameter environment: 共用模組的物件，資料庫要已經開啟
     init(environment: KotlinReference<SharedEnvironment>) {
-        reader = SharedCampaignReader(environment: environment)
+        reader = SharedContentTestReader(environment: environment)
         writer = SharedContentTestWriter(environment: environment)
     }
 }
@@ -41,17 +41,19 @@ extension SharedCampaignTestAccess {
     /// 讀取全部開團
     ///
     /// - Returns: 開團
-    /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying: SharedLedgerError)`
-    func fetchCampaigns() async throws(PersistenceError) -> [Campaign] {
-        try await reader.fetchCampaigns()
+    /// - Throws: 讀取失敗或有讀不懂的值時丟出錯誤
+    func fetchCampaigns() async throws -> [Campaign] {
+        try await reader.read().object.campaigns.map { try SharedContentTestDecoder().decode($0) }
     }
 
     /// 讀取全部行事曆提醒
     ///
     /// - Returns: 開團編號對應的行事曆提醒
-    /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying: SharedLedgerError)`
-    func fetchReminderLinks() async throws(PersistenceError) -> [String: CampaignReminderLink] {
-        try await reader.fetchReminderLinks()
+    /// - Throws: 讀取失敗時丟出錯誤
+    func fetchReminderLinks() async throws -> [String: CampaignReminderLink] {
+        try await reader.read().object.reminderLinks.reduce(into: [:]) { links, link in
+            links[link.campaignId] = SharedContentTestDecoder().decode(link)
+        }
     }
 
     /// 放進一筆開團，名稱改變時訂單上的名稱跟著改
@@ -61,9 +63,7 @@ extension SharedCampaignTestAccess {
     func putCampaign(_ campaign: Campaign) async throws {
         try await writer.write { writer in
             try await writer.object.putCampaign(
-                campaign: LegacyRecordConverter().convert(
-                    LegacyCampaign(CampaignRecord(campaign: campaign))
-                )
+                campaign: SharedContentTestConverter().convert(campaign)
             )
         }
     }
@@ -74,11 +74,8 @@ extension SharedCampaignTestAccess {
     /// - Throws: 編號已經存在，或內容沒有寫入時丟出錯誤
     func importCampaigns(_ campaigns: [Campaign]) async throws {
         try await writer.write { writer in
-            let converter = LegacyRecordConverter()
-            return try await writer.object.importCampaigns(
-                campaigns: campaigns.map {
-                    converter.convert(LegacyCampaign(CampaignRecord(campaign: $0)))
-                }
+            try await writer.object.importCampaigns(
+                campaigns: campaigns.map { SharedContentTestConverter().convert($0) }
             )
         }
     }
@@ -105,12 +102,10 @@ extension SharedCampaignTestAccess {
     ) async throws {
         try await writer.write { writer in
             try await writer.object.putReminderLink(
-                link: LegacyRecordConverter().convert(
-                    LegacyReminderLink(
-                        campaignID: campaignID,
-                        eventIdentifier: link.eventIdentifier,
-                        reminderTimestamp: link.reminderTimestamp
-                    )
+                link: SharedData.RawReminderLink(
+                    campaignId: campaignID,
+                    eventIdentifier: link.eventIdentifier,
+                    reminderEpochMillis: EpochMilliseconds(link.reminderTimestamp).value
                 )
             )
         }

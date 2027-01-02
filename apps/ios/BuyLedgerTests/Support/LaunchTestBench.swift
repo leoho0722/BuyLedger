@@ -191,7 +191,8 @@ extension LaunchTestBench {
         /// - Returns: 準備的結果；帳本不能使用時，準備仍在等待使用者的處置
         func prepare() async -> RecordingLaunchReadinessEmitter.Record? {
             Task { [preparer, emitter] in
-                try await preparer.object.prepare(emitter: emitter.object)
+                // 只有被取消時才丟出錯誤，這時沒有人在等結果
+                try? await preparer.object.prepare(emitter: emitter.object)
             }
             for await record in emitter.object.arrivals {
                 if case .preparing = record {

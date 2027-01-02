@@ -42,9 +42,9 @@ struct PaymentMethodManagementStoreBridgeTests {
 
             // Then
             let expected = PaymentMethodInfo(name: "轉帳", isCardless: false, isBankTransfer: true)
-            let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
+            let catalog = try await SharedLookupTestAccess(environment: environment).fetchCatalog()
             #expect(saved == .makeSample(paymentMethods: [expected]))
-            #expect(catalog.catalog.paymentMethods == [expected])
+            #expect(catalog.paymentMethods == [expected])
         }
     }
 
@@ -146,7 +146,7 @@ struct PaymentMethodManagementStoreBridgeTests {
             store.close()
 
             // Then
-            let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
+            let catalog = try await SharedLookupTestAccess(environment: environment).fetchCatalog()
             let stored = try await orders.fetchOrders()
             #expect(declined.form?.correctionOrderCount == nil)
             #expect(
@@ -154,7 +154,7 @@ struct PaymentMethodManagementStoreBridgeTests {
                     == .makeSample(kind: .editing, name: "轉帳", hasUnsavedChanges: true)
             )
             #expect(
-                catalog.catalog.paymentMethods == [
+                catalog.paymentMethods == [
                     PaymentMethodInfo(name: "轉帳", isCardless: false, isBankTransfer: true),
                 ]
             )

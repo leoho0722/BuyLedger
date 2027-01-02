@@ -6,7 +6,7 @@
 //
 
 import BuyLedgerShared
-import BuyLedgerSharedMigration
+import BuyLedgerSharedData
 import Foundation
 
 @testable import BuyLedger
@@ -29,9 +29,32 @@ struct SharedTestLedger {
     var rejectedInsertTarget: String?
 }
 
+// MARK: - Nested Types
+
+extension SharedTestLedger {
+
+    /// 準備帳本時的錯誤
+    enum PreparationError: Error {
+
+        /// 沒有建立可以使用的帳本
+        case notUsable
+    }
+}
+
 // MARK: - Internal Method
 
 extension SharedTestLedger {
+
+    /// 在還沒有帳本的共用物件建立空的資料庫，建立之後保持開啟
+    ///
+    /// - Parameter environment: 還沒有帳本的共用物件
+    /// - Throws: 沒有建立可以使用的帳本時丟出 `PreparationError.notUsable`
+    func createLedger(in environment: KotlinReference<SharedEnvironment>) async throws {
+        let result = try await environment.object.launchLedger().create()
+        guard result is SharedData.LaunchLedgerResult.Usable else {
+            throw PreparationError.notUsable
+        }
+    }
 
     /// 建立空的共用資料庫後執行測試，結束時關閉並刪除
     ///
@@ -49,8 +72,7 @@ extension SharedTestLedger {
                 firstWeekday: firstWeekday
             )
         )
-        // 開始匯入會建立空的資料庫，放棄後資料庫仍然開啟
-        _ = try await environment.object.makeLegacyImportSession().begin()
+        try await createLedger(in: environment)
         if let rejectedInsertTarget {
             try SQLiteTestDatabase(
                 url: directory.locations.sharedDatabaseDirectory

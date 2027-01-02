@@ -8,131 +8,79 @@
 import BuyLedgerShared
 import BuyLedgerSharedData
 import BuyLedgerSharedDebugSupport
-import BuyLedgerSharedMigration
 import Foundation
 import Testing
 
 @testable import BuyLedger
 
-/// Swift 端讀取共用帳本與記錄切換的單元測試，每個入口至少呼叫一次
+/// Swift 端讀取共用帳本的單元測試，每個入口至少呼叫一次
 struct SharedLedgerBridgeTests {
 
     // spectra-scenario: kmp-shared-module / Calling every accessor on iOS
-    /// 驗證訂單讀得回相同的內容
+    /// 驗證測試的讀取物件讀得回寫入的每一種內容
     ///
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
-    @Test
-    func orderLedger_已有一筆訂單_讀回相同的內容() async throws {
+    @Test("測試的讀取物件讀得回寫入的每一種內容")
+    func makeLedgerContentReader_寫入每一種內容_讀回相同的內容() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let ledger = KotlinReference(environment.object.orderLedger())
-            let order = SharedData.RawOrder.fixture(id: "A1")
-            try await putOrder(order, photos: [], in: environment)
-
-            // When
-            let fetchedOrders = try await ledger.object.fetchOrders()
-
-            // Then
-            guard case .loaded(let orders) = fetchedOrders.sealedType() else {
-                Issue.record("讀不到剛寫入的訂單：\(fetchedOrders)")
-                return
-            }
-            #expect(orders.value.orders == [order])
-        }
-    }
-
-    /// 驗證開團與行事曆提醒讀得回相同的內容
-    ///
-    /// - Throws: 呼叫共用物件失敗時丟出錯誤
-    @Test
-    func campaignLedger_已有開團與提醒_讀回相同的內容() async throws {
-        try await SharedTestLedger().withEnvironment { environment in
-            // Given
-            let ledger = KotlinReference(environment.object.campaignLedger())
-            let writer = SharedContentTestWriter(environment: environment)
-            let campaign = SharedData.RawCampaign(
-                id: "C1",
-                name: "Spring",
-                openDateEpochMillis: 1_000,
-                closeDateEpochMillis: nil,
-                status: "ongoing",
-                settledDateEpochMillis: nil,
-                notes: ""
-            )
-            let link = SharedData.RawReminderLink(
-                campaignId: "C1",
+            let orders = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
+            let campaigns = SharedCampaignTestAccess(environment: environment)
+            let lookups = SharedLookupTestAccess(environment: environment)
+            let feeItem = FeeItemInfo.fixture(name: "手續費")
+            let paymentMethod = PaymentMethodInfo(name: "轉帳", isCardless: false, isBankTransfer: true)
+            let source = OrderSourceInfo.fixture(name: "官網")
+            let campaign = Campaign.fixture(id: "C1")
+            let link = CampaignReminderLink(
                 eventIdentifier: "event-1",
-                reminderEpochMillis: 5_000
+                reminderTimestamp: Date(timeIntervalSince1970: 5)
             )
-            let campaignInput = KotlinReference(campaign)
-            let linkInput = KotlinReference(link)
-            try await writer.write { writer in
-                try await writer.object.putCampaign(campaign: campaignInput.object)
-            }
-            try await writer.write { writer in
-                try await writer.object.putReminderLink(link: linkInput.object)
-            }
+            let order = LedgerOrder.fixture(id: "A1")
 
             // When
-            let fetchedCampaigns = try await ledger.object.fetchCampaigns()
-            let fetchedLinks = try await ledger.object.fetchReminderLinks()
+            try await lookups.putCategory("精品")
+            try await lookups.putReconciliationStatus("待對帳")
+            try await lookups.putPaymentMethod(paymentMethod)
+            try await lookups.putFeeItem(feeItem)
+            try await lookups.putOrderSource(source)
+            try await campaigns.putCampaign(campaign)
+            try await campaigns.putReminderLink(link, forCampaign: "C1")
+            try await orders.putOrder(order)
+            let catalog = try await lookups.fetchCatalog()
 
             // Then
-            guard case .loaded(let campaigns) = fetchedCampaigns.sealedType(),
-                  case .loaded(let links) = fetchedLinks.sealedType() else {
-                Issue.record("有一個操作的結果不是預期的種類")
-                return
-            }
-            #expect(campaigns.value.campaigns == [campaign])
-            #expect(links.value.links == [link])
+            #expect(catalog.categories == ["精品"])
+            #expect(catalog.reconciliationStatuses == ["待對帳"])
+            #expect(catalog.paymentMethods == [paymentMethod])
+            #expect(catalog.feeItems == [feeItem])
+            #expect(catalog.orderSourceInfos == [source])
+            #expect(try await campaigns.fetchCampaigns() == [campaign])
+            #expect(try await campaigns.fetchReminderLinks() == ["C1": link])
+            #expect(try await orders.fetchOrders() == [order])
         }
     }
 
-    /// 驗證整份主檔目錄與使用付款方式的訂單筆數都讀得到
+    // spectra-scenario: swift-export-interop / A shared operation fails
+    /// 驗證資料庫沒有開啟時測試的讀取物件以結果回報失敗，不會終止或當成沒有資料
     ///
-    /// - Throws: 呼叫共用物件失敗時丟出錯誤
-    @Test
-    func lookupLedger_已有主檔_讀回目錄與使用筆數() async throws {
-        try await SharedTestLedger().withEnvironment { environment in
-            // Given
-            let ledger = KotlinReference(environment.object.lookupLedger())
-            let writer = SharedContentTestWriter(environment: environment)
-            let feeItem = SharedData.RawFeeItem(
-                name: "Fee",
-                calculation: "rate",
-                rateBase: "chargedAmount",
-                rounding: "unrounded",
-                defaultValue: "0.015",
-                appliesToNewOrders: true
-            )
-            let paymentMethod = SharedData.RawPaymentMethod(
-                name: "Card",
-                isCardless: false,
-                isBankTransfer: true
-            )
-            try await writer.write { try await $0.object.putCategory(name: "Bag") }
-            let feeItemInput = KotlinReference(feeItem)
-            let methodInput = KotlinReference(paymentMethod)
-            try await writer.write { try await $0.object.putFeeItem(feeItem: feeItemInput.object) }
-            try await writer.write {
-                try await $0.object.putPaymentMethod(paymentMethod: methodInput.object)
-            }
+    /// - Throws: 呼叫共用物件或刪除目錄失敗時丟出錯誤
+    @Test("資料庫沒有開啟時，測試的讀取物件回報失敗")
+    func makeLedgerContentReader_資料庫沒有開啟_回報失敗() async throws {
+        // Given
+        let directory = try TemporaryLedgerDirectory()
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
 
-            // When
-            let read = try await ledger.object.fetchCatalog()
-            let counted = try await ledger.object.countOrders(paymentMethod: "Card")
+        // When
+        let result = try await makeLedgerContentReader(environment: environment).read()
 
-            // Then
-            guard case .counted(let count) = counted.sealedType() else {
-                Issue.record("沒有取得使用筆數：\(counted)")
-                return
-            }
-            #expect(read.failures.isEmpty)
-            #expect(read.catalog.categories == ["Bag"])
-            #expect(read.catalog.feeItems == [feeItem])
-            #expect(read.catalog.paymentMethods == [paymentMethod])
-            #expect(count.value.count == 0)
+        // Then
+        guard case .failed(let failed) = result.sealedType() else {
+            Issue.record("沒有開啟資料庫卻讀取成功")
+            return
         }
+        #expect(!failed.value.reason.isEmpty)
+        try await environment.close()
+        try directory.remove()
     }
 
     /// 驗證快照不受之後的寫入影響，照片檔不見時指出訂單
@@ -181,89 +129,6 @@ struct SharedLedgerBridgeTests {
         }
     }
 
-    /// 驗證比對、切換、退役與改回的紀錄都能從遷移狀態讀回
-    ///
-    /// - Throws: 寫入種子或呼叫共用物件失敗時丟出錯誤
-    @Test
-    func primarySwitchJournal_匯入完成_遷移狀態讀得到每一項() async throws {
-        try await SharedTestLedger().withEnvironment { environment in
-            // Given
-            let journal = KotlinReference(environment.object.primarySwitchJournal())
-            let ledger = KotlinReference(environment.object.migrationLedger())
-            let finding = SharedMigration.MigrationFinding(
-                code: "shadowRecordMismatch",
-                entity: "order",
-                reference: "A1",
-                detail: "chargedAmount"
-            )
-            let retirement = SharedMigration.LegacyStoreRetirement(
-                writeBackStoppedAtEpochMillis: 1_800_000_000_000,
-                legacyStoreRetiredAtEpochMillis: 1_800_000_000_000,
-                legacyDataThroughEpochMillis: 1_750_000_000_000
-            )
-            // 種子會記為已經匯入
-            _ = try await seedLedger(environment: environment.object, profile: .MINIMAL_ORDERS)
-
-            // When
-            let isComparisonRecorded = try await journal.object.recordComparison(
-                outcome: .MISMATCHED,
-                findings: [finding]
-            )
-            let comparedStatus = try #require(try await ledger.object.status())
-            let isSwitchRecorded = try await journal.object.recordSwitch(
-                switchedAtEpochMillis: 1_800_000_000_000,
-                checksum: "0123",
-                retirement: retirement,
-                findings: []
-            )
-            let isLandingRecorded = try await journal.object.recordLanding(
-                landedAtEpochMillis: 1_900_000_000_000
-            )
-            let finalStatus = try #require(try await ledger.object.status())
-
-            // Then
-            #expect(isComparisonRecorded)
-            #expect(isSwitchRecorded)
-            #expect(isLandingRecorded)
-            #expect(comparedStatus.isRebuildPending)
-            #expect(comparedStatus.issues.map(\.code) == ["shadowRecordMismatch"])
-            #expect(finalStatus.primarySwitchedAtEpochMillis == 1_800_000_000_000)
-            #expect(finalStatus.retirement == retirement)
-            #expect(finalStatus.landedAtEpochMillis == 1_900_000_000_000)
-            #expect(finalStatus.unfinishedLanding == nil)
-        }
-    }
-
-    /// 驗證匯入沒有完成時不記錄切換與退役
-    ///
-    /// - Throws: 呼叫共用物件失敗時丟出錯誤
-    @Test
-    func primarySwitchJournal_匯入沒有完成_不記錄切換() async throws {
-        try await SharedTestLedger().withEnvironment { environment in
-            // Given
-            let journal = KotlinReference(environment.object.primarySwitchJournal())
-            let retirement = SharedMigration.LegacyStoreRetirement(
-                writeBackStoppedAtEpochMillis: 2_000,
-                legacyStoreRetiredAtEpochMillis: 2_000,
-                legacyDataThroughEpochMillis: 2_000
-            )
-
-            // When
-            let isRecorded = try await journal.object.recordSwitch(
-                switchedAtEpochMillis: 2_000,
-                checksum: nil,
-                retirement: retirement,
-                findings: []
-            )
-            let status = try #require(try await environment.object.migrationLedger().status())
-
-            // Then
-            #expect(!isRecorded)
-            #expect(status.primarySwitchedAtEpochMillis == nil)
-            #expect(status.retirement == nil)
-        }
-    }
-
     /// 驗證幣別清單的快取可以由 Swift 取代並讀回
     ///
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
@@ -289,29 +154,6 @@ struct SharedLedgerBridgeTests {
             #expect(loaded.value.codes == ["JPY", "USD"])
             #expect(loaded.value.updatedAtEpochMillis == 1_001)
         }
-    }
-
-    // spectra-scenario: swift-export-interop / A shared operation fails
-    /// 驗證資料庫沒有開啟時以結果回報，不會丟出錯誤或終止
-    ///
-    /// - Throws: 呼叫共用物件或刪除目錄失敗時丟出錯誤
-    @Test
-    func orderLedger_資料庫沒有開啟_回傳無法使用() async throws {
-        // Given
-        let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
-
-        // When
-        let result = try await environment.orderLedger().fetchOrders()
-
-        // Then
-        guard case .failed(let failed) = result.sealedType() else {
-            Issue.record("沒有開啟資料庫卻讀取成功")
-            return
-        }
-        #expect(failed.value.failure.diagnosticCode == "databaseUnavailable")
-        try await environment.close()
-        try directory.remove()
     }
 }
 

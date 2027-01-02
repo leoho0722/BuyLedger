@@ -42,13 +42,13 @@ struct LookupManagementStoreBridgeTests {
             store.close()
 
             // Then
-            let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
+            let catalog = try await SharedLookupTestAccess(environment: environment).fetchCatalog()
             #expect(
                 edited.form
                     == .makeSample(name: " 精品 ", canSubmit: true, hasUnsavedChanges: true)
             )
             #expect(saved == .makeSample(names: ["精品"]))
-            #expect(catalog.catalog.categories == ["精品"])
+            #expect(catalog.categories == ["精品"])
         }
     }
 
