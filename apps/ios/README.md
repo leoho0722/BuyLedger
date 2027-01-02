@@ -347,20 +347,23 @@ CI 不使用任何 repository secret：建置前把 `Config.example.xcconfig` �
 # 只檢查本機設定能不能打包，不限分支，也不打包
 apps/ios/scripts/upload-testflight.sh --check-config
 
-# Release 打包並上傳 TestFlight (上傳前會詢問確認，加 --yes 略過)
-apps/ios/scripts/upload-testflight.sh
+# Release 打包、上傳 TestFlight 並寫入測試內容 (上傳前會詢問確認，加 --yes 略過)
+export ASC_KEY_PATH=~/.appstoreconnect/private_keys/AuthKey_XXXX.p8
+export ASC_KEY_ID=XXXX
+export ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+apps/ios/scripts/upload-testflight.sh --test-notes=<測試內容的文字檔>
+
+# 已經上傳、只有測試內容沒有寫入或要改寫時，只做這一步
+apps/ios/scripts/upload-testflight.sh --notes-only --test-notes=<測試內容的文字檔>
 
 # 只打包並匯出 .ipa 到本機，不上傳
 apps/ios/scripts/upload-testflight.sh --export-only
-
-# 改用 App Store Connect API key 驗證 (三個變數要同時設定)
-ASC_KEY_PATH=~/.appstoreconnect/private_keys/AuthKey_XXXX.p8 \
-ASC_KEY_ID=XXXX \
-ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
-  apps/ios/scripts/upload-testflight.sh
 ```
 
-- 未設定 API key 時沿用 Xcode Settings › Accounts 已登入的帳號，該帳號要能發佈 team `23JEQ2524P`。
+- 打包與上傳使用 Xcode Settings › Accounts 已登入的帳號，該帳號要能發佈 team `23JEQ2524P`。
+- 測試內容是 TestFlight 的「測試內容」，用正體中文寫這個 build 改了什麼、要試哪些操作，上傳時一定要指定。Xcode 的上傳不能附帶它，腳本在上傳後等 build 出現 (最多 30 分鐘)，再以 App Store Connect API 寫入。
+  - API key 只用來寫入測試內容：在 App Store Connect 的「使用者與存取權限 › 整合」建立團隊金鑰，角色選「App 管理」。`.p8` 只能下載一次，不放進 repo。
+  - 打包前先確認金鑰可以使用；上傳後才失敗時不必重新上傳，用 `--notes-only` 重做。它寫到目前專案檔的版號與 build 號，要在打包的那個提交執行。
 - 腳本不遞增 build 號，上傳時也關閉 Xcode 的自動改號，上傳的版號與 build 號就是提交的值；同一版號的 build 號不可重複上傳。
 - `BuyLedger/`、`BuyLedger.xcodeproj/`、`BuyLedgerAccessibilityIDs/`、`scripts/embed-kotlin-shared.sh` 或 repo 根目錄的 `shared/` 有未提交變更，目前不在 `features/kmp-3.0.0` 或 `release/ios-3.0`，或本機的分支和遠端不同時，腳本拒絕打包。
 - 腳本確認供應商的 Key 沒有進入 App，不通過就停止；訊息只寫設定的名稱，不寫值：
@@ -369,9 +372,9 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 - `Info.plist` 以 `ITSAppUsesNonExemptEncryption` 預先回答出口合規，App Store Connect 就不必再問。值是 `NO`：App 自己只用系統的加密，套件內含的目前查到的都是標準或已公開的演算法，而且不在法國上架，依 [Apple 的說明](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption)不需要上傳文件。
   - 要在法國上架、加入自行設計的加密演算法，或新增、升級內含加密的套件時，先重新確認這個值。
   - 從沒有這個設定的 tag 續期時仍要手動回答：標準加密演算法、不在法國上架。
-- 修改腳本後執行 `apps/ios/scripts/upload-testflight-tests.sh`：它在暫存的 repo 以假的 `xcodebuild` 測試分支、設定、產物與 build 號的檢查，不會打包或上傳。
+- 修改腳本後執行 `apps/ios/scripts/upload-testflight-tests.sh`：它在暫存的 repo 以假的 `xcodebuild` 測試分支、設定、產物與 build 號的檢查，並以假的 App Store Connect 測試寫入測試內容，不會打包、上傳或連線。
 - 上傳成功後腳本印出 tag 名稱 `ios-v<版號>-b<build>`，在同一個提交標上並推送。
-- 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag>`；除了 build 號還有其他差異時腳本會拒絕。只續期「[回退用的 build](#回退用的-build)」列出的版本；表內的版本都不能使用時，才以同樣的步驟重新上傳 3.0.0 (428) 或 2.7.0 (425)。2.6.0 以下不可以再上傳，裝回後新增的資料之後會被共用資料庫的內容取代。
+- 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag> --test-notes=<檔案>` (3.0.0 (431) 與更早的 tag 內是舊的腳本，不加 `--test-notes`，測試內容到 App Store Connect 手動填)；除了 build 號還有其他差異時腳本會拒絕。只續期「[回退用的 build](#回退用的-build)」列出的版本；表內的版本都不能使用時，才以同樣的步驟重新上傳 3.0.0 (428) 或 2.7.0 (425)。2.6.0 以下不可以再上傳，裝回後新增的資料之後會被共用資料庫的內容取代。
 - build 號一律取所有 `ios-v*-b*` tag 中最大的加 1：續期的 build 號只留在 tag，`features/kmp-3.0.0` 的專案檔看不到。上傳時腳本先取得遠端的 tag，build 號沒有大於它們就拒絕；改版號前自己先執行 `git fetch --tags`。
 - 遷移期間在 iPhone 的 TestFlight 關閉 BuyLedger 的自動更新：續期的舊程式碼會有較新的 build 號，開著可能自動換成它。
 - archive 放在 `~/Library/Developer/Xcode/Archives/` (Xcode Organizer 看得到)；每次執行的 `ExportOptions.plist`、log 與匯出的 .ipa 放在 `apps/ios/build/testflight/<版號>-<build>-<時間>/` (已 gitignore)。

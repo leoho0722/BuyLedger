@@ -1,8 +1,8 @@
 #!/bin/bash
 #
-# 測試 upload-testflight.sh 對分支、設定、產物與 build 號的檢查
+# 測試 upload-testflight.sh 對分支、設定、產物與 build 號的檢查，以及寫入測試內容的流程
 #
-# 在暫存目錄建立假的 repo，以假的 xcodebuild 代替建置與上傳，不讀取本機設定，也不會連線
+# 在暫存目錄建立假的 repo，以假的 xcodebuild 代替建置與上傳，以假的 xcrun 與 curl 代替 App Store Connect，不讀取本機設定，也不會連線
 # 用法：apps/ios/scripts/upload-testflight-tests.sh，全部通過時結束碼為 0
 
 set -euo pipefail
@@ -21,6 +21,13 @@ readonly CONFIG="$RESOURCES/Config.xcconfig"
 readonly HOST="production.example.com"
 # 任何輸出都不可以出現的假 Key
 readonly FAKE_KEY="sk-ant-fake-value-for-tests"
+# 假的 altool 產生的 JWT，同樣不可以出現在輸出
+readonly FAKE_JWT="eyJhbGciOiJ0ZXN0In0.eyJpc3MiOiJ0ZXN0In0.c2lnbmF0dXJl"
+export FAKE_JWT
+readonly NOTES_FILE="$WORK_DIR/notes.txt"
+readonly KEY_FILE="$WORK_DIR/AuthKey_TEST.p8"
+readonly NOTES_TEXT='第一行 "引號"
+第二行'
 
 failures=0
 output=""
@@ -100,6 +107,57 @@ STUB
     chmod +x "$WORK_DIR/bin/xcodebuild"
 }
 
+# 建立假的 App Store Connect：xcrun 產生 JWT，curl 依案例的檔案回應並記錄請求，sleep 不等待
+#
+# 回應檔的最後一行是 HTTP 狀態碼；builds.<次數> 只用於那一次查詢，沒有時用 builds
+create_app_store_connect() {
+    cat >"$WORK_DIR/bin/xcrun" <<'STUB'
+#!/bin/bash
+[[ "$1 $2" == "altool --generate-jwt" ]] || exit 64
+[[ ! -e "$CASE_DIR/jwt-failure" ]] || exit 1
+printf 'Running altool...\n\n%s\n' "$FAKE_JWT" >&2
+STUB
+    cat >"$WORK_DIR/bin/curl" <<'STUB'
+#!/bin/bash
+set -euo pipefail
+[[ "$*" != *"$FAKE_JWT"* ]] || exit 65
+[[ "$(cat)" == "header = \"Authorization: Bearer $FAKE_JWT\"" ]] || exit 66
+method=""
+url=""
+while (($#)); do
+    case "$1" in
+        --request)
+            method="$2"
+            shift
+            ;;
+        --data-binary)
+            printf '%s' "$2" >"$CASE_DIR/body"
+            shift
+            ;;
+        https://api.appstoreconnect.apple.com/v1/*) url="${1#*/v1/}" ;;
+    esac
+    shift
+done
+echo "$method ${url%%\?*}" >>"$CASE_DIR/requests"
+case "$method $url" in
+    "GET apps?"*) name="apps" ;;
+    "GET builds?"*)
+        echo "$url" >"$CASE_DIR/builds-query"
+        name="builds.$(grep -c '^GET builds$' "$CASE_DIR/requests")"
+        [[ -e "$CASE_DIR/$name" ]] || name="builds"
+        ;;
+    "GET builds/"*) name="localizations" ;;
+    *) name="saved" ;;
+esac
+[[ -s "$CASE_DIR/$name" ]] || exit 7
+printf '%s' "$(cat "$CASE_DIR/$name")"
+STUB
+    printf '%s\n' '#!/bin/bash' 'echo "$1" >>"$CASE_DIR/sleeps"' >"$WORK_DIR/bin/sleep"
+    chmod +x "$WORK_DIR/bin/xcrun" "$WORK_DIR/bin/curl" "$WORK_DIR/bin/sleep"
+    printf '%s\n' "$NOTES_TEXT" >"$NOTES_FILE"
+    touch "$KEY_FILE"
+}
+
 # 準備一個全部檢查都會通過的案例，之後由各案例改壞其中一項
 prepare_case() {
     CASE_DIR="$WORK_DIR/case"
@@ -120,6 +178,15 @@ prepare_case() {
     plutil -insert BACKEND_HOST -string "$HOST" "$CASE_DIR/BuyLedger.app/Info.plist"
     printf 'binary\0content' >"$CASE_DIR/BuyLedger.app/BuyLedger"
     echo "    export BACKEND_HOST=$HOST" >"$CASE_DIR/archive.log"
+    : >"$CASE_DIR/requests"
+    : >"$CASE_DIR/sleeps"
+    printf '%s\n' '{"data":[{"id":"APP","attributes":{"bundleId":"com.leoho.BuyLedger"}}]}' 200 \
+        >"$CASE_DIR/apps"
+    printf '%s\n' '{"data":[{"id":"BUILD","attributes":{"processingState":"PROCESSING"}}]}' 200 \
+        >"$CASE_DIR/builds"
+    printf '%s\n' '{"data":[{"id":"ENGLISH","attributes":{"locale":"en-US"}}]}' 200 \
+        >"$CASE_DIR/localizations"
+    printf '%s\n' '{"data":{"id":"NOTES","attributes":{"whatsNew":"saved"}}}' 201 >"$CASE_DIR/saved"
 }
 
 # 執行打包腳本，把輸出與結束碼存進 output 與 status
@@ -127,7 +194,7 @@ run_script() {
     status=0
     output="$(
         HOME="$WORK_DIR/home" PATH="$WORK_DIR/bin:$PATH" \
-            ASC_KEY_PATH="" ASC_KEY_ID="" ASC_ISSUER_ID="" \
+            ASC_KEY_PATH="${TEST_KEY_PATH-$KEY_FILE}" ASC_KEY_ID="TEST" ASC_ISSUER_ID="issuer" \
             "$REPO/apps/ios/scripts/upload-testflight.sh" "$@" 2>&1
     )" || status=$?
 }
@@ -148,12 +215,27 @@ expect() {
     [[ "${actions% }" == "$expected_actions" ]] || report_failure "$name" "執行了「${actions% }」"
     [[ "$output" == *"$expected_text"* ]] || report_failure "$name" "輸出沒有「${expected_text}」"
     [[ "$output" != *"$FAKE_KEY"* ]] || report_failure "$name" "輸出含有假 Key"
+    [[ "$output" != *"$FAKE_JWT"* ]] || report_failure "$name" "輸出含有 JWT"
     [[ "$output" != *"$HOST"* ]] || report_failure "$name" "輸出含有主機名稱"
     [[ "$failures" != "$before" ]] || printf '✔ %s\n' "$name"
 }
 
+# 確認送給 App Store Connect 的請求，以頓號隔開
+expect_requests() {
+    local requests
+    requests="$(paste -s -d '|' "$CASE_DIR/requests")"
+    [[ "${requests//|/、}" == "$2" ]] || report_failure "$1" "送出的請求是「${requests//|/、}」"
+}
+
+# 確認寫入測試內容的請求內容
+expect_body() {
+    jq -e --arg notes "$NOTES_TEXT" "$2" "$CASE_DIR/body" >/dev/null \
+        || report_failure "$1" "寫入的內容不符：$(cat "$CASE_DIR/body")"
+}
+
 create_repo
 create_xcodebuild
+create_app_store_connect
 
 # 全部通過
 
@@ -333,20 +415,20 @@ repo_git push --quiet origin ios-v2.7.0-b430
 # spectra-scenario: kmp-migration-governance / Renewing a rollback target
 prepare_renewal
 commit_changes
-run_script --renew=ios-v2.7.0-b430 --yes
+run_script --renew=ios-v2.7.0-b430 --test-notes="$NOTES_FILE" --yes
 expect "續期只改 build 號時可以上傳" 0 "Release Debug archive export" "ios-v2.7.0-b441"
 
 # spectra-scenario: kmp-migration-governance / Renewing with other changes
 prepare_renewal
 echo "changed" >"$REPO/$SHARED_FILE"
 commit_changes
-run_script --renew=ios-v2.7.0-b430 --yes
+run_script --renew=ios-v2.7.0-b430 --test-notes="$NOTES_FILE" --yes
 expect "續期另外改了一個檔案時不打包" 1 "" "$SHARED_FILE"
 
 prepare_renewal
 sed -i '' 's/iphoneos/macosx/' "$REPO/$PROJECT_FILE"
 commit_changes
-run_script --renew=ios-v2.7.0-b430 --yes
+run_script --renew=ios-v2.7.0-b430 --test-notes="$NOTES_FILE" --yes
 expect "續期另外改了專案檔的其他設定時不打包" 1 "" "續期只能改 build 號"
 
 # 遠端才有的 tag 也要算進去
@@ -355,8 +437,115 @@ prepare_case
 use_branch release/ios-3.0
 git -C "$REMOTE" -c tag.gpgsign=false tag ios-v2.7.0-b441 initial
 sed -i '' 's/= 428$/= 441/' "$CASE_DIR/settings"
-run_script --yes
+run_script --test-notes="$NOTES_FILE" --yes
 expect "build 號已經用過時不打包" 1 "Release Debug" "請改為 442"
+
+# 7. 測試內容
+
+readonly UPLOADED="Release Debug archive export"
+readonly LOOKUP="GET apps、GET builds"
+readonly LOCALIZATIONS="GET builds/BUILD/betaBuildLocalizations"
+
+# 準備一個 build 號沒有用過、可以上傳的案例
+prepare_upload() {
+    prepare_case
+    sed -i '' 's/= 428$/= 442/' "$CASE_DIR/settings"
+}
+
+use_branch features/kmp-3.0.0
+
+name="上傳後新增測試內容"
+prepare_upload
+run_script --test-notes="$NOTES_FILE" --yes
+expect "$name" 0 "$UPLOADED" "已寫入 3.0.0 (442) 的測試內容"
+expect_requests "$name" "${LOOKUP}、${LOCALIZATIONS}、POST betaBuildLocalizations"
+expect_body "$name" '.data | .attributes == {locale: "zh-Hant", whatsNew: $notes}
+    and .relationships.build.data.id == "BUILD"'
+for filter in "filter%5Bapp%5D=APP&" "filter%5Bversion%5D=442&" \
+    "filter%5BpreReleaseVersion.version%5D=3.0.0&"; do
+    grep -qF "$filter" "$CASE_DIR/builds-query" || report_failure "$name" "查詢沒有 ${filter}"
+done
+
+name="build 已有正體中文的測試內容時取代它"
+prepare_upload
+printf '%s\n' '{"data":[{"id":"OLD","attributes":{"locale":"zh-Hant"}}]}' 200 >"$CASE_DIR/localizations"
+run_script --test-notes="$NOTES_FILE" --yes
+expect "$name" 0 "$UPLOADED" "已寫入 3.0.0 (442) 的測試內容"
+expect_requests "$name" "${LOOKUP}、${LOCALIZATIONS}、PATCH betaBuildLocalizations/OLD"
+expect_body "$name" '.data | .id == "OLD" and .attributes == {whatsNew: $notes}'
+
+name="build 還沒有出現或暫時連不上時繼續等"
+prepare_upload
+printf '%s\n' '{"data":[]}' 200 >"$CASE_DIR/builds.1"
+printf '%s\n' '' 503 >"$CASE_DIR/builds.2"
+: >"$CASE_DIR/builds.3"
+run_script --test-notes="$NOTES_FILE" --yes
+expect "$name" 0 "$UPLOADED" "已寫入 3.0.0 (442) 的測試內容"
+[[ "$(grep -c . "$CASE_DIR/sleeps")" == 3 ]] || report_failure "$name" "等待的次數不是 3"
+
+name="build 一直沒有出現時停止等待"
+prepare_upload
+printf '%s\n' '{"data":[]}' 200 >"$CASE_DIR/builds"
+run_script --test-notes="$NOTES_FILE" --yes
+expect "$name" 1 "$UPLOADED" "以 --notes-only 重做這一步"
+[[ "$output" == *"標 tag：ios-v3.0.0-b442"* ]] || report_failure "$name" "沒有印出 tag 名稱"
+
+name="build 處理失敗時不寫入"
+prepare_upload
+printf '%s\n' '{"data":[{"id":"BUILD","attributes":{"processingState":"INVALID"}}]}' 200 \
+    >"$CASE_DIR/builds"
+run_script --test-notes="$NOTES_FILE" --yes
+expect "$name" 1 "$UPLOADED" "處理這個 build 失敗 (INVALID)"
+expect_requests "$name" "$LOOKUP"
+
+name="寫入被拒絕時說明原因"
+prepare_upload
+printf '%s\n' '{"errors":[{"title":"Forbidden","detail":"role"}]}' 403 >"$CASE_DIR/saved"
+run_script --test-notes="$NOTES_FILE" --yes
+expect "$name" 1 "$UPLOADED" "Forbidden：role"
+
+name="只寫入測試內容時不打包，也不限分支與 build 號"
+prepare_case
+use_branch other
+run_script --notes-only --test-notes="$NOTES_FILE" --yes
+expect "$name" 0 "Release" "已寫入 3.0.0 (428) 的測試內容"
+use_branch features/kmp-3.0.0
+
+for option in --yes --notes-only; do
+    prepare_upload
+    run_script "$option"
+    expect "只有 ${option}、沒有指定測試內容時不執行" 1 "" "--test-notes"
+done
+
+for option in --export-only --check-config "--notes-only --export-only"; do
+    prepare_upload
+    # shellcheck disable=SC2086
+    run_script $option --test-notes="$NOTES_FILE"
+    expect "$option 不接受測試內容" 1 "" "使用"
+done
+
+prepare_upload
+printf ' \n\n' >"$WORK_DIR/empty.txt"
+run_script --test-notes="$WORK_DIR/empty.txt" --yes
+expect "測試內容是空的時不打包" 1 "" "測試內容是空的"
+
+prepare_upload
+run_script --test-notes="$WORK_DIR/missing.txt" --yes
+expect "沒有測試內容的檔案時不打包" 1 "" "讀不到測試內容的檔案"
+
+prepare_upload
+TEST_KEY_PATH="" run_script --test-notes="$NOTES_FILE" --yes
+expect "沒有設定 API key 時不打包" 1 "" "三個都要設定"
+
+prepare_upload
+touch "$CASE_DIR/jwt-failure"
+run_script --test-notes="$NOTES_FILE" --yes
+expect "API key 產生不了 JWT 時不打包" 1 "Release Debug" "無法以 API key 產生 JWT"
+
+prepare_upload
+printf '%s\n' '{"errors":[{"title":"Unauthorized","detail":"key"}]}' 401 >"$CASE_DIR/apps"
+run_script --test-notes="$NOTES_FILE" --yes
+expect "API key 被拒絕時不打包" 1 "Release Debug" "Unauthorized：key"
 
 if ((failures > 0)); then
     echo "❌ $failures 項不符預期"
