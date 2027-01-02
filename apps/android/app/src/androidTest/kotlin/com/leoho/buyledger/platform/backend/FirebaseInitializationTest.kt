@@ -1,3 +1,5 @@
+@file:OptIn(SharedTestingApi::class)
+
 package com.leoho.buyledger.platform.backend
 
 import android.content.Context
@@ -9,6 +11,7 @@ import com.google.firebase.provider.FirebaseInitProvider
 import com.leoho.buyledger.platform.makeNetworkBindings
 import com.leoho.buyledger.platform.telemetry.DeviceTelemetryCollector
 import com.leoho.buyledger.platform.telemetry.FirebaseTelemetrySdk
+import com.leoho.buyledger.shared.bridge.SharedTestingApi
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.CurrencyRefreshResult
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent

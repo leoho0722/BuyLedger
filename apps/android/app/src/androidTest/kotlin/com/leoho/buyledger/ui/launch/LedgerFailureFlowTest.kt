@@ -10,12 +10,12 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import com.leoho.buyledger.R
-import com.leoho.buyledger.launch.LedgerFailure
 import com.leoho.buyledger.launch.LedgerMove
 import com.leoho.buyledger.launch.LedgerMoveRecord
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
+import com.leoho.buyledger.shared.data.LaunchFailureReason
 import com.leoho.buyledger.testing.MockBiometricAuthenticator
 import com.leoho.buyledger.testing.MockPreferences
 import com.leoho.buyledger.testing.ScreenDriver
@@ -347,7 +347,7 @@ class LedgerFailureFlowTest {
         // Given
         createLedger()
         denyReading()
-        recordInterruptedMove(LedgerFailure.Reason.UNREADABLE)
+        recordInterruptedMove(LaunchFailureReason.UNREADABLE)
         val movedAsideDirectory = installation.paths.movedAsideDirectory
         assertTrue(movedAsideDirectory.mkdirs() && movedAsideDirectory.setWritable(false), "測試沒有擋下移開")
         startProcess()
@@ -504,7 +504,7 @@ class LedgerFailureFlowTest {
      *
      * @param reason 移開之前帳本不能使用的原因
      */
-    private fun recordInterruptedMove(reason: LedgerFailure.Reason = LedgerFailure.Reason.DAMAGED) {
+    private fun recordInterruptedMove(reason: LaunchFailureReason = LaunchFailureReason.DAMAGED) {
         LedgerMoveRecord(installation.directories.ledgerMoveRecord).write(LedgerMove(INTERRUPTED_NAME, reason))
     }
 

@@ -105,6 +105,8 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
         catchingFailure(PersistenceFailure::SaveFailed) {
             val source = Path(location.databaseDirectory)
             val target = Path(targetDirectory)
+            // 沒有可以移開的目錄，不留下空的上層目錄
+            if (!SystemFileSystem.exists(target) && !SystemFileSystem.exists(source)) return@catchingFailure
             target.parent?.let(SystemFileSystem::createDirectories)
             if (!SystemFileSystem.exists(target) && SystemFileSystem.exists(source)) {
                 SystemFileSystem.atomicMove(source, target)

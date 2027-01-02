@@ -355,10 +355,15 @@ internal val sourceRules = importRules + featureRules + listOf(
         sample = "import org.koin.dsl.module",
     ),
     SourceRule(
-        reason = "資料庫只由啟動準備開啟",
-        pattern = Regex("""\bdatabaseHandle\b"""),
+        reason = "資料庫的連線只由共用模組使用",
+        pattern = Regex("""\b(?:databaseHandle|DatabaseHandle)\b"""),
         sample = "environment.databaseHandle()",
-        allowedFiles = setOf("AppDependencies.kt"),
+    ),
+    SourceRule(
+        reason = "只有啟動準備可以開啟、建立或移開帳本，由組裝處交給它",
+        pattern = Regex("""\b[lL]aunchLedger\b"""),
+        sample = "environment.launchLedger()",
+        allowedFiles = setOf("AppDependencies.kt", "launch/AndroidLaunchPreparer.kt"),
     ),
     SourceRule(
         reason = "共用容器只由 BuyLedgerApplication 開始並取用，其他地方由參數取得物件，測試才換得掉",
@@ -373,10 +378,9 @@ internal val sourceRules = importRules + featureRules + listOf(
         allowedFiles = setOf("AppDependencies.kt"),
     ),
     SourceRule(
-        reason = "只有啟動準備可以建立或移開帳本",
+        reason = "建立、移開與清空帳本只經共用模組的啟動入口",
         pattern = Regex("""\bLedgerLifecycleApi\b"""),
         sample = "@OptIn(LedgerLifecycleApi::class)",
-        allowedFiles = setOf("launch/AndroidLaunchPreparer.kt"),
     ),
     SourceRule(
         reason = "帳本的物件與 StoreRuntime 只由 :bridge 建立一份",

@@ -41,7 +41,8 @@
   - Android 在開啟之前就指定 WAL，不在 `onConfigure` 切換：切換會在每次開啟時改寫檔頭，只是讀取也會改變檔案。
   - Android 在開啟之前檢查帳本用唯讀的連線：可寫的連線關閉時會把 WAL 併入主檔，毀損或版本較新的檔案就會改變。只有 `-journal` 還有內容時例外，要由可寫的連線復原。
 - **連線只由 `DatabaseHandle` 擁有**，repository 每次操作都向它取用，不保存連線或查詢物件：資料庫會在 App 執行中關閉再開啟，保存的連線會寫進已經搬走的檔案。
-  - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration`、只給 Debug 建置與測試使用的 `:debug-support`，以及 Android App 的 `AndroidLaunchPreparer` 使用，其他共用模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗；`apps/android` 由它的 `SourceRulesTest` 檢查。
+  - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration`、只給 Debug 建置與測試使用的 `:debug-support`，以及 `:data` 的 `LaunchLedger.kt` 使用，其他共用模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗；`apps/android` 由它的 `SourceRulesTest` 檢查。
+  - **平台的啟動準備只經 `LaunchLedger` 開啟、建立與移開帳本**，原因與可以選的處置由 `LaunchFailureReason` 決定，平台不另外對照；`LaunchFailureReason` 的名稱會寫進移開的紀錄，不可改名。`LaunchLedger` 是公開介面而不需要 opt in，所以由各平台的原始碼掃描限制誰可以使用，`:presentation` 由 `checkModuleLayers` 擋下。
   - `:data` 不提供刪除資料庫檔案的操作。
 - **`DatabaseHandle`、寫入器、repository 與 `StoreRuntime` 只由 `:bridge` 建立**，其他模組以參數接收：另外建立的寫入器不和原本那一個排隊。
   - 建立入口標示 `@LedgerAssemblyApi`，新增同性質的公開入口時一起標示；`:bridge` 以外的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗，`apps/android` 由它的 `SourceRulesTest` 檢查。共用模組的測試由 `buyledger.shared-module` 整批 opt in，測試檔不寫 `@OptIn`。

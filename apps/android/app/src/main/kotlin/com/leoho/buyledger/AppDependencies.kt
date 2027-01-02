@@ -6,7 +6,6 @@ import androidx.lifecycle.Lifecycle
 import com.leoho.buyledger.launch.AndroidLaunchPreparer
 import com.leoho.buyledger.launch.LedgerMoveRecord
 import com.leoho.buyledger.launch.SettingsResetNotice
-import com.leoho.buyledger.launch.SharedLaunchLedger
 import com.leoho.buyledger.platform.ActivityBridge
 import com.leoho.buyledger.platform.OrderPhotoLoader
 import com.leoho.buyledger.platform.StagedPhotoWriter
@@ -70,7 +69,7 @@ class AppDependencies(
     private val lazySession = lazy {
         val store = environment.makeAppSessionStore(
             AndroidLaunchPreparer(
-                ledger = SharedLaunchLedger(environment.databaseHandle(), paths.toStorageLocation()),
+                ledger = environment.launchLedger(),
                 moveRecord = LedgerMoveRecord(directories.ledgerMoveRecord),
                 movedAsideDirectory = paths.movedAsideDirectory,
                 clock = clock,

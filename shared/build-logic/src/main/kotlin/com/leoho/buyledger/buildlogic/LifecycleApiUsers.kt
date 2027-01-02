@@ -20,6 +20,9 @@ internal object LifecycleApiUsers {
      */
     private val allowedModules = setOf(":migration", ":debug-support")
 
+    /** [OWNER] 裡可以在內部使用的檔案：啟動準備的入口，由各平台的掃描限制誰可以呼叫它 */
+    private val launchEntry = Regex("""data/src/commonMain/.*/LaunchLedger\.kt""")
+
     /** 不標示出來的使用：直接 opt in，或改名匯入後再 opt in */
     private val hiddenUse = Regex("""OptIn\([^)]*\b$ANNOTATION\b|\b$ANNOTATION\s+as\s""")
 
@@ -35,7 +38,7 @@ internal object LifecycleApiUsers {
     fun violations(sources: Map<String, String>): List<String> = sources.toSortedMap().mapNotNull { (path, content) ->
         val module = if ("/" in path) ":${path.substringBefore("/")}" else ":"
         val isViolation = when {
-            testSource.matches(path) || module in allowedModules -> false
+            testSource.matches(path) || launchEntry.matches(path) || module in allowedModules -> false
 
             // 建置設定 opt in 之後整個模組都不必標示，所以只有原始碼可以提到這個標註
             module == OWNER && path.endsWith(".kt") -> hiddenUse.containsMatchIn(content)

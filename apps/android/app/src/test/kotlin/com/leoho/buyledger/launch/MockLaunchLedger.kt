@@ -1,25 +1,23 @@
 package com.leoho.buyledger.launch
 
-import com.leoho.buyledger.shared.data.CreateDatabaseResult
-import com.leoho.buyledger.shared.data.IntegrityCheckResult
+import com.leoho.buyledger.shared.data.LaunchLedger
+import com.leoho.buyledger.shared.data.LaunchLedgerContents
+import com.leoho.buyledger.shared.data.LaunchLedgerResult
 import com.leoho.buyledger.shared.data.MoveLedgerAsideResult
-import com.leoho.buyledger.shared.data.OpenDatabaseResult
 import java.io.File
 
 /**
  * 依測試的設定回報結果，並依序記下呼叫的 [LaunchLedger]；移開時真的建立目標目錄
  *
- * @property openResult 開啟既有帳本的結果，測試可以在途中更換
+ * @property openResult 開啟並檢查既有帳本的結果，測試可以在途中更換；移開之後是新的帳本，一律可以使用
  * @property createResult 建立空帳本的結果
- * @property checkResult 完整性檢查的結果
  * @property moveResults 每次移開依序回報的結果；用完之後都是 [MoveLedgerAsideResult.MOVED]
  * @property isDatabaseFilePresent 原本的位置有沒有資料庫檔案；移開之後依結果改變
  * @property onMove 移開的當下執行，用來確認之前已經做好的事
  */
 class MockLaunchLedger(
-    var openResult: OpenDatabaseResult = OpenDatabaseResult.Opened,
-    private val createResult: CreateDatabaseResult = CreateDatabaseResult.Created,
-    private val checkResult: IntegrityCheckResult = IntegrityCheckResult.PASSED,
+    var openResult: LaunchLedgerResult = LaunchLedgerResult.Usable,
+    private val createResult: LaunchLedgerResult = LaunchLedgerResult.Usable,
     private val moveResults: ArrayDeque<MoveLedgerAsideResult> = ArrayDeque(),
     private var isDatabaseFilePresent: Boolean = true,
     private val onMove: () -> Unit = {},
@@ -43,8 +41,8 @@ class MockLaunchLedger(
      *
      * @return [openResult]
      */
-    override suspend fun openExisting(): OpenDatabaseResult {
-        calls += "openExisting"
+    override suspend fun openAndCheck(): LaunchLedgerResult {
+        calls += "openAndCheck"
         return openResult
     }
 
@@ -53,19 +51,9 @@ class MockLaunchLedger(
      *
      * @return [createResult]
      */
-    override suspend fun create(): CreateDatabaseResult {
+    override suspend fun create(): LaunchLedgerResult {
         calls += "create"
         return createResult
-    }
-
-    /**
-     * 記下呼叫
-     *
-     * @return [checkResult]；移開之後是新的帳本，一律通過
-     */
-    override suspend fun checkIntegrity(): IntegrityCheckResult {
-        calls += "checkIntegrity"
-        return if (moveTargets.isEmpty()) checkResult else IntegrityCheckResult.PASSED
     }
 
     /** 記下呼叫 */
@@ -74,12 +62,23 @@ class MockLaunchLedger(
     }
 
     /**
+     * 記下呼叫
+     *
+     * @return 一律有訂單，照片也都在
+     */
+    override suspend fun checkContents(): LaunchLedgerContents {
+        calls += "checkContents"
+        return LaunchLedgerContents.COMPLETE
+    }
+
+    /**
      * 記下呼叫與目標
      *
-     * @param target 移開後的目錄
+     * @param targetDirectory 移開後的目錄路徑
      * @return [moveResults] 的下一個
      */
-    override suspend fun moveAside(target: File): MoveLedgerAsideResult {
+    override suspend fun moveAside(targetDirectory: String): MoveLedgerAsideResult {
+        val target = File(targetDirectory)
         onMove()
         calls += "moveAside"
         moveTargets += target
@@ -88,6 +87,7 @@ class MockLaunchLedger(
             target.mkdirs()
             isDatabaseFilePresent = result == MoveLedgerAsideResult.MOVED
         }
+        if (result == MoveLedgerAsideResult.MOVED) openResult = LaunchLedgerResult.Usable
         return result
     }
 }

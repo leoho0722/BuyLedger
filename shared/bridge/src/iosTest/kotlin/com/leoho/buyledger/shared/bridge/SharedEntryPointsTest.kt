@@ -70,6 +70,7 @@ class SharedEntryPointsTest {
         assertIs<LocalizedStandardNameCollator>(KoinPlatform.getKoin().get<NameCollator>())
         // App 用到的物件都在全域容器取得到；只取得物件，不會建立資料庫
         appSharedEnvironment().run {
+            launchLedger()
             migrationLedger()
             ledgerReset()
             makeLegacyImportSession()
@@ -189,6 +190,7 @@ class SharedEntryPointsTest {
         // When
         environment.run {
             clock()
+            launchLedger()
             migrationLedger()
             ledgerReset()
             makeLegacyImportSession()

@@ -19,10 +19,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.leoho.buyledger.R
-import com.leoho.buyledger.launch.LedgerFailure
-import com.leoho.buyledger.launch.LedgerResolution
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
 import com.leoho.buyledger.shared.capabilities.LaunchResolutionOption
+import com.leoho.buyledger.shared.data.LaunchFailure
+import com.leoho.buyledger.shared.data.LaunchFailureReason
+import com.leoho.buyledger.shared.data.LaunchResolution
 import com.leoho.buyledger.shared.presentation.session.AppSessionIntent
 import com.leoho.buyledger.shared.presentation.session.LaunchPhase
 import com.leoho.buyledger.ui.designsystem.AnnouncedBanner
@@ -51,7 +52,9 @@ fun LedgerFailureScreen(
     modifier: Modifier = Modifier,
 ) {
     val explanation = phase.details.explanation
-    val failure = remember(explanation) { LedgerFailure.decode(explanation) }
+    val failure = remember(explanation) {
+        checkNotNull(LaunchFailure.decode(explanation))
+    }
     var executionCount by remember { mutableIntStateOf(0) }
     val execute: (AppSessionIntent) -> Unit = {
         executionCount += 1
@@ -65,15 +68,15 @@ fun LedgerFailureScreen(
         }
         phase.details.resolutions.forEach { option ->
             val selection = AppSessionIntent.ResolutionSelected(option.code)
-            when (LedgerResolution.entries.first { it.code == option.code }) {
+            when (checkNotNull(LaunchResolution.find(option.code))) {
                 // 還要再確認一次才執行
-                LedgerResolution.MOVE_ASIDE -> MoveAsideSection(
+                LaunchResolution.MOVE_ASIDE -> MoveAsideSection(
                     phase = phase,
                     isScreenLockMissing = isScreenLockMissing,
                     onSelect = { onIntent(selection) },
                 )
 
-                LedgerResolution.RETRY -> LKButton(
+                LaunchResolution.RETRY -> LKButton(
                     label = stringResource(R.string.common_action_button_retry),
                     onClick = { execute(selection) },
                     enabled = phase.resolvingCode == null,
@@ -104,18 +107,18 @@ fun LedgerFailureScreen(
  * @param reason 不能使用的原因
  */
 @Composable
-private fun FailureHeader(reason: LedgerFailure.Reason) {
+private fun FailureHeader(reason: LaunchFailureReason) {
     val (titleId, messageId) = when (reason) {
-        LedgerFailure.Reason.UNREADABLE ->
+        LaunchFailureReason.UNREADABLE ->
             R.string.launch_block_label_ledger_not_opened to R.string.launch_block_message_shared_unreadable
 
-        LedgerFailure.Reason.DAMAGED ->
+        LaunchFailureReason.DAMAGED ->
             R.string.launch_block_label_ledger_needs_attention to R.string.launch_block_message_shared_damaged
 
-        LedgerFailure.Reason.NEWER_SCHEMA ->
+        LaunchFailureReason.NEWER_SCHEMA ->
             R.string.launch_block_label_newer_version_required to R.string.launch_block_message_newer_state
 
-        LedgerFailure.Reason.NOT_CREATED ->
+        LaunchFailureReason.NOT_CREATED ->
             R.string.ledger_failure_not_created_title to R.string.ledger_failure_not_created
     }
     Column(verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing8)) {
@@ -173,8 +176,8 @@ private fun MoveAsideSection(
  * @return 說明的字串資源
  */
 @StringRes
-private fun unfinishedMessage(phase: LaunchPhase.NeedsResolution, failure: LedgerFailure): Int {
-    val canRetry = phase.details.resolutions.any { it.code == LedgerResolution.RETRY.code }
+private fun unfinishedMessage(phase: LaunchPhase.NeedsResolution, failure: LaunchFailure): Int {
+    val canRetry = phase.details.resolutions.any { it.code == LaunchResolution.RETRY.code }
     return when {
         !failure.hasUnfinishedMove -> R.string.ledger_failure_resolution_failed
         canRetry -> R.string.ledger_failure_move_unfinished_retry
@@ -227,18 +230,17 @@ private fun SectionMessage(@StringRes messageId: Int) {
  * 預覽使用的階段
  *
  * @param failure 不能使用的原因
- * @param resolutions 可以選的處置，由上而下
  * @param hasFailedResolution 上一次是否沒有做完
  * @return 沒有進行中工作的階段
  */
-private fun makePreviewPhase(
-    failure: LedgerFailure,
-    resolutions: List<LedgerResolution>,
-    hasFailedResolution: Boolean,
-) = LaunchPhase.NeedsResolution(
+private fun makePreviewPhase(failure: LaunchFailure, hasFailedResolution: Boolean) = LaunchPhase.NeedsResolution(
     LaunchReadiness.NeedsResolution(
-        resolutions = resolutions.map { resolution ->
-            LaunchResolutionOption(resolution.code, needsConfirmation = true, needsUnlock = true)
+        resolutions = failure.reason.choices.map { (resolution) ->
+            LaunchResolutionOption(
+                code = resolution.code,
+                needsConfirmation = resolution.startsEmptyLedger,
+                needsUnlock = resolution.startsEmptyLedger,
+            )
         },
         explanation = failure.encode(),
         hasFailedResolution = hasFailedResolution,
@@ -254,8 +256,7 @@ internal fun LedgerFailureScreenDamagedPreview() {
     LKTheme {
         LedgerFailureScreen(
             phase = makePreviewPhase(
-                failure = LedgerFailure(LedgerFailure.Reason.DAMAGED),
-                resolutions = listOf(LedgerResolution.RETRY, LedgerResolution.MOVE_ASIDE),
+                failure = LaunchFailure(LaunchFailureReason.DAMAGED, hasUnfinishedMove = false),
                 hasFailedResolution = false,
             ),
             isScreenLockMissing = false,
@@ -272,8 +273,7 @@ internal fun LedgerFailureScreenUnreadablePreview() {
     LKTheme {
         LedgerFailureScreen(
             phase = makePreviewPhase(
-                failure = LedgerFailure(LedgerFailure.Reason.UNREADABLE),
-                resolutions = listOf(LedgerResolution.RETRY, LedgerResolution.MOVE_ASIDE),
+                failure = LaunchFailure(LaunchFailureReason.UNREADABLE, hasUnfinishedMove = false),
                 hasFailedResolution = true,
             ),
             isScreenLockMissing = false,
@@ -290,8 +290,7 @@ internal fun LedgerFailureScreenNotCreatedPreview() {
     LKTheme {
         LedgerFailureScreen(
             phase = makePreviewPhase(
-                failure = LedgerFailure(LedgerFailure.Reason.NOT_CREATED),
-                resolutions = listOf(LedgerResolution.RETRY),
+                failure = LaunchFailure(LaunchFailureReason.NOT_CREATED, hasUnfinishedMove = false),
                 hasFailedResolution = false,
             ),
             isScreenLockMissing = false,

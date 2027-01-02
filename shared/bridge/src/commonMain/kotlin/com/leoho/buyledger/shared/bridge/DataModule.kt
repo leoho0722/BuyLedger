@@ -3,6 +3,7 @@ package com.leoho.buyledger.shared.bridge
 import com.leoho.buyledger.shared.data.CampaignEdits
 import com.leoho.buyledger.shared.data.CampaignRepository
 import com.leoho.buyledger.shared.data.DatabaseHandle
+import com.leoho.buyledger.shared.data.LaunchLedger
 import com.leoho.buyledger.shared.data.LedgerAssemblyApi
 import com.leoho.buyledger.shared.data.LedgerQueries
 import com.leoho.buyledger.shared.data.LedgerQueryLoader
@@ -12,6 +13,7 @@ import com.leoho.buyledger.shared.data.LookupEdits
 import com.leoho.buyledger.shared.data.LookupRepository
 import com.leoho.buyledger.shared.data.OrderEdits
 import com.leoho.buyledger.shared.data.OrderRepository
+import com.leoho.buyledger.shared.data.makeLaunchLedger
 import com.leoho.buyledger.shared.data.makeLedgerQueries
 import com.leoho.buyledger.shared.data.makeLedgerQueryLoader
 import com.leoho.buyledger.shared.data.makeLedgerWriter
@@ -28,13 +30,15 @@ import org.koin.dsl.module
  * 建立連線的 `DriverFactory` 與排序名稱的 `NameCollator` 由各平台的模組提供
  *
  * @param location 資料庫與照片的位置
- * @return 註冊 [location]、[DatabaseHandle]、[LedgerWriter]、三個 repository、[OrderEdits]、[CampaignEdits]、
+ * @return 註冊 [location]、[DatabaseHandle]、[LaunchLedger]、[LedgerWriter]、三個 repository、[OrderEdits]、[CampaignEdits]、
  * [LookupEdits]、[StagedPhotos]、[LedgerQueryLoader] 與 [LedgerQueries] 單例的模組
  */
 @OptIn(LedgerAssemblyApi::class)
 internal fun dataModule(location: LedgerStorageLocation): Module = module {
     single { location }
     single { DatabaseHandle(driverFactory = get(), clock = get(), dispatcher = Dispatchers.IO) }
+    // 只有平台的啟動準備可以取用
+    single<LaunchLedger> { makeLaunchLedger(handle = get(), location = get()) }
     single<LedgerWriter> { makeLedgerWriter(handle = get(), dispatcher = Dispatchers.IO) }
     single { OrderRepository(handle = get(), writer = get()) }
     single { CampaignRepository(handle = get(), writer = get()) }

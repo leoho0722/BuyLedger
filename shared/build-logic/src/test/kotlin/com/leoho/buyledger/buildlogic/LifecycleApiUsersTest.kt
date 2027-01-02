@@ -17,6 +17,7 @@ class LifecycleApiUsersTest {
             "migration/src/iosMain/kotlin/LedgerReset.kt" to "@file:OptIn(LedgerLifecycleApi::class)",
             "debug-support/src/commonMain/kotlin/LedgerSeeder.kt" to optIn,
             "data/src/commonMain/kotlin/DatabaseHandle.kt" to "@LedgerLifecycleApi\nfun create() = Unit",
+            "data/src/commonMain/kotlin/LaunchLedger.kt" to "@file:OptIn(LedgerLifecycleApi::class)",
             "data/src/commonTest/kotlin/DatabaseHandleTest.kt" to optIn,
             "bridge/src/iosTest/kotlin/SharedEntryPointsTest.kt" to optIn,
             "bridge/src/commonMain/kotlin/DataModule.kt" to "fun dataModule() = Unit",
@@ -35,6 +36,7 @@ class LifecycleApiUsersTest {
             "bridge/src/iosMain/kotlin/Reset.kt" to "import com.leoho.buyledger.shared.data.LedgerLifecycleApi as Api",
             "bridge/build.gradle.kts" to "optIn.add(\"com.leoho.buyledger.shared.data.LedgerLifecycleApi\")",
             "data/src/commonMain/kotlin/Hidden.kt" to "@OptIn(ExperimentalUuidApi::class, LedgerLifecycleApi::class)",
+            "data/src/iosMain/kotlin/LaunchLedger.kt" to optIn,
             "data/src/commonMain/kotlin/Renamed.kt" to
                 "import com.leoho.buyledger.shared.data.LedgerLifecycleApi as Api",
             "data/build.gradle.kts" to "languageSettings.optIn(\"com.leoho.buyledger.shared.data.LedgerLifecycleApi\")",
@@ -53,6 +55,7 @@ class LifecycleApiUsersTest {
             ":data 不可使用 @LedgerLifecycleApi (data/build.gradle.kts)，$users 可以",
             ":data 不可使用 @LedgerLifecycleApi (data/src/commonMain/kotlin/Hidden.kt)，$users 可以",
             ":data 不可使用 @LedgerLifecycleApi (data/src/commonMain/kotlin/Renamed.kt)，$users 可以",
+            ":data 不可使用 @LedgerLifecycleApi (data/src/iosMain/kotlin/LaunchLedger.kt)，$users 可以",
             ":presentation 不可使用 @LedgerLifecycleApi (presentation/src/commonMain/kotlin/Store.kt)，$users 可以",
         )
         assertEquals(expected, violations)

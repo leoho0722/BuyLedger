@@ -48,7 +48,7 @@
   - 整個行程共用的物件由 `BuyLedgerApplication.dependencies` 在第一個 Activity 取用時才建立。
 - **只有特定目錄或檔案可以使用的 API 與元件，能以掃描判斷的都列在測試的 `guards/SourceRules.kt`**：`:app` 只有一個模組，放錯地方也能編譯，由 `SourceRulesTest` 掃描 `src/main` 的原始碼。新增這種限制時加一條規則，不另寫掃描測試；要看用途才能判斷的 (例如 `LocalLifecycleOwner`) 只寫在本檔，審查時確認。
   - 掃描只讀 `src/main/kotlin/` 裡 App 套件目錄的 Kotlin 檔案，所以程式都放在那裡，其他位置與其他會進 App 的來源集只放 `variantSources` 列出的檔案；依建置種類不同的程式先寫成 `src/main` 的函式參數，做不到時才加。
-- **開啟與移開資料庫只由 `AndroidLaunchPreparer` 做**，其他程式碼不使用 `LedgerLifecycleApi`：使用中的帳本被關閉或改名會遺失寫入。
+- **開啟與移開資料庫只由 `AndroidLaunchPreparer` 做**，它使用共用模組的 `LaunchLedger`，其他程式碼不使用 `LaunchLedger`、`DatabaseHandle` 與 `LedgerLifecycleApi`：使用中的帳本被關閉或改名會遺失寫入。
 - **App 自己的檔案都由 `AppDirectories` 決定位置**，每個檔案一個屬性，KDoc 寫明會不會備份；其他程式碼收 `File`，不使用 `filesDir`、`noBackupFilesDir` 或自己組檔名，測試才隔離得到。
   - 資料庫的目錄裡只放帳本的檔案：移開帳本時整個目錄一起改名，其他檔案會跟著被移走。
 

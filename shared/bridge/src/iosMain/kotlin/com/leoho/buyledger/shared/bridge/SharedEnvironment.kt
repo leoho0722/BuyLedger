@@ -5,6 +5,7 @@ import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.PhotoNormalizationSpec
 import com.leoho.buyledger.shared.data.CampaignLedger
 import com.leoho.buyledger.shared.data.CurrencyCache
+import com.leoho.buyledger.shared.data.LaunchLedger
 import com.leoho.buyledger.shared.data.LedgerInspector
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.LookupLedger
@@ -70,6 +71,13 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * @return 設定有固定時間時永遠回報該時間的時鐘，否則是只到整毫秒的系統時鐘
      */
     public fun clock(): Clock = koin.get()
+
+    /**
+     * 啟動準備開啟、建立與移開帳本的入口；只有啟動準備可以使用
+     *
+     * @return 這個環境唯一的 [LaunchLedger]；剛建立環境時帳本還沒有開啟
+     */
+    public fun launchLedger(): LaunchLedger = koin.get()
 
     /**
      * 共用資料庫的開啟與遷移狀態

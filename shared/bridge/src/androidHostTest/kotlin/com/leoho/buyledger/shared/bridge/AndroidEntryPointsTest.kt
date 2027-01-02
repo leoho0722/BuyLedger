@@ -110,6 +110,8 @@ class AndroidEntryPointsTest {
         )
         assertNotSame(first.koin.get<PreferencesRepository>(), second.koin.get<PreferencesRepository>())
         assertNotSame(first.databaseHandle(), second.databaseHandle())
+        assertSame(first.launchLedger(), first.launchLedger())
+        assertNotSame(first.launchLedger(), second.launchLedger())
         // 這裡沒有系統的 SQLite，所以存在的檔案讀不出版本；兩個結果不同代表各自讀取自己的目錄
         assertIs<OpenDatabaseResult.Unreadable>(first.openDatabase())
         assertIs<OpenDatabaseResult.Missing>(second.openDatabase())

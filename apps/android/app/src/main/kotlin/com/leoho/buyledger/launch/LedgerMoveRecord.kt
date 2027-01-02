@@ -2,6 +2,7 @@ package com.leoho.buyledger.launch
 
 import com.leoho.buyledger.platform.replaceContent
 import com.leoho.buyledger.platform.syncParentDirectory
+import com.leoho.buyledger.shared.data.LaunchFailureReason
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -12,7 +13,7 @@ import java.nio.file.Files
  * @property directoryName 目標目錄的名稱，不含路徑
  * @property reason 移開之前帳本不能使用的原因，沒有做完時再說明一次
  */
-data class LedgerMove(val directoryName: String, val reason: LedgerFailure.Reason)
+data class LedgerMove(val directoryName: String, val reason: LaunchFailureReason)
 
 /**
  * 保存 [LedgerMove] 的檔案；在移開之前寫好，中斷之後才能以同一個目標接著做
@@ -35,7 +36,7 @@ class LedgerMoveRecord(private val file: File) {
             return null
         }
         val directoryName = lines.getOrNull(0)?.takeIf(directoryNamePattern::matches) ?: return null
-        val reason = LedgerFailure.Reason.entries.find { it.name == lines.getOrNull(1) } ?: return null
+        val reason = lines.getOrNull(1)?.let(LaunchFailureReason::find) ?: return null
         return LedgerMove(directoryName, reason)
     }
 

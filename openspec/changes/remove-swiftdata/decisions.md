@@ -132,3 +132,15 @@
 | `EmptyLegacyStoreTests`、`LegacyStoreLagTests`、`LegacyStoreRetirementRecordTests`、`MigrationLaunchPreparerEngineTests`、`MigrationSwitchSummaryTests`、`PrimarySwitchTests`、`RollbackUpgradeTests`、`SwitchAbortTests`、`SwitchInterruptionTests`、`UnconfirmedSwitchRecordTests`、`WriteBackStoppedTests` | 沒有 | |
 
 舊程式在 Application Support 第一層建立的名稱只有 `BuyLedger.store*`、`default.store*`、兩個外部儲存目錄、`Recovered-<n>`、`BuyLedger-shared`、`BuyLedger-shared-retired-…`、`MigrationBackups`、兩個狀態檔與讀不到而改名的狀態檔。除了使用中的 `BuyLedger-shared`，都在刪除清單上；`landing-`、`alignment-` 與 `.partial-` 都在 `MigrationBackups/` 裡面。
+
+## 實作紀錄
+
+以下都由主對話決定。
+
+### 2.1 共用的開啟入口
+
+- 原因與處置的型別命名為 `LaunchFailure`、`LaunchFailureReason`、`LaunchResolution`：iOS 匯出的模組已經有 `LedgerFailure`，4.x 刪除之前不能同名。
+- 每個原因可以選的處置直接列在 `LaunchFailureReason`，要不要先確認與解鎖由 `LaunchResolution.startsEmptyLedger` 決定，兩個平台都不另外對照。清單的元素用 `LaunchResolutionChoice` 包住列舉，Swift 才讀得到。
+- 移開時帳本目錄不存在就不建立 `LedgerMovedAside/`，只建立空的帳本。這一點在 `DatabaseHandle.moveDirectory` 修正，iOS 現有的移開也一起改變。
+- `AndroidSharedEnvironment.databaseHandle()` 改成只給測試使用，正式程式由 `SourceRulesTest` 擋下，所以開啟帳本只剩 `LaunchLedger` 一個入口。
+- 驗證：`:data` 的 `LaunchLedgerTest`、`LaunchFailureTest`、`LedgerMoveAsideTest`、`DatabaseHandleTest`，`:bridge` 與 `:build-logic` 的測試，`checkModuleLayers`、`checkKDoc`、`ktlintCheck`，Android 全部單元測試與截圖比對都通過。Swift 的橋接測試編譯通過，還沒有執行：指定的 iPhone 17 模擬器已經不存在，等使用者決定用哪一台。

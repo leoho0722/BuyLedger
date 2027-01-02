@@ -18,6 +18,7 @@ import com.leoho.buyledger.shared.data.CampaignEdits
 import com.leoho.buyledger.shared.data.CampaignRepository
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.DriverFactory
+import com.leoho.buyledger.shared.data.LaunchLedger
 import com.leoho.buyledger.shared.data.LedgerQueries
 import com.leoho.buyledger.shared.data.LedgerQueryLoader
 import com.leoho.buyledger.shared.data.LedgerQuerySource
@@ -53,7 +54,7 @@ class SharedKoinVerifyTest {
             single {
                 ExposedTypes(
                     get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
-                    get(), get(), get(), get(), get(), get(),
+                    get(), get(), get(), get(), get(), get(), get(),
                 )
             }
         }
@@ -87,6 +88,7 @@ class SharedKoinVerifyTest {
      * @property clock 時鐘
      * @property idGenerator 識別碼產生器
      * @property databaseHandle 共用資料庫的連線
+     * @property launchLedger 啟動準備使用的帳本入口
      * @property ledgerWriter 帳本寫入的唯一入口
      * @property orderRepository 訂單的讀寫
      * @property campaignRepository 開團的讀寫
@@ -110,6 +112,7 @@ class SharedKoinVerifyTest {
         val clock: Clock,
         val idGenerator: IdGenerator,
         val databaseHandle: DatabaseHandle,
+        val launchLedger: LaunchLedger,
         val ledgerWriter: LedgerWriter,
         val orderRepository: OrderRepository,
         val campaignRepository: CampaignRepository,

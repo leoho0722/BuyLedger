@@ -1,6 +1,9 @@
+@file:OptIn(SharedTestingApi::class)
+
 package com.leoho.buyledger
 
 import androidx.test.platform.app.InstrumentationRegistry
+import com.leoho.buyledger.shared.bridge.SharedTestingApi
 import com.leoho.buyledger.shared.bridge.appSharedEnvironment
 import com.leoho.buyledger.shared.data.IntegrityCheckResult
 import com.leoho.buyledger.testing.TestBuyLedgerApplication

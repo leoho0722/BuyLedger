@@ -18,6 +18,8 @@ class PresentationDataAccessTest {
 
         public interface CampaignEdits
 
+        public interface LaunchLedger
+
         public sealed interface PersistenceResult<out T>
 
         public enum class LookupCatalogKind { CATEGORY }
@@ -89,7 +91,7 @@ class PresentationDataAccessTest {
     }
 
     // spectra-scenario: app-layer-boundaries / Scanning shared store sources
-    /** 驗證匯入或寫出完整名稱引用儲存型別、工廠函式與沒有宣告的型別時，逐一指出檔案與行 */
+    /** 驗證匯入或寫出完整名稱引用儲存型別、工廠函式、沒有宣告的型別與啟動入口時，逐一指出檔案與行 */
     @Test
     fun violations_引用儲存型別_指出檔案行號與名稱() {
         // Given
@@ -97,7 +99,7 @@ class PresentationDataAccessTest {
         val tools = "presentation/src/iosMain/kotlin/Tools.kt"
         val sources = dataSources + mapOf(
             store to "import $data.OrderRepository\nimport $data.PhotoStore as Photos\nimport $data.DriverFactory\n" +
-                "import $data.makeLedgerWriter\nimport $data.schema.LedgerDatabase",
+                "import $data.makeLedgerWriter\nimport $data.schema.LedgerDatabase\nimport $data.LaunchLedger",
             tools to "class Tools(val handle: $data.DatabaseHandle)",
         )
 
@@ -111,6 +113,7 @@ class PresentationDataAccessTest {
             message("$store:3", "DriverFactory"),
             message("$store:4", "makeLedgerWriter"),
             message("$store:5", "LedgerDatabase"),
+            message("$store:6", "LaunchLedger"),
             message("$tools:1", "DatabaseHandle"),
         )
         assertEquals(expected, violations)

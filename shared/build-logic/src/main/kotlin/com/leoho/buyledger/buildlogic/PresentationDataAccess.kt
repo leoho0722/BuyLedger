@@ -23,6 +23,9 @@ internal object PresentationDataAccess {
     /** 只保存值、但沒有宣告成 data class 的型別 */
     private val plainValues = setOf("LedgerQueryResult")
 
+    /** 只給平台的啟動準備使用的介面；畫面使用時會在帳本開啟之後建立或移開它 */
+    private val launchOnly = setOf("LaunchLedger")
+
     /** 工廠函式名稱的開頭 */
     private const val FACTORY_PREFIX = "make"
 
@@ -72,7 +75,7 @@ internal object PresentationDataAccess {
                 .filter(::isContract)
                 .map { it.name }
         }
-        return plainValues + declared
+        return plainValues + declared - launchOnly
     }
 
     /**

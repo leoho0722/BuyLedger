@@ -1,5 +1,6 @@
 package com.leoho.buyledger.shared.bridge
 
+import com.leoho.buyledger.shared.data.LaunchFailure
 import com.leoho.buyledger.shared.migration.SharedFindingCode
 import org.koin.core.module.Module
 import org.koin.mp.KoinPlatform
@@ -33,6 +34,14 @@ public fun makeSharedEnvironment(
     configuration: SharedConfiguration,
     bindings: IosPlatformBindings,
 ): SharedEnvironment = SharedEnvironment(makeIsolatedKoin(configuration, iosModules(configuration, bindings)))
+
+/**
+ * 解讀帳本不能使用的原因，供阻擋畫面顯示
+ *
+ * @param explanation [LaunchFailure.encode] 的結果
+ * @return 原本的內容；字串不是由 [LaunchFailure.encode] 產生時為 `null`
+ */
+public fun decodeLaunchFailure(explanation: String): LaunchFailure? = LaunchFailure.decode(explanation)
 
 /**
  * 共用模組自己會寫進問題紀錄的代碼，平台要為每一個準備說明

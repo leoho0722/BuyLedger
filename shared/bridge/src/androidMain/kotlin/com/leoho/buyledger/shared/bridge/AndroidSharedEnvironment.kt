@@ -3,6 +3,7 @@ package com.leoho.buyledger.shared.bridge
 import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
 import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.data.DatabaseHandle
+import com.leoho.buyledger.shared.data.LaunchLedger
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.aisummary.AISummaryIntent
@@ -74,11 +75,19 @@ import org.koin.core.Koin
 public class AndroidSharedEnvironment internal constructor(internal val koin: Koin) {
 
     /**
-     * 共用資料庫的連線，供啟動準備開啟、檢查與清理照片
+     * 共用資料庫的連線，只給測試寫入與檢查內容
      *
      * @return 這個環境唯一的 [DatabaseHandle]；剛建立環境時還沒有開啟
      */
+    @SharedTestingApi
     public fun databaseHandle(): DatabaseHandle = koin.get()
+
+    /**
+     * 啟動準備開啟、建立與移開帳本的入口；只有啟動準備可以使用
+     *
+     * @return 這個環境唯一的 [LaunchLedger]；剛建立環境時帳本還沒有開啟
+     */
+    public fun launchLedger(): LaunchLedger = koin.get()
 
     /**
      * 建立 App 層級的 Store 並立刻開始啟動準備；在主執行緒呼叫
