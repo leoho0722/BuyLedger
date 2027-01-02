@@ -362,7 +362,7 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 先確認還有沒有 App 直接使用這把 Key：
 
 - **改用後端的 App 不含 Key**，後端換成新的之後不受影響。
-- **內建同一把 Key 的 iOS App (3.0.0 (427) 與更早) 都已經不存在**，停用時不必等它們；現有的 3.0.0 (430)、(431)、(432) 都改用後端。之後要重新上傳 2.7.0 時 (見 [`apps/ios/README.md`](../ios/README.md) 的「回退用的 build」)，改填新的 Key。
+- **內建這把 Key 的舊版 iOS App 都已經不存在**，停用時不必等它們。
 
 #### 撤換 ExchangeRate-API Key (尚未演練)
 

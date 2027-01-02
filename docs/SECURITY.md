@@ -85,7 +85,7 @@ repo、issue、PR 與 workflow 的 log 都當成公開的：不寫憑證、帳�
 - **正式環境使用 API Gateway 的預設主機名稱，不用自訂網域** (2026-12-27 接受)：更換 AWS 帳號或 API 類型後，已安裝的 App 要更新才連得到後端。依據：[`13-finalize-ios-3-0-0` 的決策](../openspec/changes/archive/2027-01-02-13-finalize-ios-3-0-0/decisions.md)的「正式主機名稱與 Kotlin」。
 - **Android 的偏好設定檔毀損時回到預設值，包含關閉帳本保護** (2026-12-27 接受)：下次進入 App 時說明一次。依據：[`15-android-feature-screens` 的決策](../openspec/changes/15-android-feature-screens/decisions.md)的 B3。
 - **暫時讀不到偏好設定時，iOS 不會因此鎖定** (2027-01-02 接受)：iOS 分辨不出「讀不到」與「沒有開啟」；Android 在裝置能驗證時先鎖定。依據：同一份決策的「暫時讀不到偏好設定檔時的 App 鎖定」。
-- **後端沿用舊版 App 內建過的 ExchangeRate-API Key，不換新** (使用者 2027-01-02 明確接受)：內建它的 3.0.0 (427) 與更早的版本都已經不存在，現有的 3.0.0 (430)、(431)、(432) 都不內建。外洩時查詢額度可能用完，匯率暫時不更新，到時再換新。前提是內建它的版本沒有公開上架，也不再提供安裝；留下的打包 log 與 archive 不可分享。依據：[`13-finalize-ios-3-0-0` 的決策](../openspec/changes/archive/2027-01-02-13-finalize-ios-3-0-0/decisions.md)的「舊版 build 與內建的 Key」，以及 [iOS README](../apps/ios/README.md) 的「內建 Key 的舊版 App」。
+- **後端沿用舊版 App 內建過的 ExchangeRate-API Key，不換新** (使用者 2027-01-02 明確接受)：內建這把 Key 的舊版都已經不存在，現有的版本都改用後端，不內建 Key。外洩時查詢額度可能用完，匯率暫時不更新，到時再換新。前提是那些舊版沒有公開上架，也不再提供安裝；留下的打包 log 與 archive 不可分享。依據：[`13-finalize-ios-3-0-0` 的決策](../openspec/changes/archive/2027-01-02-13-finalize-ios-3-0-0/decisions.md)的「舊版 build 與內建的 Key」，以及 [iOS README](../apps/ios/README.md) 的「內建 Key 的舊版 App」。
 
 ## 已知但還沒接受的風險
 
