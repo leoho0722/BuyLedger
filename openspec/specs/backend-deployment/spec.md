@@ -2,7 +2,7 @@
 
 ## Purpose
 
-規範後端在雲端帳戶內的環境劃分、部署權限、匯率供應商 Key 的上傳與撤換、發放 AI 供應商憑證的前提與暫停，以及用量上限與警報。不涵蓋 API 的行為與契約 (見 `backend-api-access`)，也不涵蓋每次 PR 的檢查 (見 `ci-guardrails`)。
+規範後端在雲端帳戶內的環境劃分、部署權限、匯率供應商 Key 的上傳與撤換、發放 AI 供應商憑證的前提與暫停、用量上限與警報，以及第一次上架前確認正式環境的主機名稱。不涵蓋 API 的行為與契約 (見 `backend-api-access`)，也不涵蓋每次 PR 的檢查 (見 `ci-guardrails`)。
 
 ## Requirements
 
