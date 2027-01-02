@@ -11,7 +11,7 @@ paths:
   - "apps/ios/BuyLedger/Core/Persistence/**/*{CurrencyMetadata,CampaignReminder}*.swift"
   - "apps/ios/BuyLedger/Features/AISummary/**"
   - "apps/ios/BuyLedger/Features/Campaigns/{Data,Domain}/**"
-  - "apps/ios/BuyLedger/Features/Campaigns/Presentation/{CampaignReminder,CampaignPresentation,CampaignEdit}/**"
+  - "apps/ios/BuyLedger/Features/Campaigns/Presentation/{CampaignPresentation,CampaignEdit}/**"
   - "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/campaigns/CampaignReminder*.kt"
   - "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignDetail/CampaignDetailInfoSection.swift"
   - "apps/ios/BuyLedger/Features/FX/**"
