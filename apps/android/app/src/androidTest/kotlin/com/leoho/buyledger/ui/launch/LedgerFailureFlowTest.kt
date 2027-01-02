@@ -6,8 +6,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.leoho.buyledger.R
 import com.leoho.buyledger.launch.LedgerMove
@@ -327,9 +332,7 @@ class LedgerFailureFlowTest {
         databaseFile.overwriteDatabaseHeader()
         val originalHash = databaseFile.sha256()
         recordInterruptedMove()
-        installation.paths.movedAsideDirectory.mkdirs()
-        val target = File(installation.paths.movedAsideDirectory, INTERRUPTED_NAME)
-        assertTrue(installation.paths.databaseDirectory.renameTo(target), "測試沒有準備好中斷的狀態")
+        moveLedgerDirectory()
         startProcess()
 
         // When
@@ -372,9 +375,7 @@ class LedgerFailureFlowTest {
         // Given
         createLedger()
         val originalHash = databaseFile.sha256()
-        installation.paths.movedAsideDirectory.mkdirs()
-        val target = File(installation.paths.movedAsideDirectory, INTERRUPTED_NAME)
-        assertTrue(installation.paths.databaseDirectory.renameTo(target), "測試沒有準備好移開的帳本")
+        moveLedgerDirectory()
         startProcess().openLedger()
         installation.stop()
         recordInterruptedMove()
@@ -391,6 +392,35 @@ class LedgerFailureFlowTest {
         // Then
         assertShowsEmptyLedger(screen)
         assertMovedLedger(INTERRUPTED_NAME, originalHash)
+    }
+
+    // spectra-scenario: android-app / The ledger disappears after it was used
+    // spectra-scenario: android-app / Starting again when no ledger directory exists
+    /** 驗證使用過的帳本連同目錄都不見時說明找不到帳本，確認後才建立空白帳本，不留下移開的目錄 */
+    @Test
+    fun confirmStartEmpty_使用過的帳本不見了_建立空白帳本() {
+        // Given
+        createLedger()
+        assertTrue(installation.paths.databaseDirectory.deleteRecursively(), "測試沒有刪除帳本")
+        startProcess()
+        val screen = launch()
+        screen.waitForText(R.string.launch_block_label_ledger_missing)
+        val wasCreated = databaseFile.exists()
+
+        // When
+        screen.scrollAndClick(screen.string(R.string.launch_block_button_start_empty))
+        screen.waitForText(R.string.launch_block_message_confirm_start_empty_ledger)
+        // 確認框後面的畫面有相同文字的按鈕
+        composeRule
+            .onNode(
+                hasText(screen.string(R.string.launch_block_button_start_empty)) and
+                    hasClickAction() and hasAnyAncestor(isDialog()),
+            ).performClick()
+
+        // Then
+        assertShowsEmptyLedger(screen)
+        assertFalse(wasCreated, "確認之前就建立了帳本")
+        assertFalse(installation.paths.movedAsideDirectory.exists(), "留下了移開的目錄")
     }
 
     // spectra-scenario: android-app / The database file is missing but photos remain
@@ -497,6 +527,14 @@ class LedgerFailureFlowTest {
     /** 讓系統打不開資料庫檔案，內容不變 */
     private fun denyReading() {
         assertTrue(databaseFile.setReadable(false), "測試沒有移除讀取權限")
+    }
+
+    /** 把帳本的目錄移到中斷時的目標，並刪除開啟過帳本的紀錄；App 移開之前也會先刪除它 */
+    private fun moveLedgerDirectory() {
+        assertTrue(installation.directories.ledgerOpenedRecord.delete(), "沒有開啟過帳本的紀錄")
+        installation.paths.movedAsideDirectory.mkdirs()
+        val target = File(installation.paths.movedAsideDirectory, INTERRUPTED_NAME)
+        assertTrue(installation.paths.databaseDirectory.renameTo(target), "測試沒有移開帳本")
     }
 
     /**
