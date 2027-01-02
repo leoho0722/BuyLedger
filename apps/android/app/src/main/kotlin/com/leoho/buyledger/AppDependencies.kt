@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.lifecycle.Lifecycle
 import com.leoho.buyledger.launch.AndroidLaunchPreparer
+import com.leoho.buyledger.launch.LaunchInterruptionCounter
 import com.leoho.buyledger.launch.LedgerMoveRecord
 import com.leoho.buyledger.launch.SettingsResetNotice
 import com.leoho.buyledger.platform.ActivityBridge
@@ -71,6 +72,7 @@ class AppDependencies(
             AndroidLaunchPreparer(
                 ledger = environment.launchLedger(),
                 moveRecord = LedgerMoveRecord(directories.ledgerMoveRecord),
+                interruptionCounter = LaunchInterruptionCounter(directories.launchInterruptionCount),
                 movedAsideDirectory = paths.movedAsideDirectory,
                 clock = clock,
                 ioDispatcher = ioDispatcher,

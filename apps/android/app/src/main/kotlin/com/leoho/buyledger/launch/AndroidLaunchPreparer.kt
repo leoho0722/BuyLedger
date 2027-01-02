@@ -33,14 +33,16 @@ import kotlin.time.Clock
  *
  * @property ledger 對共用資料庫做的事
  * @property moveRecord 還沒做完的移開
+ * @property interruptionCounter 連續幾次在開啟帳本的途中結束
  * @property movedAsideDirectory 放被移開的帳本的目錄，每一份是一個以時間命名的子目錄
  * @property clock 子目錄名稱的時間
  * @property ioDispatcher 讀寫紀錄檔的派送器
- * @property logWarning 記錄帳本不能使用與移開紀錄的失敗，內容不含路徑、使用者的資料與例外的訊息
+ * @property logWarning 記錄帳本不能使用與紀錄檔的失敗，內容不含路徑、使用者的資料與例外的訊息
  */
 class AndroidLaunchPreparer(
     private val ledger: LaunchLedger,
     private val moveRecord: LedgerMoveRecord,
+    private val interruptionCounter: LaunchInterruptionCounter,
     private val movedAsideDirectory: File,
     private val clock: Clock,
     private val ioDispatcher: CoroutineDispatcher,
@@ -87,14 +89,22 @@ class AndroidLaunchPreparer(
     }
 
     /**
-     * 接著做完上次中斷的移開，或開啟帳本
+     * 接著做完上次中斷的移開，或開啟帳本；連續多次在途中結束時不開啟
      *
      * @return 帳本可以使用，或不能使用的原因
      */
     private suspend fun openOrFinishMove(): LaunchReadiness {
-        val unfinishedMove = findUnfinishedMove() ?: return openLedger()
-        // 使用者已經決定移開，做完之前不再開啟原本的帳本
-        return finishMove(unfinishedMove)
+        val unfinishedMove = findUnfinishedMove()
+        return when {
+            // 使用者已經決定移開，做完之前不再開啟原本的帳本，也不受中斷次數影響
+            unfinishedMove != null -> finishMove(unfinishedMove)
+
+            // 沒有帳本時不擋，否則會要求移開不存在的帳本
+            hasReachedInterruptionLimit() && hasDatabaseFile() ->
+                needsResolution(LaunchFailureReason.OPENING_INTERRUPTED)
+
+            else -> openLedger()
+        }
     }
 
     /**
@@ -121,11 +131,22 @@ class AndroidLaunchPreparer(
     }
 
     /**
+     * 記下這次開啟，再開啟並檢查帳本；有結果之後才歸零，所以升級、檢查與清理照片的途中結束都算中斷
+     *
+     * @return 帳本可以使用，或不能使用的原因
+     */
+    private suspend fun openLedger(): LaunchReadiness {
+        // 沒有帳本可以開啟時不算
+        if (hasDatabaseFile()) recordOpening()
+        return openAndCleanUp().also { resetInterruptions() }
+    }
+
+    /**
      * 開啟並檢查既有的帳本，通過後清理照片；第一次啟動時建立
      *
      * @return 帳本可以使用，或不能使用的原因；不能使用時不建立也不修改任何檔案
      */
-    private suspend fun openLedger(): LaunchReadiness = when (val opened = ledger.openAndCheck()) {
+    private suspend fun openAndCleanUp(): LaunchReadiness = when (val opened = ledger.openAndCheck()) {
         LaunchLedgerResult.Usable -> {
             ledger.cleanUpPhotos()
             dataAvailable
@@ -167,6 +188,8 @@ class AndroidLaunchPreparer(
     private suspend fun finishMove(move: LedgerMove): LaunchReadiness =
         when (ledger.moveAside(directoryOf(move).path)) {
             MoveLedgerAsideResult.MOVED -> {
+                // 先歸零：紀錄刪除之後才結束的話，新的帳本會被當成一直中斷的那一份
+                resetInterruptions()
                 // 刪不掉時，下次啟動會看出已經做完
                 deleteMoveRecord()
                 openLedger()
@@ -186,11 +209,42 @@ class AndroidLaunchPreparer(
      */
     private suspend fun findUnfinishedMove(): LedgerMove? {
         val move = withContext(ioDispatcher) { moveRecord.read() } ?: return null
-        val isFinished = isMoved(move) && withContext(ioDispatcher) { ledger.hasDatabaseFile() }
+        val isFinished = isMoved(move) && hasDatabaseFile()
         if (!isFinished) return move
+        resetInterruptions()
         // 刪不掉也不影響開啟：目標與新的帳本都在，之後每次啟動都是同樣的結果，再次移開時會換成新的紀錄
         deleteMoveRecord()
         return null
+    }
+
+    /**
+     * 帳本的資料庫檔案在不在原本的位置
+     *
+     * @return 檔案存在時為 `true`
+     */
+    private suspend fun hasDatabaseFile(): Boolean = withContext(ioDispatcher) { ledger.hasDatabaseFile() }
+
+    /**
+     * 是不是連續太多次在開啟帳本的途中結束
+     *
+     * @return 達到上限時為 `true`
+     */
+    private suspend fun hasReachedInterruptionLimit(): Boolean =
+        withContext(ioDispatcher) { interruptionCounter.read() } >= LaunchFailureReason.MAX_INTERRUPTIONS
+
+    /** 開啟帳本之前記下一次，有結果之前行程就結束時才會留下；寫不進去時照常開啟 */
+    private suspend fun recordOpening() = withContext(ioDispatcher) {
+        try {
+            interruptionCounter.increment()
+        } catch (exception: IOException) {
+            logWarning("沒有記下開啟帳本的次數：${exception::class.java.simpleName}")
+        }
+    }
+
+    /** 次數歸零；失敗時最多讓使用者多按一次再試一次 */
+    private suspend fun resetInterruptions() {
+        val isReset = withContext(ioDispatcher) { interruptionCounter.reset() }
+        if (!isReset) logWarning("沒有清除開啟帳本的次數")
     }
 
     /**

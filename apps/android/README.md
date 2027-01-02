@@ -203,6 +203,7 @@ apps/android/
 | `files/datastore/settings-reset` | 偏好設定檔毀損而恢復成預設值時建立，使用者看過說明之後刪除 |
 | `files/datastore/telemetry-consent` | 是否同意收集使用紀錄；沒有這個檔案時，開啟 App 會詢問 |
 | `no_backup/ledger-move.txt` | 還沒做完的移開；下次啟動時接著做 |
+| `no_backup/launch-interruptions.txt` | 連續幾次在開啟帳本的途中結束；達到三次就不再自動開啟，回報可不可以使用之後刪除 |
 
 使用者自填的 AI 摘要金鑰不在 App 的檔案裡，由 Google Play services 的 Block Store 保存；後端發放的短效憑證只放在記憶體，App 結束就消失。
 

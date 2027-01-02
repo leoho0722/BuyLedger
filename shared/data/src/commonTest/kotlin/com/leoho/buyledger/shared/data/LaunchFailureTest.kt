@@ -41,6 +41,7 @@ class LaunchFailureTest {
             LaunchFailureReason.UNREADABLE to listOf(LaunchResolution.RETRY, LaunchResolution.MOVE_ASIDE),
             LaunchFailureReason.NEWER_SCHEMA to listOf(LaunchResolution.MOVE_ASIDE),
             LaunchFailureReason.DAMAGED to listOf(LaunchResolution.RETRY, LaunchResolution.MOVE_ASIDE),
+            LaunchFailureReason.OPENING_INTERRUPTED to listOf(LaunchResolution.RETRY, LaunchResolution.MOVE_ASIDE),
             LaunchFailureReason.NOT_UPGRADED to listOf(LaunchResolution.RETRY),
             LaunchFailureReason.NOT_CREATED to listOf(LaunchResolution.RETRY),
         )

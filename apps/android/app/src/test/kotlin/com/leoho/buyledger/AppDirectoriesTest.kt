@@ -20,6 +20,7 @@ class AppDirectoriesTest {
             directories.telemetryConsent,
             directories.settingsResetRecord,
             directories.ledgerMoveRecord,
+            directories.launchInterruptionCount,
         ).map { it.invariantSeparatorsPath }
 
         // Then
@@ -29,6 +30,7 @@ class AppDirectoriesTest {
             "/files/datastore/telemetry-consent",
             "/files/datastore/settings-reset",
             "/no_backup/ledger-move.txt",
+            "/no_backup/launch-interruptions.txt",
         )
         assertEquals(expected, paths)
     }

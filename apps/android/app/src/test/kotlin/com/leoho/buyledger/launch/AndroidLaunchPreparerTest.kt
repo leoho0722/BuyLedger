@@ -12,6 +12,7 @@ import com.leoho.buyledger.shared.data.LaunchLedgerResult
 import com.leoho.buyledger.shared.data.LaunchResolution
 import com.leoho.buyledger.shared.data.MoveLedgerAsideResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -37,6 +38,12 @@ class AndroidLaunchPreparerTest {
 
     /** 還沒做完的移開 */
     private val moveRecord = LedgerMoveRecord(File(directory, "no_backup/ledger-move.txt"))
+
+    /** 中斷次數的檔案 */
+    private val interruptionFile = File(directory, "no_backup/launch-interruptions.txt")
+
+    /** 連續幾次在開啟帳本的途中結束 */
+    private val interruptionCounter = LaunchInterruptionCounter(interruptionFile)
 
     /** 檔案確定毀損 */
     private val damaged = LaunchLedgerResult.Failed(LaunchFailureReason.DAMAGED, errorType = "IOException")
@@ -214,7 +221,8 @@ class AndroidLaunchPreparerTest {
     fun resolve_確認移開_先記下目標再移開() = runTest {
         // Given
         var recorded: LedgerMove? = null
-        val ledger = MockLaunchLedger(openResult = damaged, onMove = { recorded = moveRecord.read() })
+        val ledger =
+            MockLaunchLedger(openResult = damaged, onCall = { if (it == "moveAside") recorded = moveRecord.read() })
         val preparer = makePreparer(ledger)
         val readiness = prepare(preparer)
 
@@ -420,7 +428,7 @@ class AndroidLaunchPreparerTest {
 
         // Then
         assertFailure(opened, LaunchFailureReason.DAMAGED, LaunchResolution.RETRY, LaunchResolution.MOVE_ASIDE)
-        assertEquals(listOf("沒有刪除移開帳本的紀錄", "帳本不能使用：DAMAGED，IOException"), warnings)
+        assertTrue("沒有刪除移開帳本的紀錄" in warnings)
         assertEquals(listOf(File(movedAsideDirectory, "20261224T093015123Z")), ledger.moveTargets)
     }
 
@@ -579,6 +587,173 @@ class AndroidLaunchPreparerTest {
         assertEquals(listOf(File(movedAsideDirectory, "20261224T093015123Z-2")), ledger.moveTargets)
     }
 
+    // region 連續中斷
+
+    // spectra-scenario: android-app / Three interrupted launches
+    /** 驗證連續三次停在開啟或清理照片的途中之後，下次啟動不開啟帳本，先提供再試一次 */
+    @Test
+    fun prepare_連續三次在途中結束_不再自動開啟() = runTest {
+        // Given
+        for (stoppedCall in listOf("openAndCheck", "cleanUpPhotos", "openAndCheck")) {
+            prepare(makePreparer(makeStoppingLedger(stoppedCall)))
+        }
+        val ledger = MockLaunchLedger()
+
+        // When
+        val readiness = prepare(makePreparer(ledger))
+
+        // Then
+        assertFailure(
+            readiness.last(),
+            LaunchFailureReason.OPENING_INTERRUPTED,
+            LaunchResolution.RETRY,
+            LaunchResolution.MOVE_ASIDE,
+        )
+        assertEquals(emptyList(), ledger.calls)
+        assertEquals(3, interruptionCounter.read())
+    }
+
+    // spectra-scenario: android-app / Retrying after three interrupted launches
+    /** 驗證中斷三次後再試一次而帳本可以使用時歸零，下次啟動照常開啟 */
+    @Test
+    fun resolve_中斷三次後再試一次成功_下次照常開啟() = runTest {
+        // Given
+        setInterruptions(3)
+        val ledger = MockLaunchLedger()
+        val preparer = makePreparer(ledger)
+        val readiness = prepare(preparer)
+
+        // When
+        preparer.resolve(LaunchResolution.RETRY.code, explanation(readiness.last()))
+        runCurrent()
+        val relaunched = prepare(makePreparer(ledger))
+
+        // Then
+        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), relaunched.last())
+        assertEquals(emptyList(), ledger.moveTargets)
+        assertFalse(interruptionFile.exists())
+    }
+
+    /** 驗證再試一次的途中又結束時，下次啟動仍然不自動開啟 */
+    @Test
+    fun resolve_再試一次的途中又結束_下次仍不開啟() = runTest {
+        // Given
+        setInterruptions(3)
+        val preparer = makePreparer(makeStoppingLedger("openAndCheck"))
+        val explanation = explanation(prepare(preparer).last())
+
+        // When
+        backgroundScope.launch { preparer.resolve(LaunchResolution.RETRY.code, explanation) }
+        runCurrent()
+        val readiness = prepare(makePreparer(MockLaunchLedger()))
+
+        // Then
+        assertEquals(4, interruptionCounter.read())
+        assertEquals(LaunchFailureReason.OPENING_INTERRUPTED, decodeFailure(readiness.last()).reason)
+    }
+
+    /** 驗證開啟與清理照片的當下次數已經寫入而且還沒歸零，不能使用時也歸零 */
+    @Test
+    fun prepare_開啟與清理照片_有結果之後才歸零() = runTest {
+        // Given
+        val counts = mutableListOf<Int>()
+        val usable = MockLaunchLedger(onCall = { counts += interruptionCounter.read() })
+        setInterruptions(2)
+
+        // When
+        prepare(makePreparer(usable))
+        val isResetAfterUsable = !interruptionFile.exists()
+        setInterruptions(2)
+        prepare(makePreparer(MockLaunchLedger(openResult = damaged)))
+
+        // Then
+        assertEquals(listOf(3, 3), counts)
+        assertTrue(isResetAfterUsable)
+        assertFalse(interruptionFile.exists())
+    }
+
+    // spectra-scenario: android-app / No ledger exists
+    /** 驗證沒有資料庫檔案時不受次數限制，建立的途中也不增加次數 */
+    @Test
+    fun prepare_沒有資料庫檔案_不計次也不擋() = runTest {
+        // Given
+        setInterruptions(3)
+        val counts = mutableListOf<Int>()
+        val ledger = MockLaunchLedger(
+            openResult = LaunchLedgerResult.Missing,
+            isDatabaseFilePresent = false,
+            onCall = { counts += interruptionCounter.read() },
+        )
+
+        // When
+        val readiness = prepare(makePreparer(ledger))
+
+        // Then
+        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(listOf("openAndCheck", "create"), ledger.calls)
+        assertEquals(listOf(3, 3), counts)
+    }
+
+    // spectra-scenario: android-app / The count cannot be written
+    /** 驗證次數寫不進去時照常開啟帳本，只留下紀錄 */
+    @Test
+    fun prepare_次數寫不進去_照常開啟() = runTest {
+        // Given
+        val ledger = MockLaunchLedger()
+        val preparer = makePreparer(ledger)
+        setRecordWritable(false)
+
+        // When
+        val readiness = prepare(preparer)
+
+        // Then
+        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(1, warnings.count { it.startsWith("沒有記下開啟帳本的次數") })
+    }
+
+    // spectra-scenario: android-app / A move is unfinished after three interrupted launches
+    /** 驗證還沒做完的移開不受次數影響，做完之後歸零 */
+    @Test
+    fun prepare_中斷三次而且有還沒做完的移開_先做完移開() = runTest {
+        // Given
+        setInterruptions(3)
+        moveRecord.write(LedgerMove("20261223T000000000Z", LaunchFailureReason.OPENING_INTERRUPTED))
+        val countsWhileOpening = mutableListOf<Int>()
+        val ledger = MockLaunchLedger(
+            onCall = { if (it == "openAndCheck") countsWhileOpening += interruptionCounter.read() },
+        )
+
+        // When
+        val readiness = prepare(makePreparer(ledger))
+
+        // Then
+        assertEquals(listOf(File(movedAsideDirectory, "20261223T000000000Z")), ledger.moveTargets)
+        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(listOf(1), countsWhileOpening)
+        assertFalse(interruptionFile.exists())
+    }
+
+    // spectra-scenario: android-app / The move finished but the count remains
+    /** 驗證移開其實已經做完時，不把之前的次數算在新的帳本上 */
+    @Test
+    fun prepare_移開已經做完而次數還在_開啟新的帳本() = runTest {
+        // Given
+        setInterruptions(3)
+        File(movedAsideDirectory, "20261223T000000000Z").mkdirs()
+        moveRecord.write(LedgerMove("20261223T000000000Z", LaunchFailureReason.OPENING_INTERRUPTED))
+        val ledger = MockLaunchLedger()
+
+        // When
+        val readiness = prepare(makePreparer(ledger))
+
+        // Then
+        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(emptyList(), ledger.moveTargets)
+    }
+
+    // endregion
+
     /** 驗證原因已經改變，或處置沒有列出時不執行 */
     @Test
     fun resolve_原因不同或沒有這個處置_不執行() = runTest {
@@ -607,11 +782,28 @@ class AndroidLaunchPreparerTest {
     private fun TestScope.makePreparer(ledger: LaunchLedger) = AndroidLaunchPreparer(
         ledger = ledger,
         moveRecord = moveRecord,
+        interruptionCounter = interruptionCounter,
         movedAsideDirectory = movedAsideDirectory,
         clock = clock,
         ioDispatcher = StandardTestDispatcher(testScheduler),
         logWarning = { warnings += it },
     )
+
+    /**
+     * 建立停在其中一個呼叫的帳本，代表行程在那裡結束
+     *
+     * @param stoppedCall 不會返回的函式名稱
+     * @return 其他呼叫照常成功的帳本
+     */
+    private fun makeStoppingLedger(stoppedCall: String) =
+        MockLaunchLedger(onCall = { if (it == stoppedCall) awaitCancellation() })
+
+    /**
+     * 寫入連續中斷的次數
+     *
+     * @param count 次數
+     */
+    private fun setInterruptions(count: Int) = repeat(count) { interruptionCounter.increment() }
 
     /**
      * 設定移開的紀錄能不能寫入與刪除；電腦上的檔案系統以目錄的權限決定

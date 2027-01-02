@@ -56,6 +56,11 @@ public enum class LaunchFailureReason(vararg resolutions: LaunchResolution) {
     /** 檔案毀損：內容不是資料庫、完整性檢查沒有通過，或原本的內容不見了；再試一次不會改變檔案 */
     DAMAGED(LaunchResolution.RETRY, LaunchResolution.MOVE_ASIDE),
 
+    /**
+     * 連續 [MAX_INTERRUPTIONS] 次在開啟帳本的途中結束，所以這次不自動開啟；帳本可能是好的，再試一次會再開啟一次
+     */
+    OPENING_INTERRUPTED(LaunchResolution.RETRY, LaunchResolution.MOVE_ASIDE),
+
     /** 檔案沒有毀損，但沒有更新成這個版本的格式；內容沒有改變，不提供移開，以免移走完好的帳本 */
     NOT_UPGRADED(LaunchResolution.RETRY),
 
@@ -67,8 +72,11 @@ public enum class LaunchFailureReason(vararg resolutions: LaunchResolution) {
     /** 可以選的處置，依畫面順序；不會改變帳本的在前，至少有一個 */
     public val choices: List<LaunchResolutionChoice> = resolutions.map(::LaunchResolutionChoice)
 
-    /** 由保存的名稱找回原因 */
+    /** 由保存的名稱找回原因，以及自動開啟帳本的上限 */
     public companion object {
+
+        /** 連續幾次在開啟帳本的途中結束之後，不再自動開啟；次數由平台記錄，回報可不可以使用之後歸零 */
+        public const val MAX_INTERRUPTIONS: Int = 3
 
         /**
          * 以名稱尋找原因

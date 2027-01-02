@@ -151,3 +151,10 @@
 - 檢查通過之後的失敗都回報 `NOT_UPGRADED`，包含升級之前連線就打不開的情況：剛確認過檔案完好，不該提供移開。SQLite 回報毀損時仍是 `DAMAGED`。
 - 升級不成功的測試 schema 在失敗之前先刪除全部訂單，才能確認交易真的復原。
 - 驗證：拿掉升級前的檢查與新的原因時，`SchemaUpgradeTest` 的五個測試有四個失敗；恢復後 `:data` 的電腦測試全部通過。Android 單元測試通過，新增兩張參考圖並看過淺色的那一張。iOS 與 Android 系統內建 SQLite 的測試編譯通過，還沒有執行。
+
+### 2.3 連續三次中斷的保護
+
+- 計數檔是 `no_backup/launch-interruptions.txt`，以 `replaceContent` 寫入並同步到儲存裝置，讀不懂時當成零次。上限 `LaunchFailureReason.MAX_INTERRUPTIONS` 放在共用模組。
+- 移開已經做完、但移開的紀錄一直刪不掉時，每次啟動都會歸零，這段期間擋不住連續中斷。這是依規格「啟動時發現移開已經做完也要歸零」的結果；同一個目錄寫不進去時計數本來也不能用，所以不另外處理。
+- 既有測試「移開的紀錄刪不掉」改成只確認有留下那一則記錄：同一個目錄不能寫入時，計數也會各留下一則。
+- 驗證：Android 全部單元測試、`LaunchFailureTest`、`checkKDoc` 與 `ktlintCheck` 通過；新增兩張參考圖並看過淺色的那一張。

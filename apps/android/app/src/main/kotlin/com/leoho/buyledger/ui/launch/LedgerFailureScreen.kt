@@ -115,6 +115,10 @@ private fun FailureHeader(reason: LaunchFailureReason) {
         LaunchFailureReason.DAMAGED ->
             R.string.launch_block_label_ledger_needs_attention to R.string.launch_block_message_shared_damaged
 
+        LaunchFailureReason.OPENING_INTERRUPTED ->
+            R.string.launch_block_label_opening_interrupted to
+                R.string.launch_block_message_ledger_opening_interrupted
+
         LaunchFailureReason.NOT_UPGRADED ->
             R.string.launch_block_label_ledger_not_updated to R.string.launch_block_message_ledger_not_updated
 
@@ -278,6 +282,23 @@ internal fun LedgerFailureScreenUnreadablePreview() {
             phase = makePreviewPhase(
                 failure = LaunchFailure(LaunchFailureReason.UNREADABLE, hasUnfinishedMove = false),
                 hasFailedResolution = true,
+            ),
+            isScreenLockMissing = false,
+            onIntent = {},
+            modifier = Modifier.background(LKTheme.colors.bgCanvas),
+        )
+    }
+}
+
+/** 連續多次在開啟帳本途中結束的預覽 */
+@PreviewLightDark
+@Composable
+internal fun LedgerFailureScreenInterruptedPreview() {
+    LKTheme {
+        LedgerFailureScreen(
+            phase = makePreviewPhase(
+                failure = LaunchFailure(LaunchFailureReason.OPENING_INTERRUPTED, hasUnfinishedMove = false),
+                hasFailedResolution = false,
             ),
             isScreenLockMissing = false,
             onIntent = {},

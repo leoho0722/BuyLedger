@@ -1420,9 +1420,11 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
         case UNREADABLE
         case NEWER_SCHEMA
         case DAMAGED
+        case OPENING_INTERRUPTED
         case NOT_UPGRADED
         case NOT_CREATED
         public final class Companion: KotlinRuntime.KotlinBase {
+            public var MAX_INTERRUPTIONS: Swift.Int32 { get }
             public static var shared: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LaunchFailureReason.Companion { get }
             public func find(name: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LaunchFailureReason?
         }

@@ -20,6 +20,14 @@ private fun LedgerFailureScreenUnreadableScreenshot() {
     LedgerFailureScreenUnreadablePreview()
 }
 
+/** 連續多次在開啟帳本的途中結束 */
+@PreviewTest
+@ScreenScreenshots
+@Composable
+private fun LedgerFailureScreenInterruptedScreenshot() {
+    LedgerFailureScreenInterruptedPreview()
+}
+
 /** 帳本沒有更新完成 */
 @PreviewTest
 @ScreenScreenshots

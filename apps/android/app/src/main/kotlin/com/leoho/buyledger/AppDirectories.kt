@@ -34,4 +34,8 @@ data class AppDirectories(val files: File, val noBackup: File) {
     /** 還沒做完的移開；不備份，還原之後才不會照著它再移開一次 */
     val ledgerMoveRecord: File
         get() = File(noBackup, "ledger-move.txt")
+
+    /** 連續幾次在開啟帳本的途中結束；不備份，新裝置上的帳本沒有在那裡中斷過 */
+    val launchInterruptionCount: File
+        get() = File(noBackup, "launch-interruptions.txt")
 }

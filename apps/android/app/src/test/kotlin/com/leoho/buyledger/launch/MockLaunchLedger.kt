@@ -13,14 +13,14 @@ import java.io.File
  * @property createResult 建立空帳本的結果
  * @property moveResults 每次移開依序回報的結果；用完之後都是 [MoveLedgerAsideResult.MOVED]
  * @property isDatabaseFilePresent 原本的位置有沒有資料庫檔案；移開之後依結果改變
- * @property onMove 移開的當下執行，用來確認之前已經做好的事
+ * @property onCall 每次呼叫的當下以函式名稱執行，用來確認之前已經做好的事，或讓呼叫停在途中
  */
 class MockLaunchLedger(
     var openResult: LaunchLedgerResult = LaunchLedgerResult.Usable,
     private val createResult: LaunchLedgerResult = LaunchLedgerResult.Usable,
     private val moveResults: ArrayDeque<MoveLedgerAsideResult> = ArrayDeque(),
     private var isDatabaseFilePresent: Boolean = true,
-    private val onMove: () -> Unit = {},
+    private val onCall: suspend (String) -> Unit = {},
 ) : LaunchLedger {
 
     /** 依序呼叫過的函式名稱 */
@@ -42,7 +42,7 @@ class MockLaunchLedger(
      * @return [openResult]
      */
     override suspend fun openAndCheck(): LaunchLedgerResult {
-        calls += "openAndCheck"
+        record("openAndCheck")
         return openResult
     }
 
@@ -52,13 +52,13 @@ class MockLaunchLedger(
      * @return [createResult]
      */
     override suspend fun create(): LaunchLedgerResult {
-        calls += "create"
+        record("create")
         return createResult
     }
 
     /** 記下呼叫 */
     override suspend fun cleanUpPhotos() {
-        calls += "cleanUpPhotos"
+        record("cleanUpPhotos")
     }
 
     /**
@@ -67,7 +67,7 @@ class MockLaunchLedger(
      * @return 一律有訂單，照片也都在
      */
     override suspend fun checkContents(): LaunchLedgerContents {
-        calls += "checkContents"
+        record("checkContents")
         return LaunchLedgerContents.COMPLETE
     }
 
@@ -79,8 +79,7 @@ class MockLaunchLedger(
      */
     override suspend fun moveAside(targetDirectory: String): MoveLedgerAsideResult {
         val target = File(targetDirectory)
-        onMove()
-        calls += "moveAside"
+        record("moveAside")
         moveTargets += target
         val result = moveResults.removeFirstOrNull() ?: MoveLedgerAsideResult.MOVED
         if (result != MoveLedgerAsideResult.DIRECTORY_NOT_MOVED) {
@@ -89,5 +88,15 @@ class MockLaunchLedger(
         }
         if (result == MoveLedgerAsideResult.MOVED) openResult = LaunchLedgerResult.Usable
         return result
+    }
+
+    /**
+     * 記下呼叫的函式，再執行 [onCall]
+     *
+     * @param name 函式名稱
+     */
+    private suspend fun record(name: String) {
+        calls += name
+        onCall(name)
     }
 }
