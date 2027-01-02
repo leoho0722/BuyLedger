@@ -11,7 +11,7 @@
 ## 1. 開工前確認
 
 - [x] 1.1 確認前提成立並更新規格差異：432 已合併，`features/kmp-3.0.0` 已併入本分支；本 change 每一條 MODIFIED 需求都以當時的 `openspec/specs/` 全文為底 (`15-android-feature-screens` 改到的以它的差異為底)，不會把 432 或 `15` 的改動寫回舊文字。驗證：逐條比對差異只剩本 change 的修改，`spectra validate remove-swiftdata` 通過
-- [ ] 1.2 [after: 1.1] (以 432 合併後的程式為準) 盤點舊程式裡要保留的保護，寫進 `decisions.md`：`BuyLedgerTests/Core/Migration/Launch`、`PersistenceContainerTests` 與 `MigrationOwnershipScanTests` 的每個測試標明「仍適用，由哪個新測試涵蓋」「行為改變」(只有 design 寫明的兩項：移開不計次、自動做完移開) 或「隨 SwiftData 移除」；舊程式會在 Application Support 建立的每個名稱都和刪除清單對照。驗證：沒有未標明的測試，清單沒有缺項，仍適用的都指到 2.1 至 4.4 的測試
+- [x] 1.2 [after: 1.1] (以 432 合併後的程式為準) 盤點舊程式裡要保留的保護，寫進 `decisions.md`：`BuyLedgerTests/Core/Migration/Launch`、`PersistenceContainerTests` 與 `MigrationOwnershipScanTests` 的每個測試標明「仍適用，由哪個新測試涵蓋」「行為改變」(只有 design 寫明的兩項：移開不計次、自動做完移開) 或「隨 SwiftData 移除」；舊程式會在 Application Support 建立的每個名稱都和刪除清單對照。驗證：沒有未標明的測試，清單沒有缺項，仍適用的都指到 2.1 至 4.4 的測試
 
 ## 2. 共用的開啟入口與升級失敗
 

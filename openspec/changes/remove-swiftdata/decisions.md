@@ -104,3 +104,31 @@
 - 使用者在 432 打包完成之後要求開工 (使用者)。當時 432 的改動已經合併，但手機上的確認還沒回覆，`15-android-feature-screens` 也還有 6.3、7.9、7.5、7.7。這兩項不影響寫程式，改成 9.1 合併之前的條件 (主對話)。
 - 432 改了帳本打不開的文字與處置：毀損也先提供再試一次，兩個平台共用標題、說明與移開的文字。規格差異、處置表與 2.2 改成以它為底 (主對話)。升級沒有完成時沿用同樣的寫法：說明檔案都還在，不說帳本有問題。
 - 1.1：`openspec/specs/` 在規劃之後沒有改變；`15` 只有 `android-app` 的帳本毀損需求和本 change 同名，已經以它的全文重寫。每條 MODIFIED 與 REMOVED 都找得到原本的需求。
+
+## 舊測試的盤點 (1.2)
+
+「涵蓋」是之後由哪一項 task 的測試負責；「改變」是刻意不同的行為；同一個檔案沒有列名的測試都隨 SwiftData 移除，因為它們只驗證匯入、切換、比對、退役、寫回或遷移狀態檔。
+
+| 檔案 | 仍適用的測試 | 涵蓋 |
+| --- | --- | --- |
+| `LaunchDeciderTests` | `decide_每一步都做不成_每一步最多做一次就有結果`、`decide_每一種出口_阻擋後重試有下一步`、`resolutions_每一種阻擋原因_只有狀態檔較新時沒有動作` (改成每個原因都有動作) | 2.1、3.2 |
+| `LaunchDeciderTests` | `decide_沒有檢查完_停在阻擋畫面而且不移開` | 3.1 |
+| `LaunchExplanationTests` | `text_每一種阻擋原因_還原後內容相同`、`text_相同與不同的內容_文字跟著相同與不同`、`init_不是說明的文字_沒有結果`、`resolutions_各種說明_決定可以選的動作與狀態頁入口` (不含狀態頁) | 2.1 |
+| `LaunchResolutionTests` | `rawValue_每一種動作_還原成同一種動作並帶著條件` | 2.1 |
+| `LaunchGateInvariantTests` | `send_關卡已經開啟_任何工作都不改變關卡` | 4.3 |
+| `LaunchPreparationTests` | `perform_切換後連續終止三次_重試進入主內容`、`perform_切換前連續終止且不重試_兩次啟動都不開啟資料庫`、`perform_重試途中終止_下次啟動顯示同一個畫面`、`perform_重試時狀態檔寫不進去_下次啟動仍不開啟共用資料庫`、`perform_檢查途中_這次啟動已經計入次數` | 3.2 |
+| `LaunchPreparationTests` | `perform_切換後連續終止而移開_不開啟舊檔並顯示復原畫面` (改成直接從空白帳本開始)、`perform_不開啟舊檔移開做到一半_重試做完只留一份`、`perform_移開做不完_重試做完後切換` (改成開啟空的帳本) | 3.2 |
+| `LaunchPreparationTests` | 改變：移開途中中斷不再計次，次數是三時也自動做完還沒做完的移開 (舊的做法混在上面三個測試與 `MoveAsideStop` 裡) | 3.2 |
+| `LegacyStoreUnavailableTests` | `perform_切換後SwiftData讀不出來_照常使用而且不開啟它` | 3.3 |
+| `MigrationLaunchPreparerTests` | `prepare_準備到資料可用_依序送出結果`、`prepare_阻擋_交出選項與條件`、`prepare_重試後仍然阻擋_換成新的原因`、`prepare_取消_丟出取消錯誤且不再送出`、`resolve_交給引擎的動作_帶著原因並等到做完`、`resolve_復原時原因已經改變_不搬移檔案`、`resolve_讀不懂的內容_丟出錯誤且不執行` (改成不執行，和 Android 相同) | 3.1、3.2 |
+| `NewInstallationTests` | `perform_第一次安裝_以空的共用資料庫為主`、`perform_共用資料庫建立不出來_阻擋且重試後開始使用` | 3.1 |
+| `SharedLedgerUnavailableTests` | `perform_放回共用資料庫後重試_顯示主內容` (改成檔案恢復可以讀取後重試；帳本遺失時只能從空白開始) | 3.1 |
+| `SharedPrimaryRecoveryTests` | `perform_共用資料庫不能使用_只顯示阻擋畫面`、`perform_確認移開_保留原本的檔案並顯示復原畫面`、`perform_移開途中終止_下次啟動移開後顯示復原畫面`、`perform_狀態檔寫不進去_移開沒有開始` | 3.1、3.2 |
+| `RetiredStoreRecoveryTests` | `perform_選擇從空白開始_顯示空的帳本並保留舊資料`、`perform_選了動作之後終止_下次啟動可以做完`、`send_原因已經改變_之前的選擇不執行` | 3.2、3.3 |
+| `UnreadableStateFileTests` | `perform_狀態檔讀不到而沒有任何資料庫_確認後從空白開始` (改成啟動紀錄) | 3.1、3.2 |
+| `PersistenceContainerTests` | `makeBootstrap_資料庫無法遷移_原地保留資料庫` | 2.2、5.2 |
+| `PersistenceContainerTests` | `makePersistentForTesting_資料庫目錄不存在_建立目錄並回傳容器`、`makePersistentForTesting_父路徑是檔案_回報容器建立錯誤` | 現有的 `DatabaseHandleTest` 與 3.1 |
+| `MigrationOwnershipScanTests` | `callPaths_App原始碼_只在組裝的位置出現`、`callPaths_合成原始碼_只列出真正的呼叫` | 3.1 |
+| `EmptyLegacyStoreTests`、`LegacyStoreLagTests`、`LegacyStoreRetirementRecordTests`、`MigrationLaunchPreparerEngineTests`、`MigrationSwitchSummaryTests`、`PrimarySwitchTests`、`RollbackUpgradeTests`、`SwitchAbortTests`、`SwitchInterruptionTests`、`UnconfirmedSwitchRecordTests`、`WriteBackStoppedTests` | 沒有 | |
+
+舊程式在 Application Support 第一層建立的名稱只有 `BuyLedger.store*`、`default.store*`、兩個外部儲存目錄、`Recovered-<n>`、`BuyLedger-shared`、`BuyLedger-shared-retired-…`、`MigrationBackups`、兩個狀態檔與讀不到而改名的狀態檔。除了使用中的 `BuyLedger-shared`，都在刪除清單上；`landing-`、`alignment-` 與 `.partial-` 都在 `MigrationBackups/` 裡面。
