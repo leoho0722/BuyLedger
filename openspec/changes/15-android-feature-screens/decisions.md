@@ -1594,3 +1594,11 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 | 建議：`spec-inventory.md` 兩處仍寫由 7.5 確認 | 採用 |
 | 建議：上架前的檢查在填了自己的金鑰時會誤判通過 | 採用 |
 | 建議：「12.」旋轉後再輸入的結果要告訴使用者 | 在回報中說明 |
+
+## 封存 `14` 時發現的規格矛盾 (2027-01-02)
+
+`14` 的封存審查 (`opus-xhigh-reviewer`，`high`) 發現 `order-photo-attachments` 有兩條需求互相矛盾：舊的一條規定保留的照片檔案遺失時不能儲存，`14` 改成保留遺失的照片並允許儲存，卻沒有一起改舊的那條。程式與測試已是新的行為。
+
+- **決定** (主對話代選)：在這個 change 的 delta 改寫「Saving an order waits for its photos and explains a missing photo」，只有已經沒有訂單引用、檔案也不在的照片才擋住儲存。替代做法是直接改現行規格；沒有採用，因為需求的修改要經過 change。
+- **情境名稱不變**：測試的 `spectra-scenario` 註解在 `shared/`，屬於 iOS 的建置輸入，凍結期間改了就要重出 build；原本的名稱仍然符合內容。
+- **留給之後修改 `shared-ledger-database` 的 change** (不影響行為)：移開資料庫時複製遷移紀錄只適用 iOS；清空帳本也提供給 opt in 的 debug 支援模組；照片大小不符時也會標記為遺失。
