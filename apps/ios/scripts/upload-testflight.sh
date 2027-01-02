@@ -10,19 +10,24 @@ set -euo pipefail
 
 usage() {
     cat <<'EOF'
-用法：apps/ios/scripts/upload-testflight.sh [--export-only] [--renew=<tag>] [--yes]
+用法：apps/ios/scripts/upload-testflight.sh --test-notes=<檔案> [--renew=<tag>] [--yes]
+      apps/ios/scripts/upload-testflight.sh --notes-only --test-notes=<檔案> [--yes]
+      apps/ios/scripts/upload-testflight.sh --export-only [--renew=<tag>]
       apps/ios/scripts/upload-testflight.sh --check-config
+  --test-notes=<檔案> TestFlight 的測試內容 (正體中文的純文字檔)，上傳時一定要指定
+  --notes-only   不打包，只把測試內容寫到已經上傳的 build；版號與 build 號取自目前的專案檔
   --export-only  只打包並匯出 .ipa 到本機，不上傳
   --renew=<tag>  重新上傳快過期的回退用 build；不限分支，但 HEAD 與 <tag> 只能差 build 號
-  --yes          上傳前不再詢問確認
+  --yes          上傳或寫入測試內容前不再詢問確認
   --check-config 只檢查本機設定能不能打包，不限分支，也不打包
   -h, --help     顯示此說明
 
 只能在 features/kmp-3.0.0 或 release/ios-3.0 打包，其他分支會被拒絕
 
-驗證方式 (擇一)：
-  - 預設沿用 Xcode Settings › Accounts 已登入、可發佈 team 23JEQ2524P 的帳號
-  - 同時設定 ASC_KEY_PATH (.p8 路徑)、ASC_KEY_ID、ASC_ISSUER_ID 時改用 App Store Connect API key
+驗證方式：
+  - 打包與上傳：Xcode Settings › Accounts 已登入、可發佈 team 23JEQ2524P 的帳號
+  - 寫入測試內容：App Store Connect API 的團隊金鑰，以環境變數 ASC_KEY_PATH (.p8 路徑)、
+    ASC_KEY_ID、ASC_ISSUER_ID 指定
 EOF
 }
 
@@ -180,6 +185,148 @@ require_clean_archive_log() {
     done
 }
 
+# 確認測試內容與 API key 的設定齊全，不連線
+require_test_notes_inputs() {
+    local file="$1"
+    [[ -n "$file" ]] || fail "上傳時要以 --test-notes=<檔案> 指定測試內容"
+    [[ -f "$file" && -r "$file" ]] || fail "讀不到測試內容的檔案：${file}"
+    # 不用系統的 iconv：輸出導向 /dev/null 時，較長的中文內容會被誤判
+    jq -Rse 'contains("\ufffd") | not' "$file" >/dev/null 2>&1 \
+        || fail "測試內容不是 UTF-8 的文字檔：${file}"
+    grep -q '[^[:space:]]' "$file" || fail "測試內容是空的：${file}"
+    [[ -n "${ASC_KEY_PATH:-}" && -n "${ASC_KEY_ID:-}" && -n "${ASC_ISSUER_ID:-}" ]] \
+        || fail "寫入測試內容需要 ASC_KEY_PATH、ASC_KEY_ID、ASC_ISSUER_ID，三個都要設定"
+    [[ -f "$ASC_KEY_PATH" ]] || fail "找不到 API key 檔案：${ASC_KEY_PATH}"
+}
+
+# 印出短效的 JWT；altool 把它和其他訊息一起寫到 stderr，失敗時只回報結束碼，不印出內容
+asc_token() {
+    local text
+    text="$(xcrun altool --generate-jwt --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" \
+        --p8-file-path "$ASC_KEY_PATH" 2>&1)" || return 1
+    grep -oE 'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' <<<"$text"
+}
+
+# 呼叫 App Store Connect API 並印出回應；用法：asc_request <method> <路徑與查詢> [內容]
+#
+# 結束碼 1 是重試也不會成功的失敗，2 是可以稍後再試的失敗
+# JWT 經 stdin 交給 curl，不放在參數，其他程式才看不到
+asc_request() {
+    local method="$1" path="$2" body="${3:-}" token response code
+    local arguments=(--disable --silent --show-error --globoff --max-time 60 --config - --request "$method"
+        --write-out '\n%{http_code}')
+    if [[ -n "$body" ]]; then
+        arguments+=(--header "Content-Type: application/json" --data-binary "$body")
+    fi
+    if ! token="$(asc_token)"; then
+        echo "無法以 API key 產生 JWT，請確認 .p8 檔案、ASC_KEY_ID 與 ASC_ISSUER_ID" >&2
+        return 1
+    fi
+    response="$(curl "${arguments[@]}" "$ASC_API/$path" \
+        <<<"header = \"Authorization: Bearer $token\"")" || return 2
+    code="${response##*$'\n'}"
+    response="${response%$'\n'*}"
+    case "$code" in
+        2??) printf '%s' "$response" ;;
+        429 | 5??)
+            echo "App Store Connect 暫時無法使用 (HTTP ${code})" >&2
+            return 2
+            ;;
+        *)
+            echo "App Store Connect 拒絕請求 (HTTP ${code})" >&2
+            jq -r '.errors[]? | "  \(.title)：\(.detail)"' <<<"$response" >&2 || true
+            return 1
+            ;;
+    esac
+}
+
+# 印出 App 在 App Store Connect 的識別碼，同時確認 API key 可以使用
+asc_app_id() {
+    local response id
+    response="$(asc_request GET "apps?filter%5BbundleId%5D=$BUNDLE_ID&fields%5Bapps%5D=bundleId")" \
+        || return 1
+    id="$(jq -r --arg bundle "$BUNDLE_ID" \
+        '[.data[] | select(.attributes.bundleId == $bundle) | .id][0] // empty' <<<"$response")" \
+        || return 1
+    [[ -n "$id" ]] && printf '%s' "$id"
+}
+
+# 等 build 出現在 App Store Connect 並印出識別碼，不等處理完成；結束碼 3 代表 build 處理失敗
+wait_for_build() {
+    local app="$1" version="$2" build="$3" attempt response status found
+    local query="builds?filter%5Bapp%5D=$app&filter%5Bversion%5D=$build"
+    query+="&filter%5BpreReleaseVersion.version%5D=$version&filter%5BpreReleaseVersion.platform%5D=IOS"
+    query+="&fields%5Bbuilds%5D=version,processingState"
+    for ((attempt = 1; attempt <= BUILD_POLL_ATTEMPTS; attempt++)); do
+        status=0
+        response="$(asc_request GET "$query")" || status=$?
+        ((status != 1)) || return 1
+        if ((status == 0)); then
+            found="$(jq -r '.data[0] // empty | "\(.id) \(.attributes.processingState)"' \
+                <<<"$response")" || return 1
+            case "$found" in
+                "") ;;
+                *" FAILED" | *" INVALID")
+                    echo "App Store Connect 處理這個 build 失敗 (${found#* })" >&2
+                    return 3
+                    ;;
+                *)
+                    printf '%s' "${found% *}"
+                    return 0
+                    ;;
+            esac
+        fi
+        ((attempt == BUILD_POLL_ATTEMPTS)) || sleep "$POLL_SECONDS"
+    done
+    echo "等了 $((BUILD_POLL_ATTEMPTS * POLL_SECONDS / 60)) 分鐘，build 還沒有出現" >&2
+    return 1
+}
+
+# 把測試內容寫到指定的 build，已經有同一個語言的內容時取代它；結束碼和 asc_request 相同
+write_test_notes() {
+    local build_id="$1" notes="$2" response localization body saved
+    response="$(asc_request GET "builds/$build_id/betaBuildLocalizations?limit=200")" || return $?
+    localization="$(jq -r --arg locale "$NOTES_LOCALE" \
+        '[.data[] | select(.attributes.locale == $locale) | .id][0] // empty' <<<"$response")" \
+        || return 1
+    if [[ -n "$localization" ]]; then
+        body="$(jq -n --arg notes "$notes" --arg id "$localization" \
+            '{data: {type: "betaBuildLocalizations", id: $id, attributes: {whatsNew: $notes}}}')" \
+            || return 1
+        response="$(asc_request PATCH "betaBuildLocalizations/$localization" "$body")" || return $?
+    else
+        body="$(jq -n --arg notes "$notes" --arg build "$build_id" --arg locale "$NOTES_LOCALE" \
+            '{data: {type: "betaBuildLocalizations",
+                attributes: {locale: $locale, whatsNew: $notes},
+                relationships: {build: {data: {type: "builds", id: $build}}}}}')" || return 1
+        response="$(asc_request POST "betaBuildLocalizations" "$body")" || return $?
+    fi
+    saved="$(jq -r '.data.attributes.whatsNew // empty' <<<"$response")" || return 1
+    if [[ -z "$saved" ]]; then
+        echo "App Store Connect 的回應沒有測試內容" >&2
+        return 1
+    fi
+}
+
+# 等 build 出現並寫入測試內容，失敗時說明接下來怎麼做
+attach_test_notes() {
+    local app="$1" version="$2" build="$3" notes="$4" build_id attempt status=0
+    local retry_hint="build 不必重新上傳，修正後以 --notes-only 重做這一步"
+    echo "▶ 等 $version ($build) 出現在 App Store Connect，再寫入測試內容"
+    build_id="$(wait_for_build "$app" "$version" "$build")" || status=$?
+    ((status != 3)) || fail "$version ($build) 不能使用，修正後改 build 號再重新上傳"
+    ((status == 0)) || fail "測試內容沒有寫入 $version ($build)；${retry_hint}"
+
+    for ((attempt = 1; attempt <= WRITE_ATTEMPTS; attempt++)); do
+        status=0
+        write_test_notes "$build_id" "$notes" || status=$?
+        ((status == 2 && attempt < WRITE_ATTEMPTS)) || break
+        sleep "$POLL_SECONDS"
+    done
+    ((status == 0)) || fail "測試內容沒有寫入 $version ($build)；${retry_hint}"
+    echo "✅ 已寫入 $version ($build) 的測試內容"
+}
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IOS_DIR="$(dirname "$SCRIPT_DIR")"
 REPO_ROOT="$(git -C "$IOS_DIR" rev-parse --show-toplevel)"
@@ -187,6 +334,12 @@ readonly SCRIPT_DIR IOS_DIR REPO_ROOT
 readonly PROJECT="$IOS_DIR/BuyLedger.xcodeproj"
 readonly SCHEME="BuyLedger"
 readonly TEAM_ID="23JEQ2524P"
+readonly BUNDLE_ID="com.leoho.BuyLedger"
+readonly ASC_API="https://api.appstoreconnect.apple.com/v1"
+readonly NOTES_LOCALE="zh-Hant"
+readonly BUILD_POLL_ATTEMPTS=60
+readonly POLL_SECONDS=30
+readonly WRITE_ATTEMPTS=5
 readonly PROJECT_FILE="apps/ios/BuyLedger.xcodeproj/project.xcproj"
 
 # 允許打包的分支，增減時一併更新 usage
@@ -214,10 +367,14 @@ destination="upload"
 check_config_only=false
 assume_yes=false
 renewed_tag=""
+notes_only=false
+notes_file=""
 for arg in "$@"; do
     case "$arg" in
         --export-only) destination="export" ;;
         --renew=?*) renewed_tag="${arg#*=}" ;;
+        --test-notes=?*) notes_file="${arg#*=}" ;;
+        --notes-only) notes_only=true ;;
         --yes) assume_yes=true ;;
         --check-config) check_config_only=true ;;
         -h | --help)
@@ -230,7 +387,18 @@ done
 
 # 1. 前置檢查
 
-if [[ "$check_config_only" != true ]]; then
+if [[ "$notes_only" == true ]]; then
+    [[ "$destination" == "upload" && "$check_config_only" != true && -z "$renewed_tag" ]] \
+        || fail "--notes-only 只能和 --test-notes、--yes 一起使用"
+fi
+if [[ "$destination" == "upload" && "$check_config_only" != true ]]; then
+    require_test_notes_inputs "$notes_file"
+    notes="$(cat "$notes_file")" || fail "讀不到測試內容的檔案：${notes_file}"
+elif [[ -n "$notes_file" ]]; then
+    fail "--test-notes 只在上傳或 --notes-only 時使用"
+fi
+
+if [[ "$check_config_only" != true && "$notes_only" != true ]]; then
     dirty="$(uncommitted_build_inputs)"
     if [[ -n "$dirty" ]]; then
         printf '%s\n' "$dirty" >&2
@@ -244,54 +412,60 @@ if [[ "$check_config_only" != true ]]; then
     fi
 fi
 
-for file in Config.xcconfig GoogleService-Info.plist; do
+required_files=(Config.xcconfig)
+[[ "$notes_only" == true ]] || required_files+=(GoogleService-Info.plist)
+for file in "${required_files[@]}"; do
     [[ -f "$IOS_DIR/BuyLedger/Resources/$file" ]] \
         || fail "缺少 BuyLedger/Resources/${file}，範本見同目錄的 example 檔"
 done
 
 settings="$(build_settings Release)" || fail "讀取 build settings 失敗"
-debug_settings="$(build_settings Debug)" || fail "讀取 Debug 的 build settings 失敗"
-backend_host="$(backend_host_in "$settings")"
-require_packable_configuration "$IOS_DIR/BuyLedger/Resources/Config.xcconfig" \
-    "$settings" "$backend_host" "$(backend_host_in "$debug_settings")"
+if [[ "$notes_only" != true ]]; then
+    debug_settings="$(build_settings Debug)" || fail "讀取 Debug 的 build settings 失敗"
+    backend_host="$(backend_host_in "$settings")"
+    require_packable_configuration "$IOS_DIR/BuyLedger/Resources/Config.xcconfig" \
+        "$settings" "$backend_host" "$(backend_host_in "$debug_settings")"
+fi
 if [[ "$check_config_only" == true ]]; then
     echo "✅ 本機設定可以打包"
     exit 0
-fi
-
-auth_args=()
-if [[ -n "${ASC_KEY_PATH:-}${ASC_KEY_ID:-}${ASC_ISSUER_ID:-}" ]]; then
-    [[ -n "${ASC_KEY_PATH:-}" && -n "${ASC_KEY_ID:-}" && -n "${ASC_ISSUER_ID:-}" ]] \
-        || fail "ASC_KEY_PATH、ASC_KEY_ID、ASC_ISSUER_ID 必須同時設定"
-    [[ -f "$ASC_KEY_PATH" ]] || fail "找不到 API key 檔案：${ASC_KEY_PATH}"
-    auth_args=(
-        -authenticationKeyPath "$ASC_KEY_PATH"
-        -authenticationKeyID "$ASC_KEY_ID"
-        -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-    )
-    auth_label="App Store Connect API key ($ASC_KEY_ID)"
-else
-    auth_label="Xcode 已登入的帳號"
 fi
 
 version="$(awk -F' = ' '/^ *MARKETING_VERSION = / { print $2; exit }' <<<"$settings")"
 build="$(awk -F' = ' '/^ *CURRENT_PROJECT_VERSION = / { print $2; exit }' <<<"$settings")"
 [[ -n "$version" && -n "$build" ]] || fail "讀不到 MARKETING_VERSION 或 CURRENT_PROJECT_VERSION"
 if [[ "$destination" == "upload" ]]; then
-    require_unused_build_number "$build"
+    [[ "$notes_only" == true ]] || require_unused_build_number "$build"
+    # 打包前就確認 API key 可以使用，不等上傳之後才發現
+    app_id="$(asc_app_id)" || fail "無法以 API key 在 App Store Connect 找到 ${BUNDLE_ID}"
 fi
 
 head_commit="$(git -C "$REPO_ROOT" rev-parse --short HEAD)"
 
 echo "版本：$version ($build)，commit $head_commit"
-echo "驗證：${auth_label}"
-echo "目的地：$([[ "$destination" == "upload" ]] && echo "上傳 TestFlight" || echo "匯出 .ipa 到本機")"
+if [[ "$notes_only" == true ]]; then
+    action="寫入 TestFlight 的測試內容"
+elif [[ "$destination" == "upload" ]]; then
+    action="上傳 TestFlight"
+else
+    action="匯出 .ipa 到本機"
+fi
+echo "動作：${action}"
+if [[ "$destination" == "upload" ]]; then
+    echo "測試內容："
+    sed 's/^/    /' <<<"$notes"
+fi
 
 if [[ "$destination" == "upload" && "$assume_yes" != true ]]; then
-    if ! read -r -p "確定要上傳到 TestFlight？[y/N] " answer; then
+    if ! read -r -p "確定要${action}？[y/N] " answer; then
         fail "無法讀取確認輸入，非互動執行請加 --yes"
     fi
     [[ "$answer" == "y" || "$answer" == "Y" ]] || fail "已取消"
+fi
+
+if [[ "$notes_only" == true ]]; then
+    attach_test_notes "$app_id" "$version" "$build" "$notes"
+    exit 0
 fi
 
 # 2. 封存 (Archive)
@@ -309,8 +483,7 @@ run_logged "$WORK_DIR/archive.log" archive \
     -configuration Release \
     -destination "generic/platform=iOS" \
     -archivePath "$ARCHIVE_PATH" \
-    -allowProvisioningUpdates \
-    ${auth_args[@]+"${auth_args[@]}"}
+    -allowProvisioningUpdates
 echo "✅ 封存完成：${ARCHIVE_PATH}"
 
 # 3. 匯出前檢查
@@ -350,8 +523,7 @@ run_logged "$WORK_DIR/export.log" -exportArchive \
     -archivePath "$ARCHIVE_PATH" \
     -exportOptionsPlist "$WORK_DIR/ExportOptions.plist" \
     -exportPath "$WORK_DIR/export" \
-    -allowProvisioningUpdates \
-    ${auth_args[@]+"${auth_args[@]}"}
+    -allowProvisioningUpdates
 
 if [[ "$destination" == "upload" ]]; then
     echo "✅ 已上傳 $version ($build)，App Store Connect 處理完成後會出現在 TestFlight"
@@ -367,4 +539,10 @@ dirty="$(uncommitted_build_inputs)"
 if [[ -n "$dirty" ]]; then
     echo "⚠️  打包後 App 原始碼或 shared/ 出現變更；若是 .xcstrings，依 .claude/rules/ios-accessibility-localization.md 修正抽取狀態，不整檔還原：" >&2
     printf '%s\n' "$dirty" >&2
+fi
+
+# 6. 測試內容
+
+if [[ "$destination" == "upload" ]]; then
+    attach_test_notes "$app_id" "$version" "$build" "$notes"
 fi
