@@ -27,8 +27,8 @@
 
 ### 使用者輸入的內容，優先於 App 的判斷
 
-- 兩個欄位互相矛盾時 (例如折抵大於收款)，說明並擋下儲存，不替使用者改其中一個。單一欄位超出範圍時的處理依各規格。見 [`order-financial-formula`](../openspec/specs/order-financial-formula/spec.md)、[導覽規則](../.claude/rules/ios-navigation.md)。
-- 費用在訂單上保存當時的內容，之後改費用項目或訂單來源的設定，不影響已經記下的訂單。更正付款方式的分類是例外：先說明影響幾筆訂單，確認後才重算。見 [`order-fee-items`](../openspec/specs/order-fee-items/spec.md)、[`lookup-management`](../openspec/specs/lookup-management/spec.md)。
+- 兩個金額互相矛盾時 (例如折抵大於收款)，說明並擋下儲存，不替使用者改其中一個。其他欄位的處理依各規格。見 [`order-financial-formula`](../openspec/specs/order-financial-formula/spec.md)、[導覽規則](../.claude/rules/ios-navigation.md)。
+- 費用在訂單上保存當時的內容，之後改費用項目或訂單來源的設定，不改變已經記下的訂單的金額。更正付款方式的分類是例外：先說明影響幾筆訂單，確認後才重算。見 [`order-fee-items`](../openspec/specs/order-fee-items/spec.md)、[`lookup-management`](../openspec/specs/lookup-management/spec.md)。
 - 結團與合併之後仍可以修改訂單，接受數字因此有差異，不鎖住帳本。見 [`campaign-management`](../openspec/specs/campaign-management/spec.md)、[`order-merge`](../openspec/specs/order-merge/spec.md)。
 - App 自動改資料是例外，要有明確的規則，而且不蓋掉使用者剛做的選擇。目前的例子是[過了結單日自動收單](../openspec/specs/campaign-management/spec.md)。
 
@@ -41,7 +41,7 @@
 兩個平台是同一個產品：**功能、計算結果與文字相同，操作方式可以不同**。
 
 - 新功能兩個平台都做，不在單一平台多加另一邊沒有的功能；計算與規則放在共用模組，不各寫一份。見[產品政策](../CLAUDE.md)、[Android 規則](../apps/android/CLAUDE.md)。
-- 預設以 iOS 的行為與文字為準。Android 的做法比較好時，列出來由 repo 擁有者決定，再兩邊一起改。例子見 [`13-finalize-ios-3-0-0` 的決策](../openspec/changes/archive/2027-01-02-13-finalize-ios-3-0-0/decisions.md)的「使用者的回覆」。
+- 預設以 iOS 的行為與文字為準。Android 的做法比較好時，列出來由 repo 擁有者決定，再兩邊一起改。見 [Android 規則](../apps/android/CLAUDE.md)，例子見 [`13-finalize-ios-3-0-0` 的決策](../openspec/changes/archive/2027-01-02-13-finalize-ios-3-0-0/decisions.md)的「使用者的回覆」。
 - 只因平台的歷史或裝置而存在的畫面可以例外，例如 iOS 的舊資料遷移與 iPad 雙欄。目前的差異見 [Android README](../apps/android/README.md)。
 
 ## AI 摘要的定位
