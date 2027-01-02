@@ -2,7 +2,7 @@
 
 ### Requirement: One setting controls both locking and authentication
 
-The settings screen SHALL provide a single control that turns ledger protection on or off. While on, the app SHALL replace its visible content with a lock screen whenever it enters the background, and SHALL require authentication before revealing content when it returns to the foreground or launches. The preparing screen and the screen for a ledger that cannot be used SHALL appear without authentication and SHALL show no ledger content. While on, moving the ledger aside SHALL require authentication first. Retrying SHALL NOT require it. While off, the app SHALL behave exactly as it did before this capability existed, with no locking and no authentication.
+The settings screen SHALL provide a single control that turns ledger protection on or off. While on, the app SHALL replace its visible content with a lock screen whenever it enters the background, and SHALL require authentication before revealing content when it returns to the foreground or launches. The preparing screen and the screen for a ledger that cannot be used SHALL appear without authentication and SHALL show no ledger content. While on, moving the ledger aside and starting with an empty ledger SHALL require authentication first. Retrying SHALL NOT require it. While off, the app SHALL behave exactly as it did before this capability existed, with no locking and no authentication.
 
 Splitting these into separate controls SHALL NOT be done: locking without authentication lets anyone dismiss the lock screen without proving identity, and authentication without locking leaves content visible on screen until the app happens to launch again, so neither half is meaningful alone.
 
@@ -28,6 +28,12 @@ This capability locks content by replacing it with a lock screen; it does not pr
 - **GIVEN** protection is on and the ledger cannot be used
 - **WHEN** the user confirms moving the ledger aside and authentication fails
 - **THEN** no file is moved and the blocking screen stays
+
+#### Scenario: Starting with an empty ledger while protection is on
+
+- **GIVEN** protection is on and the ledger is missing
+- **WHEN** the user confirms to start with an empty ledger and authentication fails
+- **THEN** no ledger is created and the blocking screen stays
 
 #### Scenario: Retrying while protection is on
 

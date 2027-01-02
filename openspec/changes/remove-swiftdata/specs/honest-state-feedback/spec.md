@@ -2,7 +2,7 @@
 
 ### Requirement: Total data-layer failure is surfaced at launch rather than silently absorbed
 
-While the ledger cannot be used, the app SHALL NOT present an apparently working interface backed by volatile storage or by an empty ledger. It SHALL block the interface with the screen defined by `persistence-failure-recovery` on iOS and by `android-app` on Android, which states the reason and that the original files stay on the device. A launch failure is distinct from a per-screen load failure, which retains its retry affordance.
+While the ledger cannot be used, the app SHALL NOT present an apparently working interface backed by volatile storage or by an empty ledger. It SHALL block the interface with the screen defined by `persistence-failure-recovery` on iOS and by `android-app` on Android, which states the reason and, when files of the ledger exist, that they stay on the device. A launch failure is distinct from a per-screen load failure, which retains its retry affordance.
 
 #### Scenario: Volatile fallback is never presented as normal operation
 

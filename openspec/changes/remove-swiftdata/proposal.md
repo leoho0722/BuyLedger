@@ -34,7 +34,7 @@
 
 - Affected specs:
   - 整份移除：`legacy-store-import`、`migration-diagnostics`、`schema-migration-plan`、`ledger-dataset-checksum`、`primary-store-switch`
-  - 修改：`persistence-failure-recovery`、`persistence-error-contract`、`shared-ledger-database`、`shared-presentation-store`、`kmp-shared-module`、`kmp-migration-governance`、`android-app`、`app-layer-boundaries`、`app-lock`、`honest-state-feedback`、`order-payment-receipt-status`、`order-photo-attachments`、`order-write-integrity`、`swift-export-interop`、`telemetry-transparency`、`ui-test-launch-harness`
+  - 修改：`persistence-failure-recovery`、`persistence-error-contract`、`shared-ledger-database`、`shared-presentation-store`、`kmp-shared-module`、`kmp-migration-governance`、`android-app`、`android-backup-and-transfer`、`app-layer-boundaries`、`app-lock`、`honest-state-feedback`、`order-payment-receipt-status`、`order-photo-attachments`、`order-write-integrity`、`swift-export-interop`、`telemetry-transparency`、`ui-test-launch-harness`
 - Affected code:
   - New:
     - apps/ios/BuyLedger/Core/Launch/
@@ -60,6 +60,7 @@
     - apps/ios/README.md
     - apps/android/app/src/main/kotlin/com/leoho/buyledger/launch/
     - apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/launch/
+    - apps/android/app/src/main/kotlin/com/leoho/buyledger/backup/
     - apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/app/
     - apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/settings/SettingsScreen.kt
     - apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/navigation/AppCoordinator.kt
