@@ -169,6 +169,26 @@ struct CampaignsCoordinatorFormTests {
         #expect(coordinator.reminderFeedback == nil)
     }
 
+    // spectra-scenario: campaign-calendar-reminder / A confirmation that is no longer true is withdrawn
+    /// 驗證詳情寫入中先不顯示提醒的成功提示，可能正在刪除這個開團
+    @Test("詳情寫入中不顯示提醒的成功提示")
+    func reminderFeedback_詳情寫入中_先不顯示() {
+        // Given
+        stores.campaignList.initialViewState = .makeSample(
+            reminderFeedback: CampaignReminderFeedback(sequence: 1, change: .added)
+        )
+        stores.campaignDetail.initialViewState = .makeSample(isWriting: true)
+        let coordinator = makeCoordinator()
+        let feedbackOnList = coordinator.reminderFeedback
+
+        // When
+        coordinator.showDetail(of: "C1")
+
+        // Then
+        #expect(feedbackOnList != nil)
+        #expect(coordinator.reminderFeedback == nil)
+    }
+
     /// 驗證離開畫面而沒收到關閉動畫結束時，回來之後補上
     @Test("沒收到關閉動畫結束時，回到畫面後補上")
     func screenAppeared_沒收到關閉動畫結束_不再佔用畫面() throws {

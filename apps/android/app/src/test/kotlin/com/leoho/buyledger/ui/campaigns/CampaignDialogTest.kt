@@ -50,7 +50,7 @@ class CampaignDialogTest {
     }
 
     // spectra-scenario: campaign-calendar-reminder / The confirmation waits for the form and the dialogs
-    /** 驗證有確認框或通知時，提醒完成的訊息等它關閉才顯示 */
+    /** 驗證有確認框或通知時，提醒完成的訊息等它關閉才顯示；詳情寫入中也先等 */
     @Test
     fun campaignReminderFeedback_有確認框或通知_等它們關閉() {
         // Given
@@ -66,12 +66,13 @@ class CampaignDialogTest {
                 detail = null,
             ),
             campaignReminderFeedback(list, makeDetail(notice = CampaignNotice.STATUS_CHANGE_FAILED)),
+            campaignReminderFeedback(list, makeDetail(isWriting = true)),
             campaignReminderFeedback(list, makeDetail()),
             campaignReminderFeedback(list, detail = null),
         )
 
         // Then
-        assertEquals(listOf(null, null, null, feedback, feedback), shown)
+        assertEquals(listOf(null, null, null, null, feedback, feedback), shown)
     }
 
     /**
@@ -100,16 +101,18 @@ class CampaignDialogTest {
      *
      * @param confirmation 要確認的操作
      * @param notice 要告知使用者的事
+     * @param isWriting 是否寫入中
      * @return 還沒有內容的詳情
      */
     private fun makeDetail(
         confirmation: CampaignDetailConfirmation? = null,
         notice: CampaignNotice? = null,
+        isWriting: Boolean = false,
     ): CampaignDetailState = CampaignDetailState(
         content = CampaignDetailContent.Loading,
         isShowingUnpaidOnly = false,
         confirmation = confirmation,
-        isWriting = false,
+        isWriting = isWriting,
         notice = notice,
     )
 }

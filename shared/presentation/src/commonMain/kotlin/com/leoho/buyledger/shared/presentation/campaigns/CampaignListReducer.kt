@@ -149,7 +149,9 @@ internal class CampaignListReducer(
             ),
         )
 
-        is ReminderNoticeReceived -> Next(withdrawingFeedback(state, intent.campaignId).copy(notice = intent.notice))
+        is ReminderNoticeReceived -> Next(state.copy(notice = intent.notice))
+
+        is ReminderFeedbackWithdrawn -> Next(withdrawingFeedback(state, intent.campaignId))
 
         is ReminderChangeReceived -> Next(showingFeedback(state, intent))
 
@@ -210,26 +212,14 @@ internal class CampaignListReducer(
      * 收回一個開團還沒顯示完的成功提示；確認框關閉後會再顯示，內容已經不對時要先收回
      *
      * @param state 目前的狀態
-     * @param campaignId 已經刪除或提醒沒有改好的開團；`null` 時不收回
+     * @param campaignId 已經刪除或提醒有更新結果的開團
      * @return 提示屬於別的開團時不變
      */
-    private fun withdrawingFeedback(state: CampaignListState, campaignId: String?): CampaignListState =
-        if (campaignId != null && campaignId == state.inputs.reminderFeedbackCampaignId) {
+    private fun withdrawingFeedback(state: CampaignListState, campaignId: String): CampaignListState =
+        if (campaignId == state.inputs.reminderFeedbackCampaignId) {
             state.copy(reminderFeedback = null)
         } else {
             state
-        }
-
-    /**
-     * 剛剛從帳本消失的開團是成功提示的那一個時，它的識別碼；從詳情或其他視窗刪除時也看得出來
-     *
-     * @param state 收到新內容之前的狀態
-     * @param ledger 新的內容
-     * @return 開團還在，或之前就沒有讀到它時為 `null`
-     */
-    private fun deletedFeedbackCampaignId(state: CampaignListState, ledger: CampaignLedger): String? =
-        state.inputs.reminderFeedbackCampaignId?.takeIf { id ->
-            findCampaign(state, id) != null && ledger.campaigns.none { it.id == id }
         }
 
     /**
@@ -240,8 +230,7 @@ internal class CampaignListReducer(
      * @return 重新計算清單
      */
     private fun receiveLedger(state: CampaignListState, ledger: CampaignLedger): ListNext {
-        val current = withdrawingFeedback(state, deletedFeedbackCampaignId(state, ledger))
-        val calculated = recalculate(current.copy(inputs = current.inputs.copy(ledger = ledger)))
+        val calculated = recalculate(state.copy(inputs = state.inputs.copy(ledger = ledger)))
         if (state.inputs.ledger != null) return calculated
         return Next(calculated.state, effects = calculated.effects + autoClose())
     }
@@ -466,8 +455,9 @@ internal class CampaignListReducer(
         reminderQueue.receiveResults(windowId) { result ->
             emit(
                 when (result) {
-                    is CampaignReminderResult.NeedsNotice -> ReminderNoticeReceived(result.campaignId, result.notice)
+                    is CampaignReminderResult.NeedsNotice -> ReminderNoticeReceived(result.notice)
                     is CampaignReminderResult.Changed -> ReminderChangeReceived(result.campaignId, result.change)
+                    is CampaignReminderResult.Withdrawn -> ReminderFeedbackWithdrawn(result.campaignId)
                 },
             )
         }
@@ -521,7 +511,7 @@ internal class CampaignListReducer(
     private fun removeCampaign(candidate: CampaignDeletionCandidate): Effect<CampaignListIntent> {
         val failed = CampaignDeletionFailed(candidate.campaignId)
         return Effect.Commit<CampaignListIntent>(key = CampaignListEffectKey.DELETE, failureIntent = failed) {
-            when (val deletion = reminderQueue.reconciler.deleteCampaign(candidate.campaignId)) {
+            when (val deletion = reminderQueue.deleteCampaign(candidate.campaignId)) {
                 is CampaignDeletion.Failed -> CommitResult.Failed(failed, deletion.code)
 
                 is CampaignDeletion.Removed -> {

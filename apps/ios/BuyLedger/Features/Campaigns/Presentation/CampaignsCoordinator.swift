@@ -166,8 +166,11 @@ extension CampaignsCoordinator {
     }
 
     /// 這一刻要顯示的提醒成功提示；表單還沒完全離開，或有確認框與通知時為 `nil`，等它們關閉後再顯示
+    ///
+    /// 詳情寫入中也先等：可能正在刪除這個開團，刪除完成時清單會收回提示
     var reminderFeedback: CampaignReminderFeedback? {
-        guard !isOccupiedBySheet, alertPlan == .empty else {
+        let isDetailWriting = detailHandle?.host.viewState.isWriting ?? false
+        guard !isOccupiedBySheet, alertPlan == .empty, !isDetailWriting else {
             return nil
         }
         return list?.host.viewState.reminderFeedback

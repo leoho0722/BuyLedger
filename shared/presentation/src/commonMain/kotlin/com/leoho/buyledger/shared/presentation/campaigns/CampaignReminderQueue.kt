@@ -58,14 +58,28 @@ public class CampaignReminderQueue(
                 report(StoreFaultKind.EFFECT_FAILED, "${exception::class.simpleName}")
                 CampaignReminderOutcome(notice = request.failureNotice)
             }
+            if (outcome.notice != null || outcome.change != null) withdrawConfirmation(request.campaignId)
             when {
-                outcome.notice != null ->
-                    holdNotice(outcome.notice, windowId, request.campaignId, outcome.failureCode)
+                outcome.notice != null -> holdNotice(outcome.notice, windowId, outcome.failureCode)
 
                 outcome.change != null ->
                     hold(CampaignReminderResult.Changed(request.campaignId, outcome.change), windowId)
             }
         }
+    }
+
+    /**
+     * 刪除開團與它的提醒事件，刪除成功時每個視窗都收回它的成功提示
+     *
+     * 只在寫入副作用內呼叫，事件才不會只移除一半
+     *
+     * @param campaignId 要刪除的開團
+     * @return 刪除的結果
+     */
+    internal suspend fun deleteCampaign(campaignId: String): CampaignDeletion {
+        val deletion = reconciler.deleteCampaign(campaignId)
+        if (deletion is CampaignDeletion.Removed) withdrawConfirmation(campaignId)
+        return deletion
     }
 
     /**
@@ -77,7 +91,6 @@ public class CampaignReminderQueue(
         holdNotice(
             CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED,
             windowId,
-            campaignId = null,
             failureCode = null,
         )
     }
@@ -111,20 +124,33 @@ public class CampaignReminderQueue(
      *
      * @param notice 要告知使用者的事
      * @param windowId 提出要求的視窗
-     * @param campaignId 哪一個開團的提醒；開團已經刪除時為 `null`
      * @param failureCode 資料讀寫失敗的代碼；沒有時為 `null`
      */
     private fun holdNotice(
         notice: CampaignNotice,
         windowId: String,
-        campaignId: String?,
         failureCode: String?,
     ) {
         // 清單建立之前行程就結束時不會再告知，留下紀錄
         if (board.value.windowIds.isEmpty() && !notice.isAccessNotice) {
             report(StoreFaultKind.LATE_COMMIT_FAILED, failureCode ?: notice.name)
         }
-        hold(CampaignReminderResult.NeedsNotice(campaignId, notice), windowId)
+        hold(CampaignReminderResult.NeedsNotice(notice), windowId)
+    }
+
+    /**
+     * 開團已刪除或提醒有更新的結果，之前的成功提示不再正確：丟掉還沒收取的，並請每個視窗的清單收回
+     *
+     * @param campaignId 提示屬於的開團
+     */
+    private fun withdrawConfirmation(campaignId: String) {
+        board.update { board ->
+            val withdrawal = CampaignReminderResult.Withdrawn(campaignId)
+            val remaining = board.results.filterNot {
+                it.result is CampaignReminderResult.Changed && it.result.campaignId == campaignId
+            }
+            board.copy(results = remaining + board.windowIds.distinct().map { PendingResult(it, withdrawal) })
+        }
     }
 
     /**
@@ -183,10 +209,9 @@ internal sealed interface CampaignReminderResult {
     /**
      * 有一步失敗，使用者要看過才關閉
      *
-     * @property campaignId 哪一個開團的提醒；開團已經刪除時為 `null`
      * @property notice 要告知使用者的事
      */
-    data class NeedsNotice(val campaignId: String?, val notice: CampaignNotice) : CampaignReminderResult
+    data class NeedsNotice(val notice: CampaignNotice) : CampaignReminderResult
 
     /**
      * 行事曆已改好，短暫提示
@@ -195,6 +220,13 @@ internal sealed interface CampaignReminderResult {
      * @property change 完成的改變
      */
     data class Changed(val campaignId: String, val change: CampaignReminderChange) : CampaignReminderResult
+
+    /**
+     * 之前的成功提示不再正確，還沒顯示完就收回
+     *
+     * @property campaignId 提示屬於的開團
+     */
+    data class Withdrawn(val campaignId: String) : CampaignReminderResult
 }
 
 /** 是否為沒有取得權限；什麼都沒有寫入，不算寫入失敗 */

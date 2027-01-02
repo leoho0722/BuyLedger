@@ -140,10 +140,9 @@ internal data class CampaignDeletionFailed(val campaignId: String) : CampaignLis
 /**
  * 行事曆提醒處理完，有要告知使用者的事
  *
- * @property campaignId 哪一個開團的提醒；開團已經刪除時為 `null`
  * @property notice 要告知使用者的事
  */
-internal data class ReminderNoticeReceived(val campaignId: String?, val notice: CampaignNotice) : CampaignListIntent
+internal data class ReminderNoticeReceived(val notice: CampaignNotice) : CampaignListIntent
 
 /**
  * 依使用者的要求改好了行事曆上的提醒
@@ -153,3 +152,10 @@ internal data class ReminderNoticeReceived(val campaignId: String?, val notice: 
  */
 internal data class ReminderChangeReceived(val campaignId: String, val change: CampaignReminderChange) :
     CampaignListIntent
+
+/**
+ * 開團已刪除或提醒有更新的結果，之前的成功提示不再正確
+ *
+ * @property campaignId 提示屬於的開團
+ */
+internal data class ReminderFeedbackWithdrawn(val campaignId: String) : CampaignListIntent

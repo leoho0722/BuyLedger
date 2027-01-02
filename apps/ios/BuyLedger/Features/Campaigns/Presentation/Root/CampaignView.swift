@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/10/2.
 //
 
-import BuyLedgerSharedPresentation
 import LeoKit
 import SwiftUI
 

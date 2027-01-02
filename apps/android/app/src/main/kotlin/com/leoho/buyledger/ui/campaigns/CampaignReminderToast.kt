@@ -13,6 +13,8 @@ import com.leoho.buyledger.ui.designsystem.BLToastState
 /**
  * 決定這一刻要不要顯示提醒完成的訊息；有確認框或通知時等它關閉
  *
+ * 詳情寫入中也先等：可能正在刪除這個開團，刪除完成時清單會收回訊息
+ *
  * @param list 清單的狀態
  * @param detail 詳情的狀態；沒有開啟詳情時為 `null`
  * @return 要顯示的結果；沒有或要等待時為 `null`
@@ -20,7 +22,8 @@ import com.leoho.buyledger.ui.designsystem.BLToastState
 internal fun campaignReminderFeedback(
     list: CampaignListState,
     detail: CampaignDetailState?,
-): CampaignReminderFeedback? = list.reminderFeedback.takeIf { campaignDialog(list, detail) == null }
+): CampaignReminderFeedback? =
+    list.reminderFeedback.takeIf { campaignDialog(list, detail) == null && detail?.isWriting != true }
 
 /**
  * 顯示提醒完成的訊息，訊息消失之後才告知清單

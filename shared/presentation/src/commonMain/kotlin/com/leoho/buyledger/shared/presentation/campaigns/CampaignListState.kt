@@ -100,7 +100,7 @@ public data class CampaignDeletionCandidate(val campaignId: String, val name: St
  * @property referenceTime 區段標題依據的時間；`null` 時下一次計算讀取現在時間
  * @property deletingIds 正在刪除的開團
  * @property tab 所在的分頁是否在畫面上，以及離開期間是否略過了計算
- * @property reminderFeedbackCampaignId 成功提示屬於哪一個開團，它被刪除或之後的提醒失敗時要收回；還沒有提示過時為 `null`
+ * @property reminderFeedbackCampaignId 成功提示屬於哪一個開團，它被刪除或提醒有更新的結果時要收回；還沒有提示過時為 `null`
  * @property reminderFeedbackCount 收到過幾次提醒成功，決定下一次提示的序號
  */
 internal data class CampaignListInputs(

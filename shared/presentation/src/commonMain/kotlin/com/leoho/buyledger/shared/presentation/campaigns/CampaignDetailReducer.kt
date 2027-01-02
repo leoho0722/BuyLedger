@@ -505,7 +505,7 @@ internal class CampaignDetailReducer(
         key = CampaignDetailEffectKey.DELETE,
         failureIntent = DetailDeletionFailed,
     ) {
-        when (val deletion = reminderQueue.reconciler.deleteCampaign(campaignId)) {
+        when (val deletion = reminderQueue.deleteCampaign(campaignId)) {
             is CampaignDeletion.Failed -> CommitResult.Failed(DetailDeletionFailed, deletion.code)
 
             is CampaignDeletion.Removed -> {
