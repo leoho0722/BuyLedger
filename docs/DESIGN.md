@@ -10,17 +10,17 @@
 
 ## 視覺
 
-- **外觀來自 LeoKit，三個地方看起來是同一個產品**：顏色、字級、間距與圓角只用它的 token。元件不足時回 LeoKit 修正再升版，不在 App 內複製一份；還沒有的才留在 App 的設計系統。見 [`leokit-adoption`](../openspec/specs/leokit-adoption/spec.md)。
-- **狀態色只表達狀態**：成功、警告與危險不拿來分辨類別或名次。正常進行中的狀態不用警告色。見 [`interface-consistency`](../openspec/specs/interface-consistency/spec.md)。
-- **主次用字級與字重區分，不用調淡文字**：有資訊的文字對比都要達到 4.5:1。見 [`color-system-foundation`](../openspec/specs/color-system-foundation/spec.md)、[`design-system-color-contrast`](../openspec/specs/design-system-color-contrast/spec.md)。
+- **外觀來自 LeoKit，三個地方看起來是同一個產品**：顏色、字級、間距與圓角優先用它的 token，畫面不自己寫數值。LeoKit 沒有的顏色與元件 (例如分類色與圖表) 用 App 的設計系統；它的元件有缺陷時回 LeoKit 修正再升版，不在 App 內複製一份。見 [`leokit-adoption`](../openspec/specs/leokit-adoption/spec.md)。
+- **狀態色只表達狀態**：成功、警告與危險不拿來分辨類別或名次。正常進行中的狀態不用警告色。見 [`interface-consistency`](../openspec/specs/interface-consistency/spec.md)、[`leokit-adoption`](../openspec/specs/leokit-adoption/spec.md)、[iOS Design System](../.claude/rules/ios-design-system.md)。
+- **主次用字級與字重區分，不自己降低文字的不透明度**：次要文字用設計系統的次要文字色，有資訊的文字對比都要達到 4.5:1。見 [`color-system-foundation`](../openspec/specs/color-system-foundation/spec.md)、[`design-system-color-contrast`](../openspec/specs/design-system-color-contrast/spec.md)。
 
 ## 互動
 
 - **操作方式照各平台的習慣**：sheet 或全螢幕、滑動刪除或按鈕、返回的方式都可以不同；文字與行為要相同。見[產品政策](../CLAUDE.md)。
-- **系統已經提供的能力不重做**，要改外觀時用系統的樣式擴充點：自製的版本常常少了聽寫、鍵盤操作或朗讀，而且看畫面不會發現。見 [`system-component-preference`](../openspec/specs/system-component-preference/spec.md)。
-- **不讓使用者重打**：儲存失敗時表單留在原地並保留輸入，有還沒儲存的內容時先問再關。見 [`shared-presentation-store`](../openspec/specs/shared-presentation-store/spec.md)、[`sheet-dismissal-safeguard`](../openspec/specs/sheet-dismissal-safeguard/spec.md)。
-- **打斷的程度和後果相稱**：刪除與無法復原的動作先確認；單次操作失敗用要按掉的視窗；成功需要告知時只短暫提示，不多一次點擊。見 [`destructive-action-safeguard`](../openspec/specs/destructive-action-safeguard/spec.md)、[`irreversible-action-safeguard`](../openspec/specs/irreversible-action-safeguard/spec.md)、[`order-write-ordering`](../openspec/specs/order-write-ordering/spec.md)、[PR #103](https://github.com/leoho0722/BuyLedger/pull/103)。
-- **畫面只說真的事**：讀取中、失敗與沒有資料是三種不同的狀態；失敗時在同一個畫面說明原因並提供重試；沒有作用的開關不顯示。見 [`honest-state-feedback`](../openspec/specs/honest-state-feedback/spec.md)、[`content-truthfulness`](../openspec/specs/content-truthfulness/spec.md)。
+- **系統已經提供的能力不重做**，除非它確實做不到需求。LeoKit 或 App 的設計系統有對應的元件時用那一個，要改外觀時用系統的樣式擴充點：自製的版本常常少了聽寫、鍵盤操作或朗讀，而且看畫面不會發現。見 [`system-component-preference`](../openspec/specs/system-component-preference/spec.md)。
+- **不讓使用者重打**：儲存失敗時表單留在原地並保留輸入，關閉會失去整張表單的輸入時先問。只有一兩個欄位的新增頁不問。見 [`shared-presentation-store`](../openspec/specs/shared-presentation-store/spec.md)、[`sheet-dismissal-safeguard`](../openspec/specs/sheet-dismissal-safeguard/spec.md)。
+- **打斷的程度和後果相稱**：不常做而且無法復原的動作先確認，編輯中的草稿 (例如移除照片) 不問。表單以外的單次操作失敗，用要按掉的視窗；成功需要告知時只短暫提示，不多一次點擊。見 [`destructive-action-safeguard`](../openspec/specs/destructive-action-safeguard/spec.md)、[`irreversible-action-safeguard`](../openspec/specs/irreversible-action-safeguard/spec.md)、[`order-write-ordering`](../openspec/specs/order-write-ordering/spec.md)、[`campaign-write-ordering`](../openspec/specs/campaign-write-ordering/spec.md)、[PR #103](https://github.com/leoho0722/BuyLedger/pull/103)。
+- **畫面只說真的事**：讀取中、失敗與沒有資料是三種不同的狀態；失敗時在同一個畫面說明原因，再試可能成功就提供重試，不可能就說明可以怎麼做；沒有作用的開關不顯示。見 [`honest-state-feedback`](../openspec/specs/honest-state-feedback/spec.md)、[`content-truthfulness`](../openspec/specs/content-truthfulness/spec.md)。
 
 ## 無障礙
 
@@ -44,8 +44,8 @@
 | 衝突 | 選擇 | 依據 |
 | --- | --- | --- |
 | 兩個平台一致，或符合平台習慣 | 呈現與手勢選平台習慣；文字、數字與結果選一致 | [產品政策](../CLAUDE.md) |
-| 平台的設計指南，或 repo 擁有者已經決定的做法 | 已經決定的做法，不以指南為由改回來 | [Design System](../.claude/rules/ios-design-system.md)的「系統元件與互動」(清單選取的列) |
-| LeoKit 的外觀，或讀得清楚 | 讀得清楚。LeoKit 的顏色組合也要通過對比檢查 | [Design System](../.claude/rules/ios-design-system.md)的「LeoKit」 |
+| 平台的設計指南，或 repo 擁有者已經決定的做法 | 已經決定的做法，不以指南為由改回來 | [Design System](../.claude/rules/ios-design-system.md) 的「系統元件與互動」(清單選取的列) |
+| LeoKit 的外觀，或讀得清楚 | 讀得清楚。LeoKit 的顏色組合也要通過對比檢查 | [Design System](../.claude/rules/ios-design-system.md) 的「LeoKit」 |
 | 文字不縮小，或金額不斷行 | 先改排列；獨占一行仍放不下時，只有金額可以縮小，因為斷開的數字更容易讀錯 | [無障礙與本地化](../.claude/rules/ios-accessibility-localization.md) |
-| 少一個步驟，或避免遺失 | 無法復原或會失去輸入時多問一次，其他情況不問 | 上面「互動」的規格 |
+| 少一個步驟，或避免遺失 | 無法復原，或會失去整張表單的輸入時多問一次 | 上面「互動」的規格 |
 | 畫面好看，或內容屬實 | 內容屬實。沒有資料時不畫空的圖表 | [產品政策](../CLAUDE.md) |
