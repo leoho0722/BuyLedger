@@ -807,7 +807,7 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 | App 啟動時間的紀錄 | 有 | 沒有 | 同意之後才手動初始化 Firebase，SDK 量不到啟動的起點 |
 | 執行速度開始收集的時間 | 同意當下 | 使用中才同意時，下次啟動 | 同意之前的網路請求可能還在 SDK 的佇列 |
 | 當機紀錄的種類 | 當機 | 當機，另外包含 App 沒有回應 (ANR)；Android 17 以上還有記憶體不足而被系統結束 | SDK 在兩個平台自動收集的內容不同。Android 的記憶體快照不產生也不上傳 |
-| 啟動時帳本的完整性檢查做不完 | 說明帳本已經毀損，可以重試或移開 | 說明這次打不開、沒有發現毀損，可以重試或移開 | 429 起就是這樣，iOS 沒有分辨這兩種結果；檔案沒有改變，重試或重新開啟通常就能恢復 |
+| 啟動時帳本的完整性檢查做不完 | 說明帳本已經毀損，可以重試或移開 | 說明這次打不開、沒有發現毀損，可以重試或移開 | iOS 從加入這項檢查起就沒有分辨這兩種結果；檔案沒有改變，重試或重新開啟通常就能恢復 |
 | 暫時讀不到偏好設定檔時的 App 鎖定 | 沒有對應的情況，`UserDefaults` 不回報讀不到 | 裝置能驗證時這次執行先鎖定，沒有開啟過鎖定的人也要驗證；不能驗證時不鎖定 | 不知道使用者有沒有開啟，先保護帳本；保存的設定不變 |
 | 提醒的事件 (D12) | 全天事件 | 負的提示時間無效時改成定時事件，否則相同 | 官方文件沒有說明是否支援 |
 | 字型沒有的貨幣符號 (W17) | 系統字型有新的里亞爾符號 | 舊版 Android 顯示代碼，例如「SAR 1,234」 | 字型沒有時會畫出方框 |
@@ -890,7 +890,7 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 
 | 建議 | 處理 | 何時再處理 |
 | --- | --- | --- |
-| 裝置沒有螢幕鎖定而 App 鎖定已啟用時，只看到「請再試一次」 | 兩個平台都有，要不要放行或改訊息由使用者決定 | 使用者 2026-12-27 決定：維持鎖定，說明改成請使用者設定螢幕鎖定 |
+| 裝置沒有螢幕鎖定而 App 鎖定已啟用時，只看到「請再試一次」 | 兩個平台都有，要不要放行或改訊息由使用者決定 | 主對話代選 (2026-12-27 已向使用者說明，使用者可以再改)：維持鎖定，說明改成請使用者設定螢幕鎖定，見 `13` 的 `decisions.md`「使用者的回覆」 |
 | 驗證畫面顯示時關閉螢幕，回來後可能直接顯示驗證未完成 | 在模擬器上確認會發生，已修正 (EM20) | 完成 |
 | 表單的失敗原因第一次出現時，TalkBack 不一定會朗讀 | 在模擬器上確認會朗讀 | 完成 |
 | 負的提示分鐘數經過 Google 帳號同步後可能遺失 | 要有 Google 帳號才能確認 | 7.5 的實機確認 |
@@ -1609,7 +1609,7 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 
 - **文件** (7.1)：逐一確認 `apps/android/`、`shared/`、`apps/backend/` 的 README 與 `CLAUDE.md`，以及 `.claude/rules/ios-integrations.md` 提到的型別、指令與設定在程式中都存在，內容相符；root `README.md` 的專案結構與遷移進度也和現況一致。文件沒有主機名稱、Firebase 識別碼、Key 或 debug token。`apps/android/README.md` 補上登記 debug token 的指令會留在 shell 歷史紀錄，並寫明 token 也能通過正式環境的驗證。
 - **測試** (7.2)：全部裝置測試見「測試結果 (2027-01-01)」；之後到 431 的 tag，再到這次核對，Android、共用模組與 iOS 的正式程式只有 `AppLocale.kt` 的寫法與說明，以及 iOS 的 build 號不同，行為沒有改變，所以不重跑。單元測試、lint、截圖比對與 iOS snapshot 由 CI 在同一份程式執行並通過。
-  - iOS UI 測試補跑 `CampaignEditUITests`、`CampaignEditDateRowUITests`、`CampaignDetailUITests` 與 `OrderEditCreateUITests`：2026-12-28 一起執行之後，開團與訂單表單的程式在 PR #81 至 #87 與 #90 改過最多。`MergeFlowUITests` 與 `PhotoViewerUITests` 在 PR #90 之後已經跑過 (`14` 的 4.5)。`LookupManagementUITests`、`OrderEditDirtyUITests` 與 `OrderEditAddOptionUITests` 沒有重跑：之後的改動是改名與型別調整，沒有改變文字與操作，由單元測試與 snapshot 涵蓋，代價是這三組畫面流程沒有再次實際操作。在 iPhone 17 (iOS 27.2) 模擬器執行 22 項，全部通過 (依序為 6、2、8、6 項)。執行期間有一次「Invalid frame dimension」警告，是數字鍵盤既有的訊息，和之前的處理相同，不修。
+  - iOS UI 測試補跑 `CampaignEditUITests`、`CampaignEditDateRowUITests`、`CampaignDetailUITests` 與 `OrderEditCreateUITests`：2026-12-28 一起執行之後，開團與訂單表單的程式在 PR #81 至 #87 與 #90 改過最多。`MergeFlowUITests` 與 `PhotoViewerUITests` 在 PR #90 之後已經跑過 (`14` 的 4.5)。`LookupManagementUITests`、`OrderEditDirtyUITests` 與 `OrderEditAddOptionUITests` 測的選項管理與捨棄變更也在這些 PR 改過，在同一台模擬器補跑 31 項，全部通過 (依序為 21、3、7 項)。在 iPhone 17 (iOS 27.2) 模擬器執行 22 項，全部通過 (依序為 6、2、8、6 項)。執行期間有一次「Invalid frame dimension」警告，是數字鍵盤既有的訊息，和之前的處理相同，不修。
 - **審查** (7.3)：`15` 的完整差異在併入前已經過程式與架構審查，之後的每個 PR 也各自審查。這次由沒有參與實作的 `opus-xhigh-reviewer` 以 `/spectra-audit` 檢查 `d4567efe6` 到 `ed18fd85a` 的差異，範圍是憑證、加密與 log：沒有必修；建議 1 項，就是上面的 shell 歷史紀錄，已採用。沒有在實機驗證。審查的子程序讀了兩個公開網頁 (ktlint 的版本頁與 Maven Central 的 POM)，沒有送出專案的資料。
 
 ### 7.4 要給使用者確認的差異
@@ -1617,3 +1617,5 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 2026-12-27 之後新增到「和 iOS 不同的地方」的項目：App 啟動時間的紀錄、執行速度開始收集的時間、當機紀錄的種類、解鎖方式的名稱、完整性檢查做不完時的處理、暫時讀不到偏好設定檔時的 App 鎖定，以及共用 Store 的修改讓 iOS 產生的三處細微改變。
 
 **這次紀錄的審查** (沒有參與撰寫的 `opus-xhigh-reviewer`，`high`；只改文件，不需要架構審查)：必修 1 項，完整性檢查那一列的理由不對，也沒有寫明 iOS 會說成毀損，已改寫。建議 6 項全部採用。
+
+複查 (同一位審查者，沒有寫這些修正)：必修 1 項，螢幕鎖定的決定把主對話代選寫成使用者決定，已更正。建議 2 項採用：改正檢查開始的版本，並補跑原本寫成不重跑的三個 UI 測試類別。
