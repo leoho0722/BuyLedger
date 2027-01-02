@@ -36,9 +36,11 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 
 本檔只放**跨平台通用規範**；各平台與 shared 模組的技術棧硬規則與隱性 gotcha 一律放該目錄的 `CLAUDE.md`，不在本檔重複。
 
+**改到或審查下列範圍前，先讀 [`docs/SECURITY.md`](docs/SECURITY.md) (安全原則、不能信任的來源與已接受的風險)**：後端與憑證、AI 摘要、帳本保護、照片與備份、送到第三方的資料與同意、CI 與部署、發佈流程。
+
 ## Monorepo 佈局
 
-- **可部署單元放 `apps/<platform>/`，跨平台共享內容放 `shared/`**；`openspec/`、`assets/` 與管轄所有平台的 `.github/` (CI workflow，見 `.github/workflows/ci.yml`) 留在根目錄，不依平台分拆。
+- **可部署單元放 `apps/<platform>/`，跨平台共享內容放 `shared/`**；`openspec/`、`docs/`、`assets/` 與管轄所有平台的 `.github/` (CI workflow，見 `.github/workflows/ci.yml`) 留在根目錄，不依平台分拆。
 - **不留 stub**：新平台動工時才建立目錄；repo 不放空目錄或占位檔，文件與設定中的路徑引用須與實際佈局一致。
 - **新平台動工第一件事是建立該平台目錄的 `CLAUDE.md`**。
 

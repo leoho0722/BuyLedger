@@ -57,11 +57,12 @@ BuyLedger (repo)/
 │   ├── backend-contract/                 # App 與後端的契約：路由、錯誤代碼與兩邊測試共用的 JSON 樣本
 │   ├── parity-support/                   # 讀取與比對對照資料的測試程式，編進各模組的測試
 │   └── fixtures/                         # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum，platform/ 是平台能力，說明見 shared/README.md
+├── docs/                                 # 跨平台文件：SECURITY.md 是安全原則與威脅模型
 ├── openspec/                             # Spectra 規格與變更提案
 └── assets/                               # README 圖片等共用素材
 ```
 
-**佈局契約**：可部署單元 (平台 App、後端服務與網站) 各自放在 `apps/` 底下的一個目錄，跨平台共享內容放 `shared/`，管轄所有平台的 `openspec/`、`assets/`、`.github/` 留在根目錄。新平台動工時才建立目錄，repo 不放 stub。
+**佈局契約**：可部署單元 (平台 App、後端服務與網站) 各自放在 `apps/` 底下的一個目錄，跨平台共享內容放 `shared/`，管轄所有平台的 `openspec/`、`docs/`、`assets/`、`.github/` 留在根目錄。新平台動工時才建立目錄，repo 不放 stub。
 
 ## 平台導覽
 
