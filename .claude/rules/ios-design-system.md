@@ -86,7 +86,7 @@ paths:
 - **層級用字重與字級表達，呼叫端不得用不透明度自訂降階**：色盤內為達到本專案 4.5:1 文字對比地板而定義的單一次要文字色是例外；實測顯示系統 `secondaryLabel` 在淺色外觀下未達該門檻，因此 `.blSecondaryLabel` 保留 `.opacity(0.6)`。
 - **不以實色模仿系統 bar、不以半透明色模仿玻璃材質**：需要 bar 底用 `.background(.bar)` 並讓捲動內容延伸到下方。
 - **`DesignSystemSourceScanTests` 以掃描守門色彩、幣別名稱與語言判斷**：這三條規則需要例外時，在違規那一行加 `// design-system-scan-exempt: <理由>` (理由不可空)。
-    - 色相名稱清單 `namedHueTokenPattern` 是封閉集合，SwiftUI 新增具名系統色時要同步補進它的兩個交替。
+    - 色相名稱清單 `DesignSystemSourcePattern.namedHueToken` 是封閉集合，SwiftUI 新增具名系統色時要同步補進它的兩個交替。
 - **對比門檻由 `ContrastComplianceTests` 把關** (helper 為 `ColorContrast`)。
 
 ## 系統元件與互動
