@@ -1,4 +1,4 @@
-本 change 從 `feat/remove-swiftdata` 進行，只有在 3.0.0 (432) 的改動合併進 `features/kmp-3.0.0`、使用者在手機確認 432，而且使用者明確要求開工之後才開始。完成後出 3.0.0 (433)。
+本 change 從 `feat/remove-swiftdata` 進行，432 的改動合併進 `features/kmp-3.0.0` 之後，使用者在 2027-01-02 要求開工。使用者在手機確認 432 與 `15-android-feature-screens` 封存改成 9.1 合併之前的條件。完成後出 3.0.0 (433)。
 
 **分工**：主對話實作，由未參與的審查者審查，等級 `xhigh` (會刪除使用者的檔案，也改資料庫版本)；另派 `fable-arch-reviewer` 審查架構，因為刪除模組、改共用模組的介面與啟動時的狀態歸屬。
 
@@ -10,13 +10,13 @@
 
 ## 1. 開工前確認
 
-- [ ] 1.1 確認前提成立並更新規格差異：432 已合併而且使用者確認過，`15-android-feature-screens` 已封存，`features/kmp-3.0.0` 已併入本分支；本 change 每一條 MODIFIED 需求都以當時的 `openspec/specs/` 全文為底，不會把 432 或 `15` 的改動寫回舊文字。驗證：逐條比對差異只剩本 change 的修改，`spectra validate remove-swiftdata` 通過
+- [x] 1.1 確認前提成立並更新規格差異：432 已合併，`features/kmp-3.0.0` 已併入本分支；本 change 每一條 MODIFIED 需求都以當時的 `openspec/specs/` 全文為底 (`15-android-feature-screens` 改到的以它的差異為底)，不會把 432 或 `15` 的改動寫回舊文字。驗證：逐條比對差異只剩本 change 的修改，`spectra validate remove-swiftdata` 通過
 - [ ] 1.2 [after: 1.1] (以 432 合併後的程式為準) 盤點舊程式裡要保留的保護，寫進 `decisions.md`：`BuyLedgerTests/Core/Migration/Launch`、`PersistenceContainerTests` 與 `MigrationOwnershipScanTests` 的每個測試標明「仍適用，由哪個新測試涵蓋」「行為改變」(只有 design 寫明的兩項：移開不計次、自動做完移開) 或「隨 SwiftData 移除」；舊程式會在 Application Support 建立的每個名稱都和刪除清單對照。驗證：沒有未標明的測試，清單沒有缺項，仍適用的都指到 2.1 至 4.4 的測試
 
 ## 2. 共用的開啟入口與升級失敗
 
 - [ ] 2.1 [after: 1.2] (先確定要保留的行為) 依「開啟帳本的入口與處置對照放在共用模組」，`:data` 提供開啟並檢查、建立、移開、訂單筆數與照片檔是否都在的入口，以及原因與處置的對照；Android 改用它，行為不變；`:bridge` 讓 Swift 取得它，生命週期操作的守門規則、Android 的原始碼掃描、`:presentation` 的引用限制、`shared/CLAUDE.md` 與 Swift API 清單同步更新。驗證：`:data` 測試涵蓋每個結果，包含沒有帳本目錄時的移開；Android 啟動測試全部通過；`checkModuleLayers` 通過；每一條守門規則以刻意違規的案例確認會失敗；Swift 的橋接測試分得出遺失、毀損與打不開
-- [ ] 2.2 [after: 2.1] (原因定義在同一個入口) 依「升級失敗與檔案毀損分開回報」，舊版本的檔案先檢查再升級，升級沒有完成時回報 `NOT_UPGRADED` 並維持原本的版本與內容；目標版本與 schema 可以由測試傳入；Android 的畫面說明沒有發現毀損，只提供再試一次；這一項與 2.3 的中英文文字先加進 iOS 的 String Catalog，Android 使用同名的資源，`CrossPlatformTextTest` 才會比對 (「One handle owns the database connection and can be closed and reopened」「A corrupted ledger database is never deleted automatically」)。驗證：以注入的 schema 在兩個平台測試升級成功、中途失敗與升級前已經毀損，先確認測試失敗再通過；Android 單元測試與截圖比對通過
+- [ ] 2.2 [after: 2.1] (原因定義在同一個入口) 依「升級失敗與檔案毀損分開回報」，舊版本的檔案先檢查再升級，升級沒有完成時回報 `NOT_UPGRADED` 並維持原本的版本與內容；目標版本與 schema 可以由測試傳入；Android 的畫面說明更新沒有完成、檔案都還在，不說帳本有問題，只提供再試一次；這一項與 2.3 的中英文文字先加進 iOS 的 String Catalog，Android 使用同名的資源，`CrossPlatformTextTest` 才會比對 (「One handle owns the database connection and can be closed and reopened」「A corrupted ledger database is never deleted automatically」)。驗證：以注入的 schema 在兩個平台測試升級成功、中途失敗與升級前已經毀損，先確認測試失敗再通過；Android 單元測試與截圖比對通過
 - [ ] 2.3 [after: 2.2] (改同一組原因與畫面) 依「連續三次中斷的保護兩個平台都有」，原因、處置與上限放進共用入口，Android 在開啟帳本之前計數，第四次啟動顯示原因，先列出再試一次，再列出確認後移開；`AppDirectories`、它的測試與 `apps/android/README.md` 的檔案表加上計數檔，寫明不備份 (「A corrupted ledger database is never deleted automatically」)。驗證：Android 單元測試涵蓋該需求裡和中斷有關的每個情況，另外確認：開啟與清理照片的那一刻計數已經寫入而且還沒歸零、再試一次途中又中斷時下次仍擋、開啟失敗也歸零、沒有資料庫檔案時不寫計數、因中斷而移開的紀錄讀得回來；截圖比對與文字目錄測試通過
 - [ ] 2.4 [after: 2.3] (改同一個啟動準備與畫面) 依「啟動時的行為兩個平台一致」與「有舊檔案而沒有帳本時，不當成第一次安裝」，Android 記下曾經開啟過帳本，之後帳本不見時顯示遺失，確認後才從空白帳本開始；文字先加進 iOS 的 String Catalog，Android 使用同名的資源；帳本遺失時不記移開的目標；確認之後沒有建立完成時直接接著建立；帳本遺失時備份代理中止備份；`AppDirectories`、它的測試與 `apps/android/README.md` 加上這個紀錄 (「A corrupted ledger database is never deleted automatically」「The database file in a backup is complete」)。驗證：Android 單元測試涵蓋第一次安裝、建立途中中斷、帳本不見後啟動兩次、確認後新增訂單再啟動、移開或確認後只留下 0 位元組的資料庫時再試一次與重新啟動都直接得到空白帳本，紀錄寫不進去時照常使用、確認記不下來時不移開也不建立、取消移開之後帳本不見時仍顯示遺失，以及記下目標後還沒記下確認就中斷時重新啟動直接得到空白帳本；備份代理在帳本遺失時中止、從未開啟過時不中止；截圖比對通過
 
@@ -57,7 +57,7 @@
 
 ## 9. 發版與手機確認
 
-- [ ] 9.1 [after: 8.3] (審查通過才開 PR) 開 PR 到 `features/kmp-3.0.0`，版號改為 433，等最新提交的 CI 全部通過後請使用者決定是否合併。驗證：PR 已合併，合併前的提交 CI 全部成功
+- [ ] 9.1 [after: 8.3] (審查通過才開 PR) 合併之前確認使用者已在手機確認 432，`15-android-feature-screens` 也已封存，並再核對一次本 change 的規格差異以封存後的全文為底；開 PR 到 `features/kmp-3.0.0`，版號改為 433，等最新提交的 CI 全部通過後請使用者決定是否合併。驗證：PR 已合併，合併前的提交 CI 全部成功
 - [ ] 9.2 [after: 9.1] (備份要包含最近的紀錄；TestFlight 可能自動更新，所以排在上傳之前) 使用者確認手機上這個 App 的 TestFlight 自動更新已關閉，做 Finder 備份並封存 (之後的備份才不會取代它)，並在「更多 > 設定 > 資料遷移」確認沒有移開的帳本 (沒有移開過時不會顯示這一欄)；核對備份裡的共用資料庫能唯讀開啟、訂單數不是 0、照片都在。驗證：結果寫進 `decisions.md`，不記錄路徑、裝置識別碼與帳本內容；有移開的帳本或備份缺少照片時停下來由使用者決定
 - [ ] 9.3 [after: 9.2] (沒有備份不上傳) 使用者同意後，從合併後的提交建立 3.0.0 (433) 並上傳 TestFlight。驗證：build 處理完成，標籤 `ios-v3.0.0-b433` 在該提交
 - [ ] 9.4 [after: 9.3] (安裝要用這個 build；和備份不是同一天時先重做 9.2) 使用者在手機安裝 433，第一次啟動時確認訂單數、幾筆有照片的訂單、主檔與開團和安裝前相同，設定裡沒有「資料遷移」，新增、修改、刪除一筆測試訂單正常；確認之後才關閉並重新開啟，再看一次訂單與照片；之後再做一次 Finder 備份。驗證：使用者回覆確認，第二份備份裡沒有清單上的任何檔案；還有檔案時查明原因，不在手機上手動刪除
