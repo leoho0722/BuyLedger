@@ -1,0 +1,555 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · AISummary 串流摘要架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261229-190246/ai-summary/ai-summary.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "23dd86378c3711ba8366729a5aa36b614d62cc15",
+      "link_mode": "web"
+    },
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "iOS 端 (Swift)"
+        },
+        "backend": {
+          "label": "共用邏輯 (Kotlin)"
+        },
+        "cloud": {
+          "label": "雲端後端"
+        },
+        "security": {
+          "label": "憑證與金鑰"
+        },
+        "external": {
+          "label": "外部服務"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "listStore",
+      "type": "backend",
+      "label": "OrderListStore",
+      "sublabel": "AI 摘要啟用時才組出提示",
+      "detail": "偏好關閉時不組提示，改顯示提示框，可以前往設定。提示只含目前列出訂單的商品明細，不含客戶名稱。",
+      "sources": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListEffects.kt",
+          "line": 142,
+          "end_line": 168
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListReducer.kt",
+          "line": 122,
+          "end_line": 134
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListSummaryPrompt.kt",
+          "line": 20,
+          "end_line": 67
+        }
+      ]
+    },
+    {
+      "id": "coordinator",
+      "type": "frontend",
+      "label": "OrdersCoordinator",
+      "sublabel": "以 sheet 開啟摘要",
+      "detail": "讀取偏好的期間離開了分頁，或又出現確認框或通知時，不開啟摘要。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift",
+          "line": 599,
+          "end_line": 612
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift",
+          "line": 742,
+          "end_line": 753
+        }
+      ]
+    },
+    {
+      "id": "view",
+      "type": "frontend",
+      "label": "AISummaryView",
+      "sublabel": "資料傳送揭露、摘要與重試",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryView.swift",
+          "line": 13,
+          "end_line": 45
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryView.swift",
+          "line": 74,
+          "end_line": 122
+        }
+      ]
+    },
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "Store Factory / SharedStoreHost",
+      "sublabel": "狀態對映成 AISummaryViewState",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryStoreFactory.swift",
+          "line": 84,
+          "end_line": 124
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryViewState.swift",
+          "line": 12,
+          "end_line": 47
+        },
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 119,
+          "end_line": 134
+        }
+      ]
+    },
+    {
+      "id": "aiStore",
+      "type": "backend",
+      "label": "AISummaryStore",
+      "sublabel": "累加文字，決定完成、截斷或失敗",
+      "sources": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/aisummary/AiSummaryStore.kt",
+          "line": 10,
+          "end_line": 43
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/aisummary/AiSummaryReducer.kt",
+          "line": 118,
+          "end_line": 165
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/aisummary/AiSummaryReducer.kt",
+          "line": 190,
+          "end_line": 231
+        }
+      ]
+    },
+    {
+      "id": "resolver",
+      "type": "security",
+      "label": "AICredentialResolver",
+      "sublabel": "先用自己的金鑰，沒有才用發放的",
+      "detail": "有使用者自己的金鑰時不向後端取得憑證；讀不出自己的金鑰時視為沒有。",
+      "sources": [
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiCredentialResolver.kt",
+          "line": 5,
+          "end_line": 28
+        },
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiCredentialResolver.kt",
+          "line": 62,
+          "end_line": 72
+        }
+      ]
+    },
+    {
+      "id": "keychain",
+      "type": "security",
+      "label": "鑰匙圈",
+      "sublabel": "使用者自己的 API Key，可同步",
+      "icon": "key",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedSecureCredentialStorage.swift",
+          "line": 42,
+          "end_line": 59
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Storage/KeychainCredentialStore.swift",
+          "line": 67,
+          "end_line": 68
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Storage/KeychainCredentialStore.swift",
+          "line": 94,
+          "end_line": 109
+        }
+      ]
+    },
+    {
+      "id": "issued",
+      "type": "security",
+      "label": "後端發放的憑證",
+      "sublabel": "IssuedAICredentialSource，只放記憶體",
+      "icon": "clock",
+      "detail": "整個 App 共用一份，App 結束就消失。剩餘時間少於 60 秒時重新取得，最多等待 20 秒。",
+      "sources": [
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/IssuedAiCredentialSource.kt",
+          "line": 15,
+          "end_line": 28
+        },
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/IssuedAiCredentialSource.kt",
+          "line": 86,
+          "end_line": 136
+        },
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/IssuedAiCredentialSource.kt",
+          "line": 199,
+          "end_line": 213
+        }
+      ]
+    },
+    {
+      "id": "menu",
+      "type": "backend",
+      "label": "AIModelMenuRepository",
+      "sublabel": "模型選單，快取 24 小時",
+      "icon": "cache",
+      "sources": [
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiModelMenuRepository.kt",
+          "line": 24,
+          "end_line": 67
+        },
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiModelSelection.kt",
+          "line": 10,
+          "end_line": 24
+        }
+      ]
+    },
+    {
+      "id": "provider",
+      "type": "frontend",
+      "label": "BackendClient",
+      "sublabel": "SharedBackendAIProvider，附 App Check",
+      "detail": "每次取得憑證都使用新的金鑰對，並以它解開後端回傳的憑證。後端回 401 時換新 token 再送一次，其他失敗不自動重試。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedBackendAiProvider.swift",
+          "line": 12,
+          "end_line": 101
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift",
+          "line": 10,
+          "end_line": 76
+        }
+      ]
+    },
+    {
+      "id": "server",
+      "type": "cloud",
+      "label": "BuyLedger 後端",
+      "sublabel": "發放短效憑證與模型選單",
+      "sources": [
+        {
+          "path": "shared/backend-contract/README.md",
+          "line": 11,
+          "end_line": 12
+        },
+        {
+          "path": "shared/backend-contract/README.md",
+          "line": 61,
+          "end_line": 63
+        }
+      ]
+    },
+    {
+      "id": "generator",
+      "type": "frontend",
+      "label": "AISummaryService",
+      "sublabel": "SharedAISummaryGenerator 轉接 LKAIKit",
+      "detail": "依憑證的種類建立 LKAnthropicClient；摘要內容與 cookie 都不寫入磁碟，也不跟隨轉址。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Data/SharedAiSummaryGenerator.swift",
+          "line": 40,
+          "end_line": 74
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift",
+          "line": 42,
+          "end_line": 105
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift",
+          "line": 152,
+          "end_line": 169
+        }
+      ]
+    },
+    {
+      "id": "anthropic",
+      "type": "external",
+      "label": "Anthropic API",
+      "sublabel": "串流產生摘要",
+      "icon": "ai",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Domain/AISummaryProvider.swift",
+          "line": 13,
+          "end_line": 22
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "list-to-coordinator",
+      "from": "listStore",
+      "to": "coordinator",
+      "label": "啟用時送出提示",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListReducer.kt",
+          "line": 123,
+          "end_line": 129
+        }
+      ]
+    },
+    {
+      "id": "coordinator-to-host",
+      "from": "coordinator",
+      "to": "host",
+      "label": "建立摘要的 Store",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift",
+          "line": 750,
+          "end_line": 751
+        }
+      ]
+    },
+    {
+      "id": "host-to-view",
+      "from": "host",
+      "to": "view",
+      "label": "ViewState"
+    },
+    {
+      "id": "view-to-host",
+      "from": "view",
+      "to": "host",
+      "label": "重試、關閉",
+      "detail": "關閉時取消進行中的摘要。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryView.swift",
+          "line": 86,
+          "end_line": 101
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/aisummary/AiSummaryReducer.kt",
+          "line": 91,
+          "end_line": 100
+        }
+      ]
+    },
+    {
+      "id": "host-to-store",
+      "from": "host",
+      "to": "aiStore",
+      "label": "提示與模型偏好",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryStoreFactory.swift",
+          "line": 84,
+          "end_line": 96
+        }
+      ]
+    },
+    {
+      "id": "store-to-resolver",
+      "from": "aiStore",
+      "to": "resolver",
+      "label": "取得憑證",
+      "variant": "security",
+      "detail": "憑證與模型選單同時取得，兩者都有結果後才送出請求。",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/aisummary/AiSummaryReducer.kt",
+          "line": 126,
+          "end_line": 139
+        }
+      ]
+    },
+    {
+      "id": "resolver-to-keychain",
+      "from": "resolver",
+      "to": "keychain",
+      "label": "先找自己的金鑰",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiCredentialResolver.kt",
+          "line": 69,
+          "end_line": 72
+        }
+      ]
+    },
+    {
+      "id": "resolver-to-issued",
+      "from": "resolver",
+      "to": "issued",
+      "label": "沒有時改用發放的",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiCredentialResolver.kt",
+          "line": 25,
+          "end_line": 28
+        }
+      ]
+    },
+    {
+      "id": "issued-to-provider",
+      "from": "issued",
+      "to": "provider",
+      "label": "沒有或快到期時取得",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/IssuedAiCredentialSource.kt",
+          "line": 94,
+          "end_line": 107
+        }
+      ]
+    },
+    {
+      "id": "store-to-menu",
+      "from": "aiStore",
+      "to": "menu",
+      "label": "決定使用的模型",
+      "detail": "不論使用哪一種憑證都要查詢選單，最多等待 5 秒，更新失敗時以上次收到的選單決定。選單沒有這個供應商時只使用自己的金鑰。",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/aisummary/AiSummaryReducer.kt",
+          "line": 118,
+          "end_line": 139
+        }
+      ]
+    },
+    {
+      "id": "menu-to-provider",
+      "from": "menu",
+      "to": "provider",
+      "label": "過期時更新",
+      "citations": [
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiModelMenuRepository.kt",
+          "line": 59,
+          "end_line": 67
+        }
+      ]
+    },
+    {
+      "id": "provider-to-server",
+      "from": "provider",
+      "to": "server",
+      "label": "App Check 與公鑰",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedBackendAiProvider.swift",
+          "line": 48,
+          "end_line": 69
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift",
+          "line": 52,
+          "end_line": 74
+        }
+      ]
+    },
+    {
+      "id": "store-to-generator",
+      "from": "aiStore",
+      "to": "generator",
+      "label": "提示、模型與憑證",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/aisummary/AiSummaryReducer.kt",
+          "line": 200,
+          "end_line": 219
+        }
+      ]
+    },
+    {
+      "id": "generator-to-anthropic",
+      "from": "generator",
+      "to": "anthropic",
+      "label": "串流請求",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift",
+          "line": 51,
+          "end_line": 76
+        }
+      ]
+    },
+    {
+      "id": "generator-to-store",
+      "from": "generator",
+      "to": "aiStore",
+      "label": "文字片段或失敗種類",
+      "variant": "dashed",
+      "detail": "達到 30 秒上限時，已有內容就以截斷完成，沒有內容則是失敗。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Data/SharedAiSummaryGenerator.swift",
+          "line": 58,
+          "end_line": 73
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/aisummary/AiSummaryReducer.kt",
+          "line": 221,
+          "end_line": 230
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "憑證被拒絕時",
+      "items": [
+        "自己的金鑰只試一次，被拒絕時不改用後端發放的憑證。",
+        "發放的憑證被拒絕時換新並重做一次；新的也被拒絕就捨棄，不再換新。",
+        "後端不再提供這個供應商，而且沒有自己的金鑰時，不送出請求也不提供重試。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "時間上限",
+      "items": [
+        "每次送出請求最多 30 秒，不含等待憑證與選單的時間。",
+        "達到上限時，已有內容就標示為截斷；沒有內容則顯示失敗。"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "不留下的內容",
+      "items": [
+        "提示與憑證不進入 AISummaryStore 的狀態、意圖與紀錄。",
+        "短效憑證只放在記憶體；摘要的連線不使用快取。"
+      ]
+    }
+  ]
+}

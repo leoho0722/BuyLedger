@@ -182,10 +182,10 @@ final class RootNavigationContinuityUITests: BLUITestCase {
 
         // Then
         try requireCondition(ordersScreen.waitUntilReady(), in: app, "橫向轉直向後訂單清單根未就緒")
-        var lastMarkerSample: MarkerVisibilitySample = .unknown
+        var lastMarkerSample: MarkerVisibilitySample?
         var isSidebarMarkerVisibleAfterPortraitRotate = navigator.isSidebarMarkerVisible
         // 轉向後標記會短暫變化，連續兩次取樣相同才視為穩定，3 秒內未穩定時沿用轉向後的第一次讀值
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             let currentSample: MarkerVisibilitySample = navigator.isSidebarMarkerVisible
                 ? .visible
                 : .hidden
@@ -312,12 +312,12 @@ final class RootNavigationContinuityUITests: BLUITestCase {
         try picker.tapPickerDone()
         try orders.tapOrder(orderID: "BL-2604-018")
         let selectedOrderBefore = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "選取訂單後 Orders 導覽路徑標記不存在"
         )
         try requireCheckPassed(
-            IdentifierCheck.verify(expected: "BL-2604-018", observed: selectedOrderBefore),
+            IdentifierCheck().verify(expected: "BL-2604-018", observed: selectedOrderBefore),
             in: app
         )
         try assertOrdersLayoutIsRecognized(in: app)
@@ -357,12 +357,12 @@ final class RootNavigationContinuityUITests: BLUITestCase {
         try requireCondition(navigator.isSidebarMarkerVisible, in: app, "原生根 sidebar 標記未出現")
         try requireCondition(navigator.visibleRootTabCount() == 5, in: app, "根 sidebar 模式未保留五個目的地")
         let selectedOrderAfter = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "根樣式切換後 Orders 導覽路徑標記不存在"
         )
         try requireCheckPassed(
-            IdentifierCheck.verify(expected: "BL-2604-018", observed: selectedOrderAfter),
+            IdentifierCheck().verify(expected: "BL-2604-018", observed: selectedOrderAfter),
             in: app
         )
         try requireCondition(
@@ -426,7 +426,7 @@ final class RootNavigationContinuityUITests: BLUITestCase {
             try requireCondition(!settingsRow.isSelected, in: app, "寬版首次進入更多頁時設定入口列不應已選取")
             let observed = try requireMoreSelection(in: app)
             try requireCheckPassed(
-                IdentifierCheck.verify(expected: "", observed: observed),
+                IdentifierCheck().verify(expected: "", observed: observed),
                 in: app
             )
         } else {
@@ -637,7 +637,7 @@ final class RootNavigationContinuityUITests: BLUITestCase {
             )
             let morePath = try observedMorePath(in: app)
             try requireCheckPassed(
-                PathCheck.verify(expectedDestination: "settings", observedPath: morePath),
+                PathCheck().verify(expectedDestination: "settings", observedPath: morePath),
                 in: app
             )
         }
@@ -843,7 +843,7 @@ final class RootNavigationContinuityUITests: BLUITestCase {
             )
             let morePath = try observedMorePath(in: app)
             try requireCheckPassed(
-                PathCheck.verify(expectedDestination: "customers", observedPath: morePath),
+                PathCheck().verify(expectedDestination: "customers", observedPath: morePath),
                 in: app
             )
         }
@@ -925,7 +925,7 @@ final class RootNavigationContinuityUITests: BLUITestCase {
             "新增按鈕框線不可用"
         )
         try requireCheckPassed(
-            BoundsCheck.verify(
+            BoundsCheck().verify(
                 frame: chipFrame,
                 container: window,
                 reservedRegions: [sidebarRegion]
@@ -933,7 +933,7 @@ final class RootNavigationContinuityUITests: BLUITestCase {
             in: app
         )
         try requireCheckPassed(
-            BoundsCheck.verify(
+            BoundsCheck().verify(
                 frame: addFrame,
                 container: window,
                 reservedRegions: [sidebarRegion]
@@ -966,11 +966,11 @@ final class RootNavigationContinuityUITests: BLUITestCase {
             "收合後新增按鈕框線不可用"
         )
         try requireCheckPassed(
-            BoundsCheck.verify(frame: collapsedChipFrame, container: window, reservedRegions: []),
+            BoundsCheck().verify(frame: collapsedChipFrame, container: window, reservedRegions: []),
             in: app
         )
         try requireCheckPassed(
-            BoundsCheck.verify(frame: collapsedAddFrame, container: window, reservedRegions: []),
+            BoundsCheck().verify(frame: collapsedAddFrame, container: window, reservedRegions: []),
             in: app
         )
     }
@@ -1001,7 +1001,7 @@ final class RootNavigationContinuityUITests: BLUITestCase {
             "開團選取標記不存在"
         )
         try requireCheckPassed(
-            IdentifierCheck.verify(expected: "CMP-SAMPLE-KR-APR", observed: selectedCampaign),
+            IdentifierCheck().verify(expected: "CMP-SAMPLE-KR-APR", observed: selectedCampaign),
             in: app
         )
         // 版面無法辨識時丟出錯誤，能回傳即恰有一種可辨識結果
@@ -1024,7 +1024,7 @@ final class RootNavigationContinuityUITests: BLUITestCase {
         _ = try moreLayout(in: app)
         let morePath = try observedMorePath(in: app)
         try requireCheckPassed(
-            PathCheck.verify(expectedDestination: "settings", observedPath: morePath),
+            PathCheck().verify(expectedDestination: "settings", observedPath: morePath),
             in: app
         )
     }
@@ -1036,9 +1036,6 @@ private extension RootNavigationContinuityUITests {
 
     /// 側邊欄品牌標記的可見狀態採樣值
     enum MarkerVisibilitySample {
-
-        /// 尚未採樣
-        case unknown
 
         /// 標記隱藏
         case hidden
@@ -1059,7 +1056,7 @@ private extension RootNavigationContinuityUITests {
     ///   - timeout: 等待逾時秒數
     /// - Returns: 標記是否已在逾時前消失
     func waitForSidebarMarkerHidden(navigator: AppNavigator, timeout: TimeInterval = 10) -> Bool {
-        Polling.wait(timeout: timeout, interval: 0.1) {
+        Polling().wait(timeout: timeout, interval: 0.1) {
             !navigator.isSidebarMarkerVisible
         }
     }

@@ -53,19 +53,20 @@ extension FeeRounding {
     ///
     /// - Parameter amount: 尚未套用尾數處理的金額
     /// - Returns: 套用尾數處理後的金額
+    /// - Note: 取整前先捨入到小數十位；外幣換算除不盡時金額略小於精確值，直接捨去會少 1 元
     func rounded(_ amount: Decimal) -> Decimal {
         switch self {
         case .unrounded:
             amount
 
         case .roundUp:
-            amount.roundedUpToInteger()
+            amount.roundedToTenDecimalPlaces().roundedUpToInteger()
 
         case .roundHalfUp:
-            amount.roundedHalfUpToInteger()
+            amount.roundedToTenDecimalPlaces().roundedHalfUpToInteger()
 
         case .roundDown:
-            amount.roundedDownToInteger()
+            amount.roundedToTenDecimalPlaces().roundedDownToInteger()
         }
     }
 }

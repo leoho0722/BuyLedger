@@ -2,37 +2,63 @@
 //  LookupNotice.swift
 //  BuyLedger
 //
-//  Created by Leo Ho on 2026/11/17.
+//  Created by Leo Ho on 2026/12/25.
 //
 
-/// 主檔管理畫面的一次性通知種類，決定通知的說明文字
+import BuyLedgerSharedPresentation
+import Foundation
+
+/// 主檔管理畫面沒有表單可以顯示原因的失敗
 enum LookupNotice: Equatable, Sendable {
 
-    /// 新增主檔失敗
-    case add
+    /// 刪除失敗
+    case deleteFailed
 
-    /// 刪除主檔失敗
-    case delete
+    /// 讀不到目前的內容，沒有開啟編輯表單
+    case openFailed
 
-    /// 改名失敗
-    case rename
+    /// 要編輯的項目已經刪除或改名，沒有開啟編輯表單
+    case removedElsewhere
+}
 
-    /// 付款方式更正失敗
-    case paymentMethodEdit
+// MARK: - Init
 
-    /// 費用項目新增、修改或合併失敗，且名稱沒有改變
-    case feeItemUpdate
+extension LookupNotice {
 
-    /// 費用項目寫入被業務規則拒絕，說明被拒的原因與引用的訂單來源
+    /// 由共用模組的通知建立
     ///
-    /// - Parameter rejection: 服務回傳的拒絕原因
-    case feeItemRejected(FeeItemRejection)
-
-    /// 訂單來源新增、編輯或改名失敗，設定與名稱都不變
-    case orderSourceUpdate
-
-    /// 訂單來源寫入被業務規則拒絕，說明被拒的原因
+    /// 列出每個通知、沒有 `default`，共用模組新增通知時編譯失敗
     ///
-    /// - Parameter rejection: 服務回傳的拒絕原因
-    case orderSourceRejected(OrderSourceRejection)
+    /// - Parameter notice: 共用模組的通知
+    init(_ notice: SharedPresentation.lookups.LookupNotice) {
+        switch notice {
+        case .DELETE_FAILED:
+            self = .deleteFailed
+
+        case .OPEN_FAILED:
+            self = .openFailed
+
+        case .REMOVED_ELSEWHERE:
+            self = .removedElsewhere
+        }
+    }
+}
+
+// MARK: - Computed Properties
+
+extension LookupNotice {
+
+    /// 通知的內文
+    var message: LocalizedStringResource {
+        switch self {
+        case .deleteFailed:
+            "orders.lookup.message.itemDeletionFailed"
+
+        case .openFailed:
+            "common.general.message.contentNotOpened"
+
+        case .removedElsewhere:
+            "common.general.message.itemAlreadyRemoved"
+        }
+    }
 }

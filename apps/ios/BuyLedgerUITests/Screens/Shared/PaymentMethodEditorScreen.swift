@@ -32,6 +32,20 @@ extension PaymentMethodEditorScreen {
 
 extension PaymentMethodEditorScreen {
 
+    /// 等待編輯器的導覽列出現系統返回鍵
+    ///
+    /// - Parameter timeout: 等待返回鍵出現的秒數
+    /// - Returns: 含儲存按鈕的導覽列是否有系統返回鍵；編輯器是推入的畫面時才有
+    func waitForSystemBackButton(timeout: TimeInterval = 10) -> Bool {
+        app.navigationBars
+            .containing(
+                .any,
+                identifier: BLAccessibilityID.LookupManagement.paymentMethodSaveButton
+            )
+            .buttons[SystemAccessibilityID.backButton]
+            .waitForExistence(timeout: timeout)
+    }
+
     /// 清空並填入付款方式名稱
     ///
     /// - Parameters:
@@ -154,7 +168,7 @@ private extension PaymentMethodEditorScreen {
             try app.stopWithDiagnostics("\(label)旗標開關目前沒有可讀取的值", file: file, line: line)
         }
         try flag.switches.firstMatch.tapAfterWaiting(in: app, file: file, line: line)
-        guard Polling.wait(timeout: 5, until: { (flag.value as? String) != previousValue }) else {
+        guard Polling().wait(timeout: 5, until: { (flag.value as? String) != previousValue }) else {
             try app.stopWithDiagnostics("點擊後\(label)旗標開關值未翻轉", file: file, line: line)
         }
     }

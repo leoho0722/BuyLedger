@@ -18,7 +18,7 @@ struct RuntimeEnvironmentTests {
         // Given
 
         // When
-        let isUnitTesting = RuntimeEnvironment.isUnitTesting
+        let isUnitTesting = RuntimeEnvironment().isUnitTesting
 
         // Then
         #expect(isUnitTesting)
@@ -30,7 +30,7 @@ struct RuntimeEnvironmentTests {
         // Given
 
         // When
-        let isPreviewStubAllowed = RuntimeEnvironment.allowsPreviewStub
+        let isPreviewStubAllowed = RuntimeEnvironment().allowsPreviewStub
 
         // Then
         #expect(isPreviewStubAllowed)
@@ -42,7 +42,7 @@ struct RuntimeEnvironmentTests {
         // Given
 
         // When
-        let isUITesting = RuntimeEnvironment.isUITesting
+        let isUITesting = RuntimeEnvironment().isUITesting
 
         // Then
         #expect(!isUITesting)

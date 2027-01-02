@@ -91,7 +91,7 @@ extension BLAccessibilityID {
     }
 
     /// 匯率工具
-    enum Fx {
+    enum FX {
 
         /// 匯率工具的根 accessibility identifier
         static let root = "fx.root"
@@ -231,11 +231,50 @@ extension BLAccessibilityID {
         /// AI 摘要模型選擇列
         static let aiSummaryModelRow = "settings.aiSummaryModelRow"
 
+        /// 無法取得可選擇的 AI 摘要模型時的說明
+        static let aiSummaryModelsUnavailable = "settings.aiSummaryModelsUnavailable"
+
+        /// 重新取得可選擇的 AI 摘要模型
+        static let aiSummaryModelsRetryButton = "settings.aiSummaryModelsRetryButton"
+
+        /// AI 摘要金鑰列，點選後開啟自填金鑰的 sheet
+        static let aiKeyRow = "settings.aiKeyRow"
+
+        /// 自填金鑰 sheet 的表單
+        static let aiKeyEditorRoot = "settings.aiKeyEditor.root"
+
+        /// 自填金鑰的輸入欄
+        static let aiKeyField = "settings.aiKeyEditor.keyField"
+
+        /// 自填金鑰 sheet 的取消鍵
+        static let aiKeyCancelButton = "settings.aiKeyEditor.cancelButton"
+
+        /// 自填金鑰 sheet 的儲存鍵
+        static let aiKeySaveButton = "settings.aiKeyEditor.saveButton"
+
+        /// 沒有存成功或沒有清除的說明
+        static let aiKeyProblemMessage = "settings.aiKeyEditor.problemMessage"
+
+        /// 清除自填金鑰的按鈕
+        static let aiKeyClearButton = "settings.aiKeyEditor.clearButton"
+
+        /// 確認清除對話框的清除鍵
+        static let aiKeyClearConfirmButton = "settings.aiKeyEditor.clearConfirmButton"
+
         /// 帳本鎖定功能切換鈕
         static let appLockToggle = "settings.appLockToggle"
 
+        /// 收集紀錄的切換鈕
+        static let telemetryToggle = "settings.telemetryToggle"
+
+        /// 開啟隱私權政策的連結
+        static let privacyPolicyLink = "settings.privacyPolicyLink"
+
         /// App 版本列
         static let versionRow = "settings.versionRow"
+
+        /// 資料遷移狀態列
+        static let dataMigrationRow = "settings.dataMigrationRow"
 
         /// 取得語言選項的識別碼，以語言選項識別值指定
         ///
@@ -243,6 +282,45 @@ extension BLAccessibilityID {
         /// - Returns: 對應語言選項的 accessibility identifier
         static func languageOption(_ key: String) -> String {
             option("settings.languageOption", key: key)
+        }
+    }
+
+    /// 資料遷移狀態頁
+    enum MigrationStatus {
+
+        /// 狀態頁的根 accessibility identifier
+        static let root = "migrationStatus.root"
+
+        /// 目前模式的列
+        static let modeRow = "migrationStatus.modeRow"
+
+        /// 資料能不能正常使用，或需要處理的原因
+        static let statusMessage = "migrationStatus.statusMessage"
+
+        /// 匯入完成時間的列
+        static let completionTimeRow = "migrationStatus.completionTimeRow"
+
+        /// 重新檢查按鈕
+        static let recheckButton = "migrationStatus.recheckButton"
+
+        /// 改用共用資料庫的時間的列
+        static let switchTimeRow = "migrationStatus.switchTimeRow"
+
+        /// 舊資料停用時間的列
+        static let retirementTimeRow = "migrationStatus.retirementTimeRow"
+
+        /// 舊資料截止日期的列
+        static let dataThroughRow = "migrationStatus.dataThroughRow"
+
+        /// 移開保留的共用資料庫數量的列
+        static let movedAsideCountRow = "migrationStatus.movedAsideCountRow"
+
+        /// 取得筆數列的識別碼，以紀錄種類指定
+        ///
+        /// - Parameter entity: 紀錄種類的原始字串
+        /// - Returns: 對應筆數列的 accessibility identifier
+        static func countRow(_ entity: String) -> String {
+            row("migrationStatus.countRow", key: entity)
         }
     }
 
@@ -279,6 +357,12 @@ extension BLAccessibilityID {
         /// 主檔管理頁的載入失敗文字
         static let loadFailureMessage = "lookupManagement.loadFailureMessage"
 
+        /// 主檔表單沒有存成功的原因文字，各種主檔表單共用
+        static let formProblemMessage = "lookupManagement.form.problemMessage"
+
+        /// 主檔表單載入最新內容的按鈕，各種主檔表單共用
+        static let loadLatestButton = "lookupManagement.form.loadLatestButton"
+
         /// 付款方式名稱輸入欄位
         static let paymentMethodNameField = "lookupManagement.paymentMethodEditor.nameField"
 
@@ -292,6 +376,9 @@ extension BLAccessibilityID {
         /// 付款方式銀行匯款旗標
         static let paymentMethodBankTransferToggle =
             "lookupManagement.paymentMethodEditor.bankTransferToggle"
+
+        /// 付款方式編輯表單取消按鈕
+        static let paymentMethodCancelButton = "lookupManagement.paymentMethodEditor.cancelButton"
 
         /// 付款方式編輯表單儲存按鈕
         static let paymentMethodSaveButton = "lookupManagement.paymentMethodEditor.saveButton"
@@ -354,7 +441,7 @@ extension BLAccessibilityID {
         static let appliesToNewOrdersToggle = "feeItemEdit.appliesToNewOrdersToggle"
 
         /// 送出被擋下的原因文字
-        static let problemMessage = "feeItemEdit.problemMessage"
+        static let rejectionMessage = "feeItemEdit.problemMessage"
 
         /// 取消按鈕
         static let cancelButton = "feeItemEdit.cancelButton"
@@ -379,7 +466,7 @@ extension BLAccessibilityID {
         static let addAcceptedPaymentMethodButton = "orderSourceEdit.addAcceptedPaymentMethodButton"
 
         /// 送出被擋下的原因文字
-        static let problemMessage = "orderSourceEdit.problemMessage"
+        static let rejectionMessage = "orderSourceEdit.problemMessage"
 
         /// 取消按鈕
         static let cancelButton = "orderSourceEdit.cancelButton"
@@ -401,6 +488,14 @@ extension BLAccessibilityID {
         /// - Returns: 該列數值欄的 accessibility identifier
         static func feeValueField(index: Int) -> String {
             BLAccessibilityID.indexed("orderSourceEdit.feeValueField", index: index)
+        }
+
+        /// 取得自身費用第 N 列的刪除鈕識別碼
+        ///
+        /// - Parameter index: 自身費用的列序位，從 0 起算
+        /// - Returns: 該列刪除鈕的 accessibility identifier
+        static func feeDeleteButton(index: Int) -> String {
+            BLAccessibilityID.indexed("orderSourceEdit.feeDeleteButton", index: index)
         }
 
         /// 取得第 N 個接受的付款方式區段的付款方式選單識別碼
@@ -433,6 +528,14 @@ extension BLAccessibilityID {
         /// - Returns: 該列數值欄的 accessibility identifier
         static func paymentFeeValueField(index: Int) -> String {
             BLAccessibilityID.indexed("orderSourceEdit.paymentFeeValueField", index: index)
+        }
+
+        /// 取得付款方式費用第 N 列的刪除鈕識別碼
+        ///
+        /// - Parameter index: 依畫面順序把所有付款方式的費用列攤平後的序位，從 0 起算
+        /// - Returns: 該列刪除鈕的 accessibility identifier
+        static func paymentFeeDeleteButton(index: Int) -> String {
+            BLAccessibilityID.indexed("orderSourceEdit.paymentFeeDeleteButton", index: index)
         }
     }
 }

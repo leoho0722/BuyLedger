@@ -10,7 +10,6 @@ import XCTest
 // MARK: - Computed Properties
 
 /// 讀取輸入欄目前是否由鍵盤編輯
-@MainActor
 extension XCUIElement {
 
     /// 欄位本身是否取得鍵盤焦點
@@ -22,7 +21,6 @@ extension XCUIElement {
 // MARK: - Internal Method
 
 /// 清空與輸入文字、收起鍵盤，並從多行輸入欄第一行取得焦點
-@MainActor
 extension XCUIElement {
 
     /// 清空欄位既有內容後輸入新文字
@@ -140,7 +138,7 @@ extension XCUIElement {
                 line: line
             )
         }
-        let isFocusReleased = Polling.wait(timeout: 2) {
+        let isFocusReleased = Polling().wait(timeout: 2) {
             !hasKeyboardFocus
         }
         guard isFocusReleased else {
@@ -167,7 +165,7 @@ extension XCUIElement {
         if hasKeyboardFocus {
             typeText(XCUIKeyboardKey.return.rawValue)
         }
-        let hasDismissed = Polling.wait(timeout: 10) {
+        let hasDismissed = Polling().wait(timeout: 10) {
             !hasKeyboardFocus
                 || (!app.keyboards.firstMatch.exists && !app.isNumericPopoverPresented)
         }
@@ -202,7 +200,7 @@ extension XCUIElement {
         target.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.1)).tap()
         var previousFrame: CGRect?
         var matchingFrames = 0
-        let isKeyboardReady = Polling.wait(timeout: timeout) {
+        let isKeyboardReady = Polling().wait(timeout: timeout) {
             guard target.hasKeyboardFocus,
                   let frame = app.presentedKeyboardFrame,
                   frame.isUsableFrame else {
@@ -222,7 +220,6 @@ extension XCUIElement {
 
 // MARK: - Private Method
 
-@MainActor
 private extension XCUIElement {
 
     /// 必要時聚焦欄位，確認焦點與鍵盤就緒後輸入文字
@@ -320,7 +317,7 @@ private extension XCUIElement {
     ///   - timeout: 等待的秒數
     /// - Returns: 欄位是否在逾時前取得鍵盤焦點且鍵盤或 Popover 已呈現
     func waitUntilKeyboardFocused(in app: XCUIApplication, timeout: TimeInterval) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             hasKeyboardFocus && (app.keyboards.firstMatch.exists || app.isNumericPopoverPresented)
         }
     }
@@ -373,7 +370,7 @@ private extension XCUIElement {
         }
         clearButton.tap()
 
-        let isSearchFieldCleared = Polling.wait(timeout: timeout) {
+        let isSearchFieldCleared = Polling().wait(timeout: timeout) {
             let current = value as? String ?? ""
             return current.isEmpty || current == placeholder
         }
@@ -415,7 +412,7 @@ private extension XCUIElement {
     ) -> Bool {
         var previous: CGRect?
         var streak = 0
-        return Polling.wait(timeout: timeout, interval: sampleInterval) {
+        return Polling().wait(timeout: timeout, interval: sampleInterval) {
             if let current = frame() {
                 streak = current == previous ? streak + 1 : 1
                 previous = current
@@ -438,11 +435,18 @@ private extension XCUIElement {
     /// - Returns: 是否已送出點擊
     /// - Note: 完成鍵存在但不可點時點其框線中心
     func tapDoneIfFullKeyboard(in app: XCUIApplication, timeout: TimeInterval) -> Bool {
-        _ = waitUntilHittable(timeout: timeout) // 等待完成鍵載入，但逾時仍依鍵盤狀態嘗試點擊
-        guard app.waitForStableFullKeyboard(timeout: timeout), exists else {
+        guard app.waitForStableFullKeyboard(timeout: timeout) else {
             return false
         }
-        if isHittableOnScreen {
+        // 完成鍵跟著鍵盤升起；鍵盤還在移動時判斷可點性，XCTest 會記錄失敗
+        _ = pollFrameStable(requiredSamples: 2, sampleInterval: 0.1, timeout: timeout) {
+            app.presentedKeyboardFrame
+        }
+        let isHittable = waitUntilHittable(timeout: timeout)
+        guard exists else {
+            return false
+        }
+        if isHittable {
             tap()
         } else {
             coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()

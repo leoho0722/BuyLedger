@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "example_future_code",
+    "message": "Example of an error code that this client does not know."
+  }
+}

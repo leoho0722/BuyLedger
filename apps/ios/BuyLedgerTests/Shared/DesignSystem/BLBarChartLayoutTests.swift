@@ -10,7 +10,8 @@ import Testing
 
 @testable import BuyLedger
 
-/// `BLBarChart.Layout.stridedLabels` 的 X 軸標籤抽樣測試
+/// `BLBarChart.stridedLabels` 的 X 軸標籤抽樣測試
+@MainActor
 struct BLBarChartLayoutTests {
 
     // MARK: - Properties
@@ -24,14 +25,10 @@ struct BLBarChartLayoutTests {
     @Test
     func stridedLabels_標準間距_依寬度抽稀並保留最後一筆() {
         // Given
-        let data = monthlyData
+        let chart = BLBarChart(data: monthlyData)
 
         // When
-        let labels = BLBarChart.Layout.stridedLabels(
-            data: data,
-            renderWidth: 330,
-            minLabelSpacing: 28
-        )
+        let labels = chart.stridedLabels(renderWidth: 330, minLabelSpacing: 28)
 
         // Then
         #expect(labels == ["1 月", "3 月", "5 月", "7 月", "9 月", "12 月"])
@@ -41,14 +38,10 @@ struct BLBarChartLayoutTests {
     @Test
     func stridedLabels_無障礙放大間距_加大抽樣間隔() {
         // Given
-        let data = monthlyData
+        let chart = BLBarChart(data: monthlyData)
 
         // When
-        let labels = BLBarChart.Layout.stridedLabels(
-            data: data,
-            renderWidth: 330,
-            minLabelSpacing: 76
-        )
+        let labels = chart.stridedLabels(renderWidth: 330, minLabelSpacing: 76)
 
         // Then
         #expect(labels == ["1 月", "4 月", "7 月", "12 月"])
@@ -58,14 +51,10 @@ struct BLBarChartLayoutTests {
     @Test
     func stridedLabels_空資料_回傳空陣列() {
         // Given
-        let data: [BLBarChartValue] = []
+        let chart = BLBarChart(data: [])
 
         // When
-        let labels = BLBarChart.Layout.stridedLabels(
-            data: data,
-            renderWidth: 330,
-            minLabelSpacing: 28
-        )
+        let labels = chart.stridedLabels(renderWidth: 330, minLabelSpacing: 28)
 
         // Then
         #expect(labels == [])
@@ -75,14 +64,10 @@ struct BLBarChartLayoutTests {
     @Test
     func stridedLabels_單筆資料_只保留該筆() {
         // Given
-        let data = [monthlyData[0]]
+        let chart = BLBarChart(data: [monthlyData[0]])
 
         // When
-        let labels = BLBarChart.Layout.stridedLabels(
-            data: data,
-            renderWidth: 330,
-            minLabelSpacing: 76
-        )
+        let labels = chart.stridedLabels(renderWidth: 330, minLabelSpacing: 76)
 
         // Then
         #expect(labels == ["1 月"])
@@ -92,14 +77,10 @@ struct BLBarChartLayoutTests {
     @Test
     func stridedLabels_容量不足兩個_只保留首尾() {
         // Given
-        let data = monthlyData
+        let chart = BLBarChart(data: monthlyData)
 
         // When
-        let labels = BLBarChart.Layout.stridedLabels(
-            data: data,
-            renderWidth: 150,
-            minLabelSpacing: 101
-        )
+        let labels = chart.stridedLabels(renderWidth: 150, minLabelSpacing: 101)
 
         // Then
         #expect(labels == ["1 月", "12 月"])

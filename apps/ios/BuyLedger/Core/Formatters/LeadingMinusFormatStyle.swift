@@ -37,18 +37,3 @@ extension LeadingMinusFormatStyle: FormatStyle {
         "-" + base.format(value)
     }
 }
-
-// MARK: - Convenience
-
-extension FormatStyle {
-
-    /// 建立在基底樣式輸出前固定加上減號的樣式
-    ///
-    /// - Parameter base: 決定原始文字格式的樣式
-    /// - Returns: 保留基底樣式輸入型別的前置減號樣式
-    static func leadingMinus<Base: FormatStyle>(
-        _ base: Base
-    ) -> Self where Self == LeadingMinusFormatStyle<Base>, Base.FormatOutput == String {
-        LeadingMinusFormatStyle(base)
-    }
-}

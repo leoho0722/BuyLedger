@@ -1,0 +1,10 @@
+// 把產生種子的程式加進 :app 的 androidTest，不必在 apps/android/ 放檔案；由 scripts/android.py 傳入
+gradle.allprojects { project ->
+    if (project.rootProject.name == 'buyledger-android' && project.path == ':app') {
+        project.plugins.withId('com.android.application') {
+            project.android.sourceSets.getByName('androidTest').kotlin.directories.add(
+                new File(System.getProperty('buyledger.verify.seed')).absolutePath
+            )
+        }
+    }
+}

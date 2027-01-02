@@ -20,7 +20,7 @@ struct BuyLedgerDatabaseWriteFailuresTests {
     @Test
     func write_操作主體失敗_不保存已插入訂單() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         let mock = MockBuyLedgerDatabase(database: database)
         mock.mode = .writeFailureAfterBody(
             error: PersistenceError.saveFailed(underlying: NSError(domain: "TestDomain", code: 42))
@@ -47,25 +47,26 @@ struct BuyLedgerDatabaseWriteFailuresTests {
             isSaveFailure = false
         }
         let storedIDs = try await database.read { context throws(PersistenceError) in
-            try BuyLedgerDatabaseTestSupport.orderIDs(in: context)
+            try StoredOrderReader(context: context).orderIDs()
         }
         #expect(isSaveFailure)
         #expect(!storedIDs.contains("DATABASE-CLOSURE-FAIL"))
     }
 
+    // spectra-scenario: persistence-error-contract / A failed transactional write leaves no pending mutation
     /// 驗證 `save()` 真的失敗時，同一交易插入的訂單與違規子項都被丟棄，既有的訂單與子項保持不變
     ///
     /// - Throws: 建立測試資料或查詢子項失敗時丟出底層錯誤；讀取訂單失敗時丟出持久化讀取錯誤；寫入未回報預期錯誤時丟出測試斷言錯誤
     @Test
     func write_儲存失敗_不留下訂單與違規子項() async throws {
         // Given
-        let fixture = try ResidueProbeModels.makeDiskFixture(
+        let fixture = try ResidueProbeDiskStore(
             orders: [LedgerOrder.fixture(id: "DATABASE-SAVE-SEED")]
         )
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: fixture.directoryURL)
+            fixture.remove()
         }
-        let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
+        let database = fixture.makeDatabase()
         let mock = MockBuyLedgerDatabase(database: database)
         mock.mode = .saveFailureAfterBody
         var actualError: PersistenceError?
@@ -90,7 +91,7 @@ struct BuyLedgerDatabaseWriteFailuresTests {
             isSaveFailure = false
         }
         let context = ModelContext(fixture.container)
-        let storedIDs = try BuyLedgerDatabaseTestSupport.orderIDs(in: context)
+        let storedIDs = try StoredOrderReader(context: context).orderIDs()
         let storedChildren = try context.fetch(
             FetchDescriptor<ResidueProbeModels.ResidueProbeChild>()
         )
@@ -101,17 +102,19 @@ struct BuyLedgerDatabaseWriteFailuresTests {
         #expect(invalidChildCount == 0)
     }
 
+    // spectra-scenario: order-write-integrity / A transaction does not inherit another transaction's context
+    // spectra-scenario: persistence-error-contract / A failed transactional write leaves no pending mutation
     /// 驗證前一筆寫入失敗後，其未儲存的模型不會帶入下一次 `write` 的 context
     ///
     /// - Throws: 建立測試資料失敗時丟出底層錯誤；後續讀寫失敗時丟出對應的持久化錯誤；第一次寫入未回報預期錯誤時丟出測試斷言錯誤
     @Test
     func write_前次交易失敗_後續不帶入未儲存模型() async throws {
         // Given
-        let fixture = try ResidueProbeModels.makeDiskFixture()
+        let fixture = try ResidueProbeDiskStore()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: fixture.directoryURL)
+            fixture.remove()
         }
-        let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
+        let database = fixture.makeDatabase()
         var actualError: PersistenceError?
 
         // When
@@ -135,8 +138,8 @@ struct BuyLedgerDatabaseWriteFailuresTests {
             isSaveFailure = false
         }
         let secondWrite = try await database.write { context throws(PersistenceError) in
-            let names = try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<ResidueProbeModels.ResidueProbeParent>())
+            let names = try context.mapFetch {
+                try $0.fetch(FetchDescriptor<ResidueProbeModels.ResidueProbeParent>())
                     .map(\.name)
             }
             return (hasChanges: context.hasChanges, parentNames: names)

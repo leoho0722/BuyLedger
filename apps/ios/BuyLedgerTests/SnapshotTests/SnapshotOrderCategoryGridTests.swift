@@ -8,6 +8,7 @@
 import SnapshotTesting
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import BuyLedger
 
@@ -43,7 +44,7 @@ struct SnapshotOrderCategoryGridTests {
         ]
 
         // When
-        let view = Self.categoryGridList(initialColumnCount: 3, groups: items, selected: ["美妝"])
+        let view = makeCategoryGridList(initialColumnCount: 3, groups: items, selected: ["美妝"])
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -64,7 +65,7 @@ struct SnapshotOrderCategoryGridTests {
         ]
 
         // When
-        let view = Self.categoryGridList(initialColumnCount: 3, groups: groups, selected: [])
+        let view = makeCategoryGridList(initialColumnCount: 3, groups: groups, selected: [])
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -91,7 +92,7 @@ struct SnapshotOrderCategoryGridTests {
         ]
 
         // When
-        let view = Self.categoryGridList(
+        let view = makeCategoryGridList(
             initialColumnCount: 2,
             groups: groups,
             selected: ["美妝"],
@@ -123,7 +124,7 @@ struct SnapshotOrderCategoryGridTests {
         ]
 
         // When
-        let view = Self.categoryGridList(
+        let view = makeCategoryGridList(
             initialColumnCount: 3,
             groups: groups,
             selected: ["美妝"],
@@ -132,6 +133,39 @@ struct SnapshotOrderCategoryGridTests {
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+    }
+
+    // spectra-scenario: order-category-filter / Picker sheet seeds the pending set and marks selected cells
+    /// 驗證深色外觀與最大字級時，寬版類別選擇器的搜尋列、全部列、組標題與類別格都看得到，畫面符合基準圖
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    /// - Note: 選取一個開團中與一個已收單的類別，兩組都展開並顯示已選數
+    @Test("類別選擇器的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func orderCategoryPickerSheet_不同外觀與字級_類別看得到(variant: SnapshotAppearance) {
+        // Given
+        let picker = OrderFilterPreviewFixtures().makePicker(categories: ["美妝", "書籍"])
+        let viewState = OrderListViewState.makeSample(categoryPicker: picker)
+
+        // When
+        let view = OrderCategoryPickerSheet(
+            host: OrderListStoreFactory.Handle(fixed: viewState).host,
+            presentedPicker: picker,
+            send: { _ in }
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant.height(regular: 852, largest: 2_600))
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(
+                drawHierarchyInKeyWindow: true,
+                traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
+            ),
+            named: variant.name
+        )
     }
 }
 
@@ -148,7 +182,7 @@ private extension SnapshotOrderCategoryGridTests {
     ///   - width: 宿主寬度
     ///   - dynamicTypeSize: 字級
     /// - Returns: 含類別格的宿主畫面
-    static func categoryGridList(
+    func makeCategoryGridList(
         initialColumnCount: Int,
         groups: [OrderCategoryGroups.Display],
         selected: Set<String>,

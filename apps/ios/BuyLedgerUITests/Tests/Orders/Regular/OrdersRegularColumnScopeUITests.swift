@@ -12,29 +12,29 @@ import XCTest
 @MainActor
 final class OrdersRegularColumnScopeUITests: BLUITestCase {
 
+    // MARK: - Properties
+
+    /// 版面不適用時略過測試的原因
+    private let support = OrdersRegularColumnScopeUITestSupport()
+
     /// 種子訂單的客戶名稱，不隨 App 語言變動
     private let customerName = "林書宇"
 
     /// 驗證 regular 版面直向選取訂單後，清單控制項只佔用清單欄
     ///
     /// - Throws: 版面不適用、必要元素缺少或控制項越界時丟出測試錯誤
-    func testDetailSelectionChanged_直向_清單控制項只在清單欄內() throws {
+    func testTapOrder_直向_清單控制項只在清單欄內() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
 
         // When
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
 
         // Then
-        try OrdersRegularColumnScopeUITestSupport.assertListControls(
+        try OrdersRegularColumnVerifier(app: app, testCase: self).assertListControls(
             orders,
-            in: app,
-            testCase: self,
             context: "直向"
         )
     }
@@ -46,20 +46,15 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
 
         // When
         try rotateToLandscape(app)
 
         // Then
-        try OrdersRegularColumnScopeUITestSupport.assertListControls(
+        try OrdersRegularColumnVerifier(app: app, testCase: self).assertListControls(
             orders,
-            in: app,
-            testCase: self,
             context: "橫向"
         )
     }
@@ -67,14 +62,11 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     /// 驗證 regular 版面直向時，選取訂單列與詳情欄依序並排且不重疊
     ///
     /// - Throws: 版面不適用、必要元素缺少或欄位重疊時丟出測試錯誤
-    func testDetailSelectionChanged_直向_可見欄位依序並排且不重疊() throws {
+    func testTapOrder_直向_可見欄位依序並排且不重疊() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
 
         // When
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
@@ -90,10 +82,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
 
         // When
@@ -103,17 +92,16 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         try assertColumnOrder(in: app, context: "橫向", isSidebarRequired: true)
     }
 
-    /// 驗證選取訂單後，客戶名稱、狀態選單與更多選單都位於詳情導覽列
+    /// 驗證選取訂單後，客戶名稱、狀態選單與更多選單都位於詳情導覽列，清單的那一列帶選取特徵
     ///
     /// - Throws: 版面不適用、詳情導覽列缺少或操作越界時丟出測試錯誤
-    func testDetailSelectionChanged_選取訂單_詳情導覽列承載客戶與選單() throws {
+    // spectra-scenario: navigation-path-integrity / The selected order row looks like the other rows
+    // spectra-scenario: material-and-bar-treatment / Title and actions are carried by system presentation
+    func testTapOrder_選取訂單_詳情導覽列承載客戶與選單() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
 
         // When
         let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
@@ -135,37 +123,58 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
+        let verifier = OrdersRegularColumnVerifier(app: app, testCase: self)
 
         // When
         try orders.enterSelectionMode()
 
         // Then
-        let bounds = try OrdersRegularColumnScopeUITestSupport.listColumnBounds(
-            in: app,
-            orders: orders,
-            testCase: self,
-            context: "多選"
-        )
+        let bounds = try verifier.listColumnBounds(orders: orders, context: "多選")
         for (element, name) in [
             (orders.selectAllButton, "全選"),
             (orders.batchStatusMenuButton, "批次狀態"),
             (orders.selectionDoneButton, "完成"),
         ] {
-            try OrdersRegularColumnScopeUITestSupport.assertHorizontalBounds(
+            try verifier.assertHorizontalBounds(
                 of: element,
                 between: bounds.lowerBound,
                 and: bounds.upperBound,
-                in: app,
-                testCase: self,
                 context: "多選控制項 \(name)"
             )
         }
         try assertDetailNavigationBar(in: app, detail: detail)
+    }
+
+    /// 驗證多選時勾選另一筆訂單，詳情仍是原本開啟的訂單
+    ///
+    /// - Throws: 版面不適用、已選筆數或詳情不符時丟出測試錯誤
+    // spectra-scenario: navigation-path-integrity / Batch targets do not change the current detail
+    func testOrderSelectionToggled_多選勾選另一筆_詳情仍是原訂單() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .mergeCandidates))
+        let orders = try OrdersScreen(app: app).open()
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
+        let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
+        try orders.enterSelectionMode()
+
+        // When
+        try orders.orderRow(orderID: OrdersSeedFixture.mergeCandidateOrderID).firstMatch
+            .tapAfterWaiting(in: app)
+
+        // Then
+        _ = try requireSingleSelectionSummary(orders, in: app)
+        XCTAssertEqual(
+            detail.displayedOrderID(),
+            OrdersSeedFixture.mergeOrderID,
+            "勾選另一筆訂單後詳情不應改變"
+        )
+        XCTAssertEqual(
+            orders.selectedOrderID(),
+            OrdersSeedFixture.mergeOrderID,
+            "勾選另一筆訂單後選取標記不應改變"
+        )
     }
 
     /// 驗證直向多選勾選一筆後，清單欄頂部顯示 1 且位於清單欄內
@@ -176,12 +185,10 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try orders.enterSelectionMode()
+        let verifier = OrdersRegularColumnVerifier(app: app, testCase: self)
 
         // When
         try orders.orderRow(orderID: OrdersSeedFixture.mergeOrderID).firstMatch
@@ -189,18 +196,11 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
 
         // Then
         let summary = try requireSingleSelectionSummary(orders, in: app)
-        let bounds = try OrdersRegularColumnScopeUITestSupport.listColumnBounds(
-            in: app,
-            orders: orders,
-            testCase: self,
-            context: "直向"
-        )
-        try OrdersRegularColumnScopeUITestSupport.assertHorizontalBounds(
+        let bounds = try verifier.listColumnBounds(orders: orders, context: "直向")
+        try verifier.assertHorizontalBounds(
             of: summary,
             between: bounds.lowerBound,
             and: bounds.upperBound,
-            in: app,
-            testCase: self,
             context: "直向，已選筆數"
         )
     }
@@ -212,37 +212,29 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try orders.enterSelectionMode()
         try orders.orderRow(orderID: OrdersSeedFixture.mergeOrderID).firstMatch
             .tapAfterWaiting(in: app)
         _ = try requireSingleSelectionSummary(orders, in: app)
+        let verifier = OrdersRegularColumnVerifier(app: app, testCase: self)
 
         // When
         try rotateToLandscape(app)
 
         // Then
         let summary = try requireSingleSelectionSummary(orders, in: app)
-        let bounds = try OrdersRegularColumnScopeUITestSupport.listColumnBounds(
-            in: app,
-            orders: orders,
-            testCase: self,
-            context: "橫向"
-        )
-        try OrdersRegularColumnScopeUITestSupport.assertHorizontalBounds(
+        let bounds = try verifier.listColumnBounds(orders: orders, context: "橫向")
+        try verifier.assertHorizontalBounds(
             of: summary,
             between: bounds.lowerBound,
             and: bounds.upperBound,
-            in: app,
-            testCase: self,
             context: "橫向，已選筆數"
         )
     }
 
+    // spectra-scenario: navigation-path-integrity / Regular detail column clears when search excludes the shown order
     /// 驗證搜尋無符合訂單時詳情顯示空狀態，原詳情與客戶標題都消失
     ///
     /// - Throws: 版面不符、標題不符、空狀態缺少或原詳情仍在時失敗
@@ -250,10 +242,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try assertDetailNavigationBar(in: app, detail: detail)
 
@@ -386,17 +375,12 @@ private extension OrdersRegularColumnScopeUITests {
         )
         let bar = app.navigationBars.matching(identifier: customerName).firstMatch
         let barFrame = try requireHittableFrame(of: bar, in: app, context: "詳情導覽列「\(customerName)」")
+        let verifier = OrdersRegularColumnVerifier(app: app, testCase: self)
         for (menu, name) in [
             (detail.statusMenuButton, "狀態選單"),
             (detail.moreButton, "更多選單"),
         ] {
-            try OrdersRegularColumnScopeUITestSupport.assertHorizontalBounds(
-                of: menu,
-                within: bar,
-                in: app,
-                testCase: self,
-                context: "詳情導覽列\(name)"
-            )
+            try verifier.assertHorizontalBounds(of: menu, within: bar, context: "詳情導覽列\(name)")
             let menuFrame = try requireHittableFrame(of: menu, in: app, context: name)
             try requireCondition(
                 menuFrame.minX >= listFrame.maxX - 1,

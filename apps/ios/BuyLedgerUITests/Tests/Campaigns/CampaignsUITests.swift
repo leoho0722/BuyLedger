@@ -7,14 +7,14 @@
 
 import XCTest
 
-/// 開團列表的 UI 測試，涵蓋空狀態、載入失敗與詳情選取
+/// 開團列表的 UI 測試，涵蓋空狀態、載入失敗、從清單刪除與詳情選取
 @MainActor
 final class CampaignsUITests: BLUITestCase {
 
     /// 驗證空資料時開團列表顯示尚無開團的空狀態
     ///
     /// - Throws: 開團畫面或空狀態未就緒時丟出測試錯誤
-    func testTask_空資料_顯示空狀態() throws {
+    func testOpen_空資料_顯示空狀態() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
 
@@ -44,11 +44,79 @@ final class CampaignsUITests: BLUITestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
+    /// 驗證從開團列的長按選單刪除時，按取消保留開團，按刪除才移除
+    ///
+    /// - Throws: 開團畫面、選單或確認對話框未就緒時丟出測試錯誤
+    func testConfirmDelete_長按選單刪除先取消再確認_確認後才移除() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
+        let campaigns = try CampaignsScreen(app: app).open()
+        let campaignID = CampaignSeedFixture.koreaCampaignID
+        try campaigns.beginDeletion(campaignID: campaignID)
+
+        // When
+        try app.tapAlertButton(label: "取消")
+
+        // Then
+        try requireCondition(app.waitForAlertDismissal(), in: app, "點取消後刪除確認未收回")
+        XCTAssertTrue(campaigns.hasCampaign(campaignID: campaignID), "取消刪除後開團不應消失")
+
+        // When
+        try campaigns.beginDeletion(campaignID: campaignID)
+        try app.tapAlertButton(label: "刪除")
+
+        // Then
+        XCTAssertTrue(
+            campaigns.campaignRow(campaignID: campaignID).waitForDisappearance(timeout: 10),
+            "確認刪除後開團仍顯示在列表"
+        )
+    }
+
+    /// 驗證開團清單已經顯示過之後，從總覽點開團會推入詳情，返回後從清單可以再開啟同一個開團
+    ///
+    /// - Throws: 總覽、開團清單或詳情未就緒時丟出測試錯誤；不支援的版面會略過
+    func testCampaignTapped_從總覽點開團_推入詳情且返回後可再開啟() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
+        let campaigns = try CampaignsScreen(app: app).open()
+        try XCTSkipUnless(try campaignLayout(in: app) == .compact, "只有收合版面以推入顯示詳情")
+        let dashboard = try DashboardScreen(app: app).open()
+
+        // When
+        let detail = try dashboard.openOngoingCampaign(
+            campaignID: CampaignSeedFixture.koreaCampaignID
+        )
+
+        // Then
+        XCTAssertEqual(
+            campaigns.selectedCampaignID(),
+            CampaignSeedFixture.koreaCampaignID,
+            "選取標記未指向從總覽點選的開團"
+        )
+
+        // When
+        try detail.tapBack()
+
+        // Then
+        XCTAssertTrue(campaigns.waitUntilReady(), "返回後開團列表未就緒")
+        XCTAssertEqual(campaigns.selectedCampaignID(), "", "返回後選取標記應清空")
+
+        // When
+        try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
+
+        // Then
+        XCTAssertEqual(
+            campaigns.selectedCampaignID(),
+            CampaignSeedFixture.koreaCampaignID,
+            "返回後無法從清單再開啟同一個開團"
+        )
+    }
+
     /// 驗證收合版面返回清空選取，轉成並排版面後詳情欄顯示未選取提示
     ///
     /// - Throws: 開團畫面或詳情未就緒時丟出測試錯誤；不支援的版面會略過
     /// - Note: 對應驗收矩陣 N3
-    func testDetailSelectionChanged_收合版返回後轉橫向_清空選取並顯示空詳情提示() throws {
+    func testCampaignSelected_收合版返回後轉橫向_清空選取並顯示空詳情提示() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
         defer {

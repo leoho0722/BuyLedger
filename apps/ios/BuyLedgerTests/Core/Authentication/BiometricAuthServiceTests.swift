@@ -18,11 +18,11 @@ struct BiometricAuthServiceTests {
     ///
     /// - Parameter error: 模擬系統同時提供的底層錯誤
     @Test(arguments: [nil, NSError(domain: "com.leoho.BuyLedger.test", code: -1)])
-    func mapAuthenticationResult_成功回呼有無底層錯誤_回傳成功(error: NSError?) {
+    func authenticationResult_成功回呼有無底層錯誤_回傳成功(error: NSError?) {
         // Given
 
         // When
-        let result = BiometricAuthService.mapAuthenticationResult(success: true, error: error)
+        let result = BiometricAuthService.AuthenticationResult(isSuccessful: true, error: error)
 
         // Then
         #expect(result == .success)
@@ -32,11 +32,11 @@ struct BiometricAuthServiceTests {
     ///
     /// - Parameter error: 模擬系統回報的底層錯誤
     @Test(arguments: [nil, NSError(domain: "com.leoho.BuyLedger.test", code: -1)])
-    func mapAuthenticationResult_失敗回呼沒有LAError_回傳一般失敗(error: NSError?) {
+    func authenticationResult_失敗回呼沒有LAError_回傳一般失敗(error: NSError?) {
         // Given
 
         // When
-        let result = BiometricAuthService.mapAuthenticationResult(success: false, error: error)
+        let result = BiometricAuthService.AuthenticationResult(isSuccessful: false, error: error)
 
         // Then
         #expect(result == .failure)
@@ -46,12 +46,12 @@ struct BiometricAuthServiceTests {
     ///
     /// - Parameter code: 本次映射使用的取消類錯誤碼
     @Test(arguments: [LAError.Code.userCancel, .systemCancel, .appCancel])
-    func mapAuthenticationResult_取消類LAError_回傳已取消(code: LAError.Code) {
+    func authenticationResult_取消類LAError_回傳已取消(code: LAError.Code) {
         // Given
         let error = LAError(code)
 
         // When
-        let result = BiometricAuthService.mapAuthenticationResult(success: false, error: error)
+        let result = BiometricAuthService.AuthenticationResult(isSuccessful: false, error: error)
 
         // Then
         #expect(result == .cancelled)
@@ -67,12 +67,12 @@ struct BiometricAuthServiceTests {
         .authenticationFailed,
         .passcodeNotSet,
     ])
-    func mapAuthenticationResult_非取消類LAError_回傳一般失敗(code: LAError.Code) {
+    func authenticationResult_非取消類LAError_回傳一般失敗(code: LAError.Code) {
         // Given
         let error = LAError(code)
 
         // When
-        let result = BiometricAuthService.mapAuthenticationResult(success: false, error: error)
+        let result = BiometricAuthService.AuthenticationResult(isSuccessful: false, error: error)
 
         // Then
         #expect(result == .failure)
@@ -87,16 +87,19 @@ struct BiometricAuthServiceTests {
         BiometryCase(biometryType: .faceID, expectedKind: .faceID),
         BiometryCase(biometryType: .opticID, expectedKind: .unavailable),
     ])
-    func mapBiometryType_裝置生物辨識類型_回傳對應種類(scenario: BiometryCase) {
+    func biometryKind_裝置生物辨識類型_回傳對應種類(scenario: BiometryCase) {
         // Given
 
         // When
-        let result = BiometricAuthService.mapBiometryType(scenario.biometryType)
+        let result = BiometricAuthService.BiometryKind(scenario.biometryType)
 
         // Then
         #expect(result == scenario.expectedKind)
     }
 
+    // spectra-scenario: app-lock / Device supports Face ID
+    // spectra-scenario: app-lock / Device supports Touch ID
+    // spectra-scenario: app-lock / No biometric hardware available
     /// 驗證各生物辨識種類取得各自的解鎖按鈕標題，Face ID、Touch ID 與不可用使用不同的本地化鍵
     ///
     /// - Parameter scenario: 生物辨識種類與預期的標題本地化鍵

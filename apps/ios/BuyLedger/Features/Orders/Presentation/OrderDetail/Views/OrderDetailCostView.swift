@@ -5,10 +5,10 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
-import ComposableArchitecture
+import LeoKit
 import SwiftUI
 
-/// 將詳情 State 的成本項目呈現為圈狀圖與圖例
+/// 將成本拆解呈現為圈狀圖與圖例
 struct OrderDetailCostView: View {
 
     // MARK: - Properties
@@ -19,17 +19,12 @@ struct OrderDetailCostView: View {
     /// App 目前選用的語系
     @Environment(\.locale) private var locale
 
-    /// 裝飾色點的圓角，隨字級縮放
-    @ScaledMetric(relativeTo: .footnote) private var indicatorRadius: CGFloat = 2
-
     /// 成本項目旁裝飾色點的尺寸，隨字級縮放
-    @ScaledMetric(relativeTo: .footnote) private var indicatorSize: CGFloat = 8
+    @ScaledMetric(relativeTo: .footnote)
+    private var indicatorSize: CGFloat = LKSpacing.spacing8
 
-    /// 詳情 State 計算的成本項目
-    let components: [OrderDetailFeature.State.CostComponent]
-
-    /// 目前詳情顯示的訂單
-    let order: LedgerOrder
+    /// 總成本與各成本項目
+    let breakdown: OrderDetailCostBreakdown
 
     // MARK: - Body
 
@@ -45,21 +40,22 @@ private extension OrderDetailCostView {
 
     /// 區段標題，以及包在卡片內的圈狀圖與逐項圖例
     var costBreakdown: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.small) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
             Text("orders.detail.label.costBreakdown")
-                .blTextStyle(.headline)
+                .font(LKFont.headline)
+                .foregroundStyle(LKColor.textPrimary)
 
-            BLCard {
-                VStack(alignment: .leading, spacing: BLSpacing.large) {
+            LKCard {
+                VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
                     BLDonutChart(
                         centerTitle: "orders.detail.label.totalCost",
-                        centerValue: order.summary.totalCost.formatted(.twd(locale: locale)),
+                        centerValue: twdText(breakdown.totalCost),
                         segments: donutSegments
                     )
                     .frame(maxWidth: .infinity)
 
-                    VStack(alignment: .leading, spacing: BLSpacing.medium) {
-                        ForEach(components) {
+                    VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
+                        ForEach(breakdown.components) {
                             legendRow($0)
                         }
                     }
@@ -73,44 +69,31 @@ private extension OrderDetailCostView {
 
     /// 顯示成本項目的色點、名稱與金額
     ///
-    /// - Parameter component: 詳情狀態提供的成本項目
+    /// - Parameter component: 要顯示的成本項目
     /// - Returns: 合併為單一朗讀單位的圖例列
-    func legendRow(_ component: OrderDetailFeature.State.CostComponent) -> some View {
+    func legendRow(_ component: OrderDetailCostComponent) -> some View {
         legendLayout {
-            HStack(spacing: BLSpacing.small) {
-                RoundedRectangle(cornerRadius: indicatorRadius, style: .continuous)
+            HStack(spacing: LKSpacing.spacing8) {
+                LKShape.xs
                     .frame(width: indicatorSize, height: indicatorSize)
                     .foregroundStyle(costColor(for: component.tone))
                     .accessibilityHidden(true)
 
-                legendTitle(component.title)
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
+                Text(verbatim: component.title(locale: locale))
+                    .font(LKFont.footnote)
+                    .foregroundStyle(LKColor.textSecondary)
             }
 
             Spacer()
 
-            Text(component.value.formatted(.twd(locale: locale)))
-                .font(BLTypographyStyle.footnote.font.weight(.semibold))
+            Text(twdText(component.amount))
+                .font(LKFont.footnote.weight(.semibold))
+                .foregroundStyle(LKColor.textPrimary)
                 .monospacedDigit()
+                .blSingleLineAmount()
         }
         .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
         .accessibilityElement(children: .combine)
-    }
-
-    /// 顯示成本項目的名稱，固定區塊依 App 語言翻譯，費用項目是使用者資料、原樣顯示
-    ///
-    /// - Parameter title: 成本項目的標題
-    /// - Returns: 對應的名稱文字
-    @ViewBuilder
-    func legendTitle(_ title: OrderDetailFeature.State.CostComponent.Title) -> some View {
-        switch title {
-        case .catalog(let resource):
-            Text(resource)
-
-        case .verbatim(let name):
-            Text(verbatim: name)
-        }
     }
 }
 
@@ -118,15 +101,15 @@ private extension OrderDetailCostView {
 
 private extension OrderDetailCostView {
 
-    /// 圈狀圖的區段，由成本項目依語意色調換算為畫面色盤顏色，朗讀金額以系統樣式格式化
+    /// 圈狀圖的區段，由成本項目依語意色調換算為畫面色盤顏色；金額讀不懂的項目不占比例
     var donutSegments: [BLDonutSegment] {
-        components.map {
+        breakdown.components.map {
             BLDonutSegment(
                 id: $0.id,
-                label: titleText(for: $0.title),
-                value: NSDecimalNumber(decimal: $0.value).doubleValue,
+                label: $0.title(locale: locale),
+                value: NSDecimalNumber(decimal: $0.amount ?? 0).doubleValue,
                 color: costColor(for: $0.tone),
-                valueDescription: $0.value.formatted(.twd(locale: locale))
+                valueDescription: twdText($0.amount)
             )
         }
     }
@@ -134,29 +117,23 @@ private extension OrderDetailCostView {
     /// 圖例列的排列版面，標準字級橫排，無障礙字級時上下排列
     var legendLayout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-            : AnyLayout(HStackLayout(spacing: BLSpacing.small))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing0))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
     }
 
-    /// 把成本項目的標題轉成朗讀與圈狀圖使用的文字，固定區塊依 App 語言解析，費用項目原樣使用
+    /// 新台幣金額文字；數值讀不懂時顯示「—」
     ///
-    /// - Parameter title: 成本項目的標題
-    /// - Returns: 標題的顯示文字
-    func titleText(for title: OrderDetailFeature.State.CostComponent.Title) -> String {
-        switch title {
-        case .catalog(let resource):
-            AppLanguage.resolve(resource, locale: locale)
-
-        case .verbatim(let name):
-            name
-        }
+    /// - Parameter amount: 金額
+    /// - Returns: 依 App 語系格式化的文字
+    func twdText(_ amount: Decimal?) -> String {
+        amount.formatted(.optionalPlaceholder(.twd(locale: locale)))
     }
 
     /// 取得成本語意色調對應的色盤顏色
     ///
     /// - Parameter tone: 成本項目的語意色調
     /// - Returns: 該色調在色盤中的顏色
-    func costColor(for tone: OrderDetailFeature.State.CostComponent.Tone) -> Color {
+    func costColor(for tone: OrderDetailCostComponent.Tone) -> Color {
         switch tone {
         case .accent:
             return .blAccent
@@ -184,11 +161,12 @@ private extension OrderDetailCostView {
 
 // MARK: - Preview
 
-#Preview("訂單詳情區段") {
-    let detail = OrderDetailFeature.State(
-        orderID: LedgerOrder.sampleOrders[0].id,
-        orders: SharedReader(value: LedgerOrder.sampleOrders)
-    )
+#if DEBUG
 
-    OrderDetailCostView(components: detail.costComponents, order: LedgerOrder.sampleOrders[0])
+#Preview("訂單詳情區段") {
+    if let breakdown = OrderDetailContent.sample.costBreakdown {
+        OrderDetailCostView(breakdown: breakdown)
+    }
 }
+
+#endif

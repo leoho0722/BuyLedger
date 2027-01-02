@@ -6,109 +6,63 @@ TBD - created by archiving change 'order-row-e-layout'. Update Purpose after arc
 
 ## Requirements
 
-### Requirement: Row first line shows customer and order date
+### Requirement: Row starts with the customer and shows the order date where rows are not grouped by day
 
-The order list row SHALL display, on its first line, the customer name followed by the localized short order date (month/day), separated by a middle dot, with the order status pill positioned immediately to the right of the date. The first line SHALL NOT display the order number suffix.
+The leading column of the order list row SHALL start with the customer name. A host whose rows are not already grouped or titled by day (the recent orders on the dashboard) SHALL show the localized short order date (month and day) on its own line below the customer name. A host that groups its rows by day, and the merge candidate list, SHALL omit the date from the row. The row SHALL NOT display the order number or any order number suffix. The customer name SHALL wrap instead of being truncated.
 
-#### Scenario: First line composition
+The order status SHALL appear as a badge in the trailing column together with the revenue and the profit. At accessibility text sizes the trailing column SHALL move below the leading column.
 
-- **WHEN** the order list renders a row for an order
-- **THEN** the first line displays the customer name, a middle dot, and the order's short date
-- **AND** the order status pill appears to the right of the date
-- **AND** the row SHALL NOT display the order number or any order number suffix
+#### Scenario: A row in a list grouped by day
 
+- **WHEN** the order list renders the rows of one day under that day's section title
+- **THEN** each row starts with the customer name and shows no date
+- **AND** the status badge, the revenue and the profit appear in the trailing column
+- **AND** the row shows no order number and no order number suffix
 
-<!-- @trace
-source: order-row-e-layout
-updated: 2026-05-26
-code:
-  - apps/apple/BuyLedger/Shared/DesignSystem/Components/Tags/BLTagPill.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/blBarChartThirtyDaysBaseline.2.png
-  - apps/apple/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OrderRowView.swift
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditViewBaseline.2.png
-  - apps/apple/BuyLedger/Features/Dashboard/DashboardView.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersMacView.swift
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewBaseline.1.png
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/dashboardViewBaseline.1.png
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/orderDetailCostBreakdownBaseline.2.png
-  - apps/apple/BuyLedger.xcodeproj/project.pbxproj
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/dashboardViewBaseline.2.png
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/insightsViewBaseline.2.png
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewBaseline.2.png
--->
+#### Scenario: A row in a list that is not grouped by day
+
+- **WHEN** the dashboard renders its recent orders
+- **THEN** each row shows the customer name and, on the line below it, the order's short date
 
 ---
-### Requirement: Row second line shows item details
+### Requirement: Row shows item details below the customer
 
-The order list row SHALL display the order's item summary on its second line, listing each item name.
+The order list row SHALL display the order's item summary below the customer name and the date when one is shown, listing each item name on its own line. An order without items SHALL show a substitute item name in the interface language in place of the item names, and the substitute SHALL be the same on both platforms.
 
 #### Scenario: Item summary rendering
 
 - **WHEN** the order list renders a row for an order with one or more items
-- **THEN** the second line displays the item names
+- **THEN** the item names appear below the customer name
 
+#### Scenario: An order without items in the English interface
 
-<!-- @trace
-source: order-row-e-layout
-updated: 2026-05-26
-code:
-  - apps/apple/BuyLedger/Shared/DesignSystem/Components/Tags/BLTagPill.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/blBarChartThirtyDaysBaseline.2.png
-  - apps/apple/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OrderRowView.swift
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditViewBaseline.2.png
-  - apps/apple/BuyLedger/Features/Dashboard/DashboardView.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersMacView.swift
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewBaseline.1.png
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/dashboardViewBaseline.1.png
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/orderDetailCostBreakdownBaseline.2.png
-  - apps/apple/BuyLedger.xcodeproj/project.pbxproj
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/dashboardViewBaseline.2.png
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/insightsViewBaseline.2.png
-  - apps/apple/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewBaseline.2.png
--->
+- **GIVEN** the interface language is English
+- **WHEN** the order list renders a row for an order without items
+- **THEN** the text below the customer name is in English
 
 ---
-### Requirement: Row third line shows product category as a tag
+### Requirement: Row shows the product categories as one tag
 
-The order list row SHALL display the order's categories on its third line as a neutral-tone capsule containing the category names joined by "、", preceded by a tag icon placed outside the capsule and vertically centered against the capsule. The capsule text SHALL remain on a single line. When the category list is empty, or every element trims to whitespace, the row SHALL NOT render the third line.
+The order list row SHALL display the order's categories below the item summary as one neutral badge that contains a tag icon followed by the category names joined by "、". The badge text SHALL wrap when it does not fit on one line. When the category list is empty, or every element trims to whitespace, the row SHALL NOT render the badge.
 
 #### Scenario: Category present
 
 - **WHEN** the order's category list contains at least one non-whitespace name
-- **THEN** the third line displays a tag icon followed by a neutral-tone capsule containing the category names joined by "、"
+- **THEN** the badge shows a tag icon followed by the category names joined by "、"
 
 #### Scenario: Category absent
 
 - **WHEN** the order's category list is empty or every element is whitespace after trimming
-- **THEN** the row SHALL NOT render the third line, and SHALL NOT render an empty capsule or a standalone tag icon
+- **THEN** the row renders neither the badge nor a standalone tag icon
 
 ##### Example: category rendering by value
 
-| order.categories     | Third line rendered          |
-| -------------------- | ---------------------------- |
-| ["服飾"]              | tag icon + capsule "服飾"     |
-| ["服飾", "美妝"]      | tag icon + capsule "服飾、美妝" |
-| []                   | not rendered                 |
-| ["   "]              | not rendered                 |
-
-
-<!-- @trace
-source: add-order-merge
-updated: 2026-06-07
-code:
-  - apps/apple/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersMacView.swift
-  - apps/apple/BuyLedgerTests/OrderMergeFeatureTests.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OrderRowView.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OrderMergeCandidateSheet.swift
-  - apps/apple/BuyLedger/Features/Orders/OrderMergeFeature.swift
--->
+| order.categories | Badge rendered |
+| --- | --- |
+| ["服飾"] | tag icon and "服飾" |
+| ["服飾", "美妝"] | tag icon and "服飾、美妝" |
+| [] | not rendered |
+| ["   "] | not rendered |
 
 ---
 ### Requirement: Row uses symmetric vertical spacing
@@ -149,33 +103,21 @@ code:
 -->
 
 ---
-### Requirement: Optional charged-amount trailing variant
+### Requirement: The order row has a status variant and a charged-amount variant
 
-The order row component SHALL offer an optional trailing-column variant for hosting contexts that need the charged amount: in this variant the trailing column SHALL display the order's charged amount with a charged-amount caption label, replacing the status pill, revenue, and profit. The leading column (avatar, customer name, date, item summary, category tag) SHALL render identically to the default variant. The default variant SHALL remain the status pill with revenue and profit, and call sites that do not specify a variant SHALL be unaffected.
+The order row component SHALL offer two trailing-column variants, and every host SHALL state which one it uses: the status badge with the revenue and the profit for the order list and the dashboard, and the order's charged amount with a charged-amount caption label for the merge candidate list. The variant SHALL NOT change the leading column (avatar, customer name, the date when the host shows it, item summary, category tag).
 
 #### Scenario: Charged-amount variant
 
 - **WHEN** a host renders the order row with the charged-amount trailing variant
-- **THEN** the trailing column shows the order's charged amount and the charged-amount label, and the leading column renders identically to the default variant
+- **THEN** the trailing column shows the order's charged amount and the charged-amount label, and the leading column renders identically to the status variant with the same date setting
 
-#### Scenario: Default variant unchanged
+#### Scenario: Status variant
 
-- **WHEN** a host renders the order row without specifying a trailing variant
-- **THEN** the row renders the status pill, revenue, and profit exactly as before the variant was introduced
+- **WHEN** a host renders the order row with the status variant
+- **THEN** the trailing column shows the status badge, the revenue, and the profit
 
 
-<!-- @trace
-source: add-order-merge
-updated: 2026-06-07
-code:
-  - apps/apple/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersMacView.swift
-  - apps/apple/BuyLedgerTests/OrderMergeFeatureTests.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OrderRowView.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OrderMergeCandidateSheet.swift
-  - apps/apple/BuyLedger/Features/Orders/OrderMergeFeature.swift
--->
+
 
 ---

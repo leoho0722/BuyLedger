@@ -30,7 +30,7 @@ struct BuyLedgerDatabaseQuarantineTests {
     @Test
     func quarantineStore_記憶體資料庫_回傳空值() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
 
         // When
         let quarantinedDirectory = try await database.quarantineStore()
@@ -48,7 +48,7 @@ struct BuyLedgerDatabaseQuarantineTests {
         // Given
         let directory = try makeTemporaryDirectory()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directory)
+            TestFileItem(url: directory).remove()
         }
         try writeStoreFiles(in: directory)
         let database = makeDatabase(in: directory)
@@ -74,7 +74,7 @@ struct BuyLedgerDatabaseQuarantineTests {
         // Given
         let directory = try makeTemporaryDirectory()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directory)
+            TestFileItem(url: directory).remove()
         }
         let existingDirectory = directory.appendingPathComponent("Recovered-1", isDirectory: true)
         try FileManager.default.createDirectory(
@@ -100,7 +100,7 @@ struct BuyLedgerDatabaseQuarantineTests {
         // Given
         let directory = try makeTemporaryDirectory()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directory)
+            TestFileItem(url: directory).remove()
         }
         let database = makeDatabase(in: directory)
 
@@ -122,7 +122,7 @@ struct BuyLedgerDatabaseQuarantineTests {
         // Given
         let directory = try makeTemporaryDirectory()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directory)
+            TestFileItem(url: directory).remove()
         }
         try writeStoreFiles(in: directory)
         let database = makeDatabase(in: directory)
@@ -170,7 +170,7 @@ struct BuyLedgerDatabaseQuarantineTests {
     // spectra-scenario: persistence-error-contract / Raw framework errors stop at the persistence boundary / Foundation save error
     // spectra-scenario: persistence-error-contract / A file move failure identifies the file
     // spectra-scenario: persistence-error-contract / A file move failure identifies the file / Store sidecar cannot move
-    /// 驗證 `BuyLedger.store-wal` 被鎖定無法搬移時，錯誤指出該 sidecar 檔名與底層權限錯誤
+    /// 驗證 `BuyLedger.store-wal` 被鎖定無法搬移時，錯誤指出該 sidecar 檔名與底層權限錯誤，已經搬走的檔案搬回原位
     ///
     /// - Throws: 測試檔案建立或鎖定設定失敗時丟出檔案錯誤，未取得預期錯誤時由 `#require` 丟出
     @Test
@@ -178,7 +178,7 @@ struct BuyLedgerDatabaseQuarantineTests {
         // Given
         let directory = try makeTemporaryDirectory()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directory)
+            TestFileItem(url: directory).remove()
         }
         try writeStoreFiles(in: directory)
         let database = makeDatabase(in: directory)
@@ -219,6 +219,11 @@ struct BuyLedgerDatabaseQuarantineTests {
         let cocoaError = try #require(actualUnderlying) as NSError
         #expect(cocoaError.domain == NSCocoaErrorDomain)
         #expect(cocoaError.code == NSFileWriteNoPermissionError)
+        let directoryContents = try fileManager.contentsOfDirectory(atPath: directory.path)
+        #expect(Set(directoryContents) == Set(storeFiles.keys))
+        for (name, contents) in storeFiles {
+            #expect(try Data(contentsOf: directory.appendingPathComponent(name)) == contents)
+        }
     }
 
     // spectra-scenario: persistence-error-contract / Application Support resolution failure is classified as recovery failure
@@ -230,12 +235,12 @@ struct BuyLedgerDatabaseQuarantineTests {
     @Test
     func quarantineStore_ApplicationSupport解析失敗_保留底層錯誤() async throws {
         // Given
-        let modelContainer = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+        let modelContainer = TestContainerCreationLock().withLock {
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let database = BuyLedgerDatabase(
             modelContainer: modelContainer,
-            storeLocation: .applicationSupport {
+            resolveStoreDirectory: {
                 throw NSError(domain: NSCocoaErrorDomain, code: NSFileNoSuchFileError)
             }
         )
@@ -294,12 +299,12 @@ private extension BuyLedgerDatabaseQuarantineTests {
     /// - Parameter directory: `quarantineStore()` 要檢查的目錄
     /// - Returns: 使用指定 store 目錄的資料庫
     func makeDatabase(in directory: URL) -> BuyLedgerDatabase {
-        let modelContainer = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+        let modelContainer = TestContainerCreationLock().withLock {
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         return BuyLedgerDatabase(
             modelContainer: modelContainer,
-            storeLocation: .directory(directory)
+            resolveStoreDirectory: { directory }
         )
     }
 }

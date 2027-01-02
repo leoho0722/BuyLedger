@@ -6,44 +6,44 @@
 //
 
 /// 註解、字串與正規表示式中的規則文字不應命中的合規案例
-enum DependencyConventionLexicalCases {}
+struct DependencyConventionLexicalCases {}
 
 // MARK: - Computed Properties
 
 extension DependencyConventionLexicalCases {
 
-    /// 去除註解、字串與正規表示式中的內容後應通過的案例，由 `DependencyConventionScanScenario` 彙總
-    static var lexicalPassingCases: [DependencyScanPassingCase] {
+    /// 去除註解、字串與正規表示式中的內容後應通過的案例，由 `DependencyConventionScanTests` 彙總
+    var lexicalPassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(
                 name: "含引號的 regex literal 後接合規程式碼",
                 source: #"let pattern = #/"""[\s\S]*?"""|"([^"\\]|\\.)*"/#; let count = 1"#,
                 relativePath: "PatternTests.swift",
                 sourceTree: .unitTests,
-                rules: [.dependencyTypeSubscript]
+                rules: [.removedFramework]
             ),
             DependencyScanPassingCase(
                 name: "註解、字串、插值與多行字串中的規則文字不命中",
                 source: ##"""
-                /// @Dependency(OrderService.self)
+                /// import ComposableArchitecture
                 /* 外層註解
                    /* 巢狀註解 ModelContainer */
-                   PersistenceContainer.shared */ // @Dependency(OrderService.self)
-                let example = "@Dependency(CategoryService.self)"
-                let rawExample = #"@Dependency(ExchangeRateService.self)"#
-                let interpolated = "內容 \(String(describing: "@Dependency(PaymentMethodService.self)"))"
-                let rawInterpolated = #"內容 \#(String(describing: "@Dependency(CampaignService.self)"))"#
+                   PersistenceContainer.shared */ // Date()
+                let example = "import Dependencies"
+                let rawExample = #"Calendar.current"#
+                let interpolated = "內容 \(String(describing: "import ComposableArchitecture"))"
+                let rawInterpolated = #"內容 \#(String(describing: "BuyLedgerDatabaseProtocol"))"#
                 let documentation = """
-                @Dependency(PaymentMethodService.self)
+                import ComposableArchitecture
                 ModelContext PersistenceContainer.shared
                 static let shared = 1
                 """
                 let rawDocumentation = #"""
-                @Dependency(CampaignService.self)
-                ModelContainer
+                import Dependencies
+                ModelContainer UUID()
                 """#
                 """##,
-                relativePath: "Features/Orders/Presentation/Root/OrdersFeature.swift",
+                relativePath: "Features/Orders/Presentation/Root/OrdersView.swift",
                 sourceTree: .production,
                 rules: DependencyScanRule.allCases
             ),

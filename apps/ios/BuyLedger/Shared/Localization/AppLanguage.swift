@@ -16,6 +16,18 @@ enum AppLanguage: String, CaseIterable, Sendable {
     /// 英文
     case english
 
+    // MARK: - Properties
+
+    /// 隱私權政策的網頁，中文在最前面
+    private static let chinesePrivacyPolicyURL = URL(
+        string: "https://buyledger.leoho.app/privacy"
+    )! // 字面值常數
+
+    /// 隱私權政策網頁裡英文的段落
+    private static let englishPrivacyPolicyURL = URL(
+        string: "https://buyledger.leoho.app/privacy#en"
+    )! // 字面值常數
+
     // MARK: - Init
 
     /// 從持久化值建立語言偏好；缺值或未知值一律安全回退正體中文
@@ -63,6 +75,17 @@ extension AppLanguage {
     var locale: Locale {
         Locale(identifier: localeIdentifier)
     }
+
+    /// 隱私權政策的網址，直接開到這個語言的段落
+    var privacyPolicyURL: URL {
+        switch self {
+        case .traditionalChinese:
+            Self.chinesePrivacyPolicyURL
+
+        case .english:
+            Self.englishPrivacyPolicyURL
+        }
+    }
 }
 
 // MARK: - Internal Method
@@ -77,16 +100,6 @@ extension AppLanguage {
         var resource = resource
         resource.locale = locale
         return String(localized: resource)
-    }
-
-    /// 依指定 Locale 判斷 App 語言並解析 String Catalog resource
-    ///
-    /// - Parameters:
-    ///   - resource: 要解析的 `LocalizedStringResource`
-    ///   - locale: 目前的 Locale，通常來自 `@Environment(\.locale)`
-    /// - Returns: 依該 App 語言解析後的字串
-    static func resolve(_ resource: LocalizedStringResource, locale: Locale) -> String {
-        AppLanguage(locale: locale).resolve(resource)
     }
 }
 

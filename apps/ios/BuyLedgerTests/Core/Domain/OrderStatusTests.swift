@@ -53,16 +53,16 @@ struct OrderStatusTests {
         #expect(mergedIndex > cancelledIndex)
     }
 
-    /// 驗證 `realizedStatuses` 不含合併狀態，且依序為明列的七種狀態
+    /// 驗證已實現的狀態是明列的七種，不含合併、取消與報價
     @Test
-    func realizedStatuses_合併狀態_不計入已實現狀態() {
+    func isRealized_每個狀態_只有明列的七種為已實現() {
         // Given
+        let statuses = OrderStatus.allCases
 
         // When
-        let realizedStatuses = OrderStatus.realizedStatuses
+        let realizedStatuses = statuses.filter(\.isRealized)
 
         // Then
-        #expect(!realizedStatuses.contains(.merged))
         #expect(
             realizedStatuses
                 == [
@@ -75,18 +75,6 @@ struct OrderStatusTests {
                     .pickedUp,
                 ]
         )
-    }
-
-    /// 驗證 `activeStatuses` 只明列已確認、已採購、運送中、部分到貨與已到貨五種狀態
-    @Test
-    func activeStatuses_進行中狀態集合_明列五種狀態() {
-        // Given
-
-        // When
-        let activeStatuses = OrderStatus.activeStatuses
-
-        // Then
-        #expect(activeStatuses == [.confirmed, .purchased, .shipping, .partiallyArrived, .arrived])
     }
 
     /// 驗證已取貨狀態使用固定的 `pickedUp` 儲存值，避免既有資料無法讀回
@@ -113,19 +101,6 @@ struct OrderStatusTests {
         #expect(title.key == "common.general.label.pickedUp")
     }
 
-    /// 驗證已取貨狀態屬於 `realizedStatuses`
-    @Test
-    func realizedStatuses_已取貨狀態_屬於已實現狀態() {
-        // Given
-        let realizedStatuses = OrderStatus.realizedStatuses
-
-        // When
-        let isRealized = realizedStatuses.contains(.pickedUp)
-
-        // Then
-        #expect(isRealized)
-    }
-
     /// 驗證 `allCases` 的宣告順序中，已取貨位於已交付之後
     ///
     /// - Throws: 狀態清單缺少預期 case 時丟出測試錯誤
@@ -140,17 +115,5 @@ struct OrderStatusTests {
 
         // Then
         #expect(pickedUpIndex > deliveredIndex)
-    }
-
-    /// 驗證 `OrderStatusFilter.orderBrowsingCases` 包含已合併狀態，讓使用者能找到舊訂單
-    @Test
-    func orderBrowsingCases_狀態篩選_包含已合併() {
-        // Given
-
-        // When
-        let browsingCases = OrderStatusFilter.orderBrowsingCases
-
-        // Then
-        #expect(browsingCases.contains(.status(.merged)))
     }
 }

@@ -39,7 +39,7 @@ final class CampaignEditInputFocusUITests: BLUITestCase {
         edit.nameField.typeText("新")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.nameFieldValue() == "四月韓國團新"
         }
         XCTAssertEqual(edit.nameFieldValue(), "四月韓國團新", "新增文字應接在開團名稱尾端")
@@ -84,7 +84,7 @@ final class CampaignEditInputFocusUITests: BLUITestCase {
         edit.notesField.typeText("X")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             edit.notesValue == "第一行\n第二行X"
         }
         XCTAssertEqual(edit.notesValue, "第一行\n第二行X", "新增文字應接在第二行尾端")

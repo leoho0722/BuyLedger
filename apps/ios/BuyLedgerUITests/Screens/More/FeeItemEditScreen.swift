@@ -17,21 +17,6 @@ struct FeeItemEditScreen {
     let app: XCUIApplication
 }
 
-// MARK: - Nested Types
-
-extension FeeItemEditScreen {
-
-    /// 表單上可選的算法
-    enum Calculation {
-
-        /// 比例
-        case rate
-
-        /// 固定金額
-        case fixedAmount
-    }
-}
-
 // MARK: - Computed Properties
 
 extension FeeItemEditScreen {
@@ -41,15 +26,20 @@ extension FeeItemEditScreen {
         nameField.exists ? nameField.value as? String : nil
     }
 
+    /// 名稱欄上緣在畫面上的位置；捲出畫面而不存在時為負無限大
+    var nameFieldTop: CGFloat {
+        nameField.exists ? nameField.frame.minY : -.infinity
+    }
+
     /// 預設值欄目前的文字；欄位不存在或值不是字串時為 `nil`
     var valueText: String? {
         valueField.exists ? valueField.value as? String : nil
     }
 
     /// 送出被擋下的原因文字；沒有顯示原因時為 `nil`
-    var problemMessageText: String? {
-        let message = app.descendants(matching: .any)[BLAccessibilityID.FeeItemEdit.problemMessage]
-            .firstMatch
+    var rejectionMessageText: String? {
+        let identifier = BLAccessibilityID.FeeItemEdit.rejectionMessage
+        let message = app.descendants(matching: .any)[identifier].firstMatch
         return message.exists ? message.label : nil
     }
 
@@ -96,31 +86,21 @@ extension FeeItemEditScreen {
         )
     }
 
-    /// 在算法選單選取指定算法
+    /// 在算法選單選取比例
     ///
     /// - Parameters:
-    ///   - calculation: 要選取的算法
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 選單無法展開或選項未出現時丟出測試錯誤
-    func selectCalculation(
-        _ calculation: Calculation,
+    func selectRateCalculation(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
         let identifier = BLAccessibilityID.FeeItemEdit.calculationPicker
         let picker = app.descendants(matching: .any)[identifier].firstMatch
-        let label: String
-        switch calculation {
-        case .rate:
-            label = "比例"
-
-        case .fixedAmount:
-            label = "固定金額"
-        }
         try app.selectPickerOption(
             of: picker,
-            label: label,
+            label: "比例",
             file: file,
             line: line
         )
@@ -200,7 +180,10 @@ extension FeeItemEditScreen {
             try app.stopWithDiagnostics("新訂單自動帶入開關目前沒有可讀取的值", file: file, line: line)
         }
         try toggle.switches.firstMatch.tapAfterWaiting(in: app, file: file, line: line)
-        guard Polling.wait(timeout: 5, until: { (toggle.value as? String) != previousValue }) else {
+        guard Polling().wait(
+            timeout: 5,
+            until: { (toggle.value as? String) != previousValue }
+        ) else {
             try app.stopWithDiagnostics("點擊後新訂單自動帶入開關值未翻轉", file: file, line: line)
         }
     }

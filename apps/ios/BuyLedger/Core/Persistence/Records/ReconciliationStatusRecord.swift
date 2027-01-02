@@ -28,15 +28,3 @@ final class ReconciliationStatusRecord {
         self.name = name
     }
 }
-
-// MARK: - NameLookupRecordProtocol
-
-extension ReconciliationStatusRecord: NameLookupRecordProtocol {
-
-    /// 以對帳狀態名稱比對的查詢條件
-    /// - Parameter name: 要比對的對帳狀態名稱
-    /// - Returns: 供 `FetchDescriptor` 使用的查詢條件
-    static func matchingName(_ name: String) -> Predicate<ReconciliationStatusRecord> {
-        #Predicate { $0.name == name }
-    }
-}

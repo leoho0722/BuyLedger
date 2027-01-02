@@ -38,6 +38,15 @@ extension OrderEditScreen {
         customerField.value as? String
     }
 
+    /// 客戶名稱欄位是否存在且沒有輸入文字，空欄位的值是空字串或提示文字
+    var isCustomerFieldEmpty: Bool {
+        guard customerField.exists else {
+            return false
+        }
+        let value = customerValue ?? ""
+        return value.isEmpty || value == customerField.placeholderValue
+    }
+
     /// 實付金額輸入欄位
     var chargedAmountField: XCUIElement {
         app.textFields[BLAccessibilityID.OrderEdit.chargedAmountField].firstMatch
@@ -151,6 +160,29 @@ extension OrderEditScreen {
         )
     }
 
+    /// 等待商品類別列的標籤包含指定文字
+    ///
+    /// - Parameters:
+    ///   - text: 標籤應包含的文字
+    ///   - timeout: 等待標籤更新的秒數
+    /// - Returns: 商品類別列標籤是否在逾時前包含指定文字
+    func waitForCategoryLabel(containing text: String, timeout: TimeInterval = 10) -> Bool {
+        categoryRow.wait(for: NSPredicate(format: "label CONTAINS %@", text), timeout: timeout)
+    }
+
+    /// 等待對帳狀態列的標籤包含指定文字
+    ///
+    /// - Parameters:
+    ///   - text: 標籤應包含的文字
+    ///   - timeout: 等待標籤更新的秒數
+    /// - Returns: 對帳狀態列標籤是否在逾時前包含指定文字
+    func waitForReconciliationLabel(containing text: String, timeout: TimeInterval = 10) -> Bool {
+        reconciliationRow.wait(
+            for: NSPredicate(format: "label CONTAINS %@", text),
+            timeout: timeout
+        )
+    }
+
     /// 等待幣別列出現後讀取 ISO 幣別代碼
     ///
     /// - Returns: 幣別列的可及性值；找不到列或讀不到值時為缺值
@@ -187,13 +219,14 @@ extension OrderEditScreen {
         )
     }
 
-    /// 點客戶名稱欄後按 return 送出，走一般鍵盤的收起路徑
+    /// 點客戶名稱欄後按 return 收起鍵盤
     ///
     /// - Parameters:
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func submitCustomerName(
+    /// - Note: 會先點客戶名稱欄，和欄位沒有焦點就直接返回的 `dismissCustomerKeyboard(file:line:)` 不同
+    func pressReturnInCustomerField(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
@@ -328,8 +361,7 @@ extension OrderEditScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> OptionPickerScreen {
-        let row = app.descendants(matching: .any)[BLAccessibilityID.OrderEdit.categoryRow]
-        return try tapPickerRow(row, file: file, line: line)
+        return try tapPickerRow(categoryRow, file: file, line: line)
     }
 
     /// 開啟付款方式選擇器
@@ -345,6 +377,20 @@ extension OrderEditScreen {
         line: UInt = #line
     ) throws(UITestError) -> OptionPickerScreen {
         return try tapPickerRow(paymentRow(), file: file, line: line)
+    }
+
+    /// 開啟對帳狀態選擇器，只有付款方式是銀行匯款時才有這一列
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 已就緒的目的地 Page Object
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func openReconciliationPicker(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> OptionPickerScreen {
+        return try tapPickerRow(reconciliationRow, file: file, line: line)
     }
 
     /// 露出付款方式列供讀取狀態，不點擊
@@ -456,7 +502,7 @@ extension OrderEditScreen {
             return
         }
         try field.dismissKeyboardByReturn(in: app, file: file, line: line)
-        let hasDismissed = Polling.wait(timeout: 5) {
+        let hasDismissed = Polling().wait(timeout: 5) {
             !app.keyboards.firstMatch.exists
                 && !app.isNumericPopoverPresented
                 && !field.hasKeyboardFocus
@@ -508,13 +554,13 @@ extension OrderEditScreen {
         }
     }
 
-    /// 點數字鍵盤工具列的完成鍵
+    /// 收起實付金額欄的數字鍵盤
     ///
     /// - Parameters:
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func tapNumericKeyboardDone(
+    func dismissChargedAmountKeyboard(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
@@ -660,6 +706,98 @@ extension OrderEditScreen {
         element(withIdentifierPrefix: BLAccessibilityID.OrderEdit.feeRow(name))
     }
 
+    /// 長按客戶名稱欄叫出系統文字選單
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 客戶名稱欄框線未穩定或仍不可點時丟出測試錯誤
+    /// - Note: 不等待選單出現，由 `tapTextMenuItem` 等待要點的項目
+    func openCustomerTextMenu(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let field = customerField
+        guard field.waitUntilStableAndHittable(timeout: 5) else {
+            try app.stopWithDiagnostics("長按前客戶名稱欄框線未穩定或仍不可點", file: file, line: line)
+        }
+        field.press(forDuration: 1.2)
+    }
+
+    /// 點系統文字選單的指定項目
+    ///
+    /// - Parameters:
+    ///   - label: 項目的顯示文字，系統項目沒有 App 可指定的 identifier
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 選單項目沒有出現或不可點時丟出測試錯誤
+    func tapTextMenuItem(
+        _ label: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let item = app.menuItems[label].firstMatch
+        guard item.waitUntilHittable(timeout: 10) else {
+            try app.stopWithDiagnostics("系統文字選單沒有可點的「\(label)」", file: file, line: line)
+        }
+        try item.tapAfterWaiting(in: app, file: file, line: line)
+    }
+
+    /// 指定序位的照片縮圖
+    ///
+    /// - Parameter index: 照片縮圖的序位
+    /// - Returns: 對應的縮圖元素，不存在時元素的 `exists` 為 `false`
+    func photoThumbnail(index: Int) -> XCUIElement {
+        app.descendants(matching: .any)[BLAccessibilityID.OrderEdit.photoThumbnail(index: index)]
+    }
+
+    /// 取得指定序位照片縮圖右上角的刪除鈕
+    ///
+    /// - Parameter index: 照片的序位
+    /// - Returns: 對應的刪除鈕
+    func photoDeleteButton(index: Int) -> XCUIElement {
+        app.buttons[BLAccessibilityID.OrderEdit.photoDeleteButton(index: index)].firstMatch
+    }
+
+    /// 以慢速拖曳把指定序位的照片縮圖捲進表單可見範圍，不點擊
+    ///
+    /// - Parameters:
+    ///   - index: 照片縮圖的序位
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 捲動後照片縮圖仍不可點時丟出測試錯誤
+    /// - Note: 不用整頁滑動，避免鍵盤顯示中時把聚焦的欄位帶出畫面
+    func revealPhotoThumbnail(
+        index: Int,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let thumbnail = photoThumbnail(index: index)
+        guard revealInForm(thumbnail), thumbnail.waitUntilStableAndHittable(timeout: 2) else {
+            try app.stopWithDiagnostics("捲動後仍找不到可點的照片縮圖", file: file, line: line)
+        }
+    }
+
+    /// 點指定序位照片縮圖右上角的刪除鈕
+    ///
+    /// - Parameters:
+    ///   - index: 照片的序位
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 刪除鈕不存在或不可點時丟出測試錯誤
+    /// - Note: 不等待照片移除，由呼叫端確認
+    func tapPhotoDeleteButton(
+        index: Int,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let button = photoDeleteButton(index: index)
+        guard button.waitUntilHittable(timeout: 10) else {
+            try app.stopWithDiagnostics("找不到可點的照片刪除鈕", file: file, line: line)
+        }
+        try button.tapAfterWaiting(in: app, file: file, line: line)
+    }
+
     /// 捲到照片區並點指定序位的照片縮圖，開啟照片檢視器
     ///
     /// - Parameters:
@@ -674,9 +812,7 @@ extension OrderEditScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> PhotoViewerScreen {
-        let thumbnail = app.descendants(matching: .any)[
-            BLAccessibilityID.OrderEdit.photoThumbnail(index: index)
-        ]
+        let thumbnail = photoThumbnail(index: index)
         if !waitForFormElement(thumbnail, isSwipingUp: true),
            !app.waitUntilHittableByScrolling(thumbnail, within: rootElement) {
             try app.stopWithDiagnostics("捲到照片區底端或達上限後仍找不到可點的照片縮圖", file: file, line: line)
@@ -685,6 +821,24 @@ extension OrderEditScreen {
         let screen = PhotoViewerScreen(app: app)
         try screen.requireReady(file: file, line: line)
         return screen
+    }
+
+    /// 判定工具列的取消目前是否可用
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 取消按鈕是否可用
+    /// - Throws: 取消按鈕逾時仍不存在時丟出測試錯誤
+    func isCancelEnabled(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> Bool {
+        let button = app.buttons[BLAccessibilityID.OrderEdit.cancelButton]
+        if !button.waitForExistence(timeout: 10) {
+            try app.stopWithDiagnostics("找不到訂單表單的取消按鈕", file: file, line: line)
+        }
+        return button.isEnabled
     }
 
     /// 判定儲存按鈕目前是否可用
@@ -715,18 +869,18 @@ extension OrderEditScreen {
     ///
     /// - Parameters:
     ///   - field: 實付、無卡折抵、無卡補款欄位或區段底部的檢核訊息
-    ///   - isScrollingDown: 是否由表單上方向下尋找欄位
+    ///   - isSwipingUp: 是否向上滑動，由表單上方向下尋找欄位
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
     func revealPaymentField(
         _ field: XCUIElement,
-        isScrollingDown: Bool,
+        isSwipingUp: Bool,
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
         let hasRevealed: Bool
-        if isScrollingDown {
+        if isSwipingUp {
             hasRevealed = waitForFormElementGently(field)
         } else {
             hasRevealed = app.waitUntilFullyVisibleByGentleDrag(
@@ -786,6 +940,16 @@ private extension OrderEditScreen {
     /// 訂單來源選擇列，供點擊與標籤等待共用
     var sourceRow: XCUIElement {
         app.descendants(matching: .any)[BLAccessibilityID.OrderEdit.sourceRow]
+    }
+
+    /// 商品類別選擇列，供點擊與標籤等待共用
+    var categoryRow: XCUIElement {
+        app.descendants(matching: .any)[BLAccessibilityID.OrderEdit.categoryRow]
+    }
+
+    /// 對帳狀態選擇列，供點擊與標籤等待共用
+    var reconciliationRow: XCUIElement {
+        app.descendants(matching: .any)[BLAccessibilityID.OrderEdit.reconciliationRow]
     }
 
     /// 依元素類型取得付款方式選擇列

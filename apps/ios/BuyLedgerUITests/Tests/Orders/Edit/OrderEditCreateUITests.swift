@@ -22,6 +22,7 @@ final class OrderEditCreateUITests: BLUITestCase {
     /// 選取的商品類別 (`lookupsOnly` 主檔既有項目)
     private let category = "美妝"
 
+    // spectra-scenario: ui-test-element-identity / The currency of a new order is read from the row's value
     /// 驗證預設幣別為日圓時，從訂單分頁新增的表單以 ISO 代碼 JPY 表示幣別
     ///
     /// - Throws: 必要的 UI 操作或幣別不符時丟出 UITestError.stopped
@@ -32,7 +33,7 @@ final class OrderEditCreateUITests: BLUITestCase {
 
         // When
         let edit = try orders.tapAddOrder()
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
 
         // Then
         try assertCurrencyIsJapaneseYen(edit, in: app)
@@ -45,7 +46,7 @@ final class OrderEditCreateUITests: BLUITestCase {
         // Given
         let app = try launchWithJapaneseYenDefault()
         let edit = try OrdersScreen(app: app).open().tapAddOrder()
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
 
         // When
         let picker = try edit.openCategoryPicker()
@@ -65,7 +66,7 @@ final class OrderEditCreateUITests: BLUITestCase {
 
         // When
         let edit = try dashboard.tapCreateFirstOrder()
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
 
         // Then
         try assertCurrencyIsJapaneseYen(edit, in: app)
@@ -80,7 +81,7 @@ final class OrderEditCreateUITests: BLUITestCase {
         let dashboard = try DashboardScreen(app: app).open()
         try requireCondition(dashboard.waitUntilReady(), in: app, "首頁未就緒")
         let edit = try dashboard.tapCreateFirstOrder()
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
 
         // When
         let picker = try edit.openCategoryPicker()
@@ -109,6 +110,7 @@ final class OrderEditCreateUITests: BLUITestCase {
         XCTAssertTrue(edit.waitForSaveEnabled(), "填完客戶名、來源與類別後儲存仍不可用")
     }
 
+    // spectra-scenario: sheet-nested-presentation / Save closes the order editor after selecting through pickers
     /// 驗證填完必填與實付金額後儲存，表單關閉且清單出現客戶為測試客戶的新訂單列
     ///
     /// - Throws: 必要的 UI 操作或欄位輸入失敗時丟出 UITestError.stopped

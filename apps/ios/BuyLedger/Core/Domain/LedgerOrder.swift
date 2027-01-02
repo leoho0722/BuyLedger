@@ -12,9 +12,6 @@ struct LedgerOrder: Codable, Equatable, Identifiable, Sendable {
 
     // MARK: - Properties
 
-    /// 單筆訂單可附加的照片張數上限
-    static let maxPhotoCount = 5
-
     /// 訂單編號
     let id: String
 
@@ -101,7 +98,7 @@ extension LedgerOrder {
 
     /// 是否計入「類別收益」彙總
     var isCountedInCategoryBreakdown: Bool {
-        !isMergeResult && (OrderStatus.realizedStatuses.contains(status) || status == .merged)
+        !isMergeResult && (status.isRealized || status == .merged)
     }
 
     /// 費用計算用的基準金額：國外刷卡支付金額為商品成本加來源國當地運費，收款金額取實際收款
@@ -113,10 +110,10 @@ extension LedgerOrder {
         )
     }
 
-    /// 列表中的商品摘要，每項商品一行
-    var itemSummary: String {
+    /// 列表中的商品摘要，每項商品一行；沒有商品時為 `nil`
+    var itemSummary: String? {
         guard !items.isEmpty else {
-            return "未命名商品"
+            return nil
         }
 
         return items.map { "\($0.name) x\($0.quantity)" }.joined(separator: "\n")
@@ -135,17 +132,6 @@ extension LedgerOrder {
 // MARK: - Internal Method
 
 extension LedgerOrder {
-
-    /// 篩出總覽本月損益、分析走勢與成本結構、客戶累計消費共用的營收歸屬訂單
-    ///
-    /// - Parameter orders: 要篩選的訂單
-    /// - Returns: 排除合併來源後的已實現訂單
-    static func revenueAttributionOrders(from orders: [LedgerOrder]) -> [LedgerOrder] {
-        let mergedSourceIDs = Set(orders.flatMap(\.mergedSourceIDs))
-        return orders.filter {
-            OrderStatus.realizedStatuses.contains($0.status) && !mergedSourceIDs.contains($0.id)
-        }
-    }
 
     /// 依付款方式主檔旗標正規化訂單上會影響損益的欄位
     ///
@@ -257,7 +243,7 @@ extension LedgerOrder {
     ///
     /// - Parameters:
     ///   - secondary: 副訂單 (使用者選定的那筆)
-    ///   - now: 合併當下時間；呼叫端應從 `@Dependency(\.date)` 取得
+    ///   - now: 合併當下時間
     ///   - isCardless: 由付款方式旗標判定是否為無卡付款
     /// - Returns: 合併後的訂單；客戶、訂單狀態、幣別、訂單來源與收款狀態沿用主訂單
     /// - Note: 編號在儲存時才產生，空字串表示尚未指派
@@ -475,7 +461,7 @@ private extension LedgerOrder {
         return entry.replacingValue(with: value)
     }
 
-    /// 算出合併後的數值；固定金額直接相加，比例依兩張訂單各自的基準金額加權平均並限制在 0 至 1
+    /// 算出合併後的數值；固定金額直接相加，比例依兩張訂單各自的基準金額加權平均
     ///
     /// - Parameters:
     ///   - entry: 主訂單的費用，主訂單沒有時為副訂單的費用
@@ -483,6 +469,8 @@ private extension LedgerOrder {
     ///   - entryBases: `entry` 所屬訂單的基準金額
     ///   - counterpartBases: 另一張訂單的基準金額
     /// - Returns: 合併後的數值；兩邊基準金額都是 0 時沿用 `entry` 的數值
+    /// - Note: 兩邊比例相同，或只有一邊有基準金額時，沿用該比例，不加權也不捨入
+    /// - Note: 加權後的比例與手動輸入相同，捨入到百分比兩位小數；結果一律限制在 0 至 1
     func mergedValue(
         _ entry: OrderFeeEntry,
         counterpart: OrderFeeEntry?,
@@ -499,7 +487,27 @@ private extension LedgerOrder {
         guard totalWeight > 0 else {
             return entry.value
         }
-        let weightedTotal = entry.value * entryWeight + counterpartValue * counterpartWeight
-        return entry.replacingValue(with: weightedTotal / totalWeight).clampedToValidRange().value
+        let mergedEntry: OrderFeeEntry
+        if entry.value == counterpartValue || counterpartWeight == 0 {
+            mergedEntry = entry
+        } else if entryWeight == 0 {
+            mergedEntry = entry.replacingValue(with: counterpartValue)
+        } else {
+            let weightedTotal = entry.value * entryWeight + counterpartValue * counterpartWeight
+            // 只在換成百分比時捨入一次，先捨入到其他位數會進位兩次
+            mergedEntry = entry.replacingValue(withPercentage: weightedTotal / totalWeight * 100)
+        }
+        return mergedEntry.clampedToValidRange().value
+    }
+}
+
+extension [LedgerOrder] {
+
+    /// 篩出總覽本月損益、分析走勢與成本結構、客戶累計消費共用的營收歸屬訂單
+    ///
+    /// - Returns: 排除合併來源後的已實現訂單
+    func revenueAttributionOrders() -> [LedgerOrder] {
+        let mergedSourceIDs = Set(flatMap(\.mergedSourceIDs))
+        return filter { $0.status.isRealized && !mergedSourceIDs.contains($0.id) }
     }
 }

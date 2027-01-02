@@ -8,7 +8,7 @@
 import Foundation
 
 /// 客戶的分級 (新客、常客、VIP)，顯示在客戶名單的列與 Top 卡片上
-enum CustomerTier: String, Codable, Sendable {
+enum CustomerTier: String, CaseIterable, Codable, Sendable {
 
     /// 新客戶
     case new

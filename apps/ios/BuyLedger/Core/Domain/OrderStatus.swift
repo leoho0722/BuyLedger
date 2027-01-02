@@ -39,40 +39,22 @@ enum OrderStatus: String, CaseIterable, Codable, Sendable {
 
     /// 已合併到其他訂單
     case merged
-
-    // MARK: - Properties
-
-    /// 視為「已實現」的訂單狀態集合，為收益統計的單一事實來源
-    static let realizedStatuses: Set<OrderStatus> = [
-        .confirmed,
-        .purchased,
-        .shipping,
-        .partiallyArrived,
-        .arrived,
-        .delivered,
-        .pickedUp,
-    ]
-
-    /// 視為「進行中」的訂單狀態集合，為側邊欄徽章與總覽進行中筆數的單一事實來源
-    static let activeStatuses: Set<OrderStatus> = [
-        .confirmed,
-        .purchased,
-        .shipping,
-        .partiallyArrived,
-        .arrived,
-    ]
-
-    /// 視為「已到貨」的訂單狀態集合，為開團到貨進度的單一事實來源
-    static let deliveryStatuses: Set<OrderStatus> = [
-        .arrived,
-        .delivered,
-        .pickedUp,
-    ]
 }
 
 // MARK: - Computed Properties
 
 extension OrderStatus {
+
+    /// 是否為「已實現」的狀態，為收益統計的單一事實來源
+    var isRealized: Bool {
+        switch self {
+        case .confirmed, .purchased, .shipping, .partiallyArrived, .arrived, .delivered, .pickedUp:
+            true
+
+        case .quoting, .cancelled, .merged:
+            false
+        }
+    }
 
     /// 顯示在介面中的狀態名稱
     var title: LocalizedStringResource {

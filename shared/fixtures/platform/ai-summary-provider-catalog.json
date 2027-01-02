@@ -1,0 +1,21 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "defaultProviderId" : "anthropic",
+        "providers" : [
+          {
+            "defaultModel" : "claude-sonnet-5-6",
+            "id" : "anthropic"
+          }
+        ]
+      },
+      "input" : {
+
+      },
+      "name" : "catalog"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "ai-summary-provider-catalog"
+}

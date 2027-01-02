@@ -19,9 +19,10 @@ struct DesignSystemSourceScanScaledMetricTests {
     ) {
         // Given
         let scaledParameters: [String: Set<String>] = ["BLSparkline": ["height"]]
+        let scanner = DesignSystemSourceScaledMetricScanner(sources: SwiftSourceSnapshot())
 
         // When
-        let lineNumbers = DesignSystemSourceScaledMetricScanner.doubleScaledArgumentLineNumbers(
+        let lineNumbers = scanner.doubleScaledArgumentLineNumbers(
             in: scenario.source,
             scaledParameters: scaledParameters
         )
@@ -36,10 +37,13 @@ struct DesignSystemSourceScanScaledMetricTests {
     @Test
     func scaledComponentParameters_掃描設計系統元件_辨識圖表高度參數() throws {
         // Given
-        let scan = DesignSystemSourceScaledMetricScanner.scaledComponentParameters
+        let scanner = DesignSystemSourceScaledMetricScanner(
+            sources: try GuardSourceSnapshots.designSystemStrippedApp.get()
+        )
+        let scan = scanner.scaledComponentParameters
 
         // When
-        let parameters = try scan()
+        let parameters = scan()
 
         // Then
         #expect(parameters["BLBarChart"] == ["height"])
@@ -53,15 +57,17 @@ struct DesignSystemSourceScanScaledMetricTests {
     @Test
     func doubleScaledArgumentViolations_傳入元件自行縮放的參數_使用基準值() throws {
         // Given
-        let scan = DesignSystemSourceScaledMetricScanner.doubleScaledArgumentViolations
+        let sources = try GuardSourceSnapshots.designSystemStrippedApp.get()
+        let scan = DesignSystemSourceScaledMetricScanner(sources: sources)
+            .doubleScaledArgumentViolations
 
         // When
-        let violations = try scan()
+        let violations = scan()
 
         // Then
         #expect(
             violations.isEmpty,
-            "以下位置把 `@ScaledMetric` 屬性傳進元件自行縮放的參數，會放大兩次，應改傳基準點數：\(DesignSystemSourceScanner.describe(violations))"
+            "以下位置把 `@ScaledMetric` 屬性傳進元件自行縮放的參數，會放大兩次，應改傳基準點數：\(DesignSystemSourceScanner(sources: sources).describe(violations))"
         )
     }
 }

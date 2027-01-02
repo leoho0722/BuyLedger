@@ -8,37 +8,42 @@
 import Foundation
 
 /// 訂單來源設定不合法的原因，編輯訂單來源的表單與服務共用同一組判斷
-enum OrderSourceConfigurationViolation: Equatable, Sendable {
+struct OrderSourceConfigurationViolation: Equatable, Sendable {
 
-    /// 同一個費用項目同時出現在訂單來源自身的費用與某個接受的付款方式
-    ///
-    /// - Parameter feeItemName: 重複出現的費用項目名稱
-    case feeItemOnSourceAndPaymentMethod(feeItemName: String)
+    // MARK: - Properties
 
-    /// 同一個費用項目在同一個費用清單內出現多次
-    ///
-    /// - Parameter feeItemName: 重複出現的費用項目名稱
-    case duplicateFeeItem(feeItemName: String)
+    /// 不合法的種類
+    let kind: Kind
 
-    /// 同一個付款方式在接受清單內出現多次
-    ///
-    /// - Parameter paymentMethodName: 重複出現的付款方式名稱
-    case duplicateAcceptedPaymentMethod(paymentMethodName: String)
+    /// 原因指向的費用項目或付款方式名稱
+    let itemName: String
+}
 
-    /// 引用了費用項目主檔沒有的費用項目
-    ///
-    /// - Parameter feeItemName: 不存在的費用項目名稱
-    case unknownFeeItem(feeItemName: String)
+// MARK: - Nested Types
 
-    /// 引用了付款方式主檔沒有的付款方式
-    ///
-    /// - Parameter paymentMethodName: 不存在的付款方式名稱
-    case unknownPaymentMethod(paymentMethodName: String)
+extension OrderSourceConfigurationViolation {
 
-    /// 費用的數值依該費用項目的計算方式不合法：比例不在 0 至 1 之間，或固定金額為負數
-    ///
-    /// - Parameter feeItemName: 數值不合法的費用項目名稱
-    case invalidValue(feeItemName: String)
+    /// 不合法的種類
+    enum Kind: Equatable, Sendable {
+
+        /// 同一個費用項目同時出現在訂單來源自身的費用與某個接受的付款方式
+        case feeItemOnSourceAndPaymentMethod
+
+        /// 同一個費用項目在同一個費用清單內出現多次
+        case duplicateFeeItem
+
+        /// 同一個付款方式在接受清單內出現多次
+        case duplicateAcceptedPaymentMethod
+
+        /// 引用了費用項目主檔沒有的費用項目
+        case unknownFeeItem
+
+        /// 引用了付款方式主檔沒有的付款方式
+        case unknownPaymentMethod
+
+        /// 費用的數值依該費用項目的計算方式不合法：比例不在 0 至 1 之間，或固定金額為負數
+        case invalidValue
+    }
 }
 
 // MARK: - Computed Properties
@@ -47,41 +52,41 @@ extension OrderSourceConfigurationViolation {
 
     /// 不變式被違反時的說明文字，表單與一次性通知共用，名稱帶入位置參數
     var message: LocalizedStringResource {
-        switch self {
-        case .feeItemOnSourceAndPaymentMethod(let feeItemName):
+        switch kind {
+        case .feeItemOnSourceAndPaymentMethod:
             LocalizedStringResource(
                 "orders.lookup.message.orderSourceFeeOnBoth",
-                defaultValue: "\(feeItemName)"
+                defaultValue: "\(itemName)"
             )
 
-        case .duplicateFeeItem(let feeItemName):
+        case .duplicateFeeItem:
             LocalizedStringResource(
                 "orders.lookup.message.orderSourceFeeDuplicate",
-                defaultValue: "\(feeItemName)"
+                defaultValue: "\(itemName)"
             )
 
-        case .duplicateAcceptedPaymentMethod(let paymentMethodName):
+        case .duplicateAcceptedPaymentMethod:
             LocalizedStringResource(
                 "orders.lookup.message.orderSourcePaymentDuplicate",
-                defaultValue: "\(paymentMethodName)"
+                defaultValue: "\(itemName)"
             )
 
-        case .unknownFeeItem(let feeItemName):
+        case .unknownFeeItem:
             LocalizedStringResource(
                 "orders.lookup.message.orderSourceFeeUnknown",
-                defaultValue: "\(feeItemName)"
+                defaultValue: "\(itemName)"
             )
 
-        case .unknownPaymentMethod(let paymentMethodName):
+        case .unknownPaymentMethod:
             LocalizedStringResource(
                 "orders.lookup.message.orderSourcePaymentUnknown",
-                defaultValue: "\(paymentMethodName)"
+                defaultValue: "\(itemName)"
             )
 
-        case .invalidValue(let feeItemName):
+        case .invalidValue:
             LocalizedStringResource(
                 "orders.lookup.message.orderSourceFeeInvalidValue",
-                defaultValue: "\(feeItemName)"
+                defaultValue: "\(itemName)"
             )
         }
     }

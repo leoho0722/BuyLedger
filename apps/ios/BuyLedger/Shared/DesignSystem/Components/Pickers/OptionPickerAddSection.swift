@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// 顯示新增入口並處理名稱輸入，付款方式編輯交由宿主推入
+/// 顯示新增入口並處理名稱輸入，宿主自己的新增表單由宿主顯示
 struct OptionPickerAddSection: View {
 
     // MARK: - Properties
@@ -24,20 +24,29 @@ struct OptionPickerAddSection: View {
     /// 新增項目的輸入方式與送出回呼
     let addition: OptionPickerSheet.Addition
 
-    /// 請宿主推入付款方式編輯器
-    let onPaymentMethodRequested: () -> Void
-
     // MARK: - Body
 
-    /// 顯示新增選項列與名稱輸入對話框
+    /// 顯示新增選項列，以 alert 輸入名稱時一併掛上對話框
     var body: some View {
-        Section {
-            addButton
-        }
-        .alert(prompt.title, isPresented: $isAddAlertPresented) {
-            alertActions
-        } message: {
-            Text(prompt.message)
+        switch addition {
+        case .prompt(let prompt, _):
+            Section {
+                addButton(prompt.buttonTitle) {
+                    draft = ""
+                    isAddAlertPresented = true
+                }
+            }
+            .alert(prompt.title, isPresented: $isAddAlertPresented) {
+                alertActions(prompt)
+            } message: {
+                Text(prompt.message)
+            }
+
+        case .button(let title, let isEnabled, let onTap):
+            Section {
+                addButton(title, action: onTap)
+                    .disabled(!isEnabled)
+            }
         }
     }
 }
@@ -46,19 +55,30 @@ struct OptionPickerAddSection: View {
 
 private extension OptionPickerAddSection {
 
-    /// 開啟目前模式對應的新增入口
-    var addButton: some View {
+    /// 新增選項列
+    ///
+    /// - Parameters:
+    ///   - title: 按鈕的標題
+    ///   - action: 點擊時執行
+    /// - Returns: 帶加號的按鈕
+    func addButton(
+        _ title: LocalizedStringResource,
+        action: @escaping () -> Void
+    ) -> some View {
         Button {
-            triggerAdd()
+            action()
         } label: {
-            Label(prompt.buttonTitle, systemImage: "plus.circle.fill")
+            Label(title, systemImage: "plus.circle.fill")
         }
         .accessibilityIdentifier(BLAccessibilityID.OptionPicker.addButton)
     }
 
     /// 新增名稱的輸入欄、確認與取消操作
+    ///
+    /// - Parameter prompt: 輸入畫面的文案
+    /// - Returns: alert 內的欄位與按鈕
     @ViewBuilder
-    var alertActions: some View {
+    func alertActions(_ prompt: OptionPickerSheet.AddPrompt) -> some View {
         TextField(prompt.placeholder, text: $draft)
             .accessibilityIdentifier(BLAccessibilityID.OptionPicker.addAlertNameField)
             .textInputAutocapitalization(.never)
@@ -80,26 +100,6 @@ private extension OptionPickerAddSection {
 // MARK: - Private Method
 
 private extension OptionPickerAddSection {
-
-    /// 目前新增入口的按鈕與輸入文案
-    var prompt: OptionPickerSheet.AddPrompt {
-        switch addition {
-        case .prompt(let prompt, _), .paymentMethod(let prompt, _):
-            return prompt
-        }
-    }
-
-    /// 依新增模式開啟名稱輸入或請宿主推入編輯器
-    func triggerAdd() {
-        switch addition {
-        case .prompt:
-            draft = ""
-            isAddAlertPresented = true
-
-        case .paymentMethod:
-            onPaymentMethodRequested()
-        }
-    }
 
     /// 送出修剪後的名稱、清空草稿並關閉選擇器
     func addDraft() {
@@ -125,12 +125,11 @@ private extension OptionPickerAddSection {
                 .init(
                     buttonTitle: "orders.edit.label.addCategory",
                     title: "orders.edit.label.addItemCategory",
-                    message: "orders.edit.message.enterNewProduct",
+                    message: "orders.edit.message.enterNewItemCategory",
                     placeholder: "orders.edit.label.categoryName"
                 )
             ) { _ in
             }
-        ) {
-        }
+        )
     }
 }

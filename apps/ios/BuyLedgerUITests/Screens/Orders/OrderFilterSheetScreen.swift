@@ -21,6 +21,11 @@ struct OrderFilterSheetScreen {
 
 extension OrderFilterSheetScreen {
 
+    /// 類別搜尋欄的清除鈕，搜尋欄有文字時才存在
+    var filterSearchClearButton: XCUIElement {
+        app.buttons[BLAccessibilityID.Orders.filterSearchClearButton].firstMatch
+    }
+
     /// 篩選 sheet 的類別搜尋欄
     var filterSearchField: XCUIElement {
         app.textFields[BLAccessibilityID.Orders.filterSearchField].firstMatch
@@ -33,7 +38,7 @@ extension OrderFilterSheetScreen {
 
     /// 類別搜尋欄是否仍有文字，以清除鈕是否存在判斷
     var hasFilterSearchText: Bool {
-        app.buttons[BLAccessibilityID.Orders.filterSearchClearButton].firstMatch.exists
+        filterSearchClearButton.exists
     }
 
     /// 類別搜尋欄目前的輸入值，空欄時回傳空字串
@@ -210,6 +215,15 @@ extension OrderFilterSheetScreen {
         )
     }
 
+    /// 量測元素排版時的大小；sheet 沒有展開到全高時，系統會把整個 sheet 縮小後顯示
+    ///
+    /// - Parameter element: sheet 內的元素
+    /// - Returns: 還原縮小比例的框線，只能用來判斷大小，不能用來比較位置
+    func layoutFrame(of element: XCUIElement) -> CGRect {
+        let scale = filterSheet.frame.width / app.windows.firstMatch.frame.width
+        return element.frame.applying(CGAffineTransform(scaleX: 1 / scale, y: 1 / scale))
+    }
+
     /// 在類別搜尋欄輸入文字
     ///
     /// - Parameters:
@@ -224,12 +238,10 @@ extension OrderFilterSheetScreen {
     ) throws(UITestError) {
         let field = filterSearchField
         try ensureFilterSheetExpanded(for: field, file: file, line: line)
-        let clearID = BLAccessibilityID.Orders.filterSearchClearButton
-        let clearButton = app.buttons[clearID].firstMatch
         try app.typeSearchText(
             text,
             into: field,
-            clearButton: clearButton,
+            clearButton: filterSearchClearButton,
             file: file,
             line: line
         )
@@ -245,9 +257,7 @@ extension OrderFilterSheetScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        let buttonID = BLAccessibilityID.Orders.filterSearchClearButton
-        let button = app.buttons[buttonID].firstMatch
-        try button.tapAfterWaiting(in: app, file: file, line: line)
+        try filterSearchClearButton.tapAfterWaiting(in: app, file: file, line: line)
     }
 
     /// 點篩選 sheet 的「清除篩選」
@@ -307,7 +317,7 @@ extension OrderFilterSheetScreen {
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func filterSheetBlocksSwipeDismiss(
+    func expectFilterSheetBlocksSwipeDismiss(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
@@ -395,7 +405,7 @@ private extension OrderFilterSheetScreen {
                 start.press(forDuration: 0.1, thenDragTo: destination)
             }
 
-            let hasExpanded = Polling.wait(timeout: 2, interval: 0.1) {
+            let hasExpanded = Polling().wait(timeout: 2, interval: 0.1) {
                 guard let current = filterSheet.snapshotFrame else {
                     return false
                 }

@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/10/8.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
 import SwiftUI
 
 /// 訂單歸團與收款狀態區段
@@ -13,8 +13,14 @@ struct OrderEditCampaignSection: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrderEditFeature>
+    /// 表單目前顯示的內容
+    let editor: OrderEditEditor
+
+    /// 輸入元件的綁定
+    let bindings: OrderEditBindings
+
+    /// 把使用者的操作交給訂單表單的共用 Store
+    let send: OrderEditStoreFactory.Send
 
     // MARK: - Body
 
@@ -33,22 +39,22 @@ private extension OrderEditCampaignSection {
     /// 單選或多選開團入口與系統分段收款選單
     @ViewBuilder
     var fields: some View {
-        if store.isMergeContext {
+        if editor.flags.isMergeContext {
             // 合併情境由選擇列推入開團多選畫面
             campaignPickerRow
         } else {
-            Picker("orders.detail.title.campaigns", selection: campaignSelectionBinding) {
+            Picker("orders.detail.title.campaigns", selection: bindings.campaignName) {
                 Text("orders.detail.label.unassigned")
                     .tag("")
 
-                ForEach(pickerStore.options.campaigns, id: \.self) {
+                ForEach(editor.options.campaigns, id: \.self) {
                     Text($0)
                         .tag($0)
                 }
             }
         }
 
-        Picker("orders.edit.label.paymentStatus", selection: $store.draft.paymentReceiptStatus) {
+        Picker("orders.edit.label.paymentStatus", selection: bindings.paymentReceiptStatus) {
             ForEach(PaymentReceiptStatus.allCases) {
                 Text($0.title)
                     .tag($0)
@@ -61,19 +67,19 @@ private extension OrderEditCampaignSection {
     var campaignPickerRow: some View {
         OrderEditSelectionRow(
             title: "orders.detail.title.campaigns",
-            identifier: BLAccessibilityID.OrderEdit.campaignRow
+            identifier: BLAccessibilityID.OrderEdit.campaignRow,
+            valueAlignment: .trailing
         ) {
-            pickerStore.send(.view(.campaignPickerTapped))
+            send(SharedPresentation.orderedit.OrderEditIntent.PickerOpened(picker: .CAMPAIGN))
         } value: {
             campaignsValue
-                .multilineTextAlignment(.trailing)
         }
     }
 
     /// 開團列的值：未歸團走本地化，已選開團名稱以 verbatim 顯示
     @ViewBuilder
     var campaignsValue: some View {
-        switch store.campaignsDisplayText {
+        switch editor.campaignsDisplayText {
         case .unassigned:
             Text("orders.detail.label.unassigned")
 
@@ -83,40 +89,20 @@ private extension OrderEditCampaignSection {
     }
 }
 
-// MARK: - Private Method
-
-private extension OrderEditCampaignSection {
-
-    /// 只負責選項清單、選擇器路由與選取請求的子 store
-    var pickerStore: StoreOf<OrderEditPickersFeature> {
-        store.scope(\.pickers, action: \.pickers)
-    }
-
-    /// 單選開團的綁定，空字串代表未歸團
-    var campaignSelectionBinding: Binding<String> {
-        Binding {
-            store.draft.campaignNames.first ?? ""
-        } set: {
-            pickerStore.send(.view(.campaignSelected($0)))
-        }
-    }
-}
-
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview {
-    if let id = UUID(uuidString: "00000000-0000-0000-0000-000000000000") {
-        Form {
-            OrderEditCampaignSection(
-                store: Store(
-                    initialState: OrderEditFeature.State(
-                        id: id,
-                        currentDate: Date(timeIntervalSince1970: 0)
-                    )
-                ) {
-                    OrderEditFeature()
-                }
-            )
-        }
+    let host = OrderEditStoreFactory.Handle(fixed: .sample).host
+
+    Form {
+        OrderEditCampaignSection(
+            editor: .sample,
+            bindings: OrderEditBindings(host: host, editor: .sample),
+            send: { _ in }
+        )
     }
 }
+
+#endif

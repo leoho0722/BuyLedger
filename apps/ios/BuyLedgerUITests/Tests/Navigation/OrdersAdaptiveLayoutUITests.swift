@@ -16,7 +16,8 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
     /// - Throws: 根導覽、訂單清單、路徑標記或詳情內容不符合預期時丟出測試錯誤
     /// - Note: 對應驗收矩陣 N2
     /// - Note: 只驗證 iPad 同 ID 保留
-    func testDetailSelectionChanged_並排選取後反覆轉向與改選_路徑與詳情同為當前訂單() throws {
+    // spectra-scenario: navigation-path-integrity / The same order survives both directions of a resize
+    func testTapOrder_並排選取後反覆轉向與改選_路徑與詳情同為當前訂單() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
         let navigator = AppNavigator(app: app)
@@ -72,8 +73,8 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
     /// - Note: 對應驗收矩陣 N3
     /// - Note: 寬版以未選取提示判定，收合版以清單可見判定
     /// - Note: 收合版的原生返回與返回後未選取由下列測試覆蓋
-    ///   `OrdersNavigationUITests.testDetailSelectionChanged_收合版選取訂單後原生返回_詳情顯示營收4980且path清空`
-    func testDetailSelectionChanged_首次進入訂單並轉向_點選前維持未選取() throws {
+    ///   `OrdersNavigationUITests.testTapOrder_收合版選取訂單後原生返回_詳情顯示營收4980且path清空`
+    func testOpen_首次進入訂單並轉向_點選前維持未選取() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
 
@@ -98,6 +99,8 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
         try requireDetailShows("BL-2604-017", in: app)
     }
 
+    // spectra-scenario: navigation-path-integrity / Filtering retains or clears the current order deterministically
+    // spectra-scenario: navigation-path-integrity / Regular detail column clears when search excludes the shown order
     /// 驗證搜尋仍命中已選訂單時保留選取與詳情，排除時清空路徑且搜尋恢復後不自動選取
     ///
     /// - Throws: 搜尋、路徑標記、詳情或無選取提示不符合預期時丟出測試錯誤
@@ -127,12 +130,12 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
 
         // Then
         let emptySelection = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "排除搜尋後 Orders path 標記不存在"
         )
         try requireCheckPassed(
-            IdentifierCheck.verify(expected: "", observed: emptySelection),
+            IdentifierCheck().verify(expected: "", observed: emptySelection),
             in: app
         )
         try assertUnselectedPromptVisible(orders, in: app)
@@ -142,17 +145,18 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
 
         // Then
         let restoredSelection = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "搜尋恢復後 Orders path 標記不存在"
         )
         try requireCheckPassed(
-            IdentifierCheck.verify(expected: "", observed: restoredSelection),
+            IdentifierCheck().verify(expected: "", observed: restoredSelection),
             in: app
         )
         try requireCondition(orders.hasOrder(orderID: "BL-2604-017"), in: app, "搜尋結果未恢復")
     }
 
+    // spectra-scenario: ui-test-element-identity / Enumeration-backed chip
     /// 驗證 iPhone 收合版的訂單篩選膠囊可捲動點選，點選後膠囊框線不進入底部分頁列與狀態列
     ///
     /// - Throws: 根導覽、膠囊列或框線不符合預期時丟出測試錯誤
@@ -176,7 +180,7 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
 
         // Then
         try requireCondition(
-            orders.isRegularStatusChipSelected("shipping"),
+            orders.isStatusChipSelected("shipping"),
             in: app,
             "捲動點選後狀態膠囊未選中"
         )
@@ -200,7 +204,7 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
             reservedRegions.append(statusBarFrame)
         }
         try requireCheckPassed(
-            BoundsCheck.verify(
+            BoundsCheck().verify(
                 frame: chipFrame,
                 container: window,
                 reservedRegions: reservedRegions
@@ -285,7 +289,7 @@ private extension OrdersAdaptiveLayoutUITests {
         line: UInt = #line
     ) throws(UITestError) {
         let detail = OrderDetailScreen(app: app)
-        let isExpectedOrder = Polling.wait(timeout: 10) { detail.displayedOrderID() == orderID }
+        let isExpectedOrder = Polling().wait(timeout: 10) { detail.displayedOrderID() == orderID }
         guard isExpectedOrder else {
             try app.stopWithDiagnostics("訂單詳情逾時仍未呈現編號 \(orderID)", file: file, line: line)
         }
@@ -306,8 +310,11 @@ private extension OrdersAdaptiveLayoutUITests {
         in orders: OrdersScreen,
         app: XCUIApplication
     ) throws(UITestError) {
-        let actual = try requireValue(orders.pathProjectedOrderID(), in: app, "Orders 導覽路徑標記不存在")
-        try requireCheckPassed(IdentifierCheck.verify(expected: orderID, observed: actual), in: app)
+        let actual = try requireValue(orders.selectedOrderID(), in: app, "Orders 導覽路徑標記不存在")
+        try requireCheckPassed(
+            IdentifierCheck().verify(expected: orderID, observed: actual),
+            in: app
+        )
     }
 
     /// 確認訂單未選取，且版面對應的未選取呈現可見
@@ -321,11 +328,11 @@ private extension OrdersAdaptiveLayoutUITests {
         in app: XCUIApplication
     ) throws(UITestError) {
         let selection = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "Orders path 選取標記不存在"
         )
-        try requireCheckPassed(IdentifierCheck.verify(expected: "", observed: selection), in: app)
+        try requireCheckPassed(IdentifierCheck().verify(expected: "", observed: selection), in: app)
         if try ordersLayout(in: app) == .regular {
             try assertUnselectedPromptVisible(orders, in: app)
         } else {
@@ -370,7 +377,11 @@ private extension OrdersAdaptiveLayoutUITests {
             "找不到並排訂單詳情內容錨點"
         )
         try requireCheckPassed(
-            BoundsCheck.verify(frame: detailFrame, container: window, reservedRegions: [listFrame]),
+            BoundsCheck().verify(
+                frame: detailFrame,
+                container: window,
+                reservedRegions: [listFrame]
+            ),
             in: app
         )
     }

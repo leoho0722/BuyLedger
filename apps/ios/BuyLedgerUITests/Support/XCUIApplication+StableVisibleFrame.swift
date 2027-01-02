@@ -9,7 +9,6 @@ import XCTest
 
 // MARK: - Nested Types
 
-@MainActor
 extension XCUIApplication {
 
     /// 同一份 accessibility snapshot 中的框線擷取結果
@@ -29,7 +28,6 @@ extension XCUIApplication {
 // MARK: - Internal Method
 
 /// 捲動元素並等待穩定框線的 UI 測試輔助方法
-@MainActor
 extension XCUIApplication {
 
     /// 從同一份根元素快照讀取多個 identifier 的有效框線

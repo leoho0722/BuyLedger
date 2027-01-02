@@ -8,6 +8,9 @@
 import Foundation
 
 /// BuyLedger 在發送網路請求時可能遇到的錯誤分類
+///
+/// 失敗直接交給呼叫端，不自動重試；唯一的例外是後端回 401 時，`BackendClient` 換新 App Check token
+/// 再送一次
 enum APIError: Error, Sendable {
 
     /// 網路層錯誤 (DNS 失敗、timeout 等)
@@ -22,13 +25,20 @@ enum APIError: Error, Sendable {
     /// - Parameter underlying: 解碼操作原本拋出的錯誤
     case decoding(underlying: any Error & Sendable)
 
-    /// API 業務錯誤 (HTTP 200 但 payload 帶 `result == "error"`)
-    /// - Parameter code: API 回傳的業務錯誤代碼
+    /// 後端無法確認請求來自沒有被改過的 App
+    /// - Parameter underlying: App Check 給不出 token 的原因；換新 token 後後端仍拒絕時為 `nil`
+    case appVerificationFailed(underlying: (any Error & Sendable)?)
+
+    /// 服務回報的業務錯誤
+    /// - Parameter code: 服務回報的業務錯誤代碼
     case apiError(code: String)
 
     /// API 配額耗盡
     case quotaExceeded
 
-    /// 找不到 API key 或 key 無效
+    /// 沒有憑證，或憑證無效、過期
     case invalidKey
+
+    /// 憑證有效，但沒有使用這項服務的權限
+    case permissionDenied
 }

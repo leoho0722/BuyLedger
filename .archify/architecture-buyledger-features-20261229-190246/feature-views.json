@@ -1,0 +1,698 @@
+[
+  {
+    "id": "app",
+    "label": "App 殼層",
+    "title": "App 殼層、啟動與鎖定",
+    "description": "聚焦啟動準備、阻擋與復原畫面、App 鎖定、收集同意，以及每個視窗的分頁與導覽。",
+    "diagram": "projects/buyledger/diagrams/app.html",
+    "points": [
+      [
+        "啟動與鎖定只有一份狀態",
+        "所有視窗共用一個 AppSession，啟動階段、鎖定、介面語言與收集同意都在 Kotlin 的 AppSessionStore。每個視窗各有一個 AppCoordinator，管分頁、導覽與寫入失敗的通知；資料可以使用時建立常駐分頁的 Store，不能使用時關閉各分頁的 Store。"
+      ],
+      [
+        "資料可以使用才建立 Store",
+        "MigrationLaunchPreparer 回報資料可以使用，或帶著原因的阻擋；可以使用之前不建立讀取帳本的 Store。阻擋畫面只列出該原因可以選的處置；App 鎖住時，會改變主要來源或讓資料看不到的處置要先通過本機驗證。"
+      ],
+      [
+        "鎖定蓋住畫面，不關閉 Store",
+        "啟用 App 鎖定時，進入背景就上鎖，回到前景時要求一次裝置本機驗證，沒有通過就維持鎖定並可以重新驗證。鎖定不會關閉任何共用 Store。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "建立 AppSession 並開始啟動準備",
+        "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSession.swift",
+        "line": 49,
+        "endLine": 76,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSession.swift#L49-L76"
+      },
+      {
+        "label": "依啟動階段、鎖定與同意切換畫面",
+        "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift",
+        "line": 24,
+        "endLine": 77,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift#L24-L77"
+      },
+      {
+        "label": "資料能不能使用改變時建立或關閉 Store",
+        "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+        "line": 340,
+        "endLine": 361,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/App/AppCoordinator.swift#L340-L361"
+      },
+      {
+        "label": "上鎖與解鎖的規則",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionLockRules.kt",
+        "line": 13,
+        "endLine": 80,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionLockRules.kt#L13-L80"
+      },
+      {
+        "label": "啟動準備與處置",
+        "path": "apps/ios/BuyLedger/Core/Migration/Launch/MigrationLaunchPreparer.swift",
+        "line": 68,
+        "endLine": 110,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Core/Migration/Launch/MigrationLaunchPreparer.swift#L68-L110"
+      }
+    ]
+  },
+  {
+    "id": "orders",
+    "label": "訂單 Orders",
+    "title": "Orders 訂單架構",
+    "description": "追蹤訂單的清單、詳情、編輯與合併如何各由一個 Kotlin Store 負責，以及表單與合併如何先比對編輯前的內容，再把訂單與照片寫入共用資料庫。",
+    "diagram": "projects/buyledger/diagrams/orders.html",
+    "points": [
+      [
+        "四個畫面各有自己的 Store",
+        "清單、詳情、編輯與合併的狀態與邏輯都在 Kotlin Store，畫面只讀 ViewState 並送出意圖。OrdersCoordinator 決定目前的詳情、sheet、確認框與通知，合併選定之後由它改開確認表單。"
+      ],
+      [
+        "表單與合併寫入前先比對",
+        "表單更新與合併時，OrderRepository 寫入前比對編輯前讀到的內容。訂單在別處改過就不寫入，表單列出不同的欄位；已在別處刪除時，表單只能關閉。合併的任一筆來源改過或已刪除時，合併全部不寫入。"
+      ],
+      [
+        "照片檔與資料列的順序",
+        "PhotoService 把照片縮小後放進暫存目錄，儲存時由 PhotoFiles 先放好照片檔再寫列，先提交列再刪檔案，中途停止只會留下沒有人引用的檔案。不會存檔的暫存照片由 OrderEditStore 刪除。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "訂單 Coordinator 的輸出處理",
+        "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift",
+        "line": 503,
+        "endLine": 529,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift#L503-L529"
+      },
+      {
+        "label": "表單的儲存條件",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditReducer.kt",
+        "line": 207,
+        "endLine": 232,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditReducer.kt#L207-L232"
+      },
+      {
+        "label": "合併與更新的寫入比對",
+        "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/OrderRepository.kt",
+        "line": 171,
+        "endLine": 239,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/OrderRepository.kt#L171-L239"
+      },
+      {
+        "label": "照片檔與資料列的寫入順序",
+        "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoFiles.kt",
+        "line": 114,
+        "endLine": 163,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoFiles.kt#L114-L163"
+      },
+      {
+        "label": "收款、成本與獲利公式",
+        "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSummary.kt",
+        "line": 9,
+        "endLine": 129,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSummary.kt#L9-L129"
+      }
+    ]
+  },
+  {
+    "id": "campaigns",
+    "label": "開團 Campaigns",
+    "title": "Campaigns 開團架構",
+    "description": "追蹤開團的清單、詳情與表單如何寫入共用資料庫，以及結團、自動停止收單與行事曆提醒如何處理。",
+    "diagram": "projects/buyledger/diagrams/campaigns.html",
+    "points": [
+      [
+        "結團先確認再寫入",
+        "結團先詢問確認，再寫入結團日期，已結團時忽略。結團與變更狀態都先讀目前的開團，再以它為基底寫入。訂單的收款狀態另外經 OrderRepository 寫入。"
+      ],
+      [
+        "每個本地日評估一次停止收單",
+        "第一次讀到開團、回到前景或裝置時間大幅改變時評估，結單日過了的開團在隔天改為停止收單。別處已改過的開團略過；寫入失敗時停止並告知使用者，當天不再重試，隔天或重新啟動 App 後才會再評估。"
+      ],
+      [
+        "行事曆提醒依開團排隊",
+        "表單儲存成功後直接向 App 共用的 CampaignReminderQueue 要求提醒，同一個開團一次只處理一個，結果由同一個視窗的清單告知。重建提醒時，新事件的識別碼保存成功後才移除舊事件；保存失敗時移除剛建立的事件。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "結團與刪除的確認",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/campaigns/CampaignDetailReducer.kt",
+        "line": 289,
+        "endLine": 313,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/campaigns/CampaignDetailReducer.kt#L289-L313"
+      },
+      {
+        "label": "自動停止收單",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/campaigns/CampaignAutoCloser.kt",
+        "line": 12,
+        "endLine": 55,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/campaigns/CampaignAutoCloser.kt#L12-L55"
+      },
+      {
+        "label": "行事曆提醒的建立與移除",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/campaigns/CampaignReminderReconciler.kt",
+        "line": 123,
+        "endLine": 214,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/campaigns/CampaignReminderReconciler.kt#L123-L214"
+      },
+      {
+        "label": "開團的寫入比對與重名檢查",
+        "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/CampaignRepository.kt",
+        "line": 141,
+        "endLine": 170,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/CampaignRepository.kt#L141-L170"
+      },
+      {
+        "label": "系統行事曆的操作",
+        "path": "apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService.swift",
+        "line": 49,
+        "endLine": 125,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService.swift#L49-L125"
+      }
+    ]
+  },
+  {
+    "id": "dashboard",
+    "label": "總覽 Dashboard",
+    "title": "Dashboard 總覽架構",
+    "description": "總覽頁的統計由 Kotlin 的 DashboardStore 計算，SwiftUI 只顯示結果並送出意圖，導覽交給 AppCoordinator。",
+    "diagram": "projects/buyledger/diagrams/dashboard.html",
+    "points": [
+      [
+        "狀態與徽章",
+        "DashboardStore 持有畫面內容、進行中筆數、月目標與計算用的帳本。DashboardCoordinator 建立與關閉 Store，並把進行中的訂單筆數提供給訂單分頁的徽章。"
+      ],
+      [
+        "何時重新計算",
+        "帳本或月目標改變、App 回到前景或時間重大變更時，以當下的時間與裝置曆法重新計算。分頁不在畫面上而且已有統計時先略過，回到總覽再補算。"
+      ],
+      [
+        "讀取的守門與失敗",
+        "訂單與開團讀到同一個變更序號才送進 Store，避免混到舊內容。訂單讀取或計算失敗時保留已有的內容，還沒有內容才顯示失敗與重試；開團讀取失敗時沿用上一次讀到的開團。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "DashboardReducer",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/dashboard/DashboardReducer.kt",
+        "line": 47,
+        "endLine": 126,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/dashboard/DashboardReducer.kt#L47-L126"
+      },
+      {
+        "label": "DashboardCoordinator",
+        "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/DashboardCoordinator.swift",
+        "line": 11,
+        "endLine": 117,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/Dashboard/Presentation/DashboardCoordinator.swift#L11-L117"
+      },
+      {
+        "label": "DashboardView 依 screenState 切換",
+        "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardView.swift",
+        "line": 73,
+        "endLine": 103,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardView.swift#L73-L103"
+      },
+      {
+        "label": "DashboardStats.calculate",
+        "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/DashboardStats.kt",
+        "line": 59,
+        "endLine": 101,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/DashboardStats.kt#L59-L101"
+      },
+      {
+        "label": "collectLedgerReads 比對變更序號",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/statistics/StatisticsLedgerReads.kt",
+        "line": 27,
+        "endLine": 55,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/statistics/StatisticsLedgerReads.kt#L27-L55"
+      }
+    ]
+  },
+  {
+    "id": "insights",
+    "label": "分析 Insights",
+    "title": "Insights 分析架構",
+    "description": "分析頁的期間與統計都在 Kotlin 的 InsightsStore，公式分成走勢、類別與成本，開團毛利排行，以及下單熱力圖。",
+    "diagram": "projects/buyledger/diagrams/insights.html",
+    "points": [
+      [
+        "期間與重新計算",
+        "期間預設是過去 12 個月，換期間後算完之前保留原本的統計，走勢卡的標題採用統計的期間。帳本改變、App 回到前景或時間重大變更時重新計算；分頁不在畫面上而且已有統計時先略過，回到分析再補算。"
+      ],
+      [
+        "各項統計的範圍",
+        "期間只影響走勢與成長率，類別排行與成本結構計算全部期間。走勢、成長率與成本結構只算計入營收的訂單；開團毛利與近 8 週的熱力圖不分訂單狀態，開團毛利另外排除合併產生的訂單。"
+      ],
+      [
+        "失敗、空狀態與導覽",
+        "訂單讀取或計算失敗時保留已有的內容，還沒有內容才顯示失敗與重試；開團讀取失敗時沿用上一次讀到的開團，仍顯示分析。沒有任何訂單時顯示空狀態。點選類別前往該類別的訂單，點選開團前往詳情，找不到時前往開團清單。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "InsightsReducer",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsReducer.kt",
+        "line": 38,
+        "endLine": 111,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsReducer.kt#L38-L111"
+      },
+      {
+        "label": "calculateAnalytics",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsAnalyticsCalculation.kt",
+        "line": 26,
+        "endLine": 45,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsAnalyticsCalculation.kt#L26-L45"
+      },
+      {
+        "label": "InsightsStats.calculate",
+        "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsStats.kt",
+        "line": 41,
+        "endLine": 72,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsStats.kt#L41-L72"
+      },
+      {
+        "label": "CampaignProfitRank.ranking",
+        "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignProfitRank.kt",
+        "line": 30,
+        "endLine": 65,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignProfitRank.kt#L30-L65"
+      },
+      {
+        "label": "InsightsView 的分析內容",
+        "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/Views/InsightsView.swift",
+        "line": 137,
+        "endLine": 159,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/Insights/Presentation/Root/Views/InsightsView.swift#L137-L159"
+      }
+    ]
+  },
+  {
+    "id": "customers",
+    "label": "客戶 Customers",
+    "title": "Customers 客戶架構",
+    "description": "客戶名單由訂單彙總而成，不另外儲存；點選客戶會前往訂單分頁，並以客戶名稱搜尋訂單。",
+    "diagram": "projects/buyledger/diagrams/customers.html",
+    "points": [
+      [
+        "名單來自訂單",
+        "CustomersStore 訂閱全部訂單，由 CustomerRows 彙總成客戶列，帳本改變後自動更新。MoreCoordinator 每次開啟客戶頁都建立新的 Store，返回入口清單或換到其他工具時關閉，切換分頁時保留。"
+      ],
+      [
+        "彙總口徑",
+        "同名客戶合併成一列，筆數與累計消費只算計入營收的訂單，最近日期則看全部訂單。依累計消費由高到低排列，畫面另外強調前三名。"
+      ],
+      [
+        "失敗與前往訂單",
+        "讀取或彙總失敗時保留已有的名單，還沒有名單才顯示失敗與重試；App 回到前景時自動補讀先前讀取失敗的訂單。前往訂單分頁時以客戶名稱搜尋，狀態、日期與類別改回全部，付款方式篩選保留。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "CustomersReducer",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/customers/CustomersReducer.kt",
+        "line": 30,
+        "endLine": 110,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/customers/CustomersReducer.kt#L30-L110"
+      },
+      {
+        "label": "CustomerRows.build",
+        "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CustomerRows.kt",
+        "line": 30,
+        "endLine": 63,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CustomerRows.kt#L30-L63"
+      },
+      {
+        "label": "CustomersView 依 screenState 切換",
+        "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersView.swift",
+        "line": 46,
+        "endLine": 68,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersView.swift#L46-L68"
+      },
+      {
+        "label": "MoreCoordinator 開啟與關閉工具",
+        "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+        "line": 261,
+        "endLine": 277,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift#L261-L277"
+      },
+      {
+        "label": "showingOnly 重設訂單篩選",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListFilterReducing.kt",
+        "line": 52,
+        "endLine": 74,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListFilterReducing.kt#L52-L74"
+      }
+    ]
+  },
+  {
+    "id": "more",
+    "label": "更多 More",
+    "title": "More 導覽樞紐架構",
+    "description": "更多分頁只負責開啟工具、持有與關閉它的共用 Store，並把導覽要求交給 AppCoordinator。",
+    "diagram": "projects/buyledger/diagrams/more.html",
+    "points": [
+      [
+        "同一時間最多一個工具",
+        "九個入口由 MoreCoordinator 決定要開哪一個：重選同一個入口時沿用原本的工具，改選其他入口才建立新的 Store，並關閉前一個。"
+      ],
+      [
+        "離開時收尾 Store",
+        "換工具或回到入口清單時，先取走還沒處理的輸出並關閉 Store，再處理那些輸出。資料不能使用時，AppCoordinator 也會讓更多分頁離開目前的工具。"
+      ],
+      [
+        "輸出只在 receive 解讀",
+        "只有客戶頁與設定頁會輸出導覽要求，都由 MoreCoordinator 交給 AppCoordinator；離開設定頁後補送的要求會忽略，不把使用者帶回來。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "選取、開啟與離開工具",
+        "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+        "line": 253,
+        "endLine": 306,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift#L253-L306"
+      },
+      {
+        "label": "建立九個入口的工具",
+        "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+        "line": 528,
+        "endLine": 561,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift#L528-L561"
+      },
+      {
+        "label": "處理共用 Store 的輸出",
+        "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+        "line": 439,
+        "endLine": 451,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift#L439-L451"
+      },
+      {
+        "label": "收尾離開的 Store",
+        "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreList.swift",
+        "line": 59,
+        "endLine": 69,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Shared/SharedStore/SharedStoreList.swift#L59-L69"
+      },
+      {
+        "label": "跨分頁導覽與資料狀態",
+        "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+        "line": 241,
+        "endLine": 289,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/App/AppCoordinator.swift#L241-L289"
+      }
+    ]
+  },
+  {
+    "id": "fx",
+    "label": "匯率 FX",
+    "title": "FX 匯率架構",
+    "description": "匯率經 BuyLedger 後端取得，幣別清單只讀本機快取，換算公式與狀態都在共用的 Kotlin 模組。",
+    "diagram": "projects/buyledger/diagrams/fx.html",
+    "points": [
+      [
+        "匯率由後端提供",
+        "FXStore 以台幣為基準要求匯率，iOS 端的 BackendClient 帶著 Firebase App Check 的 token 向 BuyLedger 後端讀取；後端回 401 時換新 token 再送一次，仍被拒絕就回報 App 驗證失敗。"
+      ],
+      [
+        "失敗時保留上次匯率",
+        "讀取失敗只更新失敗類別，上次的匯率與換算結果仍在；橫幅說明原因並提供重試。沒有匯率的幣別不換算，結果超過可表示的位數時顯示金額超出範圍。"
+      ],
+      [
+        "幣別清單只讀快取",
+        "匯率頁只讀共用資料庫的幣別快取，讀不到時沿用目前可選的幣別；AppSessionStore 在資料可以使用之後檢查，快取超過 7 天才向後端更新。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "匯率頁的狀態與讀取",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxReducer.kt",
+        "line": 54,
+        "endLine": 108,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxReducer.kt#L54-L108"
+      },
+      {
+        "label": "換算公式",
+        "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversion.kt",
+        "line": 22,
+        "endLine": 42,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversion.kt#L22-L42"
+      },
+      {
+        "label": "匯率讀取與失敗轉換",
+        "path": "apps/ios/BuyLedger/Core/Platform/SharedExchangeRateProvider.swift",
+        "line": 39,
+        "endLine": 53,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Core/Platform/SharedExchangeRateProvider.swift#L39-L53"
+      },
+      {
+        "label": "後端請求與換新 token",
+        "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift",
+        "line": 45,
+        "endLine": 76,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift#L45-L76"
+      },
+      {
+        "label": "資料可以使用之後更新幣別快取",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt",
+        "line": 225,
+        "endLine": 238,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt#L225-L238"
+      }
+    ]
+  },
+  {
+    "id": "quote",
+    "label": "報價 Quote",
+    "title": "Quote 報價試算架構",
+    "description": "報價頁的輸入、主檔與匯率都在 Kotlin 的 QuoteStore，每次改變都立刻重算建議售價，不寫入帳本。",
+    "diagram": "projects/buyledger/diagrams/quote.html",
+    "points": [
+      [
+        "輸入與結果都在 Store",
+        "QuoteStore 讀取主檔、匯率與幣別清單，任何輸入改變都重算建議售價與成本明細。每次開啟都從初始值開始，沒有要交給父層的輸出。"
+      ],
+      [
+        "費用帶入規則",
+        "第一次讀到費用項目時帶入套用於新訂單的費用；選擇訂單來源或付款方式時換掉先前由它們帶入的費用，清單內同名的費用也以新帶入的取代。選好訂單來源才能選付款方式，換成不接受的訂單來源時清空付款方式。"
+      ],
+      [
+        "匯率與無效條件",
+        "匯率由 iOS 端附上 App Check token 向 BuyLedger 後端取得，來源幣別是新台幣時不需要匯率；讀取後仍沒有可用的匯率時，橫幅說明原因並提供重試。沒有可用的匯率、目標毛利加上以收款計算的費率達到 100%，或金額超過可表示的位數時，都不顯示售價與成本。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "QuoteReducer",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt",
+        "line": 45,
+        "endLine": 118,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt#L45-L118"
+      },
+      {
+        "label": "QuotePricing.calculate",
+        "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/QuotePricing.kt",
+        "line": 121,
+        "endLine": 168,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/QuotePricing.kt#L121-L168"
+      },
+      {
+        "label": "OrderFeeEntryResolver",
+        "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryResolver.kt",
+        "line": 12,
+        "endLine": 84,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryResolver.kt#L12-L84"
+      },
+      {
+        "label": "loadExchangeRates",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/currency/ExchangeRateLoading.kt",
+        "line": 37,
+        "endLine": 59,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/currency/ExchangeRateLoading.kt#L37-L59"
+      },
+      {
+        "label": "BackendClient 附上 App Check token",
+        "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift",
+        "line": 45,
+        "endLine": 76,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift#L45-L76"
+      }
+    ]
+  },
+  {
+    "id": "lookups",
+    "label": "主檔 Lookups",
+    "title": "Lookups 主檔架構",
+    "description": "涵蓋五種主檔的四種共用 Store、寫入前的檢查與確認，以及主檔和訂單在同一個交易內的更新。",
+    "diagram": "projects/buyledger/diagrams/lookups.html",
+    "points": [
+      [
+        "五種主檔、四種 Store",
+        "商品類別與對帳狀態共用 LookupManagementStore，訂單來源、付款方式與費用項目各有自己的 Store。清單、表單、確認與通知都由 Store 持有，畫面只顯示並送出意圖。"
+      ],
+      [
+        "寫入前先檢查或確認",
+        "費用項目與訂單來源改名撞名時先問要不要合併，新增費用項目撞名時直接拒絕；商品類別、對帳狀態與付款方式改成既有名稱時直接併入。費用項目被訂單來源引用時不能改計算方式；付款方式改分類而且有訂單使用時，先顯示筆數並等使用者確認。"
+      ],
+      [
+        "主檔與訂單在同一個交易",
+        "改名、合併與付款方式的更正會一起改寫引用它的訂單，LedgerWriter 提交後訂閱中的清單隨即重讀。內容和開啟表單時不同就不寫入，表單說明原因。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "商品類別與對帳狀態的 Store",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/lookups/management/LookupManagementReducer.kt",
+        "line": 90,
+        "endLine": 157,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/lookups/management/LookupManagementReducer.kt#L90-L157"
+      },
+      {
+        "label": "付款方式更正的確認",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/lookups/paymentmethods/PaymentMethodWrites.kt",
+        "line": 58,
+        "endLine": 113,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/lookups/paymentmethods/PaymentMethodWrites.kt#L58-L113"
+      },
+      {
+        "label": "費用項目的預檢",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/lookups/feeitems/FeeItemFormRules.kt",
+        "line": 119,
+        "endLine": 140,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/lookups/feeitems/FeeItemFormRules.kt#L119-L140"
+      },
+      {
+        "label": "主檔與訂單的寫入",
+        "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LookupRepository.kt",
+        "line": 101,
+        "endLine": 229,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LookupRepository.kt#L101-L229"
+      },
+      {
+        "label": "表單與確認框的呈現",
+        "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupPresentationHost.swift",
+        "line": 40,
+        "endLine": 79,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupPresentationHost.swift#L40-L79"
+      }
+    ]
+  },
+  {
+    "id": "settings",
+    "label": "設定 Settings",
+    "title": "Settings 偏好架構",
+    "description": "語言、預設幣別、每月目標、AI 模型與金鑰、App 鎖定和資料收集的設定，由共用的 SettingsStore 管理；AppSessionStore 把語言、鎖定與收集選擇套用到整個 App。",
+    "diagram": "projects/buyledger/diagrams/settings.html",
+    "points": [
+      [
+        "先更新畫面再依序保存",
+        "修改立刻顯示在設定頁，PreferencesRepository 以保存的設定為底依序寫入 UserDefaults；寫入失敗時換回保存的設定。語言、鎖定與收集選擇由 AppSessionStore 套用到整個 App。"
+      ],
+      [
+        "App 鎖定先通過驗證",
+        "啟用時先做本機驗證，成功才保存；失敗或取消時維持關閉並顯示說明。關閉鎖定不用驗證，立刻保存。"
+      ],
+      [
+        "AI 模型與自己的金鑰分開處理",
+        "上次收到的模型選單超過 24 小時、從未收到，或使用者重試時，向 BuyLedger 後端更新，失敗時沿用上次收到的。自己的金鑰存在鑰匙圈，寫入中不能關閉輸入畫面，失敗時保持開啟並說明原因。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "設定頁的狀態與操作",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/settings/SettingsReducer.kt",
+        "line": 120,
+        "endLine": 184,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/settings/SettingsReducer.kt#L120-L184"
+      },
+      {
+        "label": "鎖定驗證與遷移狀態頁入口",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/settings/SettingsReducer.kt",
+        "line": 401,
+        "endLine": 439,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/settings/SettingsReducer.kt#L401-L439"
+      },
+      {
+        "label": "偏好的依序寫入",
+        "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/PreferencesRepository.kt",
+        "line": 55,
+        "endLine": 69,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/PreferencesRepository.kt#L55-L69"
+      },
+      {
+        "label": "套用語言、鎖定與收集選擇",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt",
+        "line": 116,
+        "endLine": 167,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt#L116-L167"
+      },
+      {
+        "label": "AI 模型選單的更新",
+        "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiModelMenuRepository.kt",
+        "line": 66,
+        "endLine": 126,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiModelMenuRepository.kt#L66-L126"
+      }
+    ]
+  },
+  {
+    "id": "ai-summary",
+    "label": "AI 摘要",
+    "title": "AISummary 串流摘要架構",
+    "description": "追蹤訂單清單的商品明細如何組成提示，如何先用自己的金鑰、沒有時才用後端發放的短效憑證，並經 LKAIKit 串流產生摘要。",
+    "diagram": "projects/buyledger/diagrams/ai-summary.html",
+    "points": [
+      [
+        "自己的金鑰優先",
+        "AICredentialResolver 先讀鑰匙圈裡使用者自己的金鑰，有的話就不向後端取得憑證；沒有時才使用後端發放的短效憑證，它只放在記憶體，App 結束就消失。不論使用哪一種憑證都要查詢模型選單，過期或從未收到時仍會向後端更新。"
+      ],
+      [
+        "憑證被拒絕時的處理",
+        "自己的金鑰只試一次，被拒絕時不改用後端發放的憑證。發放的憑證被拒絕時換新並重做一次，新的也被拒絕就捨棄。"
+      ],
+      [
+        "時間上限與不留下的內容",
+        "每次送出請求最多 30 秒，達到上限時已有內容就標示為截斷，沒有內容則顯示失敗。提示與憑證不進入 AISummaryStore 的狀態、意圖與紀錄。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "憑證的選擇順序",
+        "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiCredentialResolver.kt",
+        "line": 5,
+        "endLine": 28,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiCredentialResolver.kt#L5-L28"
+      },
+      {
+        "label": "摘要的重試與時間上限",
+        "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/aisummary/AiSummaryReducer.kt",
+        "line": 141,
+        "endLine": 231,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/aisummary/AiSummaryReducer.kt#L141-L231"
+      },
+      {
+        "label": "只放記憶體的短效憑證",
+        "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/IssuedAiCredentialSource.kt",
+        "line": 15,
+        "endLine": 28,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/IssuedAiCredentialSource.kt#L15-L28"
+      },
+      {
+        "label": "向後端取得憑證",
+        "path": "apps/ios/BuyLedger/Core/Platform/SharedBackendAiProvider.swift",
+        "line": 43,
+        "endLine": 82,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Core/Platform/SharedBackendAiProvider.swift#L43-L82"
+      },
+      {
+        "label": "經 LKAIKit 串流摘要",
+        "path": "apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift",
+        "line": 42,
+        "endLine": 78,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/23dd86378c3711ba8366729a5aa36b614d62cc15/apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift#L42-L78"
+      }
+    ]
+  }
+]

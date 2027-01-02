@@ -23,7 +23,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 - **系統控制項掛不上 identifier 時，以位置或文字定位的例外收在 `Support/` 的共用 helper 或單一 Page Object 內，測試檔不直接查詢；其餘仍以 identifier 定位**：返回鍵、搜尋欄、注音鍵盤、alert、`Menu`、`Picker`、導覽列標題與根分頁都已有 helper，新增例外前先查 `Support/`。
     - 會操作的例外 (點擊、輸入、捲動、收鍵盤) 連同定位收在 helper 或單一 Page Object，依位置時的順序來自 App 端列舉、或以系統控制項消失與否確認結果，也屬此類；只讀量測或比對的例外收在共用 helper，不做操作。
     - 系統返回鍵帶語言無關的 identifier `BackButton` (`SystemAccessibilityID.backButton`)。
-    - alert 按鈕：能自掛 identifier 的自訂 `.alert` 用 `tapAlertButton(_:)` 依 identifier 點擊；TCA `AlertState` 與無法掛 identifier 的系統 alert 用 `tapAlertButton(label:)` 依按鈕文字點擊 (計畫已鎖語言)。
+    - alert 按鈕：能自掛 identifier 的自訂 `.alert` 用 `tapAlertButton(_:)` 依 identifier 點擊；沒有掛 identifier 的確認框、提示與系統 alert 用 `tapAlertButton(label:)` 依按鈕文字點擊 (計畫已鎖語言)。
     - iPadOS 27 的 `Menu` 內 `Picker(.inline)` 選項帶不出 identifier，`tapMenuItem` 的呼叫端傳可見標籤作回退 (計畫已鎖語言)。
     - 判斷導覽列標題是否可見用 `isNavigationBarTitleVisible(_:)`，不以導覽列的 identifier 判定：搜尋結束後大標題可能變空白，導覽列的 identifier 仍是標題，無法分辨。要量某一欄導覽列的框線時，以框線或 `app.navigationBars.matching(identifier:)` 挑出該導覽列，屬系統容器查詢，可留在測試檔。
     - 以執行期 ID 為鍵的列 (`BLAccessibilityID` 的 `row` 系列) 以 identifier 前綴加名稱 (`BEGINSWITH`) 定位，不以顯示文字比對。
@@ -49,33 +49,34 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - 讀值與框線查詢回傳 Optional，區分「不存在」與「空值」。
 - **UI 測試型別繼承 `BLUITestCase`，啟動一律經 `launch(_:)`**，取代 kit 的 `launchApp()`：`BLUITestCase` 設定 `continueAfterFailure = false`，讓失敗在第一個失敗點停止，單次記錄依賴它；會失敗的 helper 只在 `BLUITestCase` 子類別使用。
     - `LaunchPerformanceTests` 與 `AdaptiveLayoutCheckCounterexampleTests` 不繼承它，也不呼叫這些 helper。
-    - `LaunchPerformanceTests` 不經 `BLUITestCase.launch(_:)` 啟動：它量測正式冷啟動路徑，帶 `-BLUITest` 會改量 harness 路徑，這是唯一的啟動例外。
+    - `LaunchPerformanceTests` 不經 `BLUITestCase.launch(_:)` 啟動：它量測正式冷啟動路徑，帶 `-BLUITest` 會改量 harness 路徑，這是唯一的啟動例外；它以 `-settings.telemetryConsent denied` 指定偏好，才不會停在同意頁。
 - **預期失敗的區塊**：區塊前設 `continueAfterFailure = true`，在 `XCTExpectFailure(strict: true)` 內以 `do`／`catch` 接住停止訊號，`issueMatcher` 比對診斷訊息，區塊後設回 `false`。`catch` 只接住這個區塊的停止訊號，接住後接著執行 Then。
 - **測試的 Given 與 When 以 `try requireCondition`／`try requireValue` 建立前置，不用 `XCTAssert*`**：Then 只放斷言，`XCTAssert*` 與需要截圖及可及性樹時的 `failWithDiagnostics(in:_:)` 都放在 Then。Then 內不夾帶動作，動作移到 When 或 Given 的收尾。
-- **`Polling.wait` 的條件 closure 不丟錯**：要丟錯的量測在 closure 外側記下錯誤，輪詢結束後再丟出。
+- **`Polling().wait` 的條件 closure 不丟錯**：要丟錯的量測在 closure 外側記下錯誤，輪詢結束後再丟出。
 
 ## 進入畫面與 helper 放置
 
-- **根導覽可抵達的畫面提供 instance `open(file:line:)`** (Page Object 形狀依 kit)：簽章為 `throws(UITestError) -> Self`，切到目的地並等前景就緒 (內容、空狀態、載入失敗或已推入的詳情) 才回傳。需要內容的測試再 `try requireCondition(screen.waitUntilReady(), in: app, "...")`；`waitUntilReady` 只等根 identifier，不等內容。
+- **根導覽可抵達的畫面提供 instance `open(file:line:)`** (Page Object 形狀依 kit)：簽章為 `throws(UITestError) -> Self`，切到目的地並等前景就緒 (載入中、內容、空狀態、載入失敗或已推入的詳情) 才回傳。需要內容的測試再 `try requireCondition(screen.waitUntilReady(), in: app, "...")`；`waitUntilReady` 只等根 identifier，不等內容。
     - 前景就緒判定選固定在畫面上方的元素 (參考 `QuoteScreen.open()` 以幣別選擇鈕判定)：內容下方的卡片在英文或較大字級下可能被推到分頁列後方，就緒判定會失敗。
     - 需要對象參數的畫面多一個參數，如 `try LookupManagementScreen(app: app).open(.categories)`。
-    - 由其他畫面呈現或推入的畫面，由呈現它的 Page Object 動作在新畫面就緒後回傳，如 `OrdersScreen.tapAddOrder(file:line:)` 回傳 `OrderEditScreen`、`CampaignsScreen.openDetail(campaignID:file:line:)`、`OptionPickerScreen.tapAddPaymentMethod(file:line:)` 回傳 `PaymentMethodEditorScreen`、`OrdersScreen.openAISummary(file:line:)` 回傳 `AISummaryScreen`。
-    - 動作可能呈現 alert 或畫面時，依結果拆成兩個動作：以 alert 結束的保留原名 (`OptionPickerScreen.tapAdd` 以名稱 alert 新增，`OrdersScreen.tapAISummary` 在 AI 未開啟時呈現提示 alert)，回傳畫面的另取 `open…`／`tapAdd…` 名稱，讓每個函式的結果只有一種。
+    - 由其他畫面呈現或推入的畫面，由呈現它的 Page Object 動作在新畫面就緒後回傳，如 `OrdersScreen.tapAddOrder(file:line:)` 回傳 `OrderEditScreen`、`CampaignsScreen.openDetail(campaignID:file:line:)`、`OptionPickerScreen.tapAdd(file:line:)` 回傳 `OrderEditAddOptionScreen`、`OptionPickerScreen.tapAddPaymentMethod(file:line:)` 回傳 `PaymentMethodEditorScreen`、`OrdersScreen.openAISummary(file:line:)` 回傳 `AISummaryScreen`。
+    - 動作可能呈現 alert 或畫面時，依結果拆成兩個動作：以 alert 結束的保留原名 (`OrdersScreen.tapAISummary` 在 AI 未開啟時呈現提示 alert)，回傳畫面的另取 `open…`／`tapAdd…` 名稱，讓每個函式的結果只有一種。
     - `RootNavigationScreen.goTo*` 只給各 Page Object 的 `open()` 內部，以及受測對象就是根導覽的測試使用 (切換根分頁本身、「更多」入口清單)；其他測試進畫面一律用 `try <Screen>(app: app).open()`。
     - 測試只有在畫面沒有 Page Object 時才直接以 identifier 查詢 App 元素；有 Page Object 的畫面一律經它。測試裡重寫導覽的本地 helper 改呼叫進入點後刪除；只串接 Page Object 呼叫的多步前置可留作該測試型別的 private 成員。
-- **導覽只放 Page Object**；`XCTestCase` extension 放需要 `XCTestCase` 的 `require*`、共用斷言、版面判定與轉向，`<TypeUnderTest>TestSupport.swift` 只放該資料夾專用的斷言與固定值。
-- **共用 helper 依 kit 的使用範圍放置，跨資料夾共用的也可放 Page Object**；`<TypeUnderTest>TestSupport.swift` 的斷言與 Support 相同，失敗時經 `stopWithDiagnostics` 丟錯 (如 `Tests/Orders/Filters/OrdersUITestSupport.swift`)。
-    - 放置規則以 kit 與本條為準，不寫進 spec。
+- **導覽只放 Page Object**；`XCTestCase` extension 放需要 `XCTestCase` 的 `require*`、共用斷言、版面判定與轉向，`<TypeUnderTest>TestSupport.swift` 只放該資料夾專用、不查詢畫面的斷言與固定值；會查詢畫面或截圖的共用斷言，各畫面通用的寫在 `XCTestCase` extension，針對特定版面或對象的整組斷言寫成持有 `app` 的 struct (如 `OrdersRegularColumnVerifier`)；只比對傳入的值、失敗時才附診斷截圖的斷言不算查詢畫面。
+- **共用 helper 依使用範圍放置**：只有一個測試資料夾使用的 `<TypeUnderTest>TestSupport.swift` 放該資料夾，跨資料夾共用的放 `Support/` 或 Page Object；持有 `app` 的 struct 一律放 `Support/`，命名守門只允許 `Tests/` 下有 `*UITests.swift` 與 `*TestSupport.swift`。`<TypeUnderTest>TestSupport.swift` 的斷言與 Support 相同，失敗時經 `stopWithDiagnostics` 丟錯 (如 `Tests/Orders/Filters/OrdersUITestSupport.swift`)。
+    - 放置規則以本條為準，不寫進 spec。
+- **helper 與固定值寫成 `struct` 與 instance 成員，只有固定幾個值的寫成 `enum`**，例如 `LaunchOptions.LoadFailure`；`static` 的條件和正式程式碼相同，見 `apps/ios/CLAUDE.md`「ios-dev-kit 的適用範圍」，多個型別共用的種子編號與系統識別碼 (`LookupSeedFixture`、`SystemAccessibilityID`) 才是沒有 case 的 `enum` 加 `static let`。
 
 ## 命名與測試結構
 
 - **類別與檔名依 kit 命名**：`<Screen>UITests`；同一畫面有多個測試型別時用 `<Screen><行為>UITests`；流程跨越根目的地的歸 `RootNavigation<行為>UITests`；不用 `SmokeTests` 後綴，冒煙類別同樣以受測對象命名 (如 `RootNavigationLaunchUITests`)。一個型別涵蓋多個畫面時依畫面拆型別，拆出的檔留在原資料夾。
     - 沒有 Page Object 的受測對象 (「更多」入口清單、App 啟動、UI 測試 harness) 以受測對象命名：「更多」入口清單屬根導覽，歸 `RootNavigation<行為>UITests`。
     - 保留原名：`LaunchPerformanceTests` (kit 的 `<TypeUnderTest>PerformanceTests`)、`AdaptiveLayoutCheckCounterexampleTests` (不啟動 App 的純值檢查)。
-- **方法依 kit 命名為 `test<Member>_<情境>_<預期>`**，後兩段用正體中文；`<Member>` 首字大寫，縮寫照原拼法只改首字 (如 `testAiSummaryTapped_`)。`<Member>` 依序取：
-    - App 的 view Action 名稱 (如 `testSearchTextChanged_`)，其次 `AlertState` 的 Action；輸入、焦點、`Picker` 選取這類 binding 不算 view Action。
-    - App 端沒有對應 Action 的 (binding、版面量測、轉向、系統手勢) 取 Page Object 方法名，再沒有才取 Support 方法名；alert 上沒有 action 的按鈕 (取消、知道了、繼續編輯) 取 `tapAlertButton`。
-    - 旅程測試取旅程中重複的 App Action (如 `testTabSelected_`)，沒有時取連續性主體的 State 屬性 (如 `testDraft_`)。
+- **方法依 kit 命名為 `test<Member>_<情境>_<預期>`**，後兩段用正體中文；`<Member>` 首字大寫，縮寫照來源名稱的寫法 (如 `testAISummaryTapped_`)，來源以小寫的兩個字母縮寫開頭時兩個字母都大寫 (如 `aiKeySource` 寫成 `testAIKeySource_`)。`<Member>` 依序取：
+    - 共用 Store 的意圖名稱 (如 `testSearchTextChanged_`)，含 alert 上執行動作的按鈕送出的意圖；輸入、焦點、`Picker` 選取這類綁定不算；畫面出現 (`ScreenAppeared`) 也不算，進入畫面取 `open`。
+    - 沒有對應意圖的 (綁定、版面量測、轉向、系統手勢) 取 Page Object 方法名，再沒有才取 Support 方法名；alert 上只關閉提示、維持原狀的按鈕 (取消、知道了、繼續編輯) 不論有沒有意圖都取 `tapAlertButton`。
+    - 旅程測試取旅程中重複的操作 (如 `testTabSelected_`)，沒有時取連續性主體 (如 `testDraft_`)。
 - **Given／When／Then**：
     - 前提型多組 When／Then 把前面幾組改寫成 Given；可拆型拆成各自的測試，名稱各自描述行為。
     - **旅程測試允許多組 When／Then**：後一組 When 承接前一組留下的狀態，拆開會失去連續性；每組 When 配自己的 Then，預期值仍寫字面值。kit 原文「一個測試只允許一組 When／Then」在此例外。
@@ -88,15 +89,20 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 ## 資料與相依
 
 - **UI 測試以 `-BLUITest` 加一組 `-BLUITest<名稱>` 啟動參數指定資料與情境**，不用 kit 的 `-uiTesting` 加 `launchEnvironment["UITEST_SCENARIO"]`：參數由 `LaunchOptions` 組出、App 端 `BLUITestConfiguration` 解析，沒有 `-BLUITest` 時整套測試掛鉤都不生效。
-    - 新增情境時在 `LaunchOptions` 與 `BLUITestConfiguration` 各加對應欄位，不改走環境變數。
+    - 新增情境時在 `LaunchOptions` 與 `BLUITestConfiguration` 各加對應欄位，不改走環境變數；載入失敗與驗證情境的新值另要列進 App 端型別的 `all`，漏列時 App 只印警告並當成沒有指定。
     - UIKit 本身認得的系統參數只加在 `LaunchOptions`，不經 `BLUITestConfiguration`：驗證輔助字級用 `LaunchOptions.contentSizeCategory`，序列化為 `-UIPreferredContentSizeCategoryName` (參考 `OrdersRegularAccessibilitySizeUITests`)。
-    - `BLUITestHarness` 依 `BLUITestConfiguration` 建立測試 container (in-memory 或 persistent)，`DependencyValues+BLUITestOverrides.swift` 注入固定時間、`buyLedgerDatabase` 與外部相依替身；整套 harness 以 `#if DEBUG` 圈住，啟動掛鉤集中在 `AppLaunchConfigurator`。
+    - 正式啟動與 UI 測試走相同的組裝步驟，只有 `AppPlatform` 不同：固定時間、固定識別碼與外部服務的替身寫在 `AppPlatform(configuration:)`，測試的 container (in-memory 或 persistent) 與啟動掛鉤寫在 `BLUITestHarness`，由 `AppLaunchConfigurator` 呼叫；整套 harness 以 `#if DEBUG` 圈住。
+      - 訂單、開團與主檔的讀取失敗寫在 `BLUITestLedgerQueryFault`，寫入失敗寫在 `BLUITestLedgerWriteFault`；幣別清單與匯率的失敗寫在 `AppPlatform(configuration:)` 的替身，AI 模型選單的失敗寫在 `BackendClient(configuration:credentialRequests:)`。
+      - 帳本的失敗要在建立任何 Store 之前以 `injectLedgerFaultsIfNeeded(into:)` 放進共用物件：查詢建立之後不再改變讀取的方式。
+      - `BuyLedgerDatabase` 的 `resolveStoreDirectory` 如實傳入：in-memory 傳 `nil`，persistent 傳回傳 store 所在目錄的 closure，不一律標成 in-memory。
+      - 測試預設把種子資料直接寫進共用資料庫，不開啟 SwiftData (被開啟時 App 直接終止)。只有驗證匯入、切換或復原的測試帶 `-BLUITestMigration switched` (種子先寫進 SwiftData，啟動時匯入並切換)，驗證沒有完成切換時的阻擋畫面帶 `notSwitched`，驗證第一次安裝的正式流程帶 `newInstallation` (沒有種子)。
+      - 驗證共用資料庫不能使用時的畫面，先以檔案資料庫與 `switched` 啟動一次，再以 `LaunchOptions.shouldDamageSharedDatabase` 重新啟動 (參考 `LaunchRecoveryUITests`)。
 - **測試前以 `LaunchOptions` 指定 seed profile 與語言**：模擬器首次啟動是空狀態。
+    - UI 測試預設記為不同意收集紀錄，直接進入主內容；要驗證同意頁時指定 `LaunchOptions.showsTelemetryConsent`，重新啟動時沿用上一次的選擇 (參考 `TelemetryConsentUITests`)。
 - **外部相依一律走 test double**：`PhotoService`／`CalendarReminderService`／`ExchangeRateService` 在 UI 測試模式換成不開系統彈窗、不打網路的替身。
-- **`DependencyValues+BLUITestOverrides.swift` 以注入的 `BuyLedgerDatabase` 組出 Service，不得在 `prepareDependencies` 的 closure 內讀 `$0.xxxService` 當底座**：會拿到正式 store，機制見 `ios-unit-tests.md` 的「依賴與替身」。
-    - 需要包上失敗 closure 的 Service，以 `withDependencies { $0.buyLedgerDatabase = database } operation: { XxxService.liveValue }` 建立，改寫 closure 後再指派給 `$0.xxxService`。
-    - `BuyLedgerDatabase` 的 `storeLocation` 如實傳入：in-memory 用 `.inMemory`，persistent 用 `.directory(<store 所在目錄>)`，不一律標成 in-memory。
-- **延遲讀取秒數由 `LaunchOptions.readDelaySeconds` 傳給 App**：預設 8 秒，只在 `ordersDelayed`、`exchangeRatesDelayed` 載入失敗時以 `-BLUITestReadDelaySeconds` 帶入；失敗等待的逾時由 `LaunchOptions` 的計算屬性推導，不在各測試自行加餘裕。
+    - AI 憑證與模型選單由 `BackendClient(configuration:credentialRequests:)` 以後端的格式回傳，憑證同樣加密：測試走正式的取得與解封流程，不另外替換 `SharedBackendAIProvider`。憑證被拒絕後換新由 `shared/` 的測試涵蓋，UI 測試沒有這個情境。
+- **延遲讀取秒數由 `LaunchOptions.readDelaySeconds` 傳給 App**：預設 8 秒，只在 `ordersDelayed`、`ordersFirstReadOnly`、`exchangeRatesDelayed` 載入失敗時以 `-BLUITestReadDelaySeconds` 帶入；失敗等待的逾時由 `LaunchOptions.delayedReadFailureTimeout` 推導，不在各測試自行加餘裕。
+    - `ordersFirstReadOnly` 只延遲會失敗的那一次，重試不等待。總覽的共用 Store 在啟動時就開始讀取，要在其他畫面看到這次失敗時，把秒數調到足以先開啟那個畫面。
 - **UI 測試模式關閉 UIView 動畫，App 與 harness 都不重新開啟；驗證呈現競態的測試以 `LaunchOptions.shouldKeepViewAnimations` 保留動畫**：iPad 模擬器上轉向、鍵盤輸入或搜尋欄切換之後，同一個 App 程序可能每次等閒置都等滿 60 秒 (log 出現 `App animations complete notification not received`)，直到 App 被終止；關閉動畫後不再出現。
     - 驗證「sheet、確認框或提示關閉之後接著呈現提示或確認框」的測試要帶 `shouldKeepViewAnimations`：這類競態只發生在關閉動畫期間，沒有動畫時測試偵測不到 (參考 `LookupManagementUITests` 的刪除寫入失敗案例)。
     - 等框線穩定、鍵盤就位、等視窗轉向等 helper 照常保留：保留動畫的測試仍需要它們，也是日後移除這個設定的前提。
@@ -110,12 +116,12 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - 根分頁列在直向且英文語系可能溢出，More 被收進系統「下一頁」箭頭 (該按鈕無 identifier、標籤隨語言變)。切根分頁只走 `AppNavigator` 或 `RootNavigationScreen`，不直接點分頁列或「下一頁」。
 - **欄位歸屬以 `Support/XCTestCase+HorizontalBounds.swift` 取得的 frame 比對**：iPadOS 26 的內容會延伸到浮動側邊欄底下，捲動容器 (如 `Orders.listRoot`) 的左緣是 0，不能當欄位的左界；改用側邊欄右緣或畫面內可見的列當左界。
     - iPadOS 27 的詳情欄 (根容器、空狀態容器與導覽列) 會延伸到清單欄底下，框線從清單欄左緣起：詳情欄位置改用內容錨點 (`XCTestCase+PlatformScope.swift` 的詳情框量測)，導覽列以右緣超出清單欄判定為詳情欄。
-    - 量欄寬時以左右內距相同的列推算 (`2 × (捲動容器右緣 − 列中心)`，參考 `OrdersRegularColumnWidthUITests`)；欄寬隨量到的視窗座標更新，斷言前在逾時內重量。
+    - 量欄寬時以左右內距相同的列推算 (`2 × (捲動容器右緣 − 列中心)`)；欄寬隨量到的視窗座標更新，斷言前在逾時內重量。
 
 ## 輸入、捲動與鍵盤
 
 - **表單下半的數字欄在其他文字欄輸入前先填**：別欄鍵盤升起後會蓋住它而聚焦失敗；被捲走時 `swipeDown` 回頂端再輸入。
-    - 收數字鍵盤一律走共用 helper `XCUIElement.dismissNumericKeyboard`，`OrderEditScreen.tapNumericKeyboardDone` 亦經它，測試碼不自行點完成鍵。
+    - 收數字鍵盤一律走共用 helper `XCUIElement.dismissNumericKeyboard`，`OrderEditScreen.dismissChargedAmountKeyboard` 亦經它，測試碼不自行點完成鍵。
     - 共用 helper 不得改按系統收鍵盤鍵、送 return、依裝置或系統版本分支，或以 `XCTSkip` 掩蓋；只有專門測試外部限制時才可明確 skip。
 - **只差幾點露出底緣的欄位用 `XCUIApplication.waitUntilHittableByGentleDrag(_:within:)`，不用整頁 `swipeUp`**：整頁 swipe 帶慣性，會把目標衝出螢幕；這個 helper 以小幅、無慣性的拖曳捲進可點位置，回傳目標是否可點。
     - 此 helper 要求目標已在可及性樹上；離屏未渲染的惰性列走下一條。

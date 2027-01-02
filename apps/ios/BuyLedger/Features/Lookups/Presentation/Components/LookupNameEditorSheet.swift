@@ -5,11 +5,11 @@
 //  Created by Leo Ho on 2026/7/20.
 //
 
-import ComposableArchitecture
+import LeoKit
 import SwiftUI
 
 /// 主檔項目的單欄名稱表單 sheet，草稿、焦點與捨棄確認由呼叫端的 `State` 持有
-struct LookupNameEditorSheet: View {
+struct LookupNameEditorSheet<Problem: View>: View {
 
     // MARK: - Properties
 
@@ -36,6 +36,11 @@ struct LookupNameEditorSheet: View {
     /// - Note: 為 `true` 時阻擋下滑，並讓取消鍵改以彈窗確認
     private let isDirty: Bool
 
+    /// 是否正在存檔
+    ///
+    /// - Note: 為 `true` 時停用送出與取消，也不能下滑關閉
+    private let isSaving: Bool
+
     /// 表單下方顯示的說明；`nil` 時不顯示
     private let message: LocalizedStringResource?
 
@@ -57,6 +62,12 @@ struct LookupNameEditorSheet: View {
     /// - Note: 名稱由呼叫端的 `State` 讀取
     private let onSubmit: () -> Void
 
+    /// 名稱欄位下方說明沒有存成功原因的區段
+    private let problem: Problem
+
+    /// `problem` 正在說明的原因，出現時捲到那一列並朗讀；沒有時為 `nil`
+    private let problemNotice: BLFormProblemNotice?
+
     /// 提交按鈕顯示的文字
     private let submitTitle: LocalizedStringResource
 
@@ -77,9 +88,13 @@ struct LookupNameEditorSheet: View {
     ///   - isDiscardConfirmationPresented: 是否顯示捨棄確認彈窗
     ///   - isDirty: 草稿是否有未儲存的變更
     ///   - canSubmit: 草稿去除空白後是否可以送出
+    ///   - isSaving: 是否正在存檔
     ///   - onCancel: 取消鍵的處理；`nil` 時由 `View` 依未儲存變更決定顯示捨棄確認或直接關閉
     ///   - onDiscardChanges: 捨棄確認選擇捨棄後的處理；`nil` 時由 `View` 直接關閉
+    ///   - problemNotice: `problem` 正在說明的原因，沒有時為 `nil`；沒有預設值，呼叫端才不會漏掉捲動與朗讀
+    ///   - problem: 名稱欄位下方說明沒有存成功原因的區段，預設沒有內容
     ///   - onSubmit: 使用者提交時執行
+    /// - Note: 送出後表單不自行關閉，存檔成功後由呼叫端關閉
     init(
         title: LocalizedStringResource,
         message: LocalizedStringResource?,
@@ -90,8 +105,11 @@ struct LookupNameEditorSheet: View {
         isDiscardConfirmationPresented: Binding<Bool>,
         isDirty: Bool,
         canSubmit: Bool,
+        isSaving: Bool,
         onCancel: (() -> Void)? = nil,
         onDiscardChanges: (() -> Void)? = nil,
+        problemNotice: BLFormProblemNotice?,
+        @ViewBuilder problem: () -> Problem = { EmptyView() },
         onSubmit: @escaping () -> Void
     ) {
         self.title = title
@@ -103,10 +121,39 @@ struct LookupNameEditorSheet: View {
         self._isDiscardConfirmationPresented = isDiscardConfirmationPresented
         self.isDirty = isDirty
         self.canSubmit = canSubmit
+        self.isSaving = isSaving
         self.onCancel = onCancel
         self.onDiscardChanges = onDiscardChanges
+        self.problemNotice = problemNotice
+        self.problem = problem()
         self.onSubmit = onSubmit
     }
+
+    // MARK: - Body
+
+    /// 名稱表單的畫面內容
+    var body: some View {
+        NavigationStack {
+            formContent
+        }
+        // 單一欄位加一段說明，`.medium` 已足夠；保留 `.large` 供最大字級時展開
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        // 有未儲存變更時阻擋下滑關閉，避免草稿靜默遺失；取消鍵改以彈窗確認
+        .interactiveDismissDisabled(isDirty || isSaving)
+        .alert("orders.list.label.discardChanges", isPresented: $isDiscardConfirmationPresented) {
+            discardChangesButton
+
+            continueEditingButton
+        } message: {
+            discardConfirmationMessage
+        }
+    }
+}
+
+// MARK: - Init
+
+extension LookupNameEditorSheet where Problem == EmptyView {
 
     /// 以固定草稿建立名稱表單，供預覽與快照使用；草稿與原名稱相同，輸入與提交不會保存或送出
     ///
@@ -135,31 +182,12 @@ struct LookupNameEditorSheet: View {
             isDiscardConfirmationPresented: .constant(false),
             isDirty: false,
             canSubmit: false,
+            isSaving: false,
+            problemNotice: nil,
             onSubmit: {
                 onSubmit(initialName)
             }
         )
-    }
-
-    // MARK: - Body
-
-    /// 名稱表單的畫面內容
-    var body: some View {
-        NavigationStack {
-            formContent
-        }
-        // 單一欄位加一段說明，`.medium` 已足夠；保留 `.large` 供最大字級時展開
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        // 有未儲存變更時阻擋下滑關閉，避免草稿靜默遺失；取消鍵改以彈窗確認
-        .interactiveDismissDisabled(isDirty)
-        .alert("orders.list.label.discardChanges", isPresented: $isDiscardConfirmationPresented) {
-            discardChangesButton
-
-            continueEditingButton
-        } message: {
-            discardConfirmationMessage
-        }
     }
 }
 
@@ -180,15 +208,18 @@ private extension LookupNameEditorSheet {
             } footer: {
                 if let message {
                     Text(message)
-                        .blTextStyle(.footnote)
-                        .foregroundStyle(.blSecondaryLabel)
+                        .font(LKFont.footnote)
+                        .foregroundStyle(LKColor.textSecondary)
                 }
             }
+
+            problem
         }
         .blReadableScrollContent(.form)
         .formStyle(.grouped)
         .scrollDismissesKeyboard(.interactively)
-        .bind($isNameFieldFocused, to: $isNameFieldKeyboardFocused)
+        .blFocusSync($isNameFieldFocused, with: $isNameFieldKeyboardFocused)
+        .blFormProblemFeedback(problemNotice)
         .accessibilityIdentifier(BLAccessibilityID.LookupManagement.nameEditorRoot)
         .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(.inline)
@@ -205,19 +236,19 @@ private extension LookupNameEditorSheet {
                     }
                 }
                 .accessibilityIdentifier(BLAccessibilityID.LookupManagement.nameCancelButton)
+                .disabled(isSaving)
             }
 
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     onSubmit()
-                    dismiss()
                 } label: {
                     Image(systemName: "checkmark")
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityLabel(Text(submitTitle))
                 .accessibilityIdentifier(BLAccessibilityID.LookupManagement.nameSubmitButton)
-                .disabled(!canSubmit)
+                .disabled(!canSubmit || isSaving)
             }
         }
     }
@@ -253,9 +284,33 @@ private extension LookupNameEditorSheet {
 #Preview("主檔名稱表單") {
     LookupNameEditorSheet(
         title: "orders.edit.label.addOrderSource",
-        message: "orders.edit.message.enterNewOrder",
+        message: "orders.edit.message.enterNewOrderSource",
         namePlaceholder: "orders.edit.label.sourceName",
         submitTitle: "orders.list.button.add"
     ) { _ in
     }
+}
+
+#Preview("主檔名稱表單沒有存成功") {
+    LookupNameEditorSheet(
+        title: "orders.edit.label.addOrderSource",
+        message: "orders.edit.message.enterNewOrderSource",
+        namePlaceholder: "orders.edit.label.sourceName",
+        submitTitle: "orders.list.button.add",
+        draftName: .constant("代購社團"),
+        isNameFieldFocused: .constant(false),
+        isDiscardConfirmationPresented: .constant(false),
+        isDirty: true,
+        canSubmit: true,
+        isSaving: false,
+        problemNotice: nil,
+        problem: {
+            LookupFormProblemSection(
+                problem: .saveFailed,
+                saveFailedMessage: "orders.lookup.message.itemAdditionFailed",
+                onLoadLatest: nil
+            )
+        },
+        onSubmit: {}
+    )
 }

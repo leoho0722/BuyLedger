@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/10/17.
 //
 
-import Foundation
+import SwiftUI
 
 // MARK: - Nested Types
 
@@ -40,12 +40,13 @@ extension OptionPickerSheet {
         ///   - onAdd: 確認時接收修剪後名稱的回呼
         case prompt(AddPrompt, onAdd: (String) -> Void)
 
-        /// 推入付款方式編輯器，送出後返回選擇器
+        /// 只顯示新增按鈕，新增表單由宿主顯示
         ///
         /// - Parameters:
-        ///   - addPrompt: 新增按鈕與付款方式編輯器的文案
-        ///   - onSubmit: 編輯器送出名稱與付款方式旗標的回呼
-        case paymentMethod(AddPrompt, onSubmit: PaymentMethodEditorSheet.SubmitAction)
+        ///   - title: 新增按鈕的標題
+        ///   - isEnabled: 新增按鈕是否可以按
+        ///   - onTap: 點擊新增按鈕時執行
+        case button(title: LocalizedStringResource, isEnabled: Bool, onTap: () -> Void)
     }
 
     /// 新增按鈕與輸入畫面使用的文案

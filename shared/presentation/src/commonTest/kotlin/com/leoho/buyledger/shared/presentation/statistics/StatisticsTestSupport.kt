@@ -1,0 +1,188 @@
+package com.leoho.buyledger.shared.presentation.statistics
+
+import com.ionspin.kotlin.bignum.decimal.BigDecimal
+import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter
+import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
+import com.leoho.buyledger.shared.capabilities.LedgerCalendarSettings
+import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
+import com.leoho.buyledger.shared.coremodel.Campaign
+import com.leoho.buyledger.shared.coremodel.CampaignStatus
+import com.leoho.buyledger.shared.coremodel.CurrencyCode
+import com.leoho.buyledger.shared.coremodel.CustomerTier
+import com.leoho.buyledger.shared.coremodel.LedgerCustomer
+import com.leoho.buyledger.shared.coremodel.LedgerOrder
+import com.leoho.buyledger.shared.coremodel.OrderStatus
+import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
+import com.leoho.buyledger.shared.data.PersistenceFailure
+import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
+import kotlinx.coroutines.channels.Channel
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/** 台北時區的曆法設定，一週從週日開始 */
+internal val taipeiCalendar = LedgerCalendarSettings(timeZoneId = "Asia/Taipei", firstWeekday = 1)
+
+/**
+ * 台北時間的某一刻
+ *
+ * @param localDateTime 不含時差的 ISO 8601 時間，例如 `2026-05-12T10:00:00`
+ * @return 對應的時間
+ */
+internal fun taipeiTime(localDateTime: String): Instant = Instant.parse("$localDateTime+08:00")
+
+/**
+ * 由測試決定現在時間的時鐘
+ *
+ * @property instant 現在時間，測試可以改成之後的時間
+ */
+internal class AdjustableClock(var instant: Instant) : Clock {
+
+    /**
+     * 現在時間
+     *
+     * @return [instant]
+     */
+    override fun now(): Instant = instant
+}
+
+/**
+ * 由測試決定設定的曆法來源
+ *
+ * @property settings 目前的設定，測試可以改成其他時區
+ */
+internal class AdjustableCalendarSource(var settings: LedgerCalendarSettings = taipeiCalendar) : LedgerCalendarSource {
+
+    /** 不是 `null` 時，讀取設定丟出它 */
+    var failure: Exception? = null
+
+    /**
+     * 目前的設定
+     *
+     * @return [settings]
+     * @throws Exception [failure] 不是 `null` 時丟出它
+     */
+    override fun current(): LedgerCalendarSettings {
+        failure?.let { throw it }
+        return settings
+    }
+}
+
+/** 由測試回報變化的環境事件平台 */
+internal class ControlledEnvironmentEvents : AppEnvironmentEvents {
+
+    /** 還沒交給觀察者的變化 */
+    private val pending = Channel<Unit>(Channel.UNLIMITED)
+
+    /** 回報一次環境變化 */
+    fun send() {
+        pending.trySend(Unit)
+    }
+
+    /**
+     * 轉送 [send] 回報的變化，直到被取消
+     *
+     * @param emitter 接收變化的物件
+     */
+    override suspend fun observe(emitter: AppEnvironmentEventEmitter) {
+        for (change in pending) emitter.emit()
+    }
+}
+
+/**
+ * 兩個查詢以同一個新的變更序號讀到內容，和帳本改變後兩者都重讀完成相同
+ *
+ * @param orderSource 訂單查詢
+ * @param campaignSource 開團查詢
+ * @param orders 讀到的訂單
+ * @param campaigns 讀到的開團
+ */
+internal fun publishLedger(
+    orderSource: MockLedgerQuerySource<List<LedgerOrder>>,
+    campaignSource: MockLedgerQuerySource<List<Campaign>>,
+    orders: List<LedgerOrder>,
+    campaigns: List<Campaign> = emptyList(),
+) {
+    val changeSequence = maxOf(orderSource.nextSequence, campaignSource.nextSequence)
+    orderSource.succeed(orders, changeSequence)
+    campaignSource.succeed(campaigns, changeSequence)
+}
+
+/**
+ * 兩個查詢以同一個新的變更序號讀完，訂單讀取失敗、開團讀到空清單
+ *
+ * @param orderSource 訂單查詢
+ * @param campaignSource 開團查詢
+ * @param failure 訂單失敗的原因
+ */
+internal fun publishOrderFailure(
+    orderSource: MockLedgerQuerySource<List<LedgerOrder>>,
+    campaignSource: MockLedgerQuerySource<List<Campaign>>,
+    failure: PersistenceFailure = PersistenceFailure.DatabaseUnavailable,
+) {
+    val changeSequence = maxOf(orderSource.nextSequence, campaignSource.nextSequence)
+    orderSource.fail(failure, changeSequence)
+    campaignSource.succeed(emptyList(), changeSequence)
+}
+
+/**
+ * 測試用的訂單，沒有商品、成本與費用，所以獲利等於收款
+ *
+ * @param id 訂單編號
+ * @param chargedAmount 向客戶收取的金額
+ * @param date 訂單日期
+ * @param status 訂單狀態
+ * @param categories 商品類別名稱
+ * @param campaignNames 所屬的開團名稱
+ * @param paymentReceiptStatus 收款進度
+ * @return 客戶是 Amy 的 [LedgerOrder]
+ */
+internal fun makeLedgerOrder(
+    id: String,
+    chargedAmount: String,
+    date: Instant,
+    status: OrderStatus = OrderStatus.CONFIRMED,
+    categories: List<String> = emptyList(),
+    campaignNames: List<String> = emptyList(),
+    paymentReceiptStatus: PaymentReceiptStatus = PaymentReceiptStatus.PENDING,
+): LedgerOrder = LedgerOrder(
+    id = id,
+    customer = LedgerCustomer(name = "Amy", initials = "A", tier = CustomerTier.REGULAR),
+    status = status,
+    currency = CurrencyCode.TWD,
+    date = date,
+    items = emptyList(),
+    itemCost = BigDecimal.ZERO,
+    domesticShipping = BigDecimal.ZERO,
+    internationalShipping = BigDecimal.ZERO,
+    foreignDomesticShipping = BigDecimal.ZERO,
+    chargedAmount = BigDecimal.parseString(chargedAmount),
+    cardlessDeductionAmount = BigDecimal.ZERO,
+    cardlessSupplementAmount = BigDecimal.ZERO,
+    orderSource = "",
+    categories = categories,
+    paymentMethod = "",
+    notes = "",
+    reconciliationStatus = "",
+    campaignNames = campaignNames,
+    paymentReceiptStatus = paymentReceiptStatus,
+    photos = emptyList(),
+    mergedSourceIds = emptyList(),
+    feeEntries = emptyList(),
+)
+
+/**
+ * 測試用的開團，2026-05-01 開團，沒有結單日期
+ *
+ * @param name 開團名稱，識別碼是它加上 `-id`
+ * @param status 是否仍在收單
+ * @return 沒有備註的 [Campaign]
+ */
+internal fun makeCampaign(name: String, status: CampaignStatus = CampaignStatus.ONGOING): Campaign = Campaign(
+    id = "$name-id",
+    name = name,
+    openDate = taipeiTime("2026-05-01T00:00:00"),
+    closeDate = null,
+    status = status,
+    settledDate = null,
+    notes = "",
+)

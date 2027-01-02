@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/9/28.
 //
 
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -21,19 +20,15 @@ struct PersistenceRecoveryServiceTests {
     @Test
     func quarantineStore_指定資料目錄_將Store檔移入隔離目錄() async throws {
         // Given
-        let fixture = try ResidueProbeModels.makeDiskFixture()
+        let fixture = try ResidueProbeDiskStore()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: fixture.directoryURL)
+            fixture.remove()
         }
-        let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
+        let database = fixture.makeDatabase()
         let fileManager = FileManager.default
-        let storeURL = ResidueProbeModels.storeURL(in: fixture.directoryURL)
+        let storeURL = fixture.storeURL
         try #require(fileManager.fileExists(atPath: storeURL.path))
-        let service = withDependencies {
-            $0.buyLedgerDatabase = database
-        } operation: {
-            PersistenceRecoveryService.liveValue
-        }
+        let service = PersistenceRecoveryService(database: database)
 
         // When
         try await service.quarantineStore()

@@ -6,6 +6,7 @@
 //
 
 import ImageIO
+import LeoKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -14,8 +15,14 @@ struct BLPhotoThumbnail: View {
 
     // MARK: - Properties
 
+    /// 縮圖寬高的預設值
+    static let baseSize: CGFloat = 72
+
     /// 縮圖本體按鈕的 accessibility identifier (UI 測試定位用)；`nil` 代表不指定
     var accessibilityID: String? = nil
+
+    /// 刪除鈕的 accessibility identifier (UI 測試定位用)；`nil` 代表不指定
+    var deleteAccessibilityID: String? = nil
 
     /// 縮圖要顯示的影像 data
     let imageData: Data
@@ -24,7 +31,7 @@ struct BLPhotoThumbnail: View {
     var onTap: (() -> Void)? = nil
 
     /// 縮圖寬高
-    var size: CGFloat = 72
+    var size: CGFloat = BLPhotoThumbnail.baseSize
 
     /// 點擊右上角刪除鈕時的 callback
     let onDelete: () -> Void
@@ -46,10 +53,15 @@ struct BLPhotoThumbnail: View {
 private extension BLPhotoThumbnail {
 
     /// 右上角刪除按鈕
+    @ViewBuilder
     var deleteButton: some View {
-        Button(action: onDelete) {
+        // 刪除圖示的視覺尺寸
+        let deleteIconSize: CGFloat = 18
+        // 按鈕推回角落的位移量，讓置中的圖示和縮圖邊緣保留小間距
+        let deleteButtonInset = (LKSize.tapMinIos - deleteIconSize) / 2 - LKSpacing.spacing4
+        let button = Button(action: onDelete) {
             Image(systemName: "xmark.circle.fill")
-                .frame(width: BLHitTarget.minimum, height: BLHitTarget.minimum)
+                .frame(width: LKSize.tapMinIos, height: LKSize.tapMinIos)
                 .symbolRenderingMode(.palette)
                 .blTextStyle(.headline)
                 .foregroundStyle(.white, Color.black.opacity(0.55))
@@ -57,8 +69,14 @@ private extension BLPhotoThumbnail {
         }
         .buttonStyle(.plain)
         // 位移套在按鈕樣式之後，把含命中區的整個按鈕推回角落
-        .offset(x: Layout.deleteButtonInset, y: -Layout.deleteButtonInset)
+        .offset(x: deleteButtonInset, y: -deleteButtonInset)
         .accessibilityLabel("common.ui.label.deletePhoto")
+
+        if let deleteAccessibilityID {
+            button.accessibilityIdentifier(deleteAccessibilityID)
+        } else {
+            button
+        }
     }
 
     /// 縮圖本體：提供 `onTap` 時以按鈕呈現，否則維持不可互動的靜態內容
@@ -84,8 +102,8 @@ private extension BLPhotoThumbnail {
     var shapedThumbnail: some View {
         thumbnailContent
             .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
+            .clipShape(LKShape.md)
+            .contentShape(LKShape.md)
     }
 
     /// 縮圖內容：可解碼時顯示影像並填滿裁切，否則顯示 placeholder 圖示
@@ -97,7 +115,7 @@ private extension BLPhotoThumbnail {
                 .scaledToFill()
                 .accessibilityLabel("orders.edit.label.orderPhotos")
         } else {
-            RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous)
+            LKShape.md
                 .fill(.quaternary)
                 .overlay {
                     Image(systemName: "photo")
@@ -105,24 +123,6 @@ private extension BLPhotoThumbnail {
                 }
                 .accessibilityLabel("common.ui.label.photoUnavailable")
         }
-    }
-}
-
-// MARK: - Nested Types
-
-extension BLPhotoThumbnail {
-
-    /// 縮圖的版面常數
-    private enum Layout {
-
-        /// 刪除圖示的視覺尺寸
-        static let deleteIconSize: CGFloat = 18
-
-        /// 刪除按鈕與縮圖邊緣之間的視覺間距
-        static let deleteButtonGap = BLSpacing.extraSmall
-
-        /// 刪除按鈕為置中圖示保留的位移量
-        static let deleteButtonInset = (BLHitTarget.minimum - deleteIconSize) / 2 - deleteButtonGap
     }
 }
 
@@ -182,7 +182,7 @@ extension BLPhotoThumbnail {
         return output as Data
     }
 
-    return HStack(spacing: BLSpacing.medium) {
+    return HStack(spacing: LKSpacing.spacing12) {
         BLPhotoThumbnail(imageData: sampleJPEGData(red: 0.35, green: 0.6, blue: 0.9)) {
         }
         BLPhotoThumbnail(imageData: sampleJPEGData(red: 0.9, green: 0.5, blue: 0.4), size: 96) {

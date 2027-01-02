@@ -19,14 +19,14 @@ struct BuyLedgerDatabasePreviewTests {
     @Test
     func previewValue_預覽資料庫首次讀取_包含全部範例訂單() async throws {
         // Given
-        let database = TestContainerCreationLock.withLock {
-            BuyLedgerDatabaseKey.previewValue
+        let database = TestContainerCreationLock().withLock {
+            BuyLedgerDatabase.previewValue
         }
 
         // When
         let firstReadIDs = try await database.read { context throws(PersistenceError) in
-            try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<OrderRecord>()).map(\.id).sorted()
+            try context.mapFetch {
+                try $0.fetch(FetchDescriptor<OrderRecord>()).map(\.id).sorted()
             }
         }
 

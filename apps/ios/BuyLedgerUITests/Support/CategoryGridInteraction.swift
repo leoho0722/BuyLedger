@@ -165,7 +165,7 @@ private extension CategoryGridInteraction {
                 }
                 previous = current
             }
-            Polling.pause(for: 0.1) // 固定取樣間隔，保留以讀取次數限制昂貴框線查詢的策略
+            Polling().pause(for: 0.1) // 固定取樣間隔，保留以讀取次數限制昂貴框線查詢的策略
         }
         return false
     }

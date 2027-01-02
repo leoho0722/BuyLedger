@@ -29,7 +29,7 @@ final class OptionPickerInputFocusUITests: BLUITestCase {
         field.typeText("幣")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             field.value as? String == "新台幣"
         }
         XCTAssertEqual(field.value as? String, "新台幣", "選項選擇器搜尋應從尾端接續輸入")
@@ -48,7 +48,7 @@ final class OptionPickerInputFocusUITests: BLUITestCase {
         try edit.openSourcePicker()
 
         // Then
-        let hasSearchField = Polling.wait(timeout: 2) {
+        let hasSearchField = Polling().wait(timeout: 2) {
             app.hasHittableSearchField
         }
         XCTAssertFalse(hasSearchField, "訂單來源選擇器不應呈現搜尋欄")

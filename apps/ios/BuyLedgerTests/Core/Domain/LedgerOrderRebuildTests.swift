@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/11/17.
 //
 
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -212,7 +211,7 @@ private extension LedgerOrderRebuildTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .roundUp,
-                value: Decimal.literal("0.05"),
+                value: Decimal(literal: "0.05"),
                 origin: .orderSource
             ),
             OrderFeeEntry(

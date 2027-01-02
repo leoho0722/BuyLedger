@@ -31,8 +31,8 @@ extension OrderSourceEditScreen {
     }
 
     /// 送出被擋下的原因文字；沒有顯示原因時為 `nil`
-    var problemMessageText: String? {
-        let identifier = BLAccessibilityID.OrderSourceEdit.problemMessage
+    var rejectionMessageText: String? {
+        let identifier = BLAccessibilityID.OrderSourceEdit.rejectionMessage
         let message = app.descendants(matching: .any)[identifier].firstMatch
         return message.exists ? message.label : nil
     }
@@ -50,6 +50,26 @@ extension OrderSourceEditScreen {
 // MARK: - Internal Method
 
 extension OrderSourceEditScreen {
+
+    /// 清空名稱欄後輸入新名稱
+    ///
+    /// - Parameters:
+    ///   - name: 要輸入的訂單來源名稱
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func typeName(
+        _ name: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        try app.textFields[BLAccessibilityID.OrderSourceEdit.nameField].clearAndType(
+            name,
+            in: app,
+            file: file,
+            line: line
+        )
+    }
 
     /// 點「新增費用」，在訂單來源自身的費用清單末端加一列
     ///

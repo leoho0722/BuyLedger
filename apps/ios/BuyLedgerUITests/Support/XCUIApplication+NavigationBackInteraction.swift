@@ -10,7 +10,6 @@ import XCTest
 // MARK: - Internal Method
 
 /// 導覽列原生 Back 按鈕的互動 helper
-@MainActor
 extension XCUIApplication {
 
     /// 查詢導覽列上唯一可見且可互動的原生 Back 按鈕並點擊
@@ -27,7 +26,7 @@ extension XCUIApplication {
             identifier: SystemAccessibilityID.backButton
         )
         var hittableCandidates: [XCUIElement] = []
-        let hasUniqueCandidate = Polling.wait(timeout: 10, interval: 0.2) {
+        let hasUniqueCandidate = Polling().wait(timeout: 10, interval: 0.2) {
             hittableCandidates = backButtons.allElementsBoundByIndex.filter(\.isHittableOnScreen)
             return hittableCandidates.count == 1
         }
@@ -54,7 +53,7 @@ extension XCUIApplication {
         line: UInt = #line
     ) throws(UITestError) {
         let matchingNavigationBars = navigationBars.containing(.any, identifier: identifier)
-        let hasUniqueNavigationBar = Polling.wait(timeout: 10) {
+        let hasUniqueNavigationBar = Polling().wait(timeout: 10) {
             matchingNavigationBars.count == 1
         }
         guard hasUniqueNavigationBar else {

@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "example_future_code",
+    "message": "Example of an error code that this client does not know.",
+    "futureField": "用戶端要忽略這個欄位"
+  },
+  "futureField": "用戶端要忽略這個欄位"
+}

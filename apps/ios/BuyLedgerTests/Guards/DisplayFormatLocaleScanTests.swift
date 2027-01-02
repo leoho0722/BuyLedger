@@ -17,13 +17,13 @@ struct DisplayFormatLocaleScanTests {
     @Test
     func scanSources_正式原始碼_找到檔案與錨點() throws {
         // Given
-        let root = productionRoot
+        let snapshot = try GuardSourceSnapshots.strippedApp.get()
 
         // When
-        let result = try scanSources(under: root)
+        let result = scanSources(in: snapshot)
 
         // Then
-        #expect(result.fileCount > 0, "掃到 0 個 Swift 檔，掃描路徑疑似失效：\(root.path)")
+        #expect(result.fileCount > 0, "掃到 0 個 Swift 檔，掃描路徑疑似失效：\(snapshot.root.path)")
         #expect(!result.hits.isEmpty, "掃到 0 處顯示格式錨點，掃描樣式疑似失效")
     }
 
@@ -33,10 +33,10 @@ struct DisplayFormatLocaleScanTests {
     @Test
     func scanSources_正式原始碼_顯示格式皆帶locale() throws {
         // Given
-        let root = productionRoot
+        let snapshot = try GuardSourceSnapshots.strippedApp.get()
 
         // When
-        let result = try scanSources(under: root)
+        let result = scanSources(in: snapshot)
 
         // Then
         let violations = result.hits.filter { $0.verdict == .violation }
@@ -55,7 +55,7 @@ struct DisplayFormatLocaleScanTests {
     @Test(arguments: SyntheticCase.cases)
     func scanSource_合成樣本_依規則判定違規行(scenario: SyntheticCase) {
         // Given
-        let source = scenario.source
+        let source = StrippedSwiftSource(scenario.source)
 
         // When
         let hits = scanSource(source, file: scenario.file)
@@ -396,6 +396,16 @@ extension DisplayFormatLocaleScanTests {
                 expectedViolationLines: []
             ),
             SyntheticCase(
+                name: "名稱是 percent 的屬性不是錨點",
+                source: "let text = Text(goal.percent, format: .percent)",
+                expectedViolationLines: [1]
+            ),
+            SyntheticCase(
+                name: "只讀取名稱是 percent 的屬性",
+                source: "let percent = Int(goal.percent)",
+                expectedViolationLines: []
+            ),
+            SyntheticCase(
                 name: "型別位置的 Date.FormatStyle 不是錨點",
                 source: "var weekdays: [Date.FormatStyle.Symbol.Weekday] = []",
                 expectedViolationLines: []
@@ -420,39 +430,32 @@ extension DisplayFormatLocaleScanTests {
 
 private extension DisplayFormatLocaleScanTests {
 
-    /// 受掃描的正式程式碼目錄，只含 App target 本身
-    var productionRoot: URL {
-        TestPaths.iosRoot.appending(path: "BuyLedger")
-    }
-
-    /// 掃描根目錄下全部 Swift 檔的顯示格式錨點
+    /// 掃描全部 Swift 檔的顯示格式錨點
     ///
-    /// - Parameter root: 掃描根目錄
+    /// - Parameter snapshot: 剝除註解與字串後的原始碼
     /// - Returns: 掃描的檔案數與全部錨點的判定
-    /// - Throws: 原始檔列舉或讀取失敗時丟出錯誤
-    func scanSources(under root: URL) throws -> ScanResult {
-        let files = try SwiftSourceFiles.swiftFiles(under: root)
-        var hits: [Hit] = []
-        for file in files {
-            let content = try String(contentsOf: file, encoding: .utf8)
-            let relativePath = SwiftSourceFiles.relativePath(of: file, under: root)
-            hits += scanSource(content, file: relativePath)
+    func scanSources(in snapshot: SwiftSourceSnapshot<StrippedSwiftSource>) -> ScanResult {
+        let hits = snapshot.files.flatMap { file in
+            scanSource(file.processed, file: file.relativePath)
         }
-        return ScanResult(fileCount: files.count, hits: hits)
+        return ScanResult(fileCount: snapshot.files.count, hits: hits)
     }
 
     /// 掃描一段原始碼的顯示格式錨點
     ///
     /// - Parameters:
-    ///   - content: 原始碼內容
+    ///   - strippedSource: 剝除註解與字串後的原始碼，字串插值內的程式碼保留
     ///   - file: 顯示在訊息中的檔案路徑，圖表例外依它的檔名判定
     /// - Returns: 這段原始碼內全部錨點的判定
-    func scanSource(_ content: String, file: String) -> [Hit] {
-        let source = strippedSource(of: content)
+    func scanSource(_ strippedSource: StrippedSwiftSource, file: String) -> [Hit] {
+        let source = strippedSource.text
         var hits: [Hit] = []
         for anchor in Anchor.allCases {
             for match in source.matches(of: anchor.regex) {
                 let start = match.range.lowerBound
+                guard anchor != .percent || !isMember(ofValueBefore: source[..<start]) else {
+                    continue
+                }
                 let result = verdict(
                     anchor: anchor,
                     expression: expression(in: source, from: start),
@@ -473,16 +476,19 @@ private extension DisplayFormatLocaleScanTests {
         return hits
     }
 
-    /// 移除註解與字串內容，保留行數；字串插值內的程式碼會保留
+    /// 檢查錨點是不是某個值的成員，例如 `goal.percent`；這時它是同名的屬性，不是系統顯示樣式
     ///
-    /// - Parameter content: 原始碼內容
-    /// - Returns: 逐行剝除並以換行接回的原始碼
-    func strippedSource(of content: String) -> String {
-        var mode = SwiftSourceStripping.StripMode.normal
-        return content
-            .components(separatedBy: "\n")
-            .map { SwiftSourceStripping.stripCommentsAndStrings(from: $0, mode: &mode) }
-            .joined(separator: "\n")
+    /// - Parameter text: 錨點之前的原始碼
+    /// - Returns: 緊接在小寫開頭的名稱、`)` 或 `]` 之後時為 `true`
+    func isMember(ofValueBefore text: Substring) -> Bool {
+        guard let last = text.last else {
+            return false
+        }
+        guard last != ")", last != "]" else {
+            return true
+        }
+        let name = text.reversed().prefix { $0.isLetter || $0.isNumber || $0 == "_" }
+        return name.last?.isLowercase == true
     }
 
     /// 取出從錨點起算的運算式範圍

@@ -952,7 +952,7 @@ enum BuyLedgerMigrationPlan: SchemaMigrationPlan {
                 toVersion: BuyLedgerSchemaV18.self,
                 willMigrate: nil,
                 didMigrate: { context in
-                    try FeeBackfillRecords.fillMissing(in: context)
+                    try FeeBackfillRecords(context: context).fillMissing()
                     try context.save()
                 }
             ),
@@ -966,7 +966,7 @@ enum BuyLedgerMigrationPlan: SchemaMigrationPlan {
                     guard feeItemCount == 0 else {
                         return
                     }
-                    try FeeBackfillRecords.fillMissing(in: context)
+                    try FeeBackfillRecords(context: context).fillMissing()
                     try context.save()
                 },
                 didMigrate: nil

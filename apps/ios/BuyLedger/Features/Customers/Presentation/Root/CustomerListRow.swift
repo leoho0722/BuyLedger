@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/9/23.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 客戶名單的單列：姓名、分級、累計消費與最近訂單日期
@@ -12,39 +13,35 @@ struct CustomerListRow: View {
 
     // MARK: - Properties
 
-    /// 頭像基準尺寸；列間分隔線的縮排由它推導，呼叫端不另寫死
-    static let avatarSize: CGFloat = 36
+    /// 目前使用的動態字級大小
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 隨 Dynamic Type 縮放的頭像尺寸
-    @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = CustomerListRow.avatarSize
-
     /// 客戶資料
-    let customer: CustomerRow
+    let customer: CustomerSummary
 
     // MARK: - Body
 
-    /// 客戶列內容
+    /// 客戶列內容；輔助使用的字級把金額排到姓名下方，數字才不會從中間換行
     var body: some View {
-        HStack(spacing: BLSpacing.small) {
-            // 姓名就在同一列，頭像屬重複資訊；標為裝飾避免被朗讀兩次
-            BLAvatar(
-                name: customer.name,
-                initials: customer.initials,
-                size: avatarSize,
-                isDecorative: true
-            )
+        HStack(spacing: LKSpacing.spacing8) {
+            CustomerAvatar(name: customer.name, size: .medium)
 
-            identity
+            detailLayout {
+                identity
 
-            Spacer()
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer()
+                }
 
-            amounts
+                amounts
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, BLSpacing.large)
-        .padding(.vertical, BLSpacing.medium)
+        .padding(.horizontal, LKSpacing.spacing16)
+        .padding(.vertical, LKSpacing.spacing12)
     }
 }
 
@@ -56,24 +53,24 @@ private extension CustomerListRow {
     var identity: some View {
         let tierTitle = CustomerTierTitleFormatStyle(locale: locale).format(customer.tier)
 
-        return VStack(alignment: .leading, spacing: 2) {
+        return VStack(alignment: .leading, spacing: LKSpacing.spacing2) {
             Text(customer.name)
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .foregroundStyle(.blLabel)
+                .font(LKFont.label)
+                .foregroundStyle(LKColor.textPrimary)
 
-            HStack(spacing: BLSpacing.extraSmall) {
+            HStack(spacing: LKSpacing.spacing4) {
                 if customer.tier == .vip {
                     Text(verbatim: tierTitle)
-                        .blTextStyle(.caption)
-                        .foregroundStyle(.blOrange)
+                        .font(LKFont.caption)
+                        .foregroundStyle(LKColor.brandInk)
                 } else {
                     Text(verbatim: tierTitle)
-                        .blTextStyle(.caption)
-                        .foregroundStyle(.blSecondaryLabel)
+                        .font(LKFont.caption)
+                        .foregroundStyle(LKColor.textSecondary)
                 }
 
                 Text(verbatim: "·")
-                    .foregroundStyle(.blSecondaryLabel)
+                    .foregroundStyle(LKColor.textSecondary)
 
                 Text(
                     LocalizedStringResource(
@@ -81,54 +78,68 @@ private extension CustomerListRow {
                         defaultValue: "\(customer.orderCount)"
                     )
                 )
-                .blTextStyle(.caption)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.caption)
+                .foregroundStyle(LKColor.textSecondary)
             }
         }
     }
 
     /// 累計消費與最近訂單日期
     var amounts: some View {
-        VStack(alignment: .trailing, spacing: 2) {
+        VStack(
+            alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing,
+            spacing: LKSpacing.spacing2
+        ) {
             // 金額已放入呼叫端的 `accessibilityValue`，避免重複朗讀
-            Text(customer.totalSpent.formatted(.twd(locale: locale)))
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(.blLabel)
-                .accessibilityHidden(true)
+            Text(
+                OptionalPlaceholderFormatStyle(.twd(locale: locale))
+                    .format(customer.totalSpent)
+            )
+            .font(LKFont.label)
+            .monospacedDigit()
+            .foregroundStyle(LKColor.textPrimary)
+            .accessibilityHidden(true)
 
             Text(
                 customer.lastOrderDate.formatted(
                     .dateTime.month(.defaultDigits).day(.defaultDigits).locale(locale)
                 )
             )
-            .blTextStyle(.caption)
-            .foregroundStyle(.blSecondaryLabel)
+            .font(LKFont.caption)
+            .foregroundStyle(LKColor.textSecondary)
         }
     }
 }
 
-// MARK: - Internal Method
+// MARK: - Computed Properties
 
 extension CustomerListRow {
 
-    /// 讓列間分隔線對齊文字起點的左側縮排
-    ///
-    /// - Parameter avatarSize: 已隨 Dynamic Type 縮放的頭像尺寸
-    /// - Returns: 分隔線的左側縮排
-    static func dividerInset(avatarSize: CGFloat) -> CGFloat {
-        BLSpacing.large + avatarSize + BLSpacing.small
+    /// 讓列間分隔線對齊文字起點的左側縮排，`avatarMd` 是中型頭像的邊長
+    static var dividerInset: CGFloat {
+        LKSpacing.spacing16 + LKSize.avatarMd + LKSpacing.spacing8
+    }
+}
+
+// MARK: - Private Method
+
+private extension CustomerListRow {
+
+    /// 姓名與金額的排列：一般字級左右並排，輔助使用的字級上下排列
+    var detailLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing4))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
     }
 }
 
 // MARK: - Preview
 
 #Preview("客戶列") {
-    VStack(spacing: 0) {
+    VStack(spacing: LKSpacing.spacing0) {
         CustomerListRow(
-            customer: CustomerRow(
+            customer: CustomerSummary(
                 name: "陳小美",
-                initials: "陳",
                 tier: .vip,
                 orderCount: 12,
                 totalSpent: 48_600,
@@ -137,12 +148,11 @@ extension CustomerListRow {
         )
 
         Divider()
-            .padding(.leading, CustomerListRow.dividerInset(avatarSize: CustomerListRow.avatarSize))
+            .padding(.leading, CustomerListRow.dividerInset)
 
         CustomerListRow(
-            customer: CustomerRow(
+            customer: CustomerSummary(
                 name: "林大同",
-                initials: "林",
                 tier: .regular,
                 orderCount: 3,
                 totalSpent: 5_200,

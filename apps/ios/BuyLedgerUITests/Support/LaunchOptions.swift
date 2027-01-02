@@ -12,9 +12,6 @@ struct LaunchOptions {
 
     // MARK: - Properties
 
-    /// 空資料庫 + 預設語言的最小啟動條件
-    static let `default` = LaunchOptions()
-
     /// 要注入的種子資料組合
     var seed: SeedProfile = .empty
 
@@ -32,8 +29,8 @@ struct LaunchOptions {
     /// 行事曆權限的模擬結果
     var calendarAccess: CalendarAccess = .granted
 
-    /// 要模擬的載入失敗情境
-    var loadFailure: LoadFailure = .none
+    /// 要模擬的載入失敗情境，`nil` 代表不模擬失敗
+    var loadFailure: LoadFailure?
 
     /// 是否讓四種主檔的新增、刪除與改名寫入失敗
     var shouldFailLookupWrites = false
@@ -56,8 +53,17 @@ struct LaunchOptions {
     /// 是否開啟 AI 商品明細總結，開啟後 AI 走固定輸出的替身
     var shouldUseAISummary: Bool = false
 
+    /// 啟動時是否已經存過自填的 AI 摘要金鑰
+    var hasOwnAIKey: Bool = false
+
     /// App 鎖定是否於啟動時已開啟，開啟時鎖定相關測試不必先走一遍設定頁
     var isAppLockEnabled: Bool = false
+
+    /// 還沒選過要不要收集紀錄時是否顯示同意頁；預設記為不同意，直接進入主內容
+    var showsTelemetryConsent: Bool = false
+
+    /// 開啟網頁時是否改成在提示框顯示網址；預設照常開啟瀏覽器
+    var showsOpenedAddress: Bool = false
 
     /// 本機驗證替身的情境
     var biometricScenario: BiometricScenario = .success
@@ -65,14 +71,23 @@ struct LaunchOptions {
     /// UI 測試資料庫的儲存方式
     var persistenceMode: PersistenceMode = .inMemory
 
-    /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；僅在 `.persistent` 模式有效
+    /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；只在使用本機資料庫時有效
     var shouldResetPersistentStore = false
+
+    /// 是否讓上一次啟動留下的共用資料庫打不開 (`-BLUITestDamageSharedDatabase`)；
+    /// 只在使用本機資料庫並指定 `Migration.switched` 時有效
+    var shouldDamageSharedDatabase = false
 
     /// 是否保留 UIView 動畫 (`-BLUITestKeepViewAnimations`)；只給驗證關閉後接著呈現提示或確認框的測試使用
     var shouldKeepViewAnimations = false
 
     /// 訂單或匯率讀取失敗前等待的秒數
     var readDelaySeconds: Int = 8
+
+    /// 啟動時的資料遷移從哪一種狀況開始，`nil` 代表不經過遷移，種子直接寫進共用資料庫
+    ///
+    /// - Note: 只有要驗證匯入、切換或第一次安裝的測試才指定
+    var migration: Migration?
 }
 
 // MARK: - Nested Types
@@ -106,6 +121,9 @@ extension LaunchOptions {
         /// 同客戶同幣別的可合併候選訂單
         case mergeCandidates
 
+        /// 兩筆可合併訂單的照片合計超過上限
+        case mergePhotos
+
         /// 一筆帶滿張照片的訂單
         case photos
 
@@ -122,7 +140,7 @@ extension LaunchOptions {
         case categoryFilterLarge
     }
 
-    /// App 內語言，`rawValue` 對齊 App 端 `BLUITestLanguage`
+    /// App 內語言，`rawValue` 對齊 App 端 `AppLanguage`
     enum Language: String {
 
         /// 正體中文
@@ -135,11 +153,14 @@ extension LaunchOptions {
     /// UIKit 系統字級，`rawValue` 傳給 `-UIPreferredContentSizeCategoryName`
     enum ContentSizeCategory: String {
 
+        /// App 支援的最大輔助字級
+        case accessibilityExtraLarge = "UICTContentSizeCategoryAccessibilityXL"
+
         /// 最大輔助字級
         case accessibilityExtraExtraExtraLarge = "UICTContentSizeCategoryAccessibilityXXXL"
     }
 
-    /// 行事曆權限的模擬結果，`rawValue` 對齊 App 端 `BLUITestCalendarAccess`
+    /// 行事曆權限的模擬結果，`rawValue` 對齊 App 端 `BLUITestConfiguration` 接受的值
     enum CalendarAccess: String {
 
         /// 授予完整權限
@@ -175,13 +196,10 @@ extension LaunchOptions {
     /// 載入失敗情境，`rawValue` 對齊 App 端 `BLUITestLoadFailure`
     enum LoadFailure: String {
 
-        /// 不模擬失敗
-        case none
-
         /// 訂單載入每次都失敗
         case orders
 
-        /// 訂單只有第一次讀取失敗
+        /// 訂單只有第一次讀取先延遲再失敗，重試即成功
         case ordersFirstReadOnly
 
         /// 訂單每次讀取都先延遲再失敗，用來驗證讀取中離開畫面
@@ -195,6 +213,36 @@ extension LaunchOptions {
 
         /// 匯率每次讀取都先延遲再失敗，用來驗證讀取中切分頁
         case exchangeRatesDelayed
+
+        /// 從未取得 AI 模型選單，每次讀取都失敗
+        case aiModels
+
+        /// 只有第一次取得 AI 模型選單失敗，重試即成功
+        case aiModelsFirstReadOnly
+
+        /// 失敗之前是否先延遲
+        var isDelayed: Bool {
+            switch self {
+            case .ordersFirstReadOnly, .ordersDelayed, .exchangeRatesDelayed:
+                return true
+
+            case .orders, .campaigns, .lookups, .aiModels, .aiModelsFirstReadOnly:
+                return false
+            }
+        }
+    }
+
+    /// 啟動時的資料遷移，`rawValue` 對齊 App 端 `BLUITestMigration`
+    enum Migration: String {
+
+        /// 種子寫進 SwiftData，主內容出現之前匯入完成並改以共用資料庫為主
+        case switched
+
+        /// 使用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面
+        case notSwitched
+
+        /// 裝置上沒有任何資料庫與遷移紀錄，和第一次安裝相同；不寫入種子
+        case newInstallation
     }
 }
 
@@ -218,8 +266,8 @@ extension LaunchOptions {
             arguments += ["-UIPreferredContentSizeCategoryName", contentSizeCategory.rawValue]
         }
         arguments += ["-BLUITestCalendarAccess", calendarAccess.rawValue]
-        arguments += ["-BLUITestLoadFailure", loadFailure.rawValue]
-        if loadFailure == .ordersDelayed || loadFailure == .exchangeRatesDelayed {
+        arguments += ["-BLUITestLoadFailure", loadFailure?.rawValue ?? "none"]
+        if loadFailure?.isDelayed == true {
             arguments += ["-BLUITestReadDelaySeconds", String(readDelaySeconds)]
         }
         if shouldFailLookupWrites {
@@ -241,10 +289,19 @@ extension LaunchOptions {
             arguments += ["-BLUITestMonthlyGoal", String(monthlyProfitGoalTWD)]
         }
         if shouldUseAISummary {
-            arguments.append("-BLUITestAiSummary")
+            arguments.append("-BLUITestAISummary")
+        }
+        if hasOwnAIKey {
+            arguments.append("-BLUITestOwnAIKey")
         }
         if isAppLockEnabled {
             arguments.append("-BLUITestAppLockEnabled")
+        }
+        if showsTelemetryConsent {
+            arguments.append("-BLUITestOnboarding")
+        }
+        if showsOpenedAddress {
+            arguments.append("-BLUITestShowOpenedAddress")
         }
         arguments += ["-BLUITestBiometricScenario", biometricScenario.rawValue]
         if persistenceMode != .inMemory {
@@ -253,8 +310,14 @@ extension LaunchOptions {
         if shouldResetPersistentStore {
             arguments.append("-BLUITestResetPersistentStore")
         }
+        if shouldDamageSharedDatabase {
+            arguments.append("-BLUITestDamageSharedDatabase")
+        }
         if shouldKeepViewAnimations {
             arguments.append("-BLUITestKeepViewAnimations")
+        }
+        if let migration {
+            arguments += ["-BLUITestMigration", migration.rawValue]
         }
 
         return arguments

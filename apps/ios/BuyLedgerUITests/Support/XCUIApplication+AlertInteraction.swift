@@ -16,7 +16,7 @@ extension XCUIApplication {
     ///
     /// - Parameter timeout: 等待 alert 出現的秒數
     /// - Returns: 是否有 alert 在逾時前出現
-    func alertPresented(timeout: TimeInterval = 5) -> Bool {
+    func hasAlert(timeout: TimeInterval = 5) -> Bool {
         alerts.firstMatch.waitForExistence(timeout: timeout)
     }
 
@@ -35,7 +35,7 @@ extension XCUIApplication {
         line: UInt = #line
     ) throws(UITestError) {
         let predicate = NSPredicate(format: "label CONTAINS %@", substring)
-        let didMatch = Polling.wait(timeout: timeout) {
+        let didMatch = Polling().wait(timeout: timeout) {
             let alert = alerts.firstMatch
             return alert.exists && alert.staticTexts.matching(predicate).firstMatch.exists
         }
@@ -46,6 +46,24 @@ extension XCUIApplication {
             try stopWithDiagnostics("畫面上沒有呈現任何 alert，無法比對訊息", file: file, line: line)
         }
         try stopWithDiagnostics("alert 訊息不含預期文字：\(substring)", file: file, line: line)
+    }
+
+    /// 等待提示框顯示 App 要開啟的網址；啟動時要帶 `LaunchOptions.showsOpenedAddress`
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的來源檔案
+    ///   - line: 失敗時回報的來源行號
+    /// - Returns: App 要開啟的網址
+    /// - Throws: 沒有顯示網址時丟出測試錯誤
+    func openedAddress(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> String {
+        let alert = alerts.firstMatch
+        guard alert.waitForExistence(timeout: 10) else {
+            try stopWithDiagnostics("點選連結後沒有顯示要開啟的網址", file: file, line: line)
+        }
+        return alert.label
     }
 
     /// 點目前 alert 中指定 identifier 的按鈕
@@ -105,7 +123,7 @@ extension XCUIApplication {
     ///
     /// - Parameter timeout: 等待 alert 消失的秒數
     /// - Returns: alert 是否在逾時前消失
-    func alertDismissed(timeout: TimeInterval = 5) -> Bool {
+    func waitForAlertDismissal(timeout: TimeInterval = 5) -> Bool {
         alerts.firstMatch.waitForDisappearance(timeout: timeout)
     }
 }

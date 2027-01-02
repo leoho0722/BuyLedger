@@ -40,7 +40,7 @@ final class OrdersPaymentMethodMenuUITests: BLUITestCase {
         try orders.selectPaymentMethodInRegularLayout("信用卡")
 
         // Then
-        try OrdersUITestSupport.assertTrigger(
+        try OrdersUITestSupport().assertTrigger(
             label: orders.paymentMethodTriggerLabel(),
             contains: "信用卡",
             in: app

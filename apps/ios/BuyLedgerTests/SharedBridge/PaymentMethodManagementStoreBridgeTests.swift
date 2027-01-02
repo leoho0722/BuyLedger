@@ -1,0 +1,319 @@
+//
+//  PaymentMethodManagementStoreBridgeTests.swift
+//  BuyLedgerTests
+//
+//  Created by Leo Ho on 2026/12/25.
+//
+
+import BuyLedgerShared
+import BuyLedgerSharedPresentation
+import Foundation
+import KotlinCoroutineSupport
+import Testing
+
+@testable import BuyLedger
+
+/// 從 Swift 使用付款方式管理頁共用 Store 的單元測試
+///
+/// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
+@MainActor
+@Suite(.timeLimit(.hangLimit))
+struct PaymentMethodManagementStoreBridgeTests {
+
+    // spectra-scenario: lookup-management / Add a lookup item
+    /// 驗證新增付款方式後表單關閉，清單出現修剪後的名稱與分類
+    ///
+    /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
+    @Test("新增付款方式後表單關閉，清單帶出名稱與分類")
+    func send_新增付款方式_寫入後關閉表單() async throws {
+        try await SharedTestLedger().withEnvironment { environment in
+            // Given
+            let store = environment.object.makePaymentMethodManagementStore()
+            store.send(intent: PaymentMethodManagementIntent.AddTapped.shared)
+            store.send(intent: PaymentMethodManagementIntent.NameChanged(name: " 轉帳 "))
+            store.send(intent: PaymentMethodManagementIntent.BankTransferChanged(isOn: true))
+
+            // When
+            store.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
+            let saved = try await firstViewState(of: store) {
+                $0.form == nil && !$0.paymentMethods.isEmpty
+            }
+            store.close()
+
+            // Then
+            let expected = PaymentMethodInfo(name: "轉帳", isCardless: false, isBankTransfer: true)
+            let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
+            #expect(saved == .makeSample(paymentMethods: [expected]))
+            #expect(catalog.catalog.paymentMethods == [expected])
+        }
+    }
+
+    // spectra-scenario: lookup-management / Confirmation states the blast radius
+    // spectra-scenario: lookup-management / Edit a payment method's name and flags
+    /// 驗證取消匯款分類而且有訂單使用時先詢問並帶出筆數，確認後訂單換成新名稱並清掉對帳狀態
+    ///
+    /// - Throws: 建立資料庫、寫入主檔與訂單或讀取串流失敗時丟出錯誤
+    @Test("改變分類先確認筆數，確認後付款方式與訂單一起寫入")
+    func send_改變使用中的分類_確認後寫入付款方式與訂單() async throws {
+        try await SharedTestLedger().withEnvironment { environment in
+            // Given
+            let orders = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            )
+            try await putPaymentMethod("轉帳", isBankTransfer: true, in: environment)
+            for id in ["A1", "A2"] {
+                try await orders.putOrder(
+                    LedgerOrder.fixture(
+                        id: id,
+                        paymentMethod: "轉帳",
+                        reconciliationStatus: "待對帳"
+                    )
+                )
+            }
+            let store = environment.object.makePaymentMethodManagementStore()
+            store.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
+            let opened = try await firstViewState(of: store) { $0.form != nil }
+            store.send(intent: PaymentMethodManagementIntent.NameChanged(name: "現金"))
+            store.send(intent: PaymentMethodManagementIntent.BankTransferChanged(isOn: false))
+
+            // When
+            store.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
+            let confirming = try await firstViewState(of: store) {
+                $0.form?.correctionOrderCount != nil
+            }
+            store.send(intent: PaymentMethodManagementIntent.CorrectionConfirmed.shared)
+            let saved = try await firstViewState(of: store) {
+                $0.form == nil && $0.names == ["現金"]
+            }
+            store.close()
+
+            // Then
+            let stored = try await orders.fetchOrders()
+            #expect(
+                opened.form == .makeSample(kind: .editing, name: "轉帳", isBankTransfer: true)
+            )
+            #expect(
+                confirming.form == .makeSample(
+                    kind: .editing,
+                    name: "現金",
+                    hasUnsavedChanges: true,
+                    correctionOrderCount: 2
+                )
+            )
+            #expect(
+                saved == .makeSample(
+                    paymentMethods: [
+                        PaymentMethodInfo(name: "現金", isCardless: false, isBankTransfer: false),
+                    ]
+                )
+            )
+            #expect(stored.map(\.paymentMethod) == ["現金", "現金"])
+            #expect(stored.map(\.reconciliationStatus) == ["", ""])
+        }
+    }
+
+    // spectra-scenario: lookup-management / Declining leaves everything unchanged
+    /// 驗證取消更正後表單保留輸入，付款方式與訂單都沒有改變
+    ///
+    /// - Throws: 建立資料庫、寫入主檔與訂單或讀取串流失敗時丟出錯誤
+    @Test("取消更正後表單保留輸入，資料沒有改變")
+    func send_取消更正_保留輸入且資料不變() async throws {
+        try await SharedTestLedger().withEnvironment { environment in
+            // Given
+            let orders = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            )
+            try await putPaymentMethod("轉帳", isBankTransfer: true, in: environment)
+            try await orders.putOrder(
+                LedgerOrder.fixture(
+                    id: "A1",
+                    paymentMethod: "轉帳",
+                    reconciliationStatus: "待對帳"
+                )
+            )
+            let store = environment.object.makePaymentMethodManagementStore()
+            store.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
+            _ = try await firstViewState(of: store) { $0.form != nil }
+            store.send(intent: PaymentMethodManagementIntent.BankTransferChanged(isOn: false))
+            store.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
+            _ = try await firstViewState(of: store) { $0.form?.correctionOrderCount != nil }
+
+            // When
+            store.send(intent: PaymentMethodManagementIntent.CorrectionCancelled.shared)
+            let declined = PaymentMethodManagementViewState(store.currentState())
+            store.close()
+
+            // Then
+            let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
+            let stored = try await orders.fetchOrders()
+            #expect(declined.form?.correctionOrderCount == nil)
+            #expect(
+                declined.form
+                    == .makeSample(kind: .editing, name: "轉帳", hasUnsavedChanges: true)
+            )
+            #expect(
+                catalog.catalog.paymentMethods == [
+                    PaymentMethodInfo(name: "轉帳", isCardless: false, isBankTransfer: true),
+                ]
+            )
+            #expect(stored.map(\.reconciliationStatus) == ["待對帳"])
+        }
+    }
+
+    // spectra-scenario: shared-presentation-store / Loading the current content after a conflict
+    /// 驗證付款方式在別處修改後存檔時表單留著並標示原因，載入最新內容後換成別處的分類
+    ///
+    /// - Throws: 建立資料庫、寫入主檔或讀取串流失敗時丟出錯誤
+    @Test("別處修改後存檔時標示原因，載入最新內容後可以再編輯")
+    func send_別處已修改_標示原因並載入最新內容() async throws {
+        try await SharedTestLedger().withEnvironment { environment in
+            // Given
+            try await putPaymentMethod("轉帳", in: environment)
+            let store = environment.object.makePaymentMethodManagementStore()
+            store.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
+            _ = try await firstViewState(of: store) { $0.form != nil }
+            try await putPaymentMethod("轉帳", isBankTransfer: true, in: environment)
+            store.send(intent: PaymentMethodManagementIntent.NameChanged(name: "匯款"))
+
+            // When
+            store.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
+            let conflicted = try await firstViewState(of: store) { hasProblem($0) }
+            store.send(intent: PaymentMethodManagementIntent.LoadLatestTapped.shared)
+            let reloaded = try await firstViewState(of: store) {
+                $0.form != nil && !hasProblem($0)
+            }
+            store.close()
+
+            // Then
+            #expect(
+                conflicted.form
+                    == .makeSample(
+                        kind: .editing,
+                        name: "匯款",
+                        canSubmit: false,
+                        hasUnsavedChanges: true,
+                        problem: .changedElsewhere
+                    )
+            )
+            #expect(
+                reloaded.form == .makeSample(kind: .editing, name: "轉帳", isBankTransfer: true)
+            )
+        }
+    }
+
+    /// 驗證要編輯的付款方式已不在時沒有開啟表單，改以通知告知
+    ///
+    /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
+    @Test("要編輯的付款方式已不在時顯示通知")
+    func send_編輯已刪除的付款方式_顯示通知() async throws {
+        try await SharedTestLedger().withEnvironment { environment in
+            // Given
+            let store = environment.object.makePaymentMethodManagementStore()
+
+            // When
+            store.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
+            let notified = try await firstViewState(of: store) { $0.notice != nil }
+            store.send(intent: PaymentMethodManagementIntent.NoticeDismissed.shared)
+            let dismissed = PaymentMethodManagementViewState(store.currentState())
+            store.close()
+
+            // Then
+            #expect(notified.notice == .removedElsewhere)
+            #expect(notified.form == nil)
+            #expect(dismissed.notice == nil)
+        }
+    }
+
+    /// 驗證這一頁不會送出輸出，關閉後再送出意圖不改變狀態
+    ///
+    /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
+    @Test("沒有輸出，關閉後送出意圖沒有作用")
+    func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
+        try await SharedTestLedger().withEnvironment { environment in
+            // Given
+            let store = environment.object.makePaymentMethodManagementStore()
+            var outputCount: Int64?
+            store.send(intent: PaymentMethodManagementIntent.AddTapped.shared)
+            store.send(intent: PaymentMethodManagementIntent.NameChanged(name: "關閉前"))
+            for try await count in store.outputSequence.asAsyncSequence() {
+                outputCount = count
+                break
+            }
+
+            // When
+            store.close()
+            store.send(intent: PaymentMethodManagementIntent.NameChanged(name: "關閉後"))
+            store.close()
+
+            // Then
+            let viewState = PaymentMethodManagementViewState(store.currentState())
+            #expect(outputCount == 0)
+            #expect(store.takeOutputs().isEmpty)
+            #expect(viewState.form?.name == "關閉前")
+        }
+    }
+}
+
+// MARK: - Nested Types
+
+private extension PaymentMethodManagementStoreBridgeTests {
+
+    /// 送給共用 Store 的意圖
+    typealias PaymentMethodManagementIntent
+        = SharedPresentation.lookups.paymentmethods.PaymentMethodManagementIntent
+}
+
+// MARK: - Private Method
+
+private extension PaymentMethodManagementStoreBridgeTests {
+
+    /// 寫入一個付款方式
+    ///
+    /// - Parameters:
+    ///   - name: 付款方式名稱
+    ///   - isBankTransfer: 是否為銀行匯款
+    ///   - environment: 使用共用資料庫的共用物件
+    /// - Throws: 寫入失敗時丟出錯誤
+    func putPaymentMethod(
+        _ name: String,
+        isBankTransfer: Bool = false,
+        in environment: KotlinReference<SharedEnvironment>
+    ) async throws {
+        try await SharedLookupTestAccess(environment: environment).putPaymentMethod(
+            PaymentMethodInfo(name: name, isCardless: false, isBankTransfer: isBankTransfer)
+        )
+    }
+
+    /// 編輯表單是否標示了沒有存成功的原因
+    ///
+    /// - Parameter viewState: 畫面值
+    /// - Returns: 是否有原因；沒有開啟編輯表單時為 `false`
+    func hasProblem(_ viewState: PaymentMethodManagementViewState) -> Bool {
+        guard let form = viewState.form, form.kind == .editing else {
+            return false
+        }
+        return form.problem != nil
+    }
+
+    /// 等到狀態符合條件
+    ///
+    /// - Parameters:
+    ///   - store: 付款方式管理頁的共用 Store
+    ///   - condition: 要等的條件
+    /// - Returns: 第一個符合條件的畫面值；串流提前結束時是目前的畫面值
+    /// - Throws: 讀取串流失敗時丟出錯誤
+    func firstViewState(
+        of store: SharedPresentation.lookups.paymentmethods.PaymentMethodManagementStore,
+        where condition: (_ viewState: PaymentMethodManagementViewState) -> Bool
+    ) async throws -> PaymentMethodManagementViewState {
+        for try await state in store.state.asAsyncSequence() {
+            let viewState = PaymentMethodManagementViewState(state)
+            if condition(viewState) {
+                return viewState
+            }
+        }
+        return PaymentMethodManagementViewState(store.currentState())
+    }
+}

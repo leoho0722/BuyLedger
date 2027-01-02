@@ -130,63 +130,22 @@ code:
 ---
 ### Requirement: Selecting and adding a reconciliation status during order editing
 
-The reconciliation status row SHALL open a picker listing the reconciliation status master data and SHALL let the user select one. The picker SHALL provide an add control that presents a medium-height sheet collecting a single name. Confirming the add SHALL add the name to the reconciliation status master data and apply it to the current order. When the master data is empty, the picker SHALL show the configured empty state and the row SHALL show a placeholder rather than a value.
+The reconciliation status row SHALL open a picker listing the reconciliation status master data and SHALL let the user select one. The picker SHALL provide an add control that opens a form collecting a single name, as `option-picker` defines. Confirming the add SHALL add the name to the reconciliation status master data and apply it to the current order. When the master data is empty, the picker SHALL show the configured empty state and the row SHALL show a placeholder rather than a value.
 
 #### Scenario: Select an existing reconciliation status
 
 - **WHEN** the user opens the picker and taps a reconciliation status row
 - **THEN** that status becomes the order's draft reconciliation status and the picker dismisses
 
-#### Scenario: Add a reconciliation status via the medium sheet
+#### Scenario: Add a reconciliation status from the picker
 
-- **WHEN** the user taps the add control, enters a non-empty trimmed name in the medium-height sheet, and confirms
+- **WHEN** the user taps the add control, enters a non-empty trimmed name in the form, and confirms
 - **THEN** the name is added to the reconciliation status master data and applied to the current order
 
 #### Scenario: Empty master data shows an empty state
 
 - **WHEN** the picker is presented and no reconciliation statuses exist
 - **THEN** the picker shows the configured empty title and description and the row shows a placeholder
-
-
-<!-- @trace
-source: order-reconciliation-status
-updated: 2026-05-29
-code:
-  - apps/apple/BuyLedger/Features/Lookups/LookupManagementFeature.swift
-  - apps/apple/BuyLedger/Core/Persistence/PaymentMethodPersistence.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OptionPickerSheet.swift
-  - apps/apple/BuyLedger/Core/Dependencies/OrderRepository.swift
-  - apps/apple/BuyLedger/Features/More/MoreView.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/PaymentMethodEditorSheet.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/apple/BuyLedger/Core/Dependencies/PaymentMethodRepository.swift
-  - apps/apple/BuyLedger/Core/Persistence/PaymentMethodRecord.swift
-  - apps/apple/BuyLedger/Features/Lookups/LookupKind.swift
-  - apps/apple/BuyLedger/Core/Persistence/OrderRecord.swift
-  - apps/apple/BuyLedger/Core/Domain/LedgerOrder+Samples.swift
-  - apps/apple/BuyLedgerTests/PaymentMethodPersistenceTests.swift
-  - apps/apple/BuyLedger/Core/Domain/PaymentMethodInfo.swift
-  - apps/apple/BuyLedger/Core/Persistence/BuyLedgerSchema.swift
-  - apps/apple/BuyLedger/Features/Lookups/LookupManagementView.swift
-  - apps/apple/BuyLedger/Core/Persistence/PersistenceContainer.swift
-  - apps/apple/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/LookupItemEditorSheet.swift
-  - apps/apple/BuyLedgerTests/OrderEditFeatureTests.swift
-  - apps/apple/BuyLedger/Features/Orders/OrderEditView.swift
-  - apps/apple/BuyLedgerTests/RootFeatureTests.swift
-  - apps/apple/BuyLedgerTests/SnapshotTests.swift
-  - apps/apple/BuyLedger/Features/Orders/OrderEditFeature.swift
-  - apps/apple/BuyLedgerTests/OrderPersistenceTests.swift
-  - apps/apple/BuyLedger/Core/Persistence/OrderPersistence.swift
-  - apps/apple/BuyLedgerTests/OrderCalculationTests.swift
-  - apps/apple/BuyLedger/Core/Dependencies/VerificationStatusRepository.swift
-  - apps/apple/BuyLedgerTests/OrdersFeaturePerformanceTests.swift
-  - apps/apple/BuyLedger/Features/App/RootFeature.swift
-  - apps/apple/BuyLedgerTests/LookupManagementFeatureTests.swift
-  - apps/apple/BuyLedger/Core/Persistence/VerificationStatusRecord.swift
-  - apps/apple/BuyLedgerTests/OrdersFeatureTests.swift
-  - apps/apple/BuyLedger/Core/Persistence/VerificationStatusPersistence.swift
--->
 
 ---
 ### Requirement: Reconciliation status persistence and clearing rule

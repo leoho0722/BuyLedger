@@ -85,15 +85,4 @@ extension CampaignRecord {
             notes: notes
         )
     }
-
-    /// 將領域型別的內容套用到本記錄 (用於 upsert 流程的更新分支)
-    /// - Parameter campaign: 來源 ``Campaign``
-    func apply(_ campaign: Campaign) {
-        self.name = campaign.name
-        self.openDate = campaign.openDate
-        self.closeDate = campaign.closeDate
-        self.statusRaw = campaign.status.rawValue
-        self.settledDate = campaign.settledDate
-        self.notes = campaign.notes
-    }
 }

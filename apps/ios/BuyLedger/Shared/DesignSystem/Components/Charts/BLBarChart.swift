@@ -7,6 +7,7 @@
 
 import Accessibility
 import Charts
+import LeoKit
 import SwiftUI
 
 /// 使用設計系統主色的簡潔長條圖
@@ -21,26 +22,56 @@ struct BLBarChart: View {
     @Environment(\.locale) private var locale
 
     /// 圖表高度
-    @ScaledMetric var height: CGFloat = 180
+    @ScaledMetric var height: CGFloat
 
     /// X 軸標籤的最小間距，隨 `.caption2` 字級縮放，與軸標字級同步
-    @ScaledMetric(relativeTo: .caption2)
-    private var scaledLabelSpacing: CGFloat = Layout.minLabelSpacing
+    @ScaledMetric private var scaledLabelSpacing: CGFloat
+
+    /// 標準字級下 X 軸標籤的最小間距
+    private let minLabelSpacing: CGFloat = 28
 
     /// 圖表無障礙描述的 X 軸標題；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
-    var axisXTitle: String? = nil
+    var axisXTitle: String?
 
     /// 圖表無障礙描述的 Y 軸標題；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
-    var axisYTitle: String? = nil
+    var axisYTitle: String?
 
     /// 長條圖要呈現的資料
     let data: [BLBarChartValue]
 
     /// 是否啟用水平捲動；預設關閉
-    var isScrollEnabled: Bool = false
+    var isScrollEnabled: Bool
 
     /// 圖表資料序列名稱；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
-    var seriesName: String? = nil
+    var seriesName: String?
+
+    // MARK: - Init
+
+    /// 建立長條圖，隨字級縮放的間距由標準字級的間距算出
+    ///
+    /// - Parameters:
+    ///   - height: 圖表高度，隨字級縮放
+    ///   - axisXTitle: 無障礙描述的 X 軸標題，未提供時使用預設文字
+    ///   - axisYTitle: 無障礙描述的 Y 軸標題，未提供時使用預設文字
+    ///   - data: 要呈現的資料
+    ///   - isScrollEnabled: 是否啟用水平捲動
+    ///   - seriesName: 無障礙描述的資料序列名稱，未提供時使用預設文字
+    init(
+        height: CGFloat = 180,
+        axisXTitle: String? = nil,
+        axisYTitle: String? = nil,
+        data: [BLBarChartValue],
+        isScrollEnabled: Bool = false,
+        seriesName: String? = nil
+    ) {
+        _height = ScaledMetric(wrappedValue: height)
+        _scaledLabelSpacing = ScaledMetric(wrappedValue: minLabelSpacing, relativeTo: .caption2)
+        self.axisXTitle = axisXTitle
+        self.axisYTitle = axisYTitle
+        self.data = data
+        self.isScrollEnabled = isScrollEnabled
+        self.seriesName = seriesName
+    }
 
     // MARK: - Body
 
@@ -88,16 +119,18 @@ private extension BLBarChart {
     /// - Returns: 依繪製寬度組合出的 `Chart`
     @ViewBuilder
     func barChart(renderWidth: CGFloat) -> some View {
-        let axisLabels = Layout.stridedLabels(
-            data: data,
-            renderWidth: renderWidth,
-            minLabelSpacing: labelSpacing
-        )
+        let axisLabels = stridedLabels(renderWidth: renderWidth, minLabelSpacing: labelSpacing)
         let titles = resolvedTitles
+        let descriptor = ChartAccessibilityDescriptor(
+            data: data,
+            axisXTitle: titles.axisX,
+            axisYTitle: titles.axisY,
+            seriesName: titles.series
+        )
 
         Chart(Array(data.enumerated()), id: \.offset) { _, item in
             BarMark(x: .value(titles.axisX, item.label), y: .value(titles.axisY, item.value))
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .clipShape(LKShape.xs)
                 .foregroundStyle(.blAccent.gradient)
                 .accessibilityLabel(item.label)
                 .accessibilityValue(item.valueDescription)
@@ -111,67 +144,14 @@ private extension BLBarChart {
                     .font(BLTypographyStyle.caption2.font)
             }
         }
-        .accessibilityLabel(ChartAccessibilityDescriptor.summary(for: data, locale: locale))
-        .accessibilityChartDescriptor(
-            ChartAccessibilityDescriptor(
-                data: data,
-                axisXTitle: titles.axisX,
-                axisYTitle: titles.axisY,
-                seriesName: titles.series
-            )
-        )
+        .accessibilityLabel(descriptor.summary(locale: locale))
+        .accessibilityChartDescriptor(descriptor)
     }
 }
 
 // MARK: - Nested Types
 
 extension BLBarChart {
-
-    /// 長條圖的版面常數與標籤抽稀演算法
-    enum Layout {
-
-        /// X 軸標籤的最小間距
-        static let minLabelSpacing: CGFloat = 28
-
-        /// 啟用捲動時的單一長條最小寬度
-        static let minBarWidth: CGFloat = 44
-
-        /// 計算繪製寬度下的 X 軸標籤，相鄰標籤至少保留最小間距
-        ///
-        /// - Parameters:
-        ///   - data: 長條圖資料
-        ///   - renderWidth: 圖表實際繪製寬度
-        ///   - minLabelSpacing: 相鄰標籤的最小間距 (單位：pt)
-        /// - Returns: 要繪製的標籤子集；資料為空時回傳空陣列，容量不足兩個時只回傳首尾
-        static func stridedLabels(
-            data: [BLBarChartValue],
-            renderWidth: CGFloat,
-            minLabelSpacing: CGFloat
-        ) -> [String] {
-            let total = data.count
-            guard total > 0 else {
-                return []
-            }
-
-            let capacity = max(1, Int(renderWidth / minLabelSpacing))
-            // 容量不足兩個標籤時只保留首尾，避免丟失起點
-            if capacity < 2, total > 1 {
-                return [data[0].label, data[total - 1].label]
-            }
-            let stride = max(1, Int((Double(total) / Double(capacity)).rounded(.up)))
-
-            var indices = Array(Swift.stride(from: 0, to: total, by: stride))
-            // 補上最後一筆作為右端錨點，太近時取代前一筆
-            if let last = indices.last, last != total - 1 {
-                if total - 1 - last < stride {
-                    indices[indices.count - 1] = total - 1
-                } else {
-                    indices.append(total - 1)
-                }
-            }
-            return indices.map { data[$0].label }
-        }
-    }
 
     /// 長條圖的輔助技術描述
     struct ChartAccessibilityDescriptor: AXChartDescriptorRepresentable {
@@ -199,58 +179,38 @@ extension BLBarChart {
 
             /// 資料序列名稱
             let series: String
-        }
 
-        /// 解析圖表無障礙描述的三個文字；有提供時原樣使用，未提供時依 `locale` 解析預設的 catalog key
-        ///
-        /// - Parameters:
-        ///   - axisX: X 軸標題，未提供時為 `orders.list.label.text`
-        ///   - axisY: Y 軸標題，未提供時為 `orders.detail.label.value`
-        ///   - series: 資料序列名稱，未提供時為 `insights.chart.label.barChart`
-        ///   - locale: 目前的 `Locale`
-        /// - Returns: X 軸標題、Y 軸標題與資料序列名稱
-        static func titles(
-            axisX: String?,
-            axisY: String?,
-            series: String?,
-            locale: Locale
-        ) -> Titles {
-            Titles(
-                axisX: axisX ?? AppLanguage.resolve(
-                    LocalizedStringResource("orders.list.label.text"),
-                    locale: locale
-                ),
-                axisY: axisY ?? AppLanguage.resolve(
-                    LocalizedStringResource("orders.detail.label.value"),
-                    locale: locale
-                ),
-                series: series ?? AppLanguage.resolve(
-                    LocalizedStringResource("insights.chart.label.barChart"),
-                    locale: locale
-                )
-            )
+            /// 有提供時原樣使用，未提供時依 `locale` 解析預設的 catalog key
+            ///
+            /// - Parameters:
+            ///   - axisX: X 軸標題，未提供時為 `orders.list.label.text`
+            ///   - axisY: Y 軸標題，未提供時為 `orders.detail.label.value`
+            ///   - series: 資料序列名稱，未提供時為 `insights.chart.label.barChart`
+            ///   - locale: 目前的 `Locale`
+            init(axisX: String?, axisY: String?, series: String?, locale: Locale) {
+                let language = AppLanguage(locale: locale)
+                self.axisX = axisX ?? language.resolve("orders.list.label.text")
+                self.axisY = axisY ?? language.resolve("orders.detail.label.value")
+                self.series = series ?? language.resolve("insights.chart.label.barChart")
+            }
         }
 
         /// 建立圖表層級的輔助技術摘要
         ///
-        /// - Parameters:
-        ///   - data: 長條圖資料
-        ///   - locale: 目前的 `Locale`
+        /// - Parameter locale: 目前的 `Locale`
         /// - Returns: 供輔助技術朗讀的摘要
-        static func summary(for data: [BLBarChartValue], locale: Locale) -> String {
+        func summary(locale: Locale) -> String {
             guard let highest = data.max(by: { left, right in left.value < right.value }),
                   let lowest = data.min(by: { left, right in left.value < right.value }) else {
-                return AppLanguage.resolve(
-                    LocalizedStringResource("common.ui.label.barChartData"),
-                    locale: locale
+                return AppLanguage(locale: locale).resolve(
+                    LocalizedStringResource("common.ui.label.barChartEmpty")
                 )
             }
-            return AppLanguage.resolve(
+            return AppLanguage(locale: locale).resolve(
                 LocalizedStringResource(
                     "common.ui.accessibility.barChartSummary",
                     defaultValue: "\(data.count)\(highest.label)\(highest.valueDescription)\(lowest.label)\(lowest.valueDescription)"
-                ),
-                locale: locale
+                )
             )
         }
 
@@ -293,13 +253,49 @@ extension BLBarChart {
     }
 }
 
+// MARK: - Internal Method
+
+extension BLBarChart {
+
+    /// 計算繪製寬度下的 X 軸標籤，相鄰標籤至少保留最小間距
+    ///
+    /// - Parameters:
+    ///   - renderWidth: 圖表實際繪製寬度
+    ///   - minLabelSpacing: 相鄰標籤的最小間距 (單位：pt)
+    /// - Returns: 要繪製的標籤子集；資料為空時回傳空陣列，容量不足兩個時只回傳首尾
+    func stridedLabels(renderWidth: CGFloat, minLabelSpacing: CGFloat) -> [String] {
+        let total = data.count
+        guard total > 0 else {
+            return []
+        }
+
+        let capacity = max(1, Int(renderWidth / minLabelSpacing))
+        // 容量不足兩個標籤時只保留首尾，避免丟失起點
+        if capacity < 2, total > 1 {
+            return [data[0].label, data[total - 1].label]
+        }
+        let stride = max(1, Int((Double(total) / Double(capacity)).rounded(.up)))
+
+        var indices = Array(Swift.stride(from: 0, to: total, by: stride))
+        // 補上最後一筆作為右端錨點，太近時取代前一筆
+        if let last = indices.last, last != total - 1 {
+            if total - 1 - last < stride {
+                indices[indices.count - 1] = total - 1
+            } else {
+                indices.append(total - 1)
+            }
+        }
+        return indices.map { data[$0].label }
+    }
+}
+
 // MARK: - Private Method
 
 private extension BLBarChart {
 
     /// 依目前的參數與環境 `locale` 解析的三個無障礙文字
     var resolvedTitles: ChartAccessibilityDescriptor.Titles {
-        ChartAccessibilityDescriptor.titles(
+        ChartAccessibilityDescriptor.Titles(
             axisX: axisXTitle,
             axisY: axisYTitle,
             series: seriesName,
@@ -309,7 +305,7 @@ private extension BLBarChart {
 
     /// X 軸標籤的最小間距；無障礙字級時取放大後間距的兩倍，標準字級維持原本的間距
     var labelSpacing: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? scaledLabelSpacing * 2 : Layout.minLabelSpacing
+        dynamicTypeSize.isAccessibilitySize ? scaledLabelSpacing * 2 : minLabelSpacing
     }
 
     /// 計算一個視窗內可容納的長條數 (用來決定捲動時的內容寬度)
@@ -322,7 +318,9 @@ private extension BLBarChart {
         guard isScrollEnabled, total > 0, viewportWidth > 0 else {
             return max(total, 1)
         }
-        let capacity = max(1, Int(viewportWidth / Layout.minBarWidth))
+        // 單一長條的最小寬度
+        let minBarWidth: CGFloat = 44
+        let capacity = max(1, Int(viewportWidth / minBarWidth))
         return min(total, capacity)
     }
 

@@ -16,7 +16,7 @@ struct BLUITestSeedData {
     // MARK: - Properties
 
     /// 商品類別主檔名稱 (4 筆)
-    private static let categoryNames = ["美妝", "服飾", "精品", "生活雜貨"]
+    private let categoryNames = ["美妝", "服飾", "精品", "生活雜貨"]
 
     /// 訂單來源主檔名稱 (4 筆)
     private let orderSourceNames = ["蝦皮", "Instagram", "官方網站", "代購社團"]
@@ -92,6 +92,12 @@ extension BLUITestSeedData {
                 BLUITestSeedOrders().makeMergeCandidateOrders(referenceDate: referenceDate)
             )
 
+        case .mergePhotos:
+            insertLookups()
+            insertOrders(
+                BLUITestSeedOrders().makeMergePhotoOrders(referenceDate: referenceDate)
+            )
+
         case .photos:
             insertLookups()
             insertOrders(BLUITestSeedOrders().makePhotoOrders(referenceDate: referenceDate))
@@ -108,13 +114,13 @@ extension BLUITestSeedData {
                 BLUITestSeedAnalytics().makeInsightsRangeOrders(
                     referenceDate: referenceDate,
                     orderSourceNames: orderSourceNames,
-                    categoryNames: Self.categoryNames
+                    categoryNames: categoryNames
                 )
             )
 
         case .categoryFilter:
             let data = BLUITestSeedCategoryFilter()
-            insertLookups(categoryNames: Self.categoryNames + data.additionalCategoryNames)
+            insertLookups(additionalCategoryNames: data.additionalCategoryNames)
             insertCampaigns(data.makeCampaigns(referenceDate: referenceDate))
             insertOrders(data.makeOrders(referenceDate: referenceDate))
 
@@ -131,12 +137,12 @@ extension BLUITestSeedData {
 
 private extension BLUITestSeedData {
 
-    /// 使用基本六種付款方式寫入主檔
+    /// 使用基本四類商品類別與六種付款方式寫入主檔
     ///
-    /// - Parameter categoryNames: 要寫入的商品類別，預設為基本四類
-    func insertLookups(categoryNames: [String] = BLUITestSeedData.categoryNames) {
+    /// - Parameter additionalCategoryNames: 基本四類之外要寫入的商品類別
+    func insertLookups(additionalCategoryNames: [String] = []) {
         let defaultPaymentMethods: [PaymentMethodInfo] = [
-            PaymentMethodInfo(name: "信用卡", flags: .none),
+            PaymentMethodInfo(name: "信用卡"),
             PaymentMethodInfo(
                 name: "銀行轉帳",
                 flags: PaymentMethodFlags(isCardless: false, isBankTransfer: true)
@@ -145,12 +151,15 @@ private extension BLUITestSeedData {
                 name: "無卡",
                 flags: PaymentMethodFlags(isCardless: true, isBankTransfer: false)
             ),
-            PaymentMethodInfo(name: "貨到付款", flags: .none),
-            PaymentMethodInfo(name: "LINE Pay", flags: .none),
-            PaymentMethodInfo(name: "Apple Pay", flags: .none),
+            PaymentMethodInfo(name: "貨到付款"),
+            PaymentMethodInfo(name: "LINE Pay"),
+            PaymentMethodInfo(name: "Apple Pay"),
         ]
 
-        insertLookups(categoryNames: categoryNames, paymentMethods: defaultPaymentMethods)
+        insertLookups(
+            categoryNames: categoryNames + additionalCategoryNames,
+            paymentMethods: defaultPaymentMethods
+        )
     }
 
     /// 寫入主檔：訂單來源 (含費用設定)、商品類別、付款方式、對帳狀態與費用項目

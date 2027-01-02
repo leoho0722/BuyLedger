@@ -17,9 +17,6 @@ struct OptionPickerSheet: View {
     /// - Note: 嵌入時返回上一頁，獨立 sheet 時關閉選擇器
     @Environment(\.dismiss) private var dismiss
 
-    /// 是否推入付款方式編輯器
-    @State private var isAddPaymentMethodPresented = false
-
     /// 搜尋欄目前的輸入
     @State private var searchText = ""
 
@@ -27,6 +24,9 @@ struct OptionPickerSheet: View {
     ///
     /// - Note: `nil` 時隱藏新增按鈕
     private let addition: Addition?
+
+    /// 單選或清除之後是否由選擇器自己返回
+    private let dismissesAfterSelection: Bool
 
     /// 沒有符合選項時顯示的文案
     private let emptyState: EmptyState
@@ -64,6 +64,8 @@ struct OptionPickerSheet: View {
     ///   - labeling: 自訂顯示名稱與搜尋補充文字
     ///   - isSearchEnabled: 是否顯示搜尋欄，預設 `false`
     ///   - isEmbedded: 是否嵌入既有導覽堆疊，預設 `false`
+    ///   - dismissesAfterSelection: 單選或清除之後是否自己返回，預設 `true`；
+    ///     宿主的導覽路徑會跟著選取結果清空時傳 `false`，避免多返回一層
     init(
         title: LocalizedStringResource,
         options: [String],
@@ -72,7 +74,8 @@ struct OptionPickerSheet: View {
         emptyState: EmptyState,
         labeling: Labeling? = nil,
         isSearchEnabled: Bool = false,
-        isEmbedded: Bool = false
+        isEmbedded: Bool = false,
+        dismissesAfterSelection: Bool = true
     ) {
         self.title = title
         self.options = options
@@ -82,6 +85,7 @@ struct OptionPickerSheet: View {
         self.labeling = labeling
         self.isSearchEnabled = isSearchEnabled
         self.isEmbedded = isEmbedded
+        self.dismissesAfterSelection = dismissesAfterSelection
     }
 
     // MARK: - Body
@@ -89,10 +93,10 @@ struct OptionPickerSheet: View {
     /// 依是否嵌入決定導覽堆疊的選項內容畫面
     var body: some View {
         if isEmbedded {
-            configuredContent
+            searchableContent
         } else {
             NavigationStack {
-                configuredContent
+                searchableContent
             }
         }
     }
@@ -101,17 +105,6 @@ struct OptionPickerSheet: View {
 // MARK: - Private Views
 
 private extension OptionPickerSheet {
-
-    /// 搜尋欄與導覽目的地組成的畫面內容
-    var configuredContent: some View {
-        searchableContent
-            .navigationDestination(isPresented: $isAddPaymentMethodPresented) {
-                if case .paymentMethod(let prompt, let onSubmit) = addition {
-                    // 編輯器送出後自己會退回選擇器，這裡不能再包一層呼叫 `dismiss()`，否則會關掉宿主 sheet
-                    EmbeddedPaymentMethodEditor(prompt: prompt, onSubmit: onSubmit)
-                }
-            }
-    }
 
     /// 依搜尋開關決定是否套上共用搜尋欄的畫面內容
     ///
@@ -130,12 +123,11 @@ private extension OptionPickerSheet {
     var listContent: some View {
         List {
             if let addition {
-                OptionPickerAddSection(addition: addition) {
-                    isAddPaymentMethodPresented = true
-                }
+                OptionPickerAddSection(addition: addition)
             }
 
             OptionPickerList(
+                dismissesAfterSelection: dismissesAfterSelection,
                 displayName: labeling?.displayName,
                 emptyState: emptyState,
                 options: filteredOptions,
@@ -176,77 +168,7 @@ private extension OptionPickerSheet {
                 Image(systemName: "xmark")
             }
             .accessibilityLabel(Text("common.action.cancel"))
-        }
-    }
-}
-
-// MARK: - Nested Types
-
-private extension OptionPickerSheet {
-
-    /// 嵌入選擇器推入的付款方式編輯器，草稿隨每次推入重新建立
-    struct EmbeddedPaymentMethodEditor: View {
-
-        /// 名稱輸入草稿
-        @State private var draftName = ""
-
-        /// 是否顯示捨棄確認彈窗
-        ///
-        /// - Note: 嵌入時不呈現捨棄確認，此狀態只為滿足編輯器的介面
-        @State private var isDiscardConfirmationPresented = false
-
-        /// 是否標記為銀行匯款類付款方式
-        @State private var isDraftBankTransfer = false
-
-        /// 是否標記為無卡類付款方式
-        @State private var isDraftCardless = false
-
-        /// 名稱欄位是否持有焦點
-        @State private var isNameFieldFocused = false
-
-        /// 編輯器送出名稱與付款方式旗標的回呼
-        let onSubmit: PaymentMethodEditorSheet.SubmitAction
-
-        /// 新增按鈕與編輯器的文案
-        let prompt: AddPrompt
-
-        /// 建立嵌入編輯器，草稿由本元件保存
-        ///
-        /// - Parameters:
-        ///   - prompt: 新增按鈕與編輯器的文案
-        ///   - onSubmit: 編輯器送出名稱與付款方式旗標的回呼
-        init(prompt: AddPrompt, onSubmit: @escaping PaymentMethodEditorSheet.SubmitAction) {
-            self.prompt = prompt
-            self.onSubmit = onSubmit
-        }
-
-        /// 本地草稿與嵌入式編輯器組成的畫面內容
-        ///
-        /// - Note: 送出時回傳修剪後的名稱與旗標
-        var body: some View {
-            PaymentMethodEditorSheet(
-                title: prompt.title,
-                message: prompt.message,
-                namePlaceholder: prompt.placeholder,
-                submitTitle: "orders.list.button.add",
-                draftName: $draftName,
-                isDraftCardless: $isDraftCardless,
-                isDraftBankTransfer: $isDraftBankTransfer,
-                isNameFieldFocused: $isNameFieldFocused,
-                isDiscardConfirmationPresented: $isDiscardConfirmationPresented,
-                // 嵌入時不顯示取消鍵也不阻擋下滑，未儲存變更不影響畫面
-                isDirty: false,
-                canSubmit: !trimmedName.isEmpty,
-                isEmbedded: true,
-                onSubmit: {
-                    onSubmit(trimmedName, isDraftCardless, isDraftBankTransfer)
-                }
-            )
-        }
-
-        /// 去除前後空白後的名稱
-        private var trimmedName: String {
-            draftName.trimmingCharacters(in: .whitespacesAndNewlines)
+            .accessibilityIdentifier(BLAccessibilityID.OptionPicker.cancelButton)
         }
     }
 }
@@ -290,13 +212,13 @@ private extension OptionPickerSheet {
             .init(
                 buttonTitle: "orders.edit.label.addCategory",
                 title: "orders.edit.label.addItemCategory",
-                message: "orders.edit.message.enterNewProduct",
+                message: "orders.edit.message.enterNewItemCategory",
                 placeholder: "orders.edit.label.categoryName"
             )
         ) { _ in
         },
         emptyState: .init(
-            title: "orders.edit.label.categories",
+            title: "orders.edit.label.noCategories",
             description: "orders.edit.message.addFirstCategory"
         )
     )
@@ -309,10 +231,12 @@ private extension OptionPickerSheet {
         selection: .single(selected: "TWD") { _ in
         },
         emptyState: .init(
-            title: "orders.edit.label.currenciesAvailable",
+            title: "orders.edit.label.noCurrencies",
             description: "orders.edit.message.internetConnectionRequired"
         ),
-        labeling: CurrencyDisplayName.optionLabeling(locale: AppLanguage.traditionalChinese.locale),
+        labeling: CurrencyDisplayName(
+            locale: AppLanguage.traditionalChinese.locale
+        ).optionLabeling(),
         isSearchEnabled: true
     )
 }
@@ -329,7 +253,7 @@ private extension OptionPickerSheet {
             }
         ),
         emptyState: .init(
-            title: "orders.list.label.matchingCategories",
+            title: "orders.list.label.noMatchingCategories",
             description: "orders.filter.message.tryAnotherSearch"
         ),
         isSearchEnabled: true
@@ -348,7 +272,7 @@ private extension OptionPickerSheet {
             }
         ),
         emptyState: .init(
-            title: "orders.list.label.matchingCategories",
+            title: "orders.list.label.noMatchingCategories",
             description: "orders.filter.message.tryAnotherSearch"
         ),
         isSearchEnabled: true
@@ -372,13 +296,13 @@ private extension OptionPickerSheet {
             .init(
                 buttonTitle: "orders.edit.label.addCategory",
                 title: "orders.edit.label.addItemCategory",
-                message: "orders.edit.message.enterNewProduct",
+                message: "orders.edit.message.enterNewItemCategory",
                 placeholder: "orders.edit.label.categoryName"
             )
         ) { _ in
         },
         emptyState: .init(
-            title: "orders.edit.label.categories",
+            title: "orders.edit.label.noCategories",
             description: "orders.edit.message.addFirstCategory"
         )
     )
@@ -391,7 +315,7 @@ private extension OptionPickerSheet {
         selection: .single(selected: "") { _ in
         },
         emptyState: .init(
-            title: "orders.edit.label.categories",
+            title: "orders.edit.label.noCategories",
             description: "orders.edit.message.addFirstCategory"
         )
     )
@@ -403,18 +327,11 @@ private extension OptionPickerSheet {
         options: ["現金", "信用卡"],
         selection: .single(selected: "現金") { _ in
         },
-        addition: .paymentMethod(
-            .init(
-                buttonTitle: "orders.edit.label.addPaymentMethod",
-                title: "orders.edit.label.addPaymentMethod",
-                message: "orders.edit.message.enterNewPayment",
-                placeholder: "orders.detail.label.paymentMethodName"
-            )
-        ) { _, _, _ in
+        addition: .button(title: "orders.edit.label.addPaymentMethod", isEnabled: true) {
         },
         emptyState: .init(
-            title: "orders.edit.label.paymentMethods",
-            description: "orders.edit.message.addFirstPayment"
+            title: "orders.edit.label.noPaymentMethods",
+            description: "orders.edit.message.addFirstPaymentMethod"
         )
     )
 }

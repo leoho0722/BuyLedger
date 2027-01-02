@@ -125,7 +125,7 @@ After candidate selection (and the photo step when required), the system SHALL o
 - Customer name, order source, status, currency, payment receipt status: P's values.
 - Payment method: when P and S share the same payment method, that value; otherwise, when exactly one of the two payment methods is a cardless method, the cardless one; otherwise P's value. The verification status SHALL follow the order that supplied the payment method. The merged draft SHALL keep this payment method even when P's order source does not accept it.
 - Charged amount, cardless deduction amount, cardless supplement amount, item cost, foreign domestic shipping, international shipping, domestic shipping: the per-field sum of P and S.
-- Fee entries: aligned by name, P's entries first in P's order followed by the entries only S has. Each merged entry SHALL take its calculation, rate base, rounding mode and origin from P's entry, or from S's when P has none. When both orders have the entry but with a different calculation, rate base or rounding mode, the merged entry SHALL be an unrounded fixed amount equal to the sum of the two computed amounts. A fixed entry's value SHALL be the sum of both values, counting a missing side as 0. A rate entry's value SHALL be the weighted average using each order's own base amount for that entry's rate base as weights, `(valueP × baseP + valueS × baseS) ÷ (baseP + baseS)`, counting a missing side's value as 0, clamped to [0, 1]; when both base amounts are 0, P's value, or S's when P has none. The result MUST NOT be NaN.
+- Fee entries: aligned by name, P's entries first in P's order followed by the entries only S has. Each merged entry SHALL take its calculation, rate base, rounding mode and origin from P's entry, or from S's when P has none. When both orders have the entry but with a different calculation, rate base or rounding mode, the merged entry SHALL be an unrounded fixed amount equal to the sum of the two computed amounts. A fixed entry's value SHALL be the sum of both values, counting a missing side as 0. A rate entry's value SHALL be the weighted average using each order's own base amount for that entry's rate base as weights, `(valueP × baseP + valueS × baseS) ÷ (baseP + baseS)`, counting a missing side's value as 0, expressed as a percentage and rounded to two decimal places with halves rounded away from zero (the same rounding that a manually entered rate receives), then clamped to [0, 1]. Weighting and rounding SHALL be skipped when they cannot change the rate: when both orders have the entry with the same value, that value SHALL be kept as it is, and when only one of the two base amounts is not 0, the value of the order with that base amount SHALL be kept as it is, counting a missing entry as 0. When both base amounts are 0, the value SHALL be P's value, or S's when P has none. A weighted rate value therefore has at most four decimal places, and a kept value has the decimal places it already had. The result MUST NOT be NaN.
 - Items: P's items followed by S's items, contents unchanged.
 - Notes: when both are non-empty after trimming, P's notes, a separator line consisting of dashes (`----------`) on its own line, then S's notes; when only one side is non-empty, that side alone without a separator; when both are empty, empty.
 - Photos: the photos carried over from the photo step (kept selection when the step ran, otherwise the primary-then-secondary concatenation).
@@ -147,11 +147,27 @@ The form SHALL behave as a normal new-order draft afterwards: every prefilled va
 | Entry | P (base) | S (base) | Prefilled value |
 | --- | --- | --- | --- |
 | 包材費, fixed | 30 | 30 | 60 |
-| 平台手續費, rate on the charged amount | 0.05 (1000) | 0.04 (500) | (50 + 20) ÷ 1500 ≈ 0.0467 |
-| 超商代收, rate on the charged amount | 0.01 (1000) | none (500) | 10 ÷ 1500 ≈ 0.0067 |
+| 平台手續費, rate on the charged amount | 0.05 (1000) | 0.04 (500) | (50 + 20) ÷ 1500 = 4.666…% → 0.0467 |
+| 超商代收, rate on the charged amount | 0.01 (1000) | none (500) | 10 ÷ 1500 = 0.666…% → 0.0067 |
 | 刷卡手續費, rate on the foreign card payment | 0.015 (600) | 0.02 (900) | (9 + 18) ÷ 1500 = 0.018 |
+| 代收手續費, rate on the charged amount | 0.05 (1000) | 0.03 (2000) | (50 + 60) ÷ 3000 = 3.666…% → 0.0367 |
 | 金流手續費, rate on the charged amount | 0.02 (0) | 0.03 (0) | 0.02 (P's value) |
+| 海外手續費, rate on the charged amount | 0.03666 (12000) | 0.03666 (8000) | 0.03666 (the same rate) |
+| 海外手續費, rate on the charged amount | 0.03666 (1000) | 0.02 (0) | 0.03666 (only P has a base amount) |
+| 海外手續費, rate on the charged amount | 0.02 (0) | 0.03666 (1000) | 0.03666 (only S has a base amount) |
 | 包材費, fixed for P, rate on the charged amount for S | 30 | 0.02 (500) | fixed 40, unrounded |
+
+#### Scenario: A merged rate is rounded like a manually entered rate
+
+- **GIVEN** P has a rate entry of 0.05 on a charged amount of 1000 and S has the same entry of 0.03 on a charged amount of 2000, with the round-down rounding mode
+- **WHEN** the user merges P and S
+- **THEN** the prefilled rate is 0.0367 rather than the unrounded quotient 110 ÷ 3000, and the fee amount on the merged charged amount of 3000 is 110
+
+#### Scenario: Merging two orders with the same rate keeps the fee
+
+- **GIVEN** P and S both have a rate entry of 0.03666 on the charged amount, with charged amounts of 12000 and 8000
+- **WHEN** the user merges P and S
+- **THEN** the prefilled rate is 0.03666 and the fee amount on the merged charged amount of 20000 is 733.2, the sum of the two fees before the merge
 
 #### Scenario: Categories and campaigns take the ordered union
 
@@ -178,159 +194,112 @@ The form SHALL behave as a normal new-order draft afterwards: every prefilled va
 
 
 <!-- @trace
-source: 03-order-quote-fee-entries
-updated: 2026-12-17
+source: 01-kmp-migration-baseline
+updated: 2026-12-23
 code:
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedCampaigns.swift
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedOrderValues.swift
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedOrders.swift
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedProfile.swift
-  - apps/ios/BuyLedger/Core/Domain/FeeBaseAmounts.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder+Samples.swift
+  - CLAUDE.md
+  - README.md
+  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
+  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
+  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
+  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
   - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
   - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntryResolver.swift
   - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsCostSegment.swift
+  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
+  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
+  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
+  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
   - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
-  - apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/Presentation/Root/Views/InsightsCostStructureCard.swift
-  - apps/ios/BuyLedger/Features/Lookups/Domain/LookupAdditionRequest.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/LookupCatalog/LookupCatalogFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderDetail/OrderDetailFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderDetail/Views/OrderDetailCostView.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderDetail/Views/OrderDetailSummaryView.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Models/OrderDraft+WriteResult.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Models/OrderDraft.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Models/OrderEditOptions.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/OrderEditFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditFeeAmountField.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditFeeRow.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditPercentField.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditPickerDestination.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditSelectionRow.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditView.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditCostSection.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditFeesSection.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditOtherCostsSection.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditStatusSection.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEditPickers/OrderEditPickersFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrdersPresentation/OrdersPresentationFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteBreakdownCard.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
   - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeeRow.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeesCard.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteInputsCard.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteNumberFieldRow.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteSelectionRow.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteStatusBanner.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteView.swift
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Charts/BLDonutChart.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Charts/BLDonutSegment.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Forms/PaymentMethodEditorSheet.swift
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+More.swift
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+Orders.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/FeeBaseAmountsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
   - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
   - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryCreationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryEditingTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryResolverTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogAdditionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureNewOrderOptionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsFeatureDisplayTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
+  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
   - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogFeatureAdditionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodSelectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureStoredOrdersTests.swift
-  - apps/ios/BuyLedgerTests/Features/More/MoreFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDetailFeatureCostTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDetailFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureBindingTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureFeeEntriesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureFeeRatePercentTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureInitializationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureMergeTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeaturePaymentMethodTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFocusTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditOptionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditPickersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderSaveGuardTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditAmountsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditDeductionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureListEntryTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureMergeCandidatesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureMergePrefillTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureOptionWritesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeaturePaymentMethodParityTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureDelegateTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeatureBreakdownTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeatureDisplayTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeatureFeeEntriesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePickersTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
   - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Fixtures/LedgerOrder+Fixture.swift
-  - apps/ios/BuyLedgerTests/Fixtures/OrderFeeEntry+Fixture.swift
-  - apps/ios/BuyLedgerTests/Shared/DesignSystem/BLDonutChartTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotInsightsTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderDetailTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderEditSectionsTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrdersBaselineTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotToolsTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotDashboardTests/dashboardView_一般儀表板資料_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotDashboardTests/dashboardView_含進行中開團_顯示進行中的開團區段.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotDashboardTests/dashboardView_大尺寸iPhone橫向_KPI維持在hero下方.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotDashboardTests/dashboardView_寬版_摘要在上四項KPI兩欄.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotDashboardTests/dashboardView_最大輔助字級_目標進度堆疊排列.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotInsightsTests/insightsCostStructureCard_393點寬最大輔助字級_圓餅圖與中心文字留在卡片內.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotInsightsTests/insightsView_一般洞察資料_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotInsightsTests/insightsView_大尺寸iPhone橫向_類別排行與成本結構上下堆疊.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotInsightsTests/insightsView_寬版_卡片依固定順序垂直排列.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotInsightsTests/insightsView_帶開團資料_顯示每團毛利排行卡.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderDetailTests/orderDetailCostView_393點寬最大輔助字級_成本卡圓餅圖與中心文字在卡片內.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderDetailTests/orderDetailSections_頁面內容寬361最大輔助字級_大額金額完整不裁切.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderDetailTests/orderDetailSections_頁面內容寬361最大輔助字級_成本圖例與商品金額不斷字.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderDetailTests/orderDetailView_393點寬最大輔助字級_標頭與卡片留在畫面內.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderDetailTests/orderDetailView_成本明細內容_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderEditSectionsTests/orderEditFeesSection_一般既有訂單_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderEditSectionsTests/orderEditOtherCostsSection_一般既有訂單_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrdersBaselineTests/ordersCompactView_推入含成本明細訂單_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrdersTests/ordersCompactView_一般訂單清單_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrdersTests/ordersCompactView_多選模式_顯示勾選與工具列.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrdersTests/ordersView_大尺寸iPhone橫向_分欄顯示清單與整合篩選鈕.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrdersTests/ordersView_寬版清單欄多選模式_顯示選取列.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotToolsTests/quoteView_可用比例用盡_成本拆解卡顯示說明.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotToolsTests/quoteView_含訂單來源付款方式與兩筆費用_顯示費用卡與逐項拆解.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotToolsTests/quoteView_最大輔助字級_輸入列堆疊排列.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotToolsTests/quoteView_沒有可用匯率_顯示錯誤狀態.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotToolsTests/quoteView_輔助字級三含費用_費用列與選擇列堆疊排列.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotToolsTests/quoteView_非零試算輸入_顯示成本與建議售價.1.png
-  - apps/ios/BuyLedgerTests/Support/CampaignIntegrationTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/LedgerOrder+TestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/OrdersFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/RootFeatureTestSupport.swift
-  - apps/ios/BuyLedgerUITests/Screens/Orders/OrderEditScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/Shared/PaymentMethodEditorScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/Tools/QuoteScreen.swift
-  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
-  - apps/ios/BuyLedgerUITests/Support/LookupSeedFixture.swift
-  - apps/ios/BuyLedgerUITests/Support/OrdersSeedFixture.swift
-  - apps/ios/BuyLedgerUITests/Tests/Dashboard/DashboardLayoutUITests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Forms/OrderEditInputFocusUITests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Forms/QuoteInputFocusUITests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Insights/InsightsUITests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/Detail/OrderDetailUITests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/Edit/OrderEditAddOptionUITests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/Edit/OrderEditFeesUITests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/Edit/OrderEditPaymentMethodUITests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Tools/QuoteFeesUITests.swift
+  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
+  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
+  - apps/ios/CLAUDE.md
   - apps/ios/README.md
+  - apps/ios/scripts/legacy-store-audit.sh
+  - apps/ios/scripts/upload-testflight.sh
+  - shared/fixtures/parity/README.md
+  - shared/fixtures/parity/campaign-auto-close.json
+  - shared/fixtures/parity/campaign-summary.json
+  - shared/fixtures/parity/customer-rows.json
+  - shared/fixtures/parity/dashboard-stats.json
+  - shared/fixtures/parity/decimal-arithmetic.json
+  - shared/fixtures/parity/fee-entry-resolution.json
+  - shared/fixtures/parity/insights-stats.json
+  - shared/fixtures/parity/order-summary.json
+  - shared/fixtures/parity/quote-pricing.json
+  - shared/fixtures/parity/revenue-attribution.json
 -->
 
 ---
@@ -368,7 +337,7 @@ code:
 
 When the user saves the prefilled merge form, the system SHALL, in a single persistence operation: insert the new merged order with both source order IDs recorded in its merged-source list, and set the status of both source orders to merged. The in-memory orders list SHALL reflect the new order and both source-status changes together. When persistence fails, neither the new order nor any source-status change SHALL be applied, and the failure SHALL surface through the existing persistence error path. An order not produced by a merge SHALL have an empty merged-source list.
 
-The merged order SHALL be written with create intent. When its identifier collides with an existing order, the whole operation SHALL fail and SHALL NOT overwrite the existing order, so that a merge can never consume an unrelated order.
+The merged order SHALL be written with create intent. When its identifier collides with an existing order, the whole operation SHALL fail and SHALL NOT overwrite the existing order, so that a merge can never consume an unrelated order. When a source order was changed or deleted after the merged draft was calculated, the whole operation SHALL be rejected and SHALL NOT store anything, because the summed amounts and the joined notes no longer match the stored sources.
 
 #### Scenario: Save commits the merge
 
@@ -385,394 +354,11 @@ The merged order SHALL be written with create intent. When its identifier collid
 - **WHEN** the merged order's identifier already belongs to an existing order
 - **THEN** the operation fails, the existing order is unchanged in every field, and neither source order's status is modified
 
+#### Scenario: A source order changed after the draft was calculated
 
-<!-- @trace
-source: order-identity-and-write-integrity
-updated: 2026-08-15
-code:
-  - apps/ios/BuyLedgerUITests/Tests/Tools/FxTests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedger/Features/FX/FxView.swift
-  - apps/ios/BuyLedger/Resources/PrivacyInfo.xcprivacy
-  - apps/ios/BuyLedgerUITests/Tests/Customers/CustomersTests.swift
-  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
-  - apps/ios/BuyLedger/Features/FX/FxRates.swift
-  - apps/ios/BuyLedger/Core/Networking/HTTPClient.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderStatus+Presentation.swift
-  - apps/ios/BuyLedgerTests/OrderCalculationTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/CategoryRecord.swift
-  - apps/ios/BuyLedgerUITests/Tests/Campaigns/CampaignCrudTests.swift
-  - apps/ios/BuyLedger/Features/App/RootTabLayout.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CampaignRepository.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignEditView.swift
-  - apps/ios/BuyLedgerTests/OrderDraftTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CampaignReminderRepository.swift
-  - apps/ios/BuyLedger/Features/App/AppLockFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsStats.swift
-  - apps/ios/BuyLedger/Core/Domain/FxRates.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Charts/BLSparkline.swift
-  - shared/data-model/schema/CurrencyCode.yaml
-  - apps/ios/BuyLedgerUITests/Screens/OrderEditScreen.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/States/DelayedProgressView.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignListView.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Charts/BLDonutChart.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsView.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrdersListTests.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/PaymentReceiptStatus.generated.swift
-  - apps/ios/BuyLedgerUITests/Screens/AppLockScreen.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData.swift
-  - apps/ios/BuyLedger/Core/Dependencies/PaymentMethodRepository.swift
-  - apps/ios/BuyLedger/Core/Testing/BLUITestSeedData.swift
-  - apps/ios/BuyLedgerUITests/Screens/OptionPickerScreen.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Badges/BLBadge.swift
-  - apps/ios/BuyLedgerTests/LayerBoundaryTests.swift
-  - apps/ios/BuyLedgerUITests/Support/Assertions.swift
-  - apps/ios/BuyLedgerTests/BLPhotoViewerTests.swift
-  - apps/ios/BuyLedger/Features/App/SidebarBadgeCounts.swift
-  - apps/ios/BuyLedgerUITests/Tests/Smoke/HarnessSelfCheckTests.swift
-  - apps/ios/BuyLedger/App/AppDelegate.swift
-  - apps/ios/BuyLedger.xcodeproj/project.pbxproj
-  - apps/ios/BuyLedger/Features/App/AppLockView.swift
-  - apps/ios/BuyLedger.xctestplan
-  - apps/ios/BuyLedger/Features/Orders/Components/OptionPickerSheet.swift
-  - apps/ios/BuyLedgerUITests/Tests/Performance/LaunchPerformanceTests.swift
-  - shared/data-model/schema/LedgerOrder.yaml
-  - apps/ios/BuyLedgerUITests/Screens/CampaignEditScreen.swift
-  - shared/data-model/fixtures/expected/typescript/SamplePreference.ts
-  - apps/ios/BuyLedgerUITests/Tests/Smoke/AppLockTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/quoteViewBaseline.1.png
-  - apps/ios/BuyLedger/Core/Networking/URLRequestBuilder.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/States/BLDelayedProgressView.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/CurrencyCode.generated.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/LedgerOrderItem.generated.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/PaymentMethodEditorSheet.swift
-  - apps/ios/BuyLedger/Features/More/MoreView.swift
-  - apps/ios/BuyLedgerUITests/Screens/QuoteScreen.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CurrencyMetadataRepository.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderSelectableRow.swift
-  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
-  - apps/ios/BuyLedger/Shared/Extensions/Decimal+Extensions.swift
-  - apps/ios/BuyLedger/Features/Settings/AppLanguage.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Charts/BLBarChartValue.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/States/BLLoadFailureView.swift
-  - apps/ios/BuyLedger/Resources/GoogleService-Info.example.plist
-  - apps/ios/BuyLedgerTests/ContrastComplianceTests.swift
-  - apps/ios/BuyLedger/Features/Customers/CustomersFeature.swift
-  - apps/ios/BuyLedgerTests/LookupCatalogTests.swift
-  - apps/ios/BuyLedgerTests/CalendarReminderTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CategoryRepository.swift
-  - apps/ios/BuyLedger/Core/Persistence/OrderSourcePersistence.swift
-  - apps/ios/BuyLedgerTests/OrderMergeFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRateDTO.swift
-  - apps/ios/BuyLedger/Features/Settings/SettingsFeature.swift
-  - shared/data-model/fixtures/expected/typescript/SampleProfile.ts
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Images/BLPhotoThumbnail.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/persistenceFailureViewBaseline.1.png
-  - apps/ios/BuyLedger/Core/Persistence/PersistenceStoreQuarantineClient.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChip.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLFormatters.swift
-  - apps/ios/BuyLedgerUITests/Support/Diagnostics.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterSheet.swift
-  - apps/ios/BuyLedger/Core/Dependencies/NameLookupOperations.swift
-  - shared/data-model/schema/PaymentMethodInfo.yaml
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderMergeTests.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Charts/BLBarChart.swift
-  - apps/ios/BuyLedger/Features/Customers/CustomerRankBadgeStyle.swift
-  - apps/ios/BuyLedgerUITests/Screens/InsightsScreen.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLStatusHue.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignFormatters.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/ViewModifiers/BLCardShadow.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderSourceRepository.swift
-  - apps/ios/BuyLedger/Core/Persistence/CampaignReminderPersistence.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Status/BLStatusPill.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersMergeFlowOperations.swift
-  - apps/ios/BuyLedgerUITests/PhotoViewerPagingTests.swift
-  - apps/ios/BuyLedgerUITests/Support/Waiting.swift
-  - apps/ios/BuyLedgerTests/CustomersFeatureTests.swift
-  - apps/ios/BuyLedger/Features/App/RootView.swift
-  - apps/ios/BuyLedgerUITests/Support/BLUITestCase.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderEditView.swift
-  - apps/ios/BuyLedger/Features/Lookups/LookupNameEditorSheet.swift
-  - apps/ios/BuyLedger/Core/Persistence/CategoryPersistence.swift
-  - shared/data-model/schema/PaymentReceiptStatus.yaml
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Buttons/BLButtonStyle.swift
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID.swift
-  - apps/ios/BuyLedger/Resources/Info.plist
-  - apps/ios/BuyLedger/Shared/Media/PhotoDataProcessor.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderDetailTests.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/PaymentMethodInfo.generated.swift
-  - apps/ios/BuyLedger/Features/App/RootTab.swift
-  - apps/ios/BuyLedgerTests/OrderEditFocusTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderDraft.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/ios/BuyLedger/Features/FX/FxFeature.swift
-  - apps/ios/BuyLedgerUITests/Support/AppNavigator.swift
-  - shared/data-model/fixtures/expected/typescript/SampleStatus.ts
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderDetailView.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignEditFeature.swift
-  - apps/ios/BuyLedger/Features/App/RootFeature.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Avatar/BLAvatar.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderRepository.swift
-  - apps/ios/BuyLedger.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-  - apps/ios/BuyLedgerTests/BiometricAuthClientTests.swift
-  - apps/ios/BuyLedger/Features/Quote/QuoteFeature.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrderDetailScreen.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderMergeFeature.swift
-  - apps/ios/BuyLedgerTests/PaymentMethodPersistenceTests.swift
-  - apps/ios/BuyLedger/Features/Lookups/LookupManagementDestination.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Cards/BLCard.swift
-  - apps/ios/BuyLedger/Core/Persistence/PersistenceError.swift
-  - apps/ios/BuyLedgerUITests/Tests/Campaigns/CampaignDetailTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OpenSettingsClient.swift
-  - apps/ios/BuyLedgerUITests/Support/SheetInteraction.swift
-  - apps/ios/BuyLedgerUITests/Screens/SettingsScreen.swift
-  - apps/ios/BuyLedger/Features/App/PersistenceFailureFeature.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen.swift
-  - apps/ios/BuyLedgerTests/ColorContrast.swift
-  - apps/ios/BuyLedgerTests/CampaignSummaryTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/PaymentMethodRecord.swift
-  - shared/data-model/schema/Campaign.yaml
-  - apps/ios/BuyLedger/Core/Domain/Generated/CampaignStatus.generated.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderStatusFilter.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/ViewModifiers/BLTypographyModifier.swift
-  - apps/ios/BuyLedger/Resources/InfoPlist.xcstrings
-  - apps/ios/BuyLedger/Core/Diagnostics/CrashDiagnosticsClient.swift
-  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
-  - apps/ios/BuyLedgerTests/FxFeatureTests.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLHeatmapDepth.swift
-  - shared/data-model/fixtures/expected/kotlin/SampleStatus.kt
-  - apps/ios/BuyLedger/Core/Domain/Generated/Money.generated.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardView.swift
-  - apps/ios/BuyLedger/Core/Domain/CurrencyCode.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Charts/BLDonutSegment.swift
-  - apps/ios/BuyLedger/Features/Settings/SettingsStorage.swift
-  - apps/ios/BuyLedgerTests/PersistenceFailureFeatureTests.swift
-  - apps/ios/BuyLedgerTests/SettingsFeatureTests.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLMetrics.swift
-  - shared/data-model/schema/LedgerOrderItem.yaml
-  - apps/ios/BuyLedger/Core/Dependencies/BiometricAuthClient.swift
-  - apps/ios/BuyLedger/Features/AISummary/AISummaryFeature.swift
-  - apps/ios/BuyLedger/Features/AISummary/OllamaDTO.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/dashboardViewBaseline.1.png
-  - apps/ios/BuyLedgerUITests/KeyboardDismissTests.swift
-  - apps/ios/BuyLedgerUITests/Screens/DashboardScreen.swift
-  - CLAUDE.md
-  - shared/data-model/fixtures/expected/typescript/SampleQuote.ts
-  - apps/ios/BuyLedgerTests/PersistenceErrorContractTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/CurrencyMetadataRecord.swift
-  - apps/ios/BuyLedgerTests/NameLookupPersistenceTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditViewBaseline.1.png
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderCreateTests.swift
-  - apps/ios/BuyLedgerTests/TestSuiteIntegrityTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Campaigns/CampaignListTests.swift
-  - shared/data-model/fixtures/expected/kotlin/SampleSequence.kt
-  - apps/ios/BuyLedgerTests/PrivacyManifestTests.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrderItem.swift
-  - apps/ios/BuyLedger/Features/AISummary/OllamaClient.swift
-  - apps/ios/BuyLedger/Core/Networking/AppConfiguration.swift
-  - shared/data-model/fixtures/expected/swift/SampleQuote.generated.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLPalette.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Pickers/OptionPickerSheet.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestHarness.swift
-  - apps/ios/BuyLedger/Core/Persistence/OrderSourceRecord.swift
-  - apps/ios/BuyLedgerUITests/Screens/PhotoViewerScreen.swift
-  - apps/ios/BuyLedgerTests/DashboardFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Lookups/LookupManagementView.swift
-  - shared/data-model/fixtures/schema/sample-orders.yaml
-  - apps/ios/BuyLedger/App/Testing/BLUITestConfiguration.swift
-  - apps/ios/BuyLedgerTests/HTTPClientTests.swift
-  - shared/data-model/fixtures/expected/kotlin/SampleReceipt.kt
-  - apps/ios/BuyLedgerTests/SnapshotTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/TelemetryClient.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersFilterOperations.swift
-  - apps/ios/BuyLedgerTests/LocalizationCatalogTests.swift
-  - shared/data-model/fixtures/schema/sample-enums.yaml
-  - apps/ios/BuyLedgerUITests.xctestplan
-  - apps/ios/BuyLedger/Features/Orders/OrdersFeature.swift
-  - shared/data-model/schema/Money.yaml
-  - apps/ios/BuyLedgerUITests/Support/Scrolling.swift
-  - apps/ios/BuyLedger/Core/Persistence/PaymentMethodPersistence.swift
-  - apps/ios/BuyLedger/Core/Testing/BLUITestConfiguration.swift
-  - apps/ios/BuyLedgerTests/ColorContrastTests.swift
-  - apps/ios/BuyLedger/Features/Settings/SettingsView.swift
-  - shared/data-model/fixtures/expected/swift/SampleProfile.generated.swift
-  - apps/ios/BuyLedgerTests/DashboardStatsTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/AISummaryTests.swift
-  - shared/data-model/schema/LedgerCustomer.yaml
-  - apps/ios/BuyLedger.xcodeproj/xcshareddata/xcschemes/BuyLedger.xcscheme
-  - apps/ios/BuyLedger/Core/Domain/Generated/OrderStatus.generated.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderDatePeriod.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardStats.swift
-  - apps/ios/BuyLedgerTests/AppLockFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/CurrencyMetadataPersistence.swift
-  - shared/data-model/schema/CampaignStatus.yaml
-  - apps/ios/BuyLedgerTests/NumericInputGroupingScanTests.swift
-  - apps/ios/BuyLedgerTests/CampaignReminderFailureTests.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/LedgerOrder.generated.swift
-  - apps/ios/BuyLedgerTests/PersistenceRecoveryTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderMergeCandidateSheet.swift
-  - shared/data-model/fixtures/expected/kotlin/SamplePreference.kt
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderRowView.swift
-  - apps/ios/BuyLedger/Core/Persistence/CampaignPersistence.swift
-  - apps/ios/README.md
-  - apps/ios/BuyLedgerTests/CampaignPersistenceTests.swift
-  - apps/ios/BuyLedgerTests/OllamaClientTests.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/Campaign.generated.swift
-  - apps/ios/BuyLedger/Core/Sync/SyncQueueItem.swift
-  - shared/data-model/schema/OrderStatus.yaml
-  - apps/ios/BuyLedger/Features/Orders/OrderEditFeature.swift
-  - shared/data-model/fixtures/expected/kotlin/SampleQuote.kt
-  - apps/ios/BuyLedgerUITests/Tests/Insights/InsightsTests.swift
-  - apps/ios/BuyLedger/Features/App/PersistenceFailureView.swift
-  - apps/ios/BuyLedgerTests/OrdersLoadStateTests.swift
-  - apps/ios/BuyLedger/Features/Lookups/LookupManagementFeature.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder+Samples.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFormatters.swift
-  - apps/ios/BuyLedgerTests/BLUITestConfigurationTests.swift
-  - apps/ios/BuyLedgerUITests-Performance.xctestplan
-  - apps/ios/BuyLedgerTests/CampaignFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Testing/BLUITestSeedProfile.swift
-  - apps/ios/BuyLedgerUITests/Support/MenuInteraction.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignSummary.swift
-  - apps/ios/BuyLedger/Features/Customers/CustomersView.swift
-  - apps/ios/BuyLedgerTests/OrderStatusTests.swift
-  - shared/data-model/fixtures/expected/swift/SampleSequence.generated.swift
-  - apps/ios/BuyLedger/Features/AISummary/AISummaryView.swift
-  - apps/ios/BuyLedger/Features/Lookups/LookupCatalog.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewMultiSelectBaseline.1.png
-  - apps/ios/BuyLedger/Core/Domain/Campaign.swift
-  - apps/ios/BuyLedgerTests/CampaignEditFeatureTests.swift
-  - apps/ios/BuyLedgerUITests/Screens/FxScreen.swift
-  - apps/ios/BuyLedgerTests/TestDependencies.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersRegularViewMultiSelectBaseline.1.png
-  - apps/ios/BuyLedgerUITests/Support/AlertInteraction.swift
-  - shared/data-model/fixtures/schema/sample-trait-matrix.yaml
-  - apps/ios/BuyLedger/Core/Persistence/CampaignRecord.swift
-  - apps/ios/BuyLedger/Features/Settings/AISummaryModelCatalog.swift
-  - apps/ios/BuyLedger/Features/FX/ExchangeRateDTO.swift
-  - apps/ios/BuyLedger/Core/Persistence/OrderRecord.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CalendarReminderClient.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestDependencyOverrides.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderEditDirtyTests.swift
-  - apps/ios/BuyLedgerTests/AISummaryFeatureTests.swift
-  - apps/ios/BuyLedgerTests/InsightsStatsTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewLongContentBaseline.1.png
-  - apps/ios/BuyLedger/Core/Persistence/OrderPersistence.swift
-  - apps/ios/BuyLedgerUITests/Screens/CampaignsScreen.swift
-  - apps/ios/BuyLedger/Features/Orders/LedgerOrder+OrderMutation.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewBaseline.1.png
-  - apps/ios/BuyLedgerTests/PhotoDataProcessorTests.swift
-  - apps/ios/BuyLedger/Features/App/RootSidebarLayout.swift
-  - shared/data-model/schema/CustomerTier.yaml
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ReconciliationStatusRepository.swift
-  - apps/ios/BuyLedger/Core/Persistence/ReconciliationStatusPersistence.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditViewLongIdentifierBaseline.1.png
-  - apps/ios/BuyLedger/Core/Persistence/ReconciliationStatusRecord.swift
-  - apps/ios/BuyLedgerUITests/Screens/RootNavigationScreen.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRateClient.swift
-  - apps/ios/BuyLedger/Core/Networking/APIError.swift
-  - shared/data-model/README.md
-  - apps/ios/BuyLedgerTests/OrderPersistenceTests.swift
-  - apps/ios/BuyLedgerTests/BLAccessibilityIDTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/PersistenceStoreQuarantine.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/ViewModifiers/BLHeroCardBackground.swift
-  - apps/ios/BuyLedgerTests/InsightsFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/CampaignReminderRecord.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsDateRange.swift
-  - apps/ios/BuyLedgerTests/QuoteFeatureTests.swift
-  - shared/data-model/fixtures/expected/kotlin/SampleProfile.kt
-  - apps/ios/BuyLedger/Core/Domain/OrderMerge.swift
-  - shared/data-model/fixtures/expected/swift/SampleStatus.generated.swift
-  - shared/data-model/fixtures/expected/swift/SampleGrade.generated.swift
-  - shared/data-model/fixtures/expected/swift/SampleReceipt.generated.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsFeature.swift
-  - apps/ios/BuyLedgerTests/InsightsAttributionTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/NameLookupRecord.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/CustomerTier.generated.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Progress/BLProgressBar.swift
-  - README.md
-  - apps/ios/BuyLedger/Core/Testing/BLUITestDependencyOverrides.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderDetailPath.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests.swift
-  - apps/ios/BuyLedger/Features/Settings/SettingsSnapshot.swift
-  - apps/ios/BuyLedgerTests/OrderEditFeatureTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/quoteViewRateUnavailable.1.png
-  - shared/data-model/schema/FxRateSnapshot.yaml
-  - apps/ios/BuyLedgerTests/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/AppScenePhaseCoordinatorTests.swift
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedgerTests/AppConfigurationTests.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardFeature.swift
-  - apps/ios/BuyLedgerTests/DesignSystemSourceScanTests.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedProfile.swift
-  - AGENTS.md
-  - apps/ios/BuyLedger/Shared/Localization/AppLanguage.swift
-  - apps/ios/BuyLedger/Core/Sync/SyncMeta.swift
-  - shared/data-model/fixtures/expected/typescript/SampleGrade.ts
-  - apps/ios/BuyLedgerTests/AccessibilityConventionScanTests.swift
-  - apps/ios/BuyLedgerTests/OrdersFeaturePerformanceTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersFeature+StateQuery.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignFeature.swift
-  - apps/ios/BuyLedger/Core/Persistence/PersistenceContainer.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignDetailView.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/LedgerCustomer.generated.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Forms/PaymentMethodEditorSheet.swift
-  - apps/ios/BuyLedgerUITests/Screens/CampaignDetailScreen.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersBatchOperations.swift
-  - apps/ios/BuyLedgerTests/ExchangeRateClientTests.swift
-  - .github/workflows/ci.yml
-  - apps/ios/BuyLedgerUITests/Screens/MergeFlowScreen.swift
-  - apps/ios/BuyLedger/Shared/Extensions/Image+Extensions.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/MergePhotoPickerSheet.swift
-  - apps/ios/BuyLedgerUITests/Screens/CustomersScreen.swift
-  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Images/BLPhotoViewer.swift
-  - apps/ios/BuyLedgerUITests/Support/TextInput.swift
-  - apps/ios/BuyLedger/Features/Lookups/LookupKind.swift
-  - apps/ios/BuyLedger/Features/Quote/QuoteView.swift
-  - apps/ios/BuyLedgerTests/OrdersFeatureTests.swift
-  - shared/data-model/fixtures/expected/swift/SamplePreference.generated.swift
-  - apps/ios/BuyLedgerTests/CurrencyMetadataCacheTests.swift
-  - apps/ios/BuyLedger/Core/Domain/Campaign+Samples.swift
-  - apps/ios/BuyLedgerUITests/Tests/Tools/QuoteTests.swift
-  - apps/ios/BuyLedger/Core/Networking/HTTPMethod.swift
-  - apps/ios/BuyLedger/Core/Persistence/BuyLedgerSchema.swift
-  - apps/ios/BuyLedger/Features/App/AppScenePhaseCoordinator.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLTypography.swift
-  - apps/ios/BuyLedgerTests/APIErrorMappingTests.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Tags/BLTagPill.swift
-  - apps/ios/BuyLedgerUITests/Screens/AISummaryScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/Screen.swift
-  - shared/data-model/fixtures/expected/kotlin/SampleGrade.kt
-  - apps/ios/BuyLedger/Core/Dependencies/PhotoClient.swift
-  - apps/ios/BuyLedger/Shared/Extensions/Bundle+Extensions.swift
-  - apps/ios/BuyLedgerUITests/Tests/Smoke/LaunchSmokeTests.swift
-  - apps/ios/BuyLedgerTests/OrderMergeTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/NameLookupPersistence.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests.swift
-  - apps/ios/BuyLedgerUITests/Support/ValueParsing.swift
-  - apps/ios/BuyLedger/Shared/Extensions/Color+Extensions.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLTone.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrdersToolbarContent.swift
-  - apps/ios/BuyLedgerTests/BLFormattersTests.swift
-  - shared/data-model/fixtures/expected/typescript/SampleSequence.ts
-  - shared/data-model/fixtures/expected/typescript/SampleReceipt.ts
-  - apps/ios/BuyLedgerTests/OrdersBatchOperationsTests.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderStatus.swift
-  - apps/ios/BuyLedger/Features/FX/ExchangeRateClient.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/FxRateSnapshot.generated.swift
-  - apps/ios/BuyLedgerTests/OrdersSearchCancellationTests.swift
-  - shared/data-model/generator/src/datamodel-gen.ts
-  - apps/ios/BuyLedger/Core/Testing/BLUITestHarness.swift
-tests:
-  - shared/data-model/generator/test/datamodel-gen.test.ts
--->
+- **GIVEN** a merge form prefilled from `A0001` with the charged amount 300 and `A0002` with the charged amount 200
+- **WHEN** the charged amount of `A0002` is changed to 250 by another write and the user then saves the form
+- **THEN** no merged order is stored, and both source orders keep their previous status
 
 ---
 ### Requirement: Cancelling the merge leaves no changes

@@ -8,7 +8,7 @@
 import CoreGraphics
 import XCTest
 
-/// 訂單清單的狀態篩選、搜尋與空狀態流程 UI 測試
+/// 訂單清單的狀態篩選、搜尋、空狀態與列識別值 UI 測試
 @MainActor
 final class OrdersUITests: BLUITestCase {
 
@@ -89,7 +89,7 @@ final class OrdersUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .fullOrders))
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, compactSearchScopeReason)
-        let originalMinY = try app.hittableSearchField().frame.minY
+        let originalMinY = try orders.expandLargeTitle()
         try orders.search("林書宇")
 
         // When
@@ -107,7 +107,7 @@ final class OrdersUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .fullOrders))
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, compactSearchScopeReason)
-        let originalMinY = try app.hittableSearchField().frame.minY
+        let originalMinY = try orders.expandLargeTitle()
         try orders.search("林書宇")
         let field = try app.hittableSearchField()
         try app.dismissSearchKeyboard(in: field)
@@ -127,12 +127,12 @@ final class OrdersUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .fullOrders))
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, compactSearchScopeReason)
-        let originalMinY = try app.hittableSearchField().frame.minY
+        let originalMinY = try orders.expandLargeTitle()
         try orders.search("林書宇")
         let field = try app.hittableSearchField()
         try app.clearSearchText()
         try requireCondition(
-            Polling.wait(timeout: 3) { field.value as? String != "林書宇" },
+            Polling().wait(timeout: 3) { field.value as? String != "林書宇" },
             in: app,
             "點清除鈕後搜尋欄仍有文字"
         )
@@ -142,6 +142,26 @@ final class OrdersUITests: BLUITestCase {
 
         // Then
         try assertSearchRestored(to: originalMinY, in: app)
+    }
+
+    // spectra-scenario: ui-test-element-identity / User-data row keeps its key unlocalised
+    /// 驗證以英文呈現訂單清單時，三筆訂單列仍能以訂單編號組成的 identifier 查得
+    ///
+    /// - Throws: 訂單清單未就緒時丟出測試錯誤
+    func testOrderRow_英文清單_訂單列識別值不隨語言翻譯() throws {
+        // Given
+        // `minimalOrders` 種子的全部訂單編號
+        let orderIDs = [OrdersSeedFixture.minimalOrderID, "UITEST-MIN-002", "UITEST-MIN-003"]
+        let app = try launch(LaunchOptions(seed: .minimalOrders, language: .english))
+
+        // When
+        let orders = try OrdersScreen(app: app).open()
+
+        // Then
+        XCTAssertTrue(app.waitForNavigationBarTitle("Orders"), "訂單清單未以英文呈現")
+        for orderID in orderIDs {
+            XCTAssertTrue(orders.hasOrder(orderID: orderID), "英文清單找不到訂單列「\(orderID)」")
+        }
     }
 
     /// 驗證搜尋不存在的關鍵字「ZZZ-NO-SUCH-ORDER」時，清單顯示空狀態
@@ -178,7 +198,7 @@ private extension OrdersUITests {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        let isRestored = Polling.wait(timeout: 5) {
+        let isRestored = Polling().wait(timeout: 5) {
             guard let field = app.firstHittableSearchField else {
                 return false
             }

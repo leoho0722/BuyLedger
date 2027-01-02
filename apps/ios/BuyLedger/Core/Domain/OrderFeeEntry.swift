@@ -56,23 +56,6 @@ struct OrderFeeEntry: Codable, Equatable, Sendable {
         self.value = value
         self.origin = origin
     }
-
-    /// 以費用項目建立一筆費用，名稱、算法、基準與尾數處理取自費用項目，數值與來源由呼叫端指定
-    ///
-    /// - Parameters:
-    ///   - feeItem: 費用項目主檔的一筆項目
-    ///   - value: 數值；新訂單帶入時傳費用項目的預設值，訂單來源或付款方式帶入時傳設定值
-    ///   - origin: 費用來源
-    init(feeItem: FeeItemInfo, value: Decimal, origin: FeeEntryOrigin) {
-        self.init(
-            name: feeItem.name,
-            calculation: feeItem.calculation,
-            rateBase: feeItem.rateBase,
-            rounding: feeItem.rounding,
-            value: value,
-            origin: origin
-        )
-    }
 }
 
 // MARK: - Computed Properties
@@ -82,17 +65,6 @@ extension OrderFeeEntry {
     /// 比例費用的數值換成百分比，比例 0.05 為 5；只給比例費用使用，固定金額不適用
     var ratePercentage: Decimal {
         value * 100
-    }
-
-    /// 數值欄顯示與輸入使用的數值：比例費用是百分比，固定金額是新台幣金額
-    var inputValue: Decimal {
-        switch calculation {
-        case .fixedAmount:
-            value
-
-        case .rate:
-            ratePercentage
-        }
     }
 }
 
@@ -161,34 +133,12 @@ extension OrderFeeEntry {
         )
     }
 
-    /// 以數值欄輸入的值換掉數值，比例費用輸入百分比並捨入到兩位小數，固定金額輸入新台幣金額，兩者都不夾限
-    ///
-    /// - Parameter value: 數值欄輸入的值；比例費用傳百分比 (4.56 代表 4.56%)，固定金額傳新台幣金額
-    /// - Returns: 數值已換成輸入值的新費用，其餘設定與來源不變
-    func replacingInputValue(_ value: Decimal) -> OrderFeeEntry {
-        switch calculation {
-        case .fixedAmount:
-            replacingValue(with: value)
-
-        case .rate:
-            replacingValue(withPercentage: value)
-        }
-    }
-
     /// 以輸入的百分比換掉比例費用的數值，百分比先捨入到小數兩位 (中點遠離零) 再除以 100；只給比例費用使用
     ///
     /// - Parameter percentage: 使用者輸入的百分比，例如 4.56 代表 4.56%
     /// - Returns: 數值為捨入後百分比除以 100 的新費用，其餘設定與來源不變
     func replacingValue(withPercentage percentage: Decimal) -> OrderFeeEntry {
-        var unrounded = percentage
-        var rounded = Decimal()
-        NSDecimalRound(
-            &rounded,
-            &unrounded,
-            2,
-            .plain
-        )
-        return replacingValue(with: rounded / 100)
+        replacingValue(with: percentage.rateFromPercentage())
     }
 
     /// 限制費用的數值在有效範圍內，避免輸入超出範圍：比例費用夾在 0 至 1，固定金額不小於 0

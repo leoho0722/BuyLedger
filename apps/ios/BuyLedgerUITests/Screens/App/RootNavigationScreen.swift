@@ -152,7 +152,7 @@ extension RootNavigationScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        let isReady = Polling.wait(timeout: timeout) {
+        let isReady = Polling().wait(timeout: timeout) {
             hasForegroundElements(identifiers)
                 || identifierPrefixes.contains {
                     hasHittableRow(withIdentifierPrefix: $0)
@@ -198,11 +198,11 @@ private extension RootNavigationScreen {
             BLAccessibilityID.Settings.monthlyGoalField,
             BLAccessibilityID.Settings.aiSummaryToggle,
             BLAccessibilityID.Settings.appLockToggle,
-            BLAccessibilityID.Fx.root,
-            BLAccessibilityID.Fx.amountField,
-            BLAccessibilityID.Fx.currencyPickerButton,
-            BLAccessibilityID.Fx.convertedValue,
-            BLAccessibilityID.Fx.statusBanner,
+            BLAccessibilityID.FX.root,
+            BLAccessibilityID.FX.amountField,
+            BLAccessibilityID.FX.currencyPickerButton,
+            BLAccessibilityID.FX.convertedValue,
+            BLAccessibilityID.FX.statusBanner,
             BLAccessibilityID.Quote.root,
             BLAccessibilityID.Quote.principalField,
             BLAccessibilityID.Quote.currencyPickerButton,
@@ -260,7 +260,7 @@ private extension RootNavigationScreen {
             )
         }
 
-        let isReady = Polling.wait(timeout: timeout) {
+        let isReady = Polling().wait(timeout: timeout) {
             isForegroundDestinationReady(for: tab)
         }
         guard isReady else {

@@ -5,8 +5,8 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
+import os
 import SwiftData
 
 // MARK: - Protocol
@@ -50,8 +50,8 @@ actor BuyLedgerDatabase {
     /// 建立交易 context 的 `ModelContainer`
     private let modelContainer: ModelContainer
 
-    /// 隔離 store 時要處理的位置
-    private let storeLocation: StoreLocation
+    /// 解析隔離時 store 所在的資料夾；`nil` 代表 store 只在記憶體，沒有檔案可以隔離
+    private let resolveStoreDirectory: (@Sendable () throws -> URL)?
 
     // MARK: - Init
 
@@ -59,34 +59,49 @@ actor BuyLedgerDatabase {
     ///
     /// - Parameters:
     ///   - modelContainer: 要由交易建立 context 的 `ModelContainer`
-    ///   - storeLocation: `quarantineStore()` 要處理的 `StoreLocation`
-    init(modelContainer: ModelContainer, storeLocation: StoreLocation) {
+    ///   - resolveStoreDirectory: `quarantineStore()` 取得 store 所在資料夾的方式，解析失敗時丟出底層錯誤；
+    ///     `nil` 代表 store 只在記憶體
+    init(
+        modelContainer: ModelContainer,
+        resolveStoreDirectory: (@Sendable () throws -> URL)?
+    ) {
         self.modelContainer = modelContainer
-        self.storeLocation = storeLocation
+        self.resolveStoreDirectory = resolveStoreDirectory
     }
 }
 
-// MARK: - Nested Types
+// MARK: - Computed Properties
+
+#if DEBUG
 
 extension BuyLedgerDatabase {
 
-    /// 指定 store 隔離的位置，並提供 Application Support 目錄的解析方式
-    enum StoreLocation: Sendable {
-
-        /// 使用注入的 closure 解析 Application Support 目錄
-        ///
-        /// - Parameter resolveDirectory: 回傳目錄；解析失敗時丟出底層錯誤
-        case applicationSupport(resolveDirectory: @Sendable () throws -> URL)
-
-        /// store 位於指定資料夾
-        ///
-        /// - Parameter url: store 所在的資料夾
-        case directory(URL)
-
-        /// store 只存在記憶體中
-        case inMemory
+    /// Preview 使用已載入範例訂單與範例幣別的記憶體資料庫，每次取用都建立新的一份
+    static var previewValue: BuyLedgerDatabase {
+        assert(
+            RuntimeEnvironment().allowsPreviewStub,
+            "BuyLedgerDatabase.previewValue 只能在 Preview、UI Test 或單元測試中使用"
+        )
+        let modelContainer = PersistenceContainer.InMemory(context: .preview).makeContainer()
+        let context = ModelContext(modelContainer)
+        for order in SampleLedger().orders {
+            context.insert(OrderRecord(order: order))
+        }
+        // 幣別快取標成永不過期，Preview 的 `refreshIfStale` 不會發出網路請求
+        for code in SampleLedger().currencyCodes {
+            context.insert(CurrencyMetadataRecord(code: code.rawValue, lastUpdated: .distantFuture))
+        }
+        do {
+            try context.save()
+        } catch {
+            // 記憶體資料庫 seed 失敗是程式錯誤
+            fatalError("Preview database seed failed: \(error.localizedDescription)")
+        }
+        return BuyLedgerDatabase(modelContainer: modelContainer, resolveStoreDirectory: nil)
     }
 }
+
+#endif
 
 // MARK: - BuyLedgerDatabaseProtocol
 
@@ -126,28 +141,23 @@ extension BuyLedgerDatabase: BuyLedgerDatabaseProtocol {
         return value
     }
 
-    /// 依 store 位置隔離資料庫，Application Support 目錄由 `StoreLocation` 的 closure 解析
+    /// 隔離 store 所在資料夾裡的資料庫，資料夾由建立時傳入的 closure 解析
     ///
-    /// - Returns: 建立的備份目錄；`.inMemory` 或資料夾內沒有資料庫檔時為 `nil`
+    /// - Returns: 建立的備份目錄；store 只在記憶體或資料夾內沒有資料庫檔時為 `nil`
     /// - Throws: 目錄解析失敗時丟出 `.directoryResolutionFailed`。建立備份目錄失敗時丟出
     ///   `.directoryCreationFailed`，搬移檔案失敗時丟出 `.fileMoveFailed`
     func quarantineStore() async throws(PersistenceRecoveryError) -> URL? {
-        switch storeLocation {
-        case .applicationSupport(let resolveDirectory):
-            let applicationSupportDirectory: URL
-            do {
-                applicationSupportDirectory = try resolveDirectory()
-            } catch {
-                throw .directoryResolutionFailed(underlying: error as NSError)
-            }
-            return try quarantine(in: applicationSupportDirectory)
-
-        case .directory(let directory):
-            return try quarantine(in: directory)
-
-        case .inMemory:
+        guard let resolveStoreDirectory else {
             return nil
         }
+
+        let directory: URL
+        do {
+            directory = try resolveStoreDirectory()
+        } catch {
+            throw .directoryResolutionFailed(underlying: error as NSError)
+        }
+        return try quarantine(in: directory)
     }
 }
 
@@ -160,7 +170,7 @@ private extension BuyLedgerDatabase {
     /// - Parameter directory: 資料庫和復原子目錄所在的資料夾
     /// - Returns: 建立的隔離備份目錄。沒有可搬移的檔案時為 `nil`
     /// - Throws: 建立復原目錄失敗時丟出 `.directoryCreationFailed`，搬移檔案失敗時丟出 `.fileMoveFailed`
-    /// - Note: 搬移中途失敗時，之前搬移的檔案會留在隔離備份目錄
+    /// - Note: 搬移中途失敗時，之前搬移的檔案會搬回原位，下次啟動仍看得到同一個資料庫
     func quarantine(in directory: URL) throws(PersistenceRecoveryError) -> URL? {
         let fileManager = FileManager.default
         let storeFiles = [
@@ -197,6 +207,7 @@ private extension BuyLedgerDatabase {
             throw .directoryCreationFailed(underlying: error as NSError)
         }
 
+        var movedFileNames: [String] = []
         for storeFile in storeFiles {
             let fileName = storeFile.lastPathComponent
             do {
@@ -205,72 +216,35 @@ private extension BuyLedgerDatabase {
                     to: recoveredDirectory.appendingPathComponent(fileName)
                 )
             } catch {
+                restore(movedFileNames, from: recoveredDirectory, to: directory)
                 throw .fileMoveFailed(fileName: fileName, underlying: error as NSError)
             }
+            movedFileNames.append(fileName)
         }
 
         return recoveredDirectory
     }
-}
 
-// MARK: - DependencyKey
-
-/// 把 `BuyLedgerDatabaseProtocol` 註冊進 TCA 依賴系統：正式 App 用正式實作，Preview 用 seed 過的記憶體資料庫
-///
-/// - Note: 不宣告測試值，測 Service 時漏了以 `withDependencies` 注入 mock 就會直接失敗
-enum BuyLedgerDatabaseKey: DependencyKey {
-
-    /// 正式環境使用啟動時建立的 `ModelContainer`，並在依賴註冊處注入 Application Support 目錄解析
-    static var liveValue: any BuyLedgerDatabaseProtocol {
-        BuyLedgerDatabase(
-            modelContainer: PersistenceContainer.bootstrap.container,
-            storeLocation: .applicationSupport {
-                try FileManager.default.url(
-                    for: .applicationSupportDirectory,
-                    in: .userDomainMask,
-                    appropriateFor: nil,
-                    create: true
+    /// 搬移中途失敗時，把已經搬走的檔案搬回原位，並移除空的隔離備份目錄
+    ///
+    /// 搬不回去時停下，剩下的檔案與資料庫主檔一起留在隔離備份目錄
+    ///
+    /// - Parameters:
+    ///   - fileNames: 已經搬走的檔案，依搬走的順序
+    ///   - recoveredDirectory: 隔離備份目錄
+    ///   - directory: 檔案原本所在的資料夾
+    func restore(_ fileNames: [String], from recoveredDirectory: URL, to directory: URL) {
+        let fileManager = FileManager.default
+        do {
+            for fileName in fileNames.reversed() {
+                try fileManager.moveItem(
+                    at: recoveredDirectory.appendingPathComponent(fileName),
+                    to: directory.appendingPathComponent(fileName)
                 )
             }
-        )
-    }
-
-    #if DEBUG
-
-    /// Preview 使用已載入範例訂單與預設幣別的記憶體資料庫
-    static var previewValue: any BuyLedgerDatabaseProtocol {
-        assert(
-            RuntimeEnvironment.allowsPreviewStub,
-            "BuyLedgerDatabaseKey.previewValue 只能在 Preview、UI Test 或單元測試中使用"
-        )
-        let modelContainer = PersistenceContainer.makeInMemory(for: .preview)
-        let context = ModelContext(modelContainer)
-        for order in LedgerOrder.sampleOrders {
-            context.insert(OrderRecord(order: order))
-        }
-        // 幣別快取標成永不過期，Preview 的 `refreshIfStale` 不會發出網路請求
-        for code in CurrencyCode.defaults {
-            context.insert(CurrencyMetadataRecord(code: code.rawValue, lastUpdated: .distantFuture))
-        }
-        do {
-            try context.save()
+            try fileManager.removeItem(at: recoveredDirectory)
         } catch {
-            // 記憶體資料庫 seed 失敗是程式錯誤
-            fatalError("Preview database seed failed: \(error.localizedDescription)")
+            AppLogger.persistence.error("資料庫檔案沒有全部搬回原位：\(error)")
         }
-        return BuyLedgerDatabase(modelContainer: modelContainer, storeLocation: .inMemory)
-    }
-
-    #endif
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供 Service 的 `liveValue` 以 `@Dependency(\.buyLedgerDatabase)` 取得的資料庫
-    var buyLedgerDatabase: any BuyLedgerDatabaseProtocol {
-        get { self[BuyLedgerDatabaseKey.self] }
-        set { self[BuyLedgerDatabaseKey.self] = newValue }
     }
 }

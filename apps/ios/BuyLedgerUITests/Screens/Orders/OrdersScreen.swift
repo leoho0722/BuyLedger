@@ -42,8 +42,8 @@ extension OrdersScreen {
     }
 
     /// 清單工具列的更多操作選單
-    var batchMenuButton: XCUIElement {
-        app.buttons[BLAccessibilityID.Orders.batchMenuButton].firstMatch
+    var moreButton: XCUIElement {
+        app.buttons[BLAccessibilityID.Orders.moreButton].firstMatch
     }
 
     /// 清單目前顯示的訂單筆數
@@ -215,7 +215,7 @@ extension OrdersScreen {
     /// - Parameter timeout: 等待訂單列可互動的秒數；零表示立即判斷
     /// - Returns: 是否至少有一筆可互動的訂單列
     func hasHittableOrderRow(timeout: TimeInterval = 10) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             orderRows.allElementsBoundByIndex.contains {
                 $0.isHittableOnScreen
             }
@@ -234,25 +234,26 @@ extension OrdersScreen {
         if !isForegroundReady {
             try AppNavigator(app: app).tapRootTab(.orders, file: file, line: line)
         }
-        let isReady = Polling.wait(timeout: 10) { isForegroundReady }
+        let isReady = Polling().wait(timeout: 10) { isForegroundReady }
         guard isReady else {
             try app.stopWithDiagnostics("訂單分頁的前景內容未就緒", file: file, line: line)
         }
         return self
     }
 
-    /// 讀取目前路徑投影到畫面的訂單識別碼，連續三次取樣相同才回傳
+    /// 讀取目前選取的訂單識別碼，連續三次取樣相同才回傳
     ///
     /// - Returns: 穩定的訂單識別碼；逾時時回傳最後一次取樣
     /// - Note: 詳情根的值是顯示中的訂單識別碼；只見清單或詳情空狀態時為空字串；三者都不存在時為 `nil`
-    /// - Note: 根分頁徽章會覆寫訂單分頁內容最外層節點的 value，路徑因此改由詳情根的值投影
+    /// - Note: 根分頁徽章會覆寫訂單分頁內容最外層節點的 value，所以改讀詳情根的值
+    /// - Note: `OrderDetailScreen.displayedOrderID()` 只讀詳情根一次，這裡另外看清單與空狀態，並等取樣穩定
     /// - Note: 連續取樣避開推入與返回動畫期間詳情根短暫殘留的值
     /// - Note: 5 秒內未穩定時回傳最後一次取樣，由呼叫端的預期值斷言判定
-    func pathProjectedOrderID() -> String? {
+    func selectedOrderID() -> String? {
         var previous: String??
-        var projection: String?
+        var latestSample: String?
         var stableSamples = 0
-        _ = Polling.wait(timeout: 5, interval: 0.25) { // 逾時仍保留最後取樣，由呼叫端的預期值斷言判定
+        _ = Polling().wait(timeout: 5, interval: 0.25) { // 逾時仍保留最後取樣，由呼叫端的預期值斷言判定
             // 詳情根的值；只見清單或詳情空狀態時為空字串，都不存在時為缺值
             let current: String?
             let detailRoot = detailRootElements.firstMatch
@@ -264,10 +265,10 @@ extension OrdersScreen {
             }
             stableSamples = previous == .some(current) ? stableSamples + 1 : 1
             previous = current
-            projection = current
+            latestSample = current
             return stableSamples >= 3 && current != nil
         }
-        return projection
+        return latestSample
     }
 
     /// 篩選入口目前的標題，例如「篩選：本月 · 2 項類別」
@@ -301,7 +302,7 @@ extension OrdersScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        let menu = batchMenuButton
+        let menu = moreButton
         try menu.requireHittable(
             in: app,
             timeout: 10,
@@ -463,6 +464,36 @@ extension OrdersScreen {
         try app.dismissSearchKeyboard(in: field, file: file, line: line)
     }
 
+    /// 將清單往下拉，讓大標題展開
+    ///
+    /// 訂單頁開啟時大標題可能是收合的，關閉搜尋後則會展開；要比較搜尋前後的位置時先展開
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 大標題展開後搜尋欄的上緣位置
+    /// - Throws: 找不到可互動的搜尋欄或搜尋欄位置未穩定時丟出測試錯誤
+    func expandLargeTitle(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> CGFloat {
+        listRootElements.firstMatch.swipeDown()
+        let field = try app.hittableSearchField(file: file, line: line)
+        // 起始值與任何位置都不相等，至少取樣兩次才判定穩定
+        var minY = CGFloat.nan
+        let isStable = Polling().wait(timeout: 5) {
+            let current = field.frame.minY
+            defer {
+                minY = current
+            }
+            return current == minY
+        }
+        guard isStable else {
+            try app.stopWithDiagnostics("下拉清單後搜尋欄位置未穩定", file: file, line: line)
+        }
+        return minY
+    }
+
     /// 在系統搜尋欄輸入關鍵字
     ///
     /// - Parameters:
@@ -507,7 +538,7 @@ extension OrdersScreen {
         try row.tapAfterWaiting(in: app, file: file, line: line)
         let screen = OrderDetailScreen(app: app)
         try screen.requireReady(file: file, line: line)
-        let isExpectedOrder = Polling.wait(timeout: 5) { screen.displayedOrderID() == orderID }
+        let isExpectedOrder = Polling().wait(timeout: 5) { screen.displayedOrderID() == orderID }
         guard isExpectedOrder else {
             try app.stopWithDiagnostics("訂單詳情未顯示指定訂單 \(orderID)", file: file, line: line)
         }
@@ -682,11 +713,11 @@ extension OrdersScreen {
         dateChip(periodID).isSelected
     }
 
-    /// 判斷 regular 版面的狀態膠囊是否處於選中狀態
+    /// 判斷狀態膠囊是否處於選中狀態
     ///
     /// - Parameter filterID: 狀態篩選識別值 (`all` 或狀態 `rawValue`)
     /// - Returns: 膠囊是否存在且選中
-    func isRegularStatusChipSelected(_ filterID: String) -> Bool {
+    func isStatusChipSelected(_ filterID: String) -> Bool {
         statusChip(filterID).isSelected
     }
 
@@ -776,7 +807,7 @@ extension OrdersScreen {
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func tapDiscardKeepEditing(
+    func tapKeepEditing(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
@@ -886,7 +917,7 @@ private extension OrdersScreen {
     ///   - line: 失敗時回報的行號
     /// - Throws: 選單或總結項目無法點擊時丟出測試錯誤
     func tapAISummaryMenuItem(file: StaticString, line: UInt) throws(UITestError) {
-        let menu = batchMenuButton
+        let menu = moreButton
         try menu.tapAfterWaiting(in: app, file: file, line: line)
         try app.tapMenuItem(BLAccessibilityID.Orders.aiSummaryButton, file: file, line: line)
     }

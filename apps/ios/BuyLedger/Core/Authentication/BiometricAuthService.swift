@@ -5,11 +5,11 @@
 //  Created by Leo Ho on 2026/9/28.
 //
 
-import ComposableArchitecture
 import Foundation
 import LocalAuthentication
+import os
 
-/// 提供裝置本機驗證與生物辨識類型；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 提供裝置本機驗證與生物辨識類型；`init()` 建立正式實作
 struct BiometricAuthService: Sendable {
 
     // MARK: - Properties
@@ -29,6 +29,50 @@ struct BiometricAuthService: Sendable {
     ///
     /// - Returns: 支援的生物辨識種類；沒有可用的生物辨識時為 `.unavailable`
     var biometryType: BiometryType
+}
+
+// MARK: - Init
+
+extension BiometricAuthService {
+
+    /// 建立正式實作，透過 `LAContext` 呼叫系統本機驗證
+    init() {
+        self.init(
+            isAvailable: {
+                LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+            },
+            authenticate: { reason in
+                // `evaluatePolicy` 不理會 `Task` 取消，取消時要以 `invalidate()` 讓它回覆
+                let context = OSAllocatedUnfairLock(uncheckedState: LAContext())
+                return await withTaskCancellationHandler {
+                    await withCheckedContinuation {
+                        (continuation: CheckedContinuation<AuthenticationResult, Never>) in
+                        context.withLockUnchecked {
+                            $0.evaluatePolicy(
+                                .deviceOwnerAuthentication,
+                                localizedReason: reason
+                            ) { success, error in
+                                continuation.resume(
+                                    returning: AuthenticationResult(
+                                        isSuccessful: success,
+                                        error: error
+                                    )
+                                )
+                            }
+                        }
+                    }
+                } onCancel: {
+                    context.withLockUnchecked { $0.invalidate() }
+                }
+            },
+            biometryType: {
+                let context = LAContext()
+                // `biometryType` 要先呼叫 `canEvaluatePolicy` 才有值
+                _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+                return BiometryKind(context.biometryType)
+            }
+        )
+    }
 }
 
 // MARK: - Nested Types
@@ -55,6 +99,26 @@ extension BiometricAuthService {
 
         /// 使用者、系統或 App 取消驗證
         case cancelled
+
+        /// 以系統驗證完成時的回覆建立
+        ///
+        /// - Parameters:
+        ///   - isSuccessful: 系統回報的結果是否成功
+        ///   - error: 系統提供的錯誤；非 `LAError` 時視為一般失敗
+        init(isSuccessful: Bool, error: (any Error)?) {
+            if isSuccessful {
+                self = .success
+                return
+            }
+
+            switch (error as? LAError)?.code {
+            case .userCancel, .systemCancel, .appCancel:
+                self = .cancelled
+
+            default:
+                self = .failure
+            }
+        }
     }
 
     /// 裝置支援的生物辨識種類
@@ -68,6 +132,25 @@ extension BiometricAuthService {
 
         /// 無可用生物辨識 (裝置無此硬體，或僅能以裝置密碼驗證)
         case unavailable
+
+        /// 以 `LAContext` 回報的種類建立
+        ///
+        /// - Parameter type: `LAContext.biometryType` 的值
+        init(_ type: LABiometryType) {
+            switch type {
+            case .touchID:
+                self = .touchID
+
+            case .faceID:
+                self = .faceID
+
+            case .none, .opticID:
+                self = .unavailable
+
+            @unknown default:
+                self = .unavailable
+            }
+        }
 
         /// 解鎖按鈕的本地化標題，依辨識種類顯示 Face ID、Touch ID 或一般解鎖文字
         var unlockTitle: LocalizedStringResource {
@@ -85,97 +168,16 @@ extension BiometricAuthService {
     }
 }
 
-// MARK: - Internal Method
+// MARK: - Computed Properties
+
+#if DEBUG
 
 extension BiometricAuthService {
-
-    /// 整理系統本機驗證結果，供 App 判斷成功、失敗或取消
-    ///
-    /// - Parameters:
-    ///   - success: 系統驗證完成時回傳的結果是否成功
-    ///   - error: 系統驗證完成時提供的錯誤；非 `LAError` 時視為一般失敗
-    /// - Returns: 轉換後的驗證結果
-    static func mapAuthenticationResult(
-        success: Bool,
-        error: (any Error)?
-    ) -> AuthenticationResult {
-        if success {
-            return .success
-        }
-
-        guard let laError = error as? LAError else {
-            return .failure
-        }
-        switch laError.code {
-        case .userCancel, .systemCancel, .appCancel:
-            return .cancelled
-
-        default:
-            return .failure
-        }
-    }
-
-    /// 將 `LAContext.biometryType` 轉換為 ``BiometryKind``
-    ///
-    /// - Parameter laBiometryType: `LAContext.biometryType` 回傳的系統列舉值
-    /// - Returns: 轉換後的生物辨識類型
-    static func mapBiometryType(_ laBiometryType: LABiometryType) -> BiometryKind {
-        switch laBiometryType {
-        case .none:
-            return .unavailable
-
-        case .touchID:
-            return .touchID
-
-        case .faceID:
-            return .faceID
-
-        case .opticID:
-            return .unavailable
-
-        @unknown default:
-            return .unavailable
-        }
-    }
-}
-
-// MARK: - DependencyKey
-
-extension BiometricAuthService: DependencyKey {
-
-    /// 正式 App 透過 `LAContext` 呼叫系統本機驗證
-    static var liveValue: Self {
-        Self(
-            isAvailable: {
-                LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
-            },
-            authenticate: { reason in
-                let context = LAContext()
-                do {
-                    let isAuthenticated = try await context.evaluatePolicy(
-                        .deviceOwnerAuthentication,
-                        localizedReason: reason
-                    )
-                    return Self.mapAuthenticationResult(success: isAuthenticated, error: nil)
-                } catch {
-                    return Self.mapAuthenticationResult(success: false, error: error)
-                }
-            },
-            biometryType: {
-                let context = LAContext()
-                // `biometryType` 要先呼叫 `canEvaluatePolicy` 才有值
-                _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
-                return Self.mapBiometryType(context.biometryType)
-            }
-        )
-    }
-
-    #if DEBUG
 
     /// Preview 使用成功的 Face ID 結果；在正式 App 中誤用時偵錯版會立刻中止
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "BiometricAuthService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(
@@ -184,29 +186,6 @@ extension BiometricAuthService: DependencyKey {
             biometryType: { .faceID }
         )
     }
-
-    #endif
-
-    /// 測試預設不允許本機驗證，沒有覆寫的操作被呼叫時測試直接失敗
-    static var testValue: Self {
-        Self(
-            isAvailable: unimplemented("BiometricAuthService.isAvailable", placeholder: false),
-            authenticate: unimplemented("BiometricAuthService.authenticate", placeholder: .failure),
-            biometryType: unimplemented(
-                "BiometricAuthService.biometryType",
-                placeholder: .unavailable
-            )
-        )
-    }
 }
 
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供 App 鎖定功能取得裝置本機驗證操作
-    var biometricAuthService: BiometricAuthService {
-        get { self[BiometricAuthService.self] }
-        set { self[BiometricAuthService.self] = newValue }
-    }
-}
+#endif

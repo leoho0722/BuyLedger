@@ -11,6 +11,9 @@ import XCTest
 @MainActor
 final class AppLockLoadFailureUITests: BLUITestCase {
 
+    // spectra-scenario: app-lock / Switching between the lock screen and the content keeps a load in progress
+    // spectra-scenario: app-lock / Switching between the lock screen and the content keeps a load in progress / delayed order read failure during a cold-start unlock
+    // spectra-scenario: honest-state-feedback / Revealing the content after authentication during a launch load keeps the load result
     /// 驗證冷啟動解鎖發生在訂單讀取期間，總覽仍收到失敗結果且不再回到載入中
     ///
     /// - Throws: 鎖定畫面不在時間窗內、總覽未進入載入中或失敗畫面取樣不穩定時丟出測試錯誤
@@ -48,6 +51,8 @@ final class AppLockLoadFailureUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: app-lock / Locking in the background and unlocking keeps a load in progress
+    // spectra-scenario: app-lock / Locking in the background and unlocking keeps a load in progress / delayed order read failure across a background lock
     /// 驗證 App 進入背景上鎖後，在訂單讀取期間回前景解鎖，總覽仍收到失敗結果且不再回到載入中
     ///
     /// - Throws: 總覽未進入載入中、App 未進入背景或失敗畫面取樣不穩定時丟出測試錯誤
@@ -78,7 +83,7 @@ final class AppLockLoadFailureUITests: BLUITestCase {
         // 從看到載入中起算 3 秒後才回前景 (對齊規格範例)，進入背景前已經過的時間要扣除
         let backgroundDuration: TimeInterval = 3
         let remainingDuration = backgroundDuration - Date.now.timeIntervalSince(loadingSeenAt)
-        Polling.pause(for: remainingDuration) // App 需在背景停留滿 3 秒，剩餘時間不大於零時不等待
+        Polling().pause(for: remainingDuration) // App 需在背景停留滿 3 秒，剩餘時間不大於零時不等待
         app.activate()
 
         // Then
@@ -109,7 +114,7 @@ private extension AppLockLoadFailureUITests {
     ///   - timeout: 等待進入背景的秒數
     /// - Returns: App 是否在逾時前進入 `runningBackground` 或 `runningBackgroundSuspended`
     func waitUntilInBackground(_ app: XCUIApplication, timeout: TimeInterval) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             app.state == .runningBackground || app.state == .runningBackgroundSuspended
         }
     }

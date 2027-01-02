@@ -25,7 +25,7 @@ struct LedgerOrderFeeItemRenamingTests {
                     calculation: .fixedAmount,
                     rateBase: .chargedAmount,
                     rounding: .unrounded,
-                    value: Decimal.literal("30"),
+                    value: Decimal(literal: "30"),
                     origin: .other
                 ),
                 // 固定金額不比較基準，兩筆的基準刻意給不同值
@@ -34,7 +34,7 @@ struct LedgerOrderFeeItemRenamingTests {
                     calculation: .fixedAmount,
                     rateBase: .foreignCardPayment,
                     rounding: .unrounded,
-                    value: Decimal.literal("20"),
+                    value: Decimal(literal: "20"),
                     origin: .orderSource
                 ),
             ]
@@ -51,7 +51,7 @@ struct LedgerOrderFeeItemRenamingTests {
                     calculation: .fixedAmount,
                     rateBase: .chargedAmount,
                     rounding: .unrounded,
-                    value: Decimal.literal("50"),
+                    value: Decimal(literal: "50"),
                     origin: .other
                 ),
             ]
@@ -72,7 +72,7 @@ struct LedgerOrderFeeItemRenamingTests {
                     calculation: .rate,
                     rateBase: .chargedAmount,
                     rounding: .unrounded,
-                    value: Decimal.literal("0.02"),
+                    value: Decimal(literal: "0.02"),
                     origin: .paymentMethod
                 ),
                 OrderFeeEntry(
@@ -80,7 +80,7 @@ struct LedgerOrderFeeItemRenamingTests {
                     calculation: .rate,
                     rateBase: .foreignCardPayment,
                     rounding: .unrounded,
-                    value: Decimal.literal("0.01"),
+                    value: Decimal(literal: "0.01"),
                     origin: .other
                 ),
             ]
@@ -97,7 +97,7 @@ struct LedgerOrderFeeItemRenamingTests {
                     calculation: .fixedAmount,
                     rateBase: .chargedAmount,
                     rounding: .unrounded,
-                    value: Decimal.literal("45.73"),
+                    value: Decimal(literal: "45.73"),
                     origin: .paymentMethod
                 ),
             ]
@@ -114,7 +114,7 @@ struct LedgerOrderFeeItemRenamingTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("20"),
+                value: Decimal(literal: "20"),
                 origin: .orderSource
             ),
             OrderFeeEntry(
@@ -122,7 +122,7 @@ struct LedgerOrderFeeItemRenamingTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("15"),
+                value: Decimal(literal: "15"),
                 origin: .other
             ),
             OrderFeeEntry(
@@ -130,7 +130,7 @@ struct LedgerOrderFeeItemRenamingTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("30"),
+                value: Decimal(literal: "30"),
                 origin: .other
             ),
         ]
@@ -148,7 +148,7 @@ struct LedgerOrderFeeItemRenamingTests {
                     calculation: .fixedAmount,
                     rateBase: .chargedAmount,
                     rounding: .unrounded,
-                    value: Decimal.literal("50"),
+                    value: Decimal(literal: "50"),
                     origin: .other
                 ),
             ]
@@ -165,7 +165,7 @@ struct LedgerOrderFeeItemRenamingTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("30"),
+                value: Decimal(literal: "30"),
                 origin: .other
             ),
             OrderFeeEntry(
@@ -173,7 +173,7 @@ struct LedgerOrderFeeItemRenamingTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("20"),
+                value: Decimal(literal: "20"),
                 origin: .orderSource
             ),
             OrderFeeEntry(
@@ -181,7 +181,7 @@ struct LedgerOrderFeeItemRenamingTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("15"),
+                value: Decimal(literal: "15"),
                 origin: .other
             ),
         ]
@@ -199,7 +199,7 @@ struct LedgerOrderFeeItemRenamingTests {
                     calculation: .fixedAmount,
                     rateBase: .chargedAmount,
                     rounding: .unrounded,
-                    value: Decimal.literal("20"),
+                    value: Decimal(literal: "20"),
                     origin: .orderSource
                 ),
                 entries[2],
@@ -218,7 +218,7 @@ struct LedgerOrderFeeItemRenamingTests {
                     calculation: .fixedAmount,
                     rateBase: .chargedAmount,
                     rounding: .unrounded,
-                    value: Decimal.literal("30"),
+                    value: Decimal(literal: "30"),
                     origin: .other
                 ),
                 OrderFeeEntry(
@@ -226,7 +226,7 @@ struct LedgerOrderFeeItemRenamingTests {
                     calculation: .fixedAmount,
                     rateBase: .chargedAmount,
                     rounding: .unrounded,
-                    value: Decimal.literal("15"),
+                    value: Decimal(literal: "15"),
                     origin: .other
                 ),
             ]

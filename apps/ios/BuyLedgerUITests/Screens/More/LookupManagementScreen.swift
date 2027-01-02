@@ -35,6 +35,29 @@ extension LookupManagementScreen {
 
         /// 費用項目
         case feeItems
+
+        /// 對帳狀態
+        case reconciliationStatuses
+
+        /// 更多分頁裡通往這種主檔的入口
+        var row: BLAccessibilityID.More.Row {
+            switch self {
+            case .categories:
+                return .categories
+
+            case .paymentMethods:
+                return .paymentMethods
+
+            case .orderSources:
+                return .orderSources
+
+            case .feeItems:
+                return .feeItems
+
+            case .reconciliationStatuses:
+                return .reconciliationStatuses
+            }
+        }
     }
 
     /// 刪除主檔項目的觸發方式
@@ -70,6 +93,12 @@ extension LookupManagementScreen {
     /// 主檔載入失敗文字
     var loadFailureMessage: XCUIElement {
         app.descendants(matching: .any)[BLAccessibilityID.LookupManagement.loadFailureMessage]
+    }
+
+    /// 表單內說明沒有存成功原因的文字
+    var formProblemMessage: XCUIElement {
+        let identifier = BLAccessibilityID.LookupManagement.formProblemMessage
+        return app.descendants(matching: .any)[identifier].firstMatch
     }
 
     /// 目前清單中的主檔列數，以列識別碼前綴計數
@@ -131,21 +160,7 @@ extension LookupManagementScreen {
     ) throws(UITestError) -> Self {
         let root = RootNavigationScreen(app: app)
         try root.goToMore(file: file, line: line)
-        let row: BLAccessibilityID.More.Row
-        switch kind {
-        case .categories:
-            row = .categories
-
-        case .paymentMethods:
-            row = .paymentMethods
-
-        case .orderSources:
-            row = .orderSources
-
-        case .feeItems:
-            row = .feeItems
-        }
-        let entry = app.descendants(matching: .any)[BLAccessibilityID.More.row(row)]
+        let entry = app.descendants(matching: .any)[BLAccessibilityID.More.row(kind.row)]
         try entry.tapAfterWaiting(in: app, file: file, line: line)
         try root.requireForeground(
             identifiers: [
@@ -182,7 +197,7 @@ extension LookupManagementScreen {
     /// - Returns: 已就緒的付款方式編輯表單
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
     @discardableResult
-    func beginEditPaymentMethod(
+    func openPaymentMethodEditor(
         named name: String,
         file: StaticString = #filePath,
         line: UInt = #line
@@ -339,14 +354,14 @@ extension LookupManagementScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        try requestDeletion(named: name, file: file, line: line)
+        try beginAndConfirmDeletion(named: name, file: file, line: line)
         let alert = app.alerts.firstMatch
         guard alert.waitForDisappearance(timeout: 5) else {
             try app.stopWithDiagnostics("確認刪除後 alert 未收回", file: file, line: line)
         }
     }
 
-    /// 送出指定名稱主檔項目的刪除請求，並在確認對話框按下「刪除」
+    /// 送出指定名稱主檔項目的刪除請求，確認對話框寫出名稱後按下「刪除」
     ///
     /// - Parameters:
     ///   - name: 要刪除的主檔名稱
@@ -354,7 +369,7 @@ extension LookupManagementScreen {
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func requestDeletion(
+    func beginAndConfirmDeletion(
         named name: String,
         via trigger: DeletionTrigger = .swipe,
         file: StaticString = #filePath,
@@ -366,6 +381,7 @@ extension LookupManagementScreen {
             file: file,
             line: line
         )
+        try app.assertAlertMessage(contains: "刪除「\(name)」", file: file, line: line)
         try app.tapAlertButton(label: "刪除", file: file, line: line)
     }
 
@@ -477,6 +493,27 @@ extension LookupManagementScreen {
         )
     }
 
+    /// 取消有未儲存內容的名稱表單並確認捨棄，等待表單關閉
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func discardNameForm(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        try tapNameCancel(file: file, line: line)
+        try app.tapAlertButton(
+            BLAccessibilityID.LookupManagement.discardAlertDiscardButton,
+            file: file,
+            line: line
+        )
+        guard nameEditorRoot.waitForNonExistence(timeout: 10) else {
+            try app.stopWithDiagnostics("確認捨棄後名稱表單未關閉", file: file, line: line)
+        }
+    }
+
     /// 點新增按鈕開啟新增表單，不輸入內容
     ///
     /// - Parameters:
@@ -526,6 +563,18 @@ extension LookupManagementScreen {
         app.descendants(matching: .any)[BLAccessibilityID.LookupManagement.row(name)]
     }
 
+    /// 等待表單顯示指定的原因
+    ///
+    /// - Parameters:
+    ///   - message: 預期的完整文字
+    ///   - timeout: 等待文字出現的秒數
+    /// - Returns: 原因文字是否在逾時前整個等於預期
+    func waitForFormProblem(_ message: String, timeout: TimeInterval = 10) -> Bool {
+        Polling().wait(timeout: timeout) {
+            formProblemMessage.exists && formProblemMessage.label == message
+        }
+    }
+
     /// 等待清單列數符合預期
     ///
     /// - Parameters:
@@ -533,7 +582,7 @@ extension LookupManagementScreen {
     ///   - timeout: 等待列數符合的秒數
     /// - Returns: 列數是否在逾時前符合預期
     func waitForRowCount(_ count: Int, timeout: TimeInterval = 10) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             rowCount == count
         }
     }

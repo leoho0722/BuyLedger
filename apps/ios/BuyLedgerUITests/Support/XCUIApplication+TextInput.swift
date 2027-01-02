@@ -9,7 +9,6 @@ import XCTest
 
 // MARK: - Nested Types
 
-@MainActor
 extension XCUIApplication {
 
     /// 數字鍵盤的呈現方式，iPadOS 27 不固定為單一樣式
@@ -48,7 +47,6 @@ extension XCUIApplication {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension XCUIApplication {
 
     /// 數字 Popover 是否呈現，以 Popover 與全螢幕關閉區域同時出現判定
@@ -101,7 +99,6 @@ extension XCUIApplication {
 
 // MARK: - Internal Method
 
-@MainActor
 extension XCUIApplication {
 
     /// 等待數字鍵盤或數字 Popover 任一呈現到逾時
@@ -109,7 +106,7 @@ extension XCUIApplication {
     /// - Parameter timeout: 等待呈現的秒數
     /// - Returns: 是否在逾時前呈現
     func waitForNumericKeyboardPresentation(timeout: TimeInterval) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             numericKeyboardPresentation != .absent
         }
     }
@@ -119,7 +116,7 @@ extension XCUIApplication {
     /// - Parameter timeout: 等待收起的秒數
     /// - Returns: 是否在逾時前全部收起
     func waitForNumericKeyboardDismissal(timeout: TimeInterval) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             numericKeyboardPresentation == .absent
         }
     }
@@ -129,7 +126,7 @@ extension XCUIApplication {
     /// - Parameter timeout: 等待的秒數
     /// - Returns: 是否在逾時前換成完整鍵盤
     func waitForFullKeyboard(timeout: TimeInterval) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             numericKeyboardPresentation == .fullKeyboard
         }
     }
@@ -141,7 +138,7 @@ extension XCUIApplication {
     /// - Note: 呈現方式會在輸入前後轉換，單次讀取可能正在轉換中
     func waitForStableFullKeyboard(timeout: TimeInterval) -> Bool {
         var streak = 0
-        return Polling.wait(timeout: timeout) {
+        return Polling().wait(timeout: timeout) {
             streak = numericKeyboardPresentation == .fullKeyboard ? streak + 1 : 0
             return streak >= 3
         }
@@ -155,7 +152,7 @@ extension XCUIApplication {
     /// - Returns: 按鍵是否在逾時前出現
     func waitForKeyboardKey(_ label: String, timeout: TimeInterval) -> Bool {
         let key = keyboards.keys[label].firstMatch
-        return Polling.wait(timeout: timeout) {
+        return Polling().wait(timeout: timeout) {
             key.exists
         }
     }
@@ -201,22 +198,15 @@ extension XCUIApplication {
 
 // MARK: - Private Method
 
-@MainActor
 private extension XCUIApplication {
-
-    /// 浮動數字面板的最大高度
-    ///
-    /// - Note: 浮動面板遠低於完整鍵盤
-    /// - Note: 完整鍵盤約 279 高，依 iPad 實機失敗附件實測
-    static var floatingPadMaximumHeight: CGFloat {
-        120
-    }
 
     /// 判斷鍵盤框線高度是否低於浮動數字面板的高度門檻
     ///
     /// - Parameter keyboardFrame: Keyboard 元素的框線
     /// - Returns: 是否為浮動數字面板
     func isFloatingPadFrame(_ keyboardFrame: CGRect) -> Bool {
-        keyboardFrame.height < Self.floatingPadMaximumHeight
+        // iPad 實機量到完整鍵盤約 279 高，浮動面板遠低於它
+        let floatingPadMaximumHeight: CGFloat = 120
+        return keyboardFrame.height < floatingPadMaximumHeight
     }
 }

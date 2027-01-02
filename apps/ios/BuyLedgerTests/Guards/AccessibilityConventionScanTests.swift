@@ -8,8 +8,13 @@
 import Foundation
 import Testing
 
-/// 無障礙慣例的單元測試，以掃描正式原始碼守門選取特徵與減少動態效果兩條規則
+/// 無障礙慣例的單元測試，以掃描正式原始碼守門選取特徵、減少動態效果與圖表描述三條規則
 struct AccessibilityConventionScanTests {
+
+    // MARK: - Properties
+
+    /// `apps/ios` 目錄的位置
+    private let paths = TestPaths()
 
     /// 驗證正式原始碼中以條件式勾號表示選取的列都加上 `isSelected` 標準特徵，讓 VoiceOver 與 rotor 能辨識選取狀態
     ///
@@ -17,7 +22,7 @@ struct AccessibilityConventionScanTests {
     @Test
     func findSelectionTraitViolations_正式原始碼_選取勾號使用標準特徵() throws {
         // Given
-        let root = productionRoot
+        let root = paths.iosRoot.appending(path: "BuyLedger")
 
         // When
         let violations = try findSelectionTraitViolations(under: root)
@@ -29,13 +34,13 @@ struct AccessibilityConventionScanTests {
         )
     }
 
-    /// 驗證正式原始碼中每個 `animation` 修飾子都在呼叫行與其後兩行內，或動畫值的宣告本體內判斷 `reduceMotion`
+    /// 驗證正式原始碼中每個 `animation` 修飾子與 `withAnimation` 都在呼叫行與其後兩行內，或動畫值的宣告本體內判斷 `reduceMotion`
     ///
     /// - Throws: 讀取原始檔失敗時丟出錯誤
     @Test
     func findUnguardedAnimationDeclarations_正式原始碼_動畫遵循減少動態效果偏好() throws {
         // Given
-        let root = productionRoot
+        let root = paths.iosRoot.appending(path: "BuyLedger")
 
         // When
         let violations = try findUnguardedAnimationDeclarations(under: root)
@@ -44,21 +49,177 @@ struct AccessibilityConventionScanTests {
         #expect(violations.isEmpty, "以下位置宣告動畫卻未判斷減少動態效果偏好：\(describe(violations))")
     }
 
+    // spectra-scenario: motion-preference-adaptation / An unguarded animation fails the scan
+    /// 驗證直接寫出或經同檔宣告引用的動畫沒有判斷偏好時回報檔案與行號，有判斷的寫法與註解不回報
+    ///
+    /// - Throws: 暫存目錄建立、寫入或讀取失敗時丟出錯誤
+    @Test
+    func findUnguardedAnimationDeclarations_合成未判斷偏好的原始碼_回報該位置() throws {
+        // Given
+        let root = try makeSourceTree([
+            "DirectModifier.swift": """
+                @Environment(\\.accessibilityReduceMotion) private var reduceMotion
+
+                var body: some View {
+                    content
+                        .animation(.easeInOut, value: isExpanded)
+                }
+                """,
+            "DirectTransaction.swift": """
+                func expand() {
+                    withAnimation(.spring) {
+                        isExpanded = true
+                    }
+                }
+                """,
+            "UnguardedSymbol.swift": """
+                var body: some View {
+                    content
+                        .animation(pressAnimation, value: isPressed)
+                }
+
+                var pressAnimation: Animation? {
+                    .easeOut
+                }
+                """,
+            "GuardedCallSite.swift": """
+                func expand() {
+                    withAnimation(reduceMotion ? nil : .spring) {
+                        isExpanded = true
+                    }
+                }
+                """,
+            "GuardedSymbol.swift": """
+                var body: some View {
+                    content
+                        .animation(pressAnimation, value: isPressed)
+                }
+
+                var pressAnimation: Animation? {
+                    if isEnabled {
+                        return reduceMotion ? nil : .easeOut
+                    }
+                    return nil
+                }
+                """,
+            "Commented.swift": """
+                // 展開時不使用 withAnimation
+                /// 不要寫 .animation(.easeInOut, value: isExpanded)
+                """,
+        ])
+        defer {
+            try? FileManager.default.removeItem(at: root) // 失敗可忽略，目錄名稱含 UUID，不影響其他測試
+        }
+
+        // When
+        let violations = try findUnguardedAnimationDeclarations(under: root)
+
+        // Then
+        #expect(
+            violations.map { "\($0.file):\($0.line)" } == [
+                "DirectModifier.swift:5",
+                "DirectTransaction.swift:2",
+                "UnguardedSymbol.swift:3",
+            ]
+        )
+    }
+
+    // spectra-scenario: chart-accessibility / Every chart component is covered
+    /// 驗證正式原始碼的每個圖表元件都提供原生圖表描述，而且掃描找得到三個圖表元件
+    ///
+    /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
+    @Test
+    func findChartSources_正式原始碼的圖表元件_都提供原生圖表描述() throws {
+        // Given
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
+
+        // When
+        let charts = findChartSources(in: sources)
+
+        // Then
+        #expect(
+            Set(charts.map(\.file)).isSuperset(of: [
+                "Shared/DesignSystem/Components/Charts/BLBarChart.swift",
+                "Shared/DesignSystem/Components/Charts/BLDonutChart.swift",
+                "Shared/DesignSystem/Components/Charts/BLSparkline.swift",
+            ])
+        )
+        #expect(charts.filter(\.isMissingDescriptor).map(\.file) == [])
+    }
+
+    /// 驗證以名稱、所在目錄或 Swift Charts 認出的圖表缺少描述時會列出，有描述與只使用圖表元件的檔案不列出
+    @Test
+    func findChartSources_合成缺少描述的圖表_逐一列出() {
+        // Given
+        let sources = [
+            "Features/SalesChart.swift": """
+                struct SalesChart: View {
+                    var body: some View { Path() }
+                }
+                """,
+            "Features/TrendCard.swift": """
+                struct TrendCard: View {
+                    var body: some View { Chart(points) { LineMark($0) } }
+                }
+                """,
+            "Shared/DesignSystem/Components/Charts/BLGauge.swift": """
+                struct BLGauge<Label: View>: View {
+                    var body: some View { Circle() }
+                }
+                """,
+            "Features/TwoCharts.swift": """
+                struct TwoCharts: View {
+                    var body: some View {
+                        Chart { BarMark(first) }
+                            .accessibilityChartDescriptor(descriptor)
+                        Chart { BarMark(second) }
+                    }
+                }
+                """,
+            "Features/DescribedChart.swift": """
+                struct DescribedChart: View {
+                    var body: some View {
+                        Chart(points) { BarMark($0) }
+                            .accessibilityChartDescriptor(descriptor)
+                    }
+                }
+                """,
+            "Features/CostCard.swift": """
+                struct CostCard: View {
+                    var body: some View { BLDonutChart(segments: segments) }
+                }
+                """,
+        ]
+
+        // When
+        let missing = findChartSources(in: sources).filter(\.isMissingDescriptor).map(\.file)
+
+        // Then
+        #expect(
+            missing == [
+                "Features/SalesChart.swift",
+                "Features/TrendCard.swift",
+                "Features/TwoCharts.swift",
+                "Shared/DesignSystem/Components/Charts/BLGauge.swift",
+            ]
+        )
+    }
+
     /// 驗證正式原始碼目錄能掃到 Swift 檔案，避免目錄解析錯誤時因掃描結果為空而通過
     ///
     /// - Throws: 掃描檔案失敗時丟出錯誤
     @Test
     func swiftFiles_正式原始碼目錄_至少有一個可掃描檔案() throws {
         // Given
-        let root = productionRoot
+        let root = paths.iosRoot.appending(path: "BuyLedger")
 
         // When
-        let files = try SwiftSourceFiles.swiftFiles(under: root)
+        let files = try SwiftSourceDirectory(root: root).swiftFiles()
 
         // Then
         #expect(
             !files.isEmpty,
-            "掃描到 0 個 Swift 檔案，productionRoot 疑似解析錯誤：\(productionRoot.path)"
+            "掃描到 0 個 Swift 檔案，掃描目錄疑似解析錯誤：\(root.path)"
         )
     }
 }
@@ -86,21 +247,29 @@ private extension AccessibilityConventionScanTests {
         /// 該單元第一行對應原始檔的行號，從 1 開始
         let startLineNumber: Int
     }
+
+    /// 畫出圖表的原始檔
+    struct ChartSource {
+
+        /// 相對於掃描根目錄的檔案路徑
+        let file: String
+
+        /// 檔案內需要描述的圖表數
+        let chartCount: Int
+
+        /// 檔案內掛上原生圖表描述的次數
+        let descriptorCount: Int
+
+        /// 圖表數是否多於描述次數
+        var isMissingDescriptor: Bool {
+            descriptorCount < chartCount
+        }
+    }
 }
 
 // MARK: - Private Method
 
 private extension AccessibilityConventionScanTests {
-
-    /// 測試 target 所在的 iOS 平台目錄
-    var iosRoot: URL {
-        TestPaths.iosRoot
-    }
-
-    /// App target 的掃描目錄
-    var productionRoot: URL {
-        iosRoot.appending(path: "BuyLedger")
-    }
 
     /// 掃描 `root` 內使用 `plain` 按鈕樣式的 View 單元，回報以條件式勾號表示選取卻未加 `isSelected` 特徵的位置
     ///
@@ -112,8 +281,9 @@ private extension AccessibilityConventionScanTests {
         let viewUnitBoundaryPattern = #"^\s*(?:private\s+|internal\s+|fileprivate\s+|static\s+)*func\s+\w+\s*\(|^\s*(?:private\s+|internal\s+|fileprivate\s+|static\s+)*var\s+\w+\s*:\s*some\s+View\b"#
         let boundary = try NSRegularExpression(pattern: viewUnitBoundaryPattern)
         var violations: [Violation] = []
+        let directory = SwiftSourceDirectory(root: root)
 
-        for file in try SwiftSourceFiles.swiftFiles(under: root) {
+        for file in try directory.swiftFiles() {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
 
             for unit in viewUnits(in: lines, boundary: boundary) {
@@ -139,7 +309,7 @@ private extension AccessibilityConventionScanTests {
                 for offset in checkmarkOffsets {
                     violations.append(
                         Violation(
-                            file: SwiftSourceFiles.relativePath(of: file, under: root),
+                            file: directory.relativePath(of: file),
                             line: unit.startLineNumber + offset
                         )
                     )
@@ -243,19 +413,20 @@ private extension AccessibilityConventionScanTests {
         violations.map { "\($0.file):\($0.line)" }.joined(separator: "、")
     }
 
-    /// 掃描 `root` 內未判斷減少動態效果的 `animation` 修飾子，回報違規位置
+    /// 掃描 `root` 內未判斷減少動態效果的 `animation` 修飾子與 `withAnimation`，回報違規位置
     ///
     /// - Parameter root: 掃描根目錄
     /// - Returns: 未判斷減少動態效果的動畫違規位置清單
     /// - Throws: 讀取原始檔失敗時丟出錯誤
     func findUnguardedAnimationDeclarations(under root: URL) throws -> [Violation] {
         var violations: [Violation] = []
+        let directory = SwiftSourceDirectory(root: root)
 
-        for file in try SwiftSourceFiles.swiftFiles(under: root) {
+        for file in try directory.swiftFiles() {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
 
             for (index, line) in lines.enumerated()
-                where line.contains(".animation(") && !isCommentLine(line) {
+                where declaresAnimation(line) && !isCommentLine(line) {
                 let windowEnd = min(lines.count, index + 3)
                 let window = lines[index..<windowEnd].joined(separator: "\n")
                 if window.contains("reduceMotion") {
@@ -269,7 +440,7 @@ private extension AccessibilityConventionScanTests {
 
                 violations.append(
                     Violation(
-                        file: SwiftSourceFiles.relativePath(of: file, under: root),
+                        file: directory.relativePath(of: file),
                         line: index + 1
                     )
                 )
@@ -277,6 +448,15 @@ private extension AccessibilityConventionScanTests {
         }
 
         return violations.sorted { lhs, rhs in (lhs.file, lhs.line) < (rhs.file, rhs.line) }
+    }
+
+    /// 判斷該行是否使用 `animation` 修飾子或 `withAnimation`
+    ///
+    /// - Parameter line: 待檢查的原始碼行
+    /// - Returns: 該行是否宣告動畫
+    func declaresAnimation(_ line: String) -> Bool {
+        line.contains(".animation(")
+            || line.range(of: #"\bwithAnimation\b"#, options: .regularExpression) != nil
     }
 
     /// 取出 `animation` 修飾子第一個引數的識別字名稱
@@ -332,5 +512,49 @@ private extension AccessibilityConventionScanTests {
         }
 
         return bodyLines.joined(separator: "\n").contains("reduceMotion")
+    }
+
+    /// 找出畫出圖表的原始檔：圖表元件目錄內或名稱以 `Chart`、`Sparkline` 結尾的 View，以及呼叫 Swift Charts 的檔案
+    ///
+    /// - Parameter sources: 以相對路徑為鍵、去掉註解與字串的原始碼
+    /// - Returns: 依路徑排序的圖表原始檔
+    func findChartSources(in sources: [String: String]) -> [ChartSource] {
+        sources.keys.sorted().compactMap { file in
+            let code = sources[file, default: ""]
+            let isInChartDirectory = file.hasPrefix("Shared/DesignSystem/Components/Charts/")
+            let viewCount = code
+                .matches(of: /struct\s+([A-Za-z0-9_]+)\s*(?:<[^>{]*>)?\s*:\s*View(?![A-Za-z0-9_])/)
+                .count { match in
+                    isInChartDirectory
+                        || match.output.1.hasSuffix("Chart")
+                        || match.output.1.hasSuffix("Sparkline")
+                }
+            let chartCallCount = code.matches(of: /(?:^|[^A-Za-z0-9_.])Chart\s*[({]/).count
+            let chartCount = max(viewCount, chartCallCount)
+            guard chartCount > 0 else {
+                return nil
+            }
+
+            return ChartSource(
+                file: file,
+                chartCount: chartCount,
+                descriptorCount: code.matches(of: /\.accessibilityChartDescriptor\s*\(/).count
+            )
+        }
+    }
+
+    /// 建立只含指定原始檔的暫存目錄
+    ///
+    /// - Parameter sources: 以相對路徑為鍵的原始碼
+    /// - Returns: 暫存目錄
+    /// - Throws: 目錄建立或寫入失敗時丟出錯誤
+    func makeSourceTree(_ sources: [String: String]) throws -> URL {
+        let root = FileManager.default.temporaryDirectory
+            .appending(path: "AccessibilityScan-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        for (path, source) in sources {
+            try source.write(to: root.appending(path: path), atomically: true, encoding: .utf8)
+        }
+        return root
     }
 }

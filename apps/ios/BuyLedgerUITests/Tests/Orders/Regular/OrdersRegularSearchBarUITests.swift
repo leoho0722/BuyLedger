@@ -14,6 +14,9 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
 
     // MARK: - Properties
 
+    /// 版面不適用時略過測試的原因
+    private let support = OrdersRegularColumnScopeUITestSupport()
+
     /// 仍符合選取訂單的搜尋文字 (單號片段)
     private let matchingSearchText = "MRG-001"
 
@@ -27,10 +30,7 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         let before = try searchBarPositions(of: orders, in: app, context: "直向搜尋前")
         let actualTitle = before.listTitle ?? "無"
@@ -65,10 +65,7 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         let before = try searchBarPositions(of: orders, in: app, context: "直向搜尋前")
         let actualTitle = before.listTitle ?? "無"
@@ -104,10 +101,7 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try rotateToLandscape(app)
         let before = try searchBarPositions(of: orders, in: app, context: "橫向搜尋前")
@@ -143,10 +137,7 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try rotateToLandscape(app)
         let before = try searchBarPositions(of: orders, in: app, context: "橫向搜尋前")
@@ -281,7 +272,7 @@ private extension OrdersRegularSearchBarUITests {
     ) throws(UITestError) -> SearchBarPositions {
         var latestLayout: SearchBarPositions?
         var measurementError: UITestError?
-        _ = Polling.wait(timeout: 5, interval: 0.25) {
+        _ = Polling().wait(timeout: 5, interval: 0.25) {
             if measurementError != nil {
                 return true
             }

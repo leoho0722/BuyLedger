@@ -12,10 +12,15 @@ import XCTest
 @MainActor
 final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
 
+    // MARK: - Properties
+
+    /// 版面不適用時略過測試的原因
+    private let support = OrdersRegularColumnScopeUITestSupport()
+
     /// 驗證直向最大輔助字級時，regular 篩選控制項在清單內且依序排列
     ///
     /// - Throws: 版面不適用、必要元素缺少或篩選控制項越界時丟出測試錯誤
-    func testTask_直向最大輔助字級_篩選區在清單捲動範圍內且不重疊() throws {
+    func testOpen_直向最大輔助字級_篩選區在清單捲動範圍內且不重疊() throws {
         // Given
         let options = LaunchOptions(
             seed: .categoryFilter,
@@ -25,10 +30,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
 
         // When
         _ = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
 
         // Then
         try assertScrollableFilters(in: app)
@@ -46,10 +48,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
         )
         let app = try launch(options)
         _ = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
 
         // When
         try rotateToLandscape(app)
@@ -61,14 +60,11 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
     /// 驗證 regular 版面標準字級時，篩選區固定在清單捲動範圍上方
     ///
     /// - Throws: 版面不適用、元素缺少或篩選區進入捲動範圍時丟出測試錯誤
-    func testTask_標準字級_篩選區固定在清單捲動範圍上方() throws {
+    func testOpen_標準字級_篩選區固定在清單捲動範圍上方() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
 
         // When
         let listFrame = try requireValidFrame(of: orders.rootElement, in: app, context: "訂單清單捲動範圍")
@@ -99,10 +95,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
             )
         )
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         try selectCreditCardFilter(on: orders, in: app)
 
         // When
@@ -110,7 +103,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
 
         // Then
         try requireCondition(
-            Polling.wait(timeout: 2) {
+            Polling().wait(timeout: 2) {
                 orders.paymentMethodTriggerLabel().contains("付款方式：信用卡")
             },
             in: app,
@@ -131,10 +124,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
             )
         )
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         try selectCreditCardFilter(on: orders, in: app)
         try orders.tapRegularHeaderGap()
         try requireCondition(
@@ -148,7 +138,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
 
         // Then
         try requireCondition(
-            Polling.wait(timeout: 3) {
+            Polling().wait(timeout: 3) {
                 orders.paymentMethodTriggerLabel().contains("付款方式：全部")
             },
             in: app,
@@ -168,10 +158,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
             )
         )
         let orders = try OrdersScreen(app: app).open()
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, support.layoutScopeReason)
         try requireCondition(
             !orders.dateChip("thisMonth").isHittableOnScreen,
             in: app,
@@ -234,7 +221,7 @@ private extension OrdersRegularAccessibilitySizeUITests {
     func selectCreditCardFilter(on orders: OrdersScreen, in app: XCUIApplication) throws {
         try orders.selectPaymentMethodInRegularLayout("信用卡")
         try requireCondition(
-            Polling.wait(timeout: 3) {
+            Polling().wait(timeout: 3) {
                 orders.paymentMethodTriggerLabel().contains("付款方式：信用卡")
             },
             in: app,

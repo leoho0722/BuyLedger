@@ -17,7 +17,7 @@ struct UserDefaultsStoreTests {
     ///
     /// - Parameter scenario: 要驗證的儲存型別與固定值
     /// - Throws: 建立隔離 suite 失敗時由 `#require` 丟出測試失敗
-    @Test(arguments: Scenario.allCases)
+    @Test(arguments: Scenario.all)
     func set_字串數字布林值_讀回相同值(scenario: Scenario) throws {
         // Given
         let fixture = try SuiteFixture(suiteName: scenario.suiteName)
@@ -25,22 +25,22 @@ struct UserDefaultsStoreTests {
 
         // When
         let actualValue: StoredValue
-        switch scenario {
-        case .string:
-            store.set("en", forKey: scenario.key)
-            actualValue = .string(store.string(forKey: scenario.key))
+        switch scenario.value {
+        case .string(let value):
+            store.set(value, forKey: scenario.key)
+            actualValue = .string(try #require(store.string(forKey: scenario.key)))
 
-        case .double:
-            store.set(120_000.5, forKey: scenario.key)
+        case .double(let value):
+            store.set(value, forKey: scenario.key)
             actualValue = .double(store.double(forKey: scenario.key))
 
-        case .bool:
-            store.set(true, forKey: scenario.key)
+        case .bool(let value):
+            store.set(value, forKey: scenario.key)
             actualValue = .bool(store.bool(forKey: scenario.key))
         }
 
         // Then
-        #expect(actualValue == scenario.expectedValue)
+        #expect(actualValue == scenario.value)
     }
 
     /// 驗證 `hasValue(forKey:)` 在未寫入時為 `false`，寫入 `0.0` 後為 `true`，即使值為零也算已儲存
@@ -67,76 +67,59 @@ struct UserDefaultsStoreTests {
 extension UserDefaultsStoreTests {
 
     /// 偏好往返測試使用的型別案例
-    enum Scenario: CaseIterable, Sendable {
+    struct Scenario: CustomTestStringConvertible, Sendable {
 
-        /// 字串偏好
-        case string
+        /// 所有要驗證的案例
+        static let all: [Scenario] = [
+            Self(
+                testDescription: "字串偏好",
+                suiteName: "BuyLedgerTests.UserDefaultsStoreTests.string",
+                key: "language",
+                value: .string("en")
+            ),
+            Self(
+                testDescription: "浮點數偏好",
+                suiteName: "BuyLedgerTests.UserDefaultsStoreTests.double",
+                key: "goal",
+                value: .double(120_000.5)
+            ),
+            Self(
+                testDescription: "布林值偏好",
+                suiteName: "BuyLedgerTests.UserDefaultsStoreTests.bool",
+                key: "enabled",
+                value: .bool(true)
+            ),
+        ]
 
-        /// 浮點數偏好
-        case double
-
-        /// 布林值偏好
-        case bool
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
 
         /// 本案例使用的隔離 suite 名稱
-        var suiteName: String {
-            switch self {
-            case .string:
-                "BuyLedgerTests.UserDefaultsStoreTests.string"
-
-            case .double:
-                "BuyLedgerTests.UserDefaultsStoreTests.double"
-
-            case .bool:
-                "BuyLedgerTests.UserDefaultsStoreTests.bool"
-            }
-        }
+        let suiteName: String
 
         /// 本案例使用的偏好 `key`
-        var key: String {
-            switch self {
-            case .string:
-                "language"
+        let key: String
 
-            case .double:
-                "goal"
-
-            case .bool:
-                "enabled"
-            }
-        }
-
-        /// 本案例的固定預期值
-        var expectedValue: StoredValue {
-            switch self {
-            case .string:
-                .string("en")
-
-            case .double:
-                .double(120_000.5)
-
-            case .bool:
-                .bool(true)
-            }
-        }
+        /// 本案例寫入並預期讀回的值
+        let value: StoredValue
     }
 
-    /// 測試讀回偏好值的包裝型別，供比對使用
+    /// 寫入與讀回偏好值的包裝型別，供比對使用
     enum StoredValue: Equatable, Sendable {
 
         /// 字串值
         ///
-        /// - Parameter string: 讀回的字串
-        case string(String?)
+        /// - Parameter string: 字串內容
+        case string(String)
 
         /// 浮點數值
         ///
-        /// - Parameter double: 讀回的浮點數
+        /// - Parameter double: 浮點數內容
         case double(Double)
 
         /// 布林值
         ///
-        /// - Parameter bool: 讀回的布林值
+        /// - Parameter bool: 布林值內容
         case bool(Bool)
     }
 

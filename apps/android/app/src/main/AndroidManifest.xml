@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 匯率、幣別清單與 AI 摘要 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- 開團的行事曆提醒；要讀取才能確認事件還在，再更新或刪除它 -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+
+    <!-- 不使用廣告識別碼；Analytics 的函式庫會帶入這三個權限 -->
+    <uses-permission
+        android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_ADSERVICES_AD_ID"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
+        tools:node="remove" />
+
+    <!-- 支援的語言都是由左至右，圖表與箭頭圖示也只有這個方向，所以不支援由右至左的版面 -->
+    <application
+        android:name=".BuyLedgerApplication"
+        android:allowBackup="true"
+        android:backupAgent=".backup.LedgerBackupAgent"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupOnly="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
+        android:theme="@style/Theme.BuyLedger">
+
+        <!-- 備份與還原時不建立 BuyLedgerApplication，避免有開啟中的資料庫連線 -->
+        <property
+            android:name="android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE"
+            android:value="true" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 使用者同意之前不收集任何紀錄，同意後才由程式開啟；廣告識別碼一律不收集 -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_performance_collection_enabled"
+            android:value="false" />
+
+        <!-- 系統不自動初始化 Firebase：第一次需要 App Check token，或使用者同意收集紀錄時，才由程式初始化 -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
+    </application>
+</manifest>

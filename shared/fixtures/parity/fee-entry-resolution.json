@@ -1,0 +1,1352 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "acceptedPaymentMethodNames" : [
+
+        ],
+        "addableFeeItemNames" : [
+          "Card fee",
+          "Platform fee"
+        ],
+        "entries" : [
+          {
+            "calculation" : "fixedAmount",
+            "name" : "Fee 2",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp",
+            "value" : "15"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          }
+        ],
+        "paymentMethod" : ""
+      },
+      "input" : {
+        "action" : "newOrder",
+        "entries" : [
+
+        ],
+        "feeItems" : [
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "rate",
+            "defaultValue" : "0.01",
+            "name" : "Fee 10",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded"
+          },
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "fixedAmount",
+            "defaultValue" : "15",
+            "name" : "Fee 2",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.015",
+            "name" : "Card fee",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.05",
+            "name" : "Platform fee",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown"
+          }
+        ],
+        "orderSource" : "",
+        "orderSources" : [
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.02"
+                  },
+                  {
+                    "feeItemName" : "Removed fee",
+                    "value" : "0.5"
+                  }
+                ],
+                "paymentMethodName" : "Method 10"
+              },
+              {
+                "fees" : [
+
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+              {
+                "feeItemName" : "Platform fee",
+                "value" : "0.06"
+              },
+              {
+                "feeItemName" : "Fee 2",
+                "value" : "20"
+              }
+            ],
+            "name" : "Mall"
+          },
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.03"
+                  }
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+
+            ],
+            "name" : "Direct"
+          }
+        ],
+        "paymentMethod" : "",
+        "target" : ""
+      },
+      "name" : "new order takes default fees by name"
+    },
+    {
+      "expected" : {
+        "acceptedPaymentMethodNames" : [
+          "Method 2",
+          "Method 10"
+        ],
+        "addableFeeItemNames" : [
+          "Card fee"
+        ],
+        "entries" : [
+          {
+            "calculation" : "fixedAmount",
+            "name" : "Fee 2",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp",
+            "value" : "20"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Platform fee",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown",
+            "value" : "0.06"
+          }
+        ],
+        "paymentMethod" : ""
+      },
+      "input" : {
+        "action" : "selectOrderSource",
+        "entries" : [
+          {
+            "calculation" : "fixedAmount",
+            "name" : "Fee 2",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "15"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          }
+        ],
+        "feeItems" : [
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "rate",
+            "defaultValue" : "0.01",
+            "name" : "Fee 10",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded"
+          },
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "fixedAmount",
+            "defaultValue" : "15",
+            "name" : "Fee 2",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.015",
+            "name" : "Card fee",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.05",
+            "name" : "Platform fee",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown"
+          }
+        ],
+        "orderSource" : "",
+        "orderSources" : [
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.02"
+                  },
+                  {
+                    "feeItemName" : "Removed fee",
+                    "value" : "0.5"
+                  }
+                ],
+                "paymentMethodName" : "Method 10"
+              },
+              {
+                "fees" : [
+
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+              {
+                "feeItemName" : "Platform fee",
+                "value" : "0.06"
+              },
+              {
+                "feeItemName" : "Fee 2",
+                "value" : "20"
+              }
+            ],
+            "name" : "Mall"
+          },
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.03"
+                  }
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+
+            ],
+            "name" : "Direct"
+          }
+        ],
+        "paymentMethod" : "",
+        "target" : "Mall"
+      },
+      "name" : "source fees replace an entry in place"
+    },
+    {
+      "expected" : {
+        "acceptedPaymentMethodNames" : [
+          "Method 2"
+        ],
+        "addableFeeItemNames" : [
+          "Fee 2",
+          "Platform fee"
+        ],
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "paymentMethod",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp",
+            "value" : "0.03"
+          }
+        ],
+        "paymentMethod" : "Method 2"
+      },
+      "input" : {
+        "action" : "selectOrderSource",
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          },
+          {
+            "calculation" : "fixedAmount",
+            "name" : "Fee 2",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp",
+            "value" : "20"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Platform fee",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown",
+            "value" : "0.06"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "paymentMethod",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp",
+            "value" : "0.02"
+          }
+        ],
+        "feeItems" : [
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "rate",
+            "defaultValue" : "0.01",
+            "name" : "Fee 10",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded"
+          },
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "fixedAmount",
+            "defaultValue" : "15",
+            "name" : "Fee 2",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.015",
+            "name" : "Card fee",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.05",
+            "name" : "Platform fee",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown"
+          }
+        ],
+        "orderSource" : "Mall",
+        "orderSources" : [
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.02"
+                  },
+                  {
+                    "feeItemName" : "Removed fee",
+                    "value" : "0.5"
+                  }
+                ],
+                "paymentMethodName" : "Method 10"
+              },
+              {
+                "fees" : [
+
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+              {
+                "feeItemName" : "Platform fee",
+                "value" : "0.06"
+              },
+              {
+                "feeItemName" : "Fee 2",
+                "value" : "20"
+              }
+            ],
+            "name" : "Mall"
+          },
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.03"
+                  }
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+
+            ],
+            "name" : "Direct"
+          }
+        ],
+        "paymentMethod" : "Method 2",
+        "target" : "Direct"
+      },
+      "name" : "accepted payment method is kept with new fees"
+    },
+    {
+      "expected" : {
+        "acceptedPaymentMethodNames" : [
+          "Method 2"
+        ],
+        "addableFeeItemNames" : [
+          "Card fee",
+          "Fee 2",
+          "Platform fee"
+        ],
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          }
+        ],
+        "paymentMethod" : ""
+      },
+      "input" : {
+        "action" : "selectOrderSource",
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          },
+          {
+            "calculation" : "fixedAmount",
+            "name" : "Fee 2",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp",
+            "value" : "20"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Platform fee",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown",
+            "value" : "0.06"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "paymentMethod",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp",
+            "value" : "0.02"
+          }
+        ],
+        "feeItems" : [
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "rate",
+            "defaultValue" : "0.01",
+            "name" : "Fee 10",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded"
+          },
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "fixedAmount",
+            "defaultValue" : "15",
+            "name" : "Fee 2",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.015",
+            "name" : "Card fee",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.05",
+            "name" : "Platform fee",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown"
+          }
+        ],
+        "orderSource" : "Mall",
+        "orderSources" : [
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.02"
+                  },
+                  {
+                    "feeItemName" : "Removed fee",
+                    "value" : "0.5"
+                  }
+                ],
+                "paymentMethodName" : "Method 10"
+              },
+              {
+                "fees" : [
+
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+              {
+                "feeItemName" : "Platform fee",
+                "value" : "0.06"
+              },
+              {
+                "feeItemName" : "Fee 2",
+                "value" : "20"
+              }
+            ],
+            "name" : "Mall"
+          },
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.03"
+                  }
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+
+            ],
+            "name" : "Direct"
+          }
+        ],
+        "paymentMethod" : "Method 10",
+        "target" : "Direct"
+      },
+      "name" : "payment method not accepted is cleared"
+    },
+    {
+      "expected" : {
+        "acceptedPaymentMethodNames" : [
+
+        ],
+        "addableFeeItemNames" : [
+          "Card fee",
+          "Fee 2",
+          "Platform fee"
+        ],
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          }
+        ],
+        "paymentMethod" : ""
+      },
+      "input" : {
+        "action" : "selectOrderSource",
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          },
+          {
+            "calculation" : "fixedAmount",
+            "name" : "Fee 2",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp",
+            "value" : "20"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Platform fee",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown",
+            "value" : "0.06"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "paymentMethod",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp",
+            "value" : "0.02"
+          }
+        ],
+        "feeItems" : [
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "rate",
+            "defaultValue" : "0.01",
+            "name" : "Fee 10",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded"
+          },
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "fixedAmount",
+            "defaultValue" : "15",
+            "name" : "Fee 2",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.015",
+            "name" : "Card fee",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.05",
+            "name" : "Platform fee",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown"
+          }
+        ],
+        "orderSource" : "Mall",
+        "orderSources" : [
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.02"
+                  },
+                  {
+                    "feeItemName" : "Removed fee",
+                    "value" : "0.5"
+                  }
+                ],
+                "paymentMethodName" : "Method 10"
+              },
+              {
+                "fees" : [
+
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+              {
+                "feeItemName" : "Platform fee",
+                "value" : "0.06"
+              },
+              {
+                "feeItemName" : "Fee 2",
+                "value" : "20"
+              }
+            ],
+            "name" : "Mall"
+          },
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.03"
+                  }
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+
+            ],
+            "name" : "Direct"
+          }
+        ],
+        "paymentMethod" : "Method 10",
+        "target" : "Missing"
+      },
+      "name" : "unknown order source removes source fees"
+    },
+    {
+      "expected" : {
+        "acceptedPaymentMethodNames" : [
+          "Method 2",
+          "Method 10"
+        ],
+        "addableFeeItemNames" : [
+          "Fee 2",
+          "Platform fee"
+        ],
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "paymentMethod",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp",
+            "value" : "0.02"
+          }
+        ],
+        "paymentMethod" : "Method 10"
+      },
+      "input" : {
+        "action" : "selectPaymentMethod",
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          }
+        ],
+        "feeItems" : [
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "rate",
+            "defaultValue" : "0.01",
+            "name" : "Fee 10",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded"
+          },
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "fixedAmount",
+            "defaultValue" : "15",
+            "name" : "Fee 2",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.015",
+            "name" : "Card fee",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.05",
+            "name" : "Platform fee",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown"
+          }
+        ],
+        "orderSource" : "Mall",
+        "orderSources" : [
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.02"
+                  },
+                  {
+                    "feeItemName" : "Removed fee",
+                    "value" : "0.5"
+                  }
+                ],
+                "paymentMethodName" : "Method 10"
+              },
+              {
+                "fees" : [
+
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+              {
+                "feeItemName" : "Platform fee",
+                "value" : "0.06"
+              },
+              {
+                "feeItemName" : "Fee 2",
+                "value" : "20"
+              }
+            ],
+            "name" : "Mall"
+          },
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.03"
+                  }
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+
+            ],
+            "name" : "Direct"
+          }
+        ],
+        "paymentMethod" : "",
+        "target" : "Method 10"
+      },
+      "name" : "payment method fees skip items missing from the catalog"
+    },
+    {
+      "expected" : {
+        "acceptedPaymentMethodNames" : [
+          "Method 2",
+          "Method 10"
+        ],
+        "addableFeeItemNames" : [
+          "Card fee"
+        ],
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          },
+          {
+            "calculation" : "fixedAmount",
+            "name" : "Fee 2",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp",
+            "value" : "20"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Platform fee",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown",
+            "value" : "0.06"
+          }
+        ],
+        "paymentMethod" : "Method 2"
+      },
+      "input" : {
+        "action" : "selectPaymentMethod",
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          },
+          {
+            "calculation" : "fixedAmount",
+            "name" : "Fee 2",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp",
+            "value" : "20"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Platform fee",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown",
+            "value" : "0.06"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "paymentMethod",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp",
+            "value" : "0.02"
+          }
+        ],
+        "feeItems" : [
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "rate",
+            "defaultValue" : "0.01",
+            "name" : "Fee 10",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded"
+          },
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "fixedAmount",
+            "defaultValue" : "15",
+            "name" : "Fee 2",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.015",
+            "name" : "Card fee",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.05",
+            "name" : "Platform fee",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown"
+          }
+        ],
+        "orderSource" : "Mall",
+        "orderSources" : [
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.02"
+                  },
+                  {
+                    "feeItemName" : "Removed fee",
+                    "value" : "0.5"
+                  }
+                ],
+                "paymentMethodName" : "Method 10"
+              },
+              {
+                "fees" : [
+
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+              {
+                "feeItemName" : "Platform fee",
+                "value" : "0.06"
+              },
+              {
+                "feeItemName" : "Fee 2",
+                "value" : "20"
+              }
+            ],
+            "name" : "Mall"
+          },
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.03"
+                  }
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+
+            ],
+            "name" : "Direct"
+          }
+        ],
+        "paymentMethod" : "Method 10",
+        "target" : "Method 2"
+      },
+      "name" : "switching payment method removes its fees"
+    },
+    {
+      "expected" : {
+        "acceptedPaymentMethodNames" : [
+          "Method 2"
+        ],
+        "addableFeeItemNames" : [
+          "Fee 2",
+          "Fee 10"
+        ],
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Platform fee",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.05"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "other",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp",
+            "value" : "0.015"
+          }
+        ],
+        "paymentMethod" : "Method 2"
+      },
+      "input" : {
+        "action" : "addFeeItem",
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Platform fee",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.05"
+          }
+        ],
+        "feeItems" : [
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "rate",
+            "defaultValue" : "0.01",
+            "name" : "Fee 10",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded"
+          },
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "fixedAmount",
+            "defaultValue" : "15",
+            "name" : "Fee 2",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.015",
+            "name" : "Card fee",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.05",
+            "name" : "Platform fee",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown"
+          }
+        ],
+        "orderSource" : "Direct",
+        "orderSources" : [
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.02"
+                  },
+                  {
+                    "feeItemName" : "Removed fee",
+                    "value" : "0.5"
+                  }
+                ],
+                "paymentMethodName" : "Method 10"
+              },
+              {
+                "fees" : [
+
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+              {
+                "feeItemName" : "Platform fee",
+                "value" : "0.06"
+              },
+              {
+                "feeItemName" : "Fee 2",
+                "value" : "20"
+              }
+            ],
+            "name" : "Mall"
+          },
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.03"
+                  }
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+
+            ],
+            "name" : "Direct"
+          }
+        ],
+        "paymentMethod" : "Method 2",
+        "target" : "Card fee"
+      },
+      "name" : "added fee item goes last"
+    },
+    {
+      "expected" : {
+        "acceptedPaymentMethodNames" : [
+          "Method 2",
+          "Method 10"
+        ],
+        "addableFeeItemNames" : [
+
+        ],
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          },
+          {
+            "calculation" : "fixedAmount",
+            "name" : "Fee 2",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp",
+            "value" : "20"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Platform fee",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown",
+            "value" : "0.06"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "paymentMethod",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp",
+            "value" : "0.02"
+          }
+        ],
+        "paymentMethod" : "Method 10"
+      },
+      "input" : {
+        "action" : "addFeeItem",
+        "entries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.01"
+          },
+          {
+            "calculation" : "fixedAmount",
+            "name" : "Fee 2",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp",
+            "value" : "20"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Platform fee",
+            "origin" : "orderSource",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown",
+            "value" : "0.06"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "paymentMethod",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp",
+            "value" : "0.02"
+          }
+        ],
+        "feeItems" : [
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "rate",
+            "defaultValue" : "0.01",
+            "name" : "Fee 10",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded"
+          },
+          {
+            "appliesToNewOrders" : true,
+            "calculation" : "fixedAmount",
+            "defaultValue" : "15",
+            "name" : "Fee 2",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.015",
+            "name" : "Card fee",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp"
+          },
+          {
+            "appliesToNewOrders" : false,
+            "calculation" : "rate",
+            "defaultValue" : "0.05",
+            "name" : "Platform fee",
+            "rateBase" : "chargedAmount",
+            "rounding" : "roundDown"
+          }
+        ],
+        "orderSource" : "Mall",
+        "orderSources" : [
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.02"
+                  },
+                  {
+                    "feeItemName" : "Removed fee",
+                    "value" : "0.5"
+                  }
+                ],
+                "paymentMethodName" : "Method 10"
+              },
+              {
+                "fees" : [
+
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+              {
+                "feeItemName" : "Platform fee",
+                "value" : "0.06"
+              },
+              {
+                "feeItemName" : "Fee 2",
+                "value" : "20"
+              }
+            ],
+            "name" : "Mall"
+          },
+          {
+            "acceptedPaymentMethods" : [
+              {
+                "fees" : [
+                  {
+                    "feeItemName" : "Card fee",
+                    "value" : "0.03"
+                  }
+                ],
+                "paymentMethodName" : "Method 2"
+              }
+            ],
+            "fees" : [
+
+            ],
+            "name" : "Direct"
+          }
+        ],
+        "paymentMethod" : "Method 10",
+        "target" : "Fee 10"
+      },
+      "name" : "adding a fee item already listed changes nothing"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "fee-entry-resolution"
+}

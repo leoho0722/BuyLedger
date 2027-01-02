@@ -11,6 +11,7 @@ import XCTest
 @MainActor
 final class LookupManagementInputFocusUITests: BLUITestCase {
 
+    // spectra-scenario: standard-navigation-affordance / Renaming a lookup item uses a form sheet
     /// 驗證分類名稱「服飾」失焦後從左側重新聚焦輸入「類」，欄位值為「服飾類」，游標在名稱尾端
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
@@ -37,7 +38,7 @@ final class LookupManagementInputFocusUITests: BLUITestCase {
         management.nameField.typeText("類")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             management.nameField.value as? String == "服飾類"
         }
         XCTAssertEqual(management.nameField.value as? String, "服飾類", "新增文字應接在主檔名稱尾端")
@@ -51,7 +52,7 @@ final class LookupManagementInputFocusUITests: BLUITestCase {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
         let management = try LookupManagementScreen(app: app).open(.paymentMethods)
-        try management.beginEditPaymentMethod(named: "信用卡")
+        try management.openPaymentMethodEditor(named: "信用卡")
         let field = management.paymentMethodNameField
         try requireCondition(
             field.value as? String == "信用卡",
@@ -71,7 +72,7 @@ final class LookupManagementInputFocusUITests: BLUITestCase {
         field.typeText("新")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             field.value as? String == "信用卡新"
         }
         XCTAssertEqual(field.value as? String, "信用卡新", "新增文字應接在付款方式名稱尾端")

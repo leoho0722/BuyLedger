@@ -30,6 +30,7 @@ struct BLUITestConfigurationInvalidValuesTests {
         #expect(configuration.isEnabled)
     }
 
+    // spectra-scenario: ui-test-launch-harness / Unparsable reference time falls back
     /// 驗證參考時間無法解析時，退回 2026 年 4 月 30 日 UTC 午夜的預設時間
     @Test
     func init_參考時間無法解析_退回預設時間() {
@@ -44,7 +45,7 @@ struct BLUITestConfigurationInvalidValuesTests {
         #expect(configuration.referenceDate == expectedReferenceDate)
     }
 
-    /// 驗證語言、行事曆權限與載入失敗的旗標值都無法辨識時，三者各自退回預設值
+    /// 驗證語言、行事曆權限、載入失敗與資料遷移的旗標值都無法辨識時，各自退回預設值
     @Test
     func init_列舉旗標值無法辨識_退回預設設定() {
         // Given
@@ -55,6 +56,8 @@ struct BLUITestConfigurationInvalidValuesTests {
             "maybe",
             "-BLUITestLoadFailure",
             "everything",
+            "-BLUITestMigration",
+            "disabled",
         ]
 
         // When
@@ -63,13 +66,15 @@ struct BLUITestConfigurationInvalidValuesTests {
         // Then
         #expect(configuration.language == nil)
         #expect(configuration.calendarAccess == .granted)
-        #expect(configuration.loadFailure == BLUITestLoadFailure.none)
+        #expect(configuration.loadFailure == nil)
+        #expect(configuration.migration == nil)
+        #expect(configuration.persistenceMode == .inMemory)
     }
 
     /// 驗證延遲失敗缺少秒數參數時不使用內建等待時長
     ///
     /// - Parameter loadFailure: 訂單或匯率的延遲失敗情境
-    @Test(arguments: ["ordersDelayed", "exchangeRatesDelayed"])
+    @Test(arguments: ["ordersDelayed", "ordersFirstReadOnly", "exchangeRatesDelayed"])
     func init_延遲情境缺少秒數參數_不設定延遲(loadFailure: String) {
         // Given
         let arguments = ["-BLUITestLoadFailure", loadFailure]
@@ -84,7 +89,7 @@ struct BLUITestConfigurationInvalidValuesTests {
     /// 驗證延遲秒數旗標缺值時不使用內建等待時長
     ///
     /// - Parameter loadFailure: 訂單或匯率的延遲失敗情境
-    @Test(arguments: ["ordersDelayed", "exchangeRatesDelayed"])
+    @Test(arguments: ["ordersDelayed", "ordersFirstReadOnly", "exchangeRatesDelayed"])
     func init_延遲秒數旗標缺值_不設定延遲(loadFailure: String) {
         // Given
         let arguments = ["-BLUITestLoadFailure", loadFailure, "-BLUITestReadDelaySeconds"]
@@ -102,7 +107,7 @@ struct BLUITestConfigurationInvalidValuesTests {
     ///   - loadFailure: 訂單或匯率的延遲失敗情境
     ///   - rawSeconds: 無法解析為正整數的秒數字串
     @Test(
-        arguments: ["ordersDelayed", "exchangeRatesDelayed"],
+        arguments: ["ordersDelayed", "ordersFirstReadOnly", "exchangeRatesDelayed"],
         ["0", "-1", "abc", "1.5", "", "999999999999999999999999999999"]
     )
     func init_延遲秒數不是正整數_不設定延遲(loadFailure: String, rawSeconds: String) {
@@ -121,6 +126,7 @@ struct BLUITestConfigurationInvalidValuesTests {
         #expect(configuration.readDelay == nil)
     }
 
+    // spectra-scenario: ui-test-launch-harness / A duration without a delayed failure is ignored
     /// 驗證沒有延遲失敗可套用時，指定的秒數不影響讀取
     ///
     /// - Parameter loadFailureArguments: 未指定載入失敗或指定非延遲失敗的啟動參數
@@ -128,9 +134,10 @@ struct BLUITestConfigurationInvalidValuesTests {
         [],
         ["-BLUITestLoadFailure", "none"],
         ["-BLUITestLoadFailure", "orders"],
-        ["-BLUITestLoadFailure", "ordersFirstReadOnly"],
         ["-BLUITestLoadFailure", "campaigns"],
         ["-BLUITestLoadFailure", "lookups"],
+        ["-BLUITestLoadFailure", "aiModels"],
+        ["-BLUITestLoadFailure", "aiModelsFirstReadOnly"],
     ])
     func init_秒數沒有延遲情境可套用_忽略延遲(loadFailureArguments: [String]) {
         // Given

@@ -8,15 +8,15 @@
 import Testing
 
 /// `AccessibilityIdentifierScanner` 的合成原始碼案例，證明每條規則會失敗、合規寫法不誤判
-enum AccessibilityIdentifierScanCases {
+struct AccessibilityIdentifierScanCases {
 
     // MARK: - Properties
 
     /// 基準的固定值宣告，合規
-    private static let rootMember = #"static let listRoot = "orders.list.root""#
+    private let rootMember = #"static let listRoot = "orders.list.root""#
 
     /// 基準的組出前綴宣告，合規，`option` 前綴為 `orders.list.statusChip`
-    private static let chipMember = #"""
+    private let chipMember = #"""
         static func statusChip(_ key: String) -> String {
             option("orders.list.statusChip", key: key)
         }
@@ -117,7 +117,7 @@ extension AccessibilityIdentifierScanCases {
 extension AccessibilityIdentifierScanCases {
 
     /// 預期回報違規的全部案例，每條規則至少有一筆預期集合只含該規則
-    static var violationCases: [ViolationCase] {
+    var violationCases: [ViolationCase] {
         [
             definitionFormCases,
             declarationLocationCases,
@@ -132,7 +132,7 @@ extension AccessibilityIdentifierScanCases {
     }
 
     /// 預期沒有違規的合規案例，含 spec 示例表中判為 passes 的列
-    static var compliantCases: [CompliantCase] {
+    var compliantCases: [CompliantCase] {
         [
             CompliantCase(
                 name: "範圍外兩個目錄各有原始檔",
@@ -221,8 +221,8 @@ extension AccessibilityIdentifierScanCases {
                             """#
                     ),
                     file(
-                        "BLAccessibilityID+Fx.swift",
-                        type: "Fx",
+                        "BLAccessibilityID+FX.swift",
+                        type: "FX",
                         body: #"static let root = "fx.root""#
                     ),
                 ],
@@ -543,8 +543,8 @@ extension AccessibilityIdentifierScanCases {
                             """#
                     ),
                     file(
-                        "BLAccessibilityID+Fx.swift",
-                        type: "Fx",
+                        "BLAccessibilityID+FX.swift",
+                        type: "FX",
                         body: #"static let root = "fx.root""#
                     ),
                     file(
@@ -606,7 +606,7 @@ extension AccessibilityIdentifierScanCases {
     }
 
     /// 跨檔、多筆違規的合成命名空間檔案，輸入順序與排序後的順序相反
-    static var descriptionNamespaceFiles: [AccessibilityIdentifierScanner.SourceFile] {
+    var descriptionNamespaceFiles: [AccessibilityIdentifierScanner.SourceFile] {
         [
             sourceFile(
                 "BLAccessibilityID+OrdersDetail.swift",
@@ -643,7 +643,7 @@ extension AccessibilityIdentifierScanCases {
     }
 
     /// 根層同名組字串函式的合成檔案，排序在前的檔案先輸入，另保留合規的固定值與前綴
-    static var overloadedComposerNamespaceFiles: [AccessibilityIdentifierScanner.SourceFile] {
+    var overloadedComposerNamespaceFiles: [AccessibilityIdentifierScanner.SourceFile] {
         orders() + [
             sourceFile(
                 "BLAccessibilityID+Builders.swift",
@@ -671,7 +671,7 @@ extension AccessibilityIdentifierScanCases {
     }
 
     /// 各規則只有一筆違規的案例，驗證違規描述開頭的格式
-    static var descriptionPrefixCases: [DescriptionPrefixCase] {
+    var descriptionPrefixCases: [DescriptionPrefixCase] {
         [
             DescriptionPrefixCase(
                 name: "形狀違規",
@@ -742,7 +742,7 @@ extension AccessibilityIdentifierScanCases {
 private extension AccessibilityIdentifierScanCases {
 
     /// 系統返回鍵常數與另一檔直接使用相同字面值的合成原始檔
-    static var systemIdentifierLiteralOutsideFiles: [AccessibilityIdentifierScanner.SourceFile] {
+    var systemIdentifierLiteralOutsideFiles: [AccessibilityIdentifierScanner.SourceFile] {
         [
             sourceFile(
                 "BuyLedgerUITests/Support/SystemAccessibilityID.swift",
@@ -761,7 +761,7 @@ private extension AccessibilityIdentifierScanCases {
     }
 
     /// 定義形式違規：宣告或字面值不在接受清單內，其他規則不受影響
-    static var definitionFormCases: [ViolationCase] {
+    var definitionFormCases: [ViolationCase] {
         [
             ViolationCase(
                 name: "固定值含插值",
@@ -1340,7 +1340,7 @@ private extension AccessibilityIdentifierScanCases {
     }
 
     /// 宣告位置違規：範圍外目錄擴充或宣告 `BLAccessibilityID`，其他規則不受影響
-    static var declarationLocationCases: [ViolationCase] {
+    var declarationLocationCases: [ViolationCase] {
         [
             ViolationCase(
                 name: "App target 擴充 BLAccessibilityID",
@@ -1588,7 +1588,7 @@ private extension AccessibilityIdentifierScanCases {
     }
 
     /// 系統 identifier 字面值違規：其他範圍外檔案直接重寫系統常數的值
-    static var systemIdentifierLiteralCases: [ViolationCase] {
+    var systemIdentifierLiteralCases: [ViolationCase] {
         [
             ViolationCase(
                 name: "系統返回鍵在其他檔案直接使用字面值",
@@ -1622,7 +1622,7 @@ private extension AccessibilityIdentifierScanCases {
     }
 
     /// 形狀違規：固定值或前綴的段數與段落字元不符，含因而同時違反其他規則的案例
-    static var shapeCases: [ViolationCase] {
+    var shapeCases: [ViolationCase] {
         [
             ViolationCase(
                 name: "固定值只有一段",
@@ -1751,7 +1751,7 @@ private extension AccessibilityIdentifierScanCases {
     }
 
     /// 第一段違規：第一段不等於所屬型別的 lowerCamelCase，或沒有所屬型別
-    static var firstSegmentCases: [ViolationCase] {
+    var firstSegmentCases: [ViolationCase] {
         [
             ViolationCase(
                 name: "固定值第一段與所屬型別不同",
@@ -1832,11 +1832,11 @@ private extension AccessibilityIdentifierScanCases {
                 expectedRules: [.shape, .firstSegment]
             ),
             ViolationCase(
-                name: "Fx 的第一段寫成 fX",
+                name: "FX 的第一段寫成 fX",
                 namespaceFiles: orders() + [
                     file(
-                        "BLAccessibilityID+Fx.swift",
-                        type: "Fx",
+                        "BLAccessibilityID+FX.swift",
+                        type: "FX",
                         body: #"static let root = "fX.root""#
                     ),
                 ],
@@ -1872,7 +1872,7 @@ private extension AccessibilityIdentifierScanCases {
     }
 
     /// 只含 ASCII 違規：固定值或前綴含非 ASCII 字元
-    static var asciiCases: [ViolationCase] {
+    var asciiCases: [ViolationCase] {
         [
             ViolationCase(
                 name: "固定值含非 ASCII 字母",
@@ -1910,7 +1910,7 @@ private extension AccessibilityIdentifierScanCases {
     }
 
     /// 值重複違規：兩個固定值相同，或兩個組出前綴相同
-    static var duplicateValueCases: [ViolationCase] {
+    var duplicateValueCases: [ViolationCase] {
         [
             ViolationCase(
                 name: "示例表違規列：option 與 row 共用 orders.list.chip 前綴",
@@ -1978,7 +1978,7 @@ private extension AccessibilityIdentifierScanCases {
     }
 
     /// 前綴重疊違規：固定值落在查詢前綴之下，或查詢前綴落在另一個之下
-    static var prefixOverlapCases: [ViolationCase] {
+    var prefixOverlapCases: [ViolationCase] {
         [
             ViolationCase(
                 name: "固定值落在 row 查詢前綴之下，冒號使形狀也違規",
@@ -2068,7 +2068,7 @@ private extension AccessibilityIdentifierScanCases {
     }
 
     /// 空掃描違規：沒有檔案、沒有固定值或沒有組出前綴時不可通過
-    static var emptyScanCases: [ViolationCase] {
+    var emptyScanCases: [ViolationCase] {
         [
             ViolationCase(
                 name: "範圍外只有 App 原始檔而 UI 測試目錄沒有檔案",
@@ -2188,7 +2188,7 @@ private extension AccessibilityIdentifierScanCases {
     ///   - typeName: 巢狀型別名稱
     ///   - body: 型別內的成員原文，縮排 0 格
     /// - Returns: 合成的原始檔
-    static func file(
+    func file(
         _ path: String,
         type typeName: String,
         body: String
@@ -2210,7 +2210,7 @@ private extension AccessibilityIdentifierScanCases {
     ///
     /// - Parameter text: 要縮排的文字
     /// - Returns: 縮排後的文字，空行維持空行
-    static func indented(_ text: String) -> String {
+    func indented(_ text: String) -> String {
         text
             .split(separator: "\n", omittingEmptySubsequences: false)
             .map { $0.isEmpty ? "" : "        \($0)" }
@@ -2223,7 +2223,7 @@ private extension AccessibilityIdentifierScanCases {
     ///   - path: 檔案的相對路徑
     ///   - text: 檔案原文
     /// - Returns: 合成的原始檔
-    static func sourceFile(
+    func sourceFile(
         _ path: String,
         _ text: String
     ) -> AccessibilityIdentifierScanner.SourceFile {
@@ -2234,7 +2234,7 @@ private extension AccessibilityIdentifierScanCases {
     ///
     /// - Parameter extras: 接在基準宣告之後的成員，第一個成員從第 11 行開始
     /// - Returns: 只含 `BLAccessibilityID+Orders.swift` 一個檔案的清單
-    static func orders(_ extras: String...) -> [AccessibilityIdentifierScanner.SourceFile] {
+    func orders(_ extras: String...) -> [AccessibilityIdentifierScanner.SourceFile] {
         let ordersFile = file(
             "BLAccessibilityID+Orders.swift",
             type: "Orders",
@@ -2247,7 +2247,7 @@ private extension AccessibilityIdentifierScanCases {
     ///
     /// - Parameter extras: `Dashboard` 的成員，第一個成員從第 5 行開始
     /// - Returns: `Orders` 基準檔與 `Dashboard` 檔
-    static func dashboard(_ extras: String...) -> [AccessibilityIdentifierScanner.SourceFile] {
+    func dashboard(_ extras: String...) -> [AccessibilityIdentifierScanner.SourceFile] {
         let dashboardFile = file(
             "BLAccessibilityID+Dashboard.swift",
             type: "Dashboard",

@@ -9,7 +9,6 @@ import XCTest
 
 // MARK: - Internal Method
 
-@MainActor
 extension XCUIApplication {
 
     /// 展開選單式 Picker，依可見標籤點選一個選項
@@ -39,7 +38,7 @@ extension XCUIApplication {
             line: line
         )
         var option: XCUIElement?
-        let didFindOption = Polling.wait(timeout: timeout, interval: 0.1) {
+        let didFindOption = Polling().wait(timeout: timeout, interval: 0.1) {
             option = hittablePickerOption(labeled: label)
             return option != nil
         }
@@ -53,7 +52,7 @@ extension XCUIApplication {
             requiredSamples: 3
         ) // 選項框線逾時仍照常點擊
         option.tap()
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             !option.exists
         } // 選項收回逾時由後續動作自行判斷
     }
@@ -61,7 +60,6 @@ extension XCUIApplication {
 
 // MARK: - Private Method
 
-@MainActor
 private extension XCUIApplication {
 
     /// 在目前展開的選單內找出第一個可點且標籤相符的選項

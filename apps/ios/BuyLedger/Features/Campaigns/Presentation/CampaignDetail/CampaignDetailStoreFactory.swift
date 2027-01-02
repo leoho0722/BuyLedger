@@ -1,0 +1,136 @@
+//
+//  CampaignDetailStoreFactory.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2026/12/25.
+//
+
+import BuyLedgerShared
+import BuyLedgerSharedPresentation
+
+/// 建立開團詳情的共用 Store 與承接它的 handle
+struct CampaignDetailStoreFactory: Sendable {
+
+    // MARK: - Properties
+
+    /// 建立一個新的 handle，Store 建立時就開始讀取開團與訂單
+    ///
+    /// - Parameter request: 所在的視窗、要顯示的開團與初始的篩選
+    /// - Returns: 新的 handle，由移除元素的父層關閉
+    var make: Make
+}
+
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension CampaignDetailStoreFactory {
+
+    /// 以共用物件建立正式的工廠，每次建立都使用同一個共用資料庫
+    ///
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(
+            make: { request in
+                SharedStoreHandle(
+                    source: Source(
+                        environment.object.makeCampaignDetailStore(
+                            windowId: request.windowID,
+                            campaignId: request.campaignID,
+                            isShowingUnpaidOnly: request.isShowingUnpaidOnly
+                        ),
+                        campaignID: request.campaignID
+                    )
+                )
+            }
+        )
+    }
+}
+
+private extension CampaignDetailStoreFactory.Source {
+
+    /// 把共用 Store 的成員接成宿主的入口
+    ///
+    /// - Parameters:
+    ///   - store: 開團詳情的共用 Store
+    ///   - campaignID: 詳情顯示的開團識別值
+    init(_ store: SharedPresentation.campaigns.CampaignDetailStore, campaignID: Campaign.ID) {
+        let reader = SharedFieldReader(screenName: "開團詳情")
+        self.init(
+            state: store.state,
+            outputSequence: store.outputSequence,
+            currentState: {
+                store.currentState()
+            },
+            makeViewState: {
+                CampaignDetailViewState($0, campaignID: campaignID, reader: reader)
+            },
+            send: { store.send(intent: $0) },
+            takeOutputs: {
+                store.takeOutputs().map { CampaignDetailViewOutput($0) }
+            },
+            close: { store.close() }
+        )
+    }
+}
+
+// MARK: - Nested Types
+
+extension CampaignDetailStoreFactory {
+
+    /// 建立 Store 時決定的內容
+    struct Request: Equatable, Sendable {
+
+        /// 詳情所在視窗的識別值，和同一個視窗的清單相同
+        let windowID: String
+
+        /// 要顯示詳情的開團識別值
+        let campaignID: Campaign.ID
+
+        /// 開啟時是否只顯示尚未全部收款的客戶
+        let isShowingUnpaidOnly: Bool
+    }
+
+    /// 開團詳情的 handle 型別
+    typealias Handle = SharedStoreHandle<
+        CampaignDetailViewState,
+        any SharedPresentation.campaigns.CampaignDetailIntent,
+        CampaignDetailViewOutput
+    >
+
+    /// 開團詳情的宿主型別
+    typealias Host = SharedStoreHost<
+        CampaignDetailViewState,
+        any SharedPresentation.campaigns.CampaignDetailIntent,
+        CampaignDetailViewOutput
+    >
+
+    /// 開團詳情宿主的 Store 入口型別
+    typealias Source = SharedStoreSource<
+        CampaignDetailViewState,
+        any SharedPresentation.campaigns.CampaignDetailIntent,
+        CampaignDetailViewOutput
+    >
+
+    /// `make` 的函式型別
+    typealias Make = @MainActor @Sendable (_ request: Request) -> Handle
+}
+
+// MARK: - Computed Properties
+
+#if DEBUG
+
+extension CampaignDetailStoreFactory {
+
+    /// Preview 顯示固定的開團詳情，不建立 Store 也不需要資料庫
+    static var previewValue: Self {
+        assert(
+            RuntimeEnvironment().allowsPreviewStub,
+            "CampaignDetailStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
+        )
+        return Self(
+            make: { _ in Handle(fixed: .sample) }
+        )
+    }
+}
+
+#endif

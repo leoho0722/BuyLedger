@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 使用者啟用主題圖示時，由系統著色的單色版本 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+
+    <!-- 紙張的外框 -->
+    <path
+        android:pathData="M592,408h352a78,78 0,0 1,78 78v494a78,78 0,0 1,-78 78h-352a78,78 0,0 1,-78 -78v-494a78,78 0,0 1,78 -78z"
+        android:strokeWidth="40"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 三種狀態 -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M586,555a22,22 0,1 1,44 0a22,22 0,1 1,-44 0z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M586,647a22,22 0,1 1,44 0a22,22 0,1 1,-44 0z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M586,739a22,22 0,1 1,44 0a22,22 0,1 1,-44 0z" />
+
+    <!-- 三筆內容 -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M688,539h210a16,16 0,0 1,16 16a16,16 0,0 1,-16 16h-210a16,16 0,0 1,-16 -16a16,16 0,0 1,16 -16z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M688,631h236a16,16 0,0 1,16 16a16,16 0,0 1,-16 16h-236a16,16 0,0 1,-16 -16a16,16 0,0 1,16 -16z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M688,723h136a16,16 0,0 1,16 16a16,16 0,0 1,-16 16h-136a16,16 0,0 1,-16 -16a16,16 0,0 1,16 -16z" />
+
+    <!-- 向上的走勢 -->
+    <path
+        android:pathData="M620,949L730,889L842,916L930,811"
+        android:strokeWidth="48"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

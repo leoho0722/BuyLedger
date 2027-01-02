@@ -19,10 +19,8 @@ extension View {
             GeometryReader {
                 Color.clear
                     .preference(
-                        key: ViewLayoutMeasurementSupport.InnerFramePreferenceKey.self,
-                        value: $0.frame(
-                            in: .named(ViewLayoutMeasurementSupport.coordinateSpaceName)
-                        )
+                        key: ViewLayoutMeasurer.InnerFramePreferenceKey.self,
+                        value: $0.frame(in: .named(ViewLayoutMeasurer().coordinateSpaceName))
                     )
             }
         )

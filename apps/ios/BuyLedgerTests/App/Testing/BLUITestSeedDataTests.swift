@@ -23,6 +23,9 @@ struct BLUITestSeedDataTests {
         $0 != .empty
     }
 
+    /// 測試共用的固定時間與曆法
+    private let environment = TestEnvironment()
+
     // spectra-scenario: ui-test-launch-harness / Seeded master data names are user data
     /// 驗證每個種子組合寫入的主檔名稱、訂單來源設定與訂單引用的主檔欄位，都不符合本地化 key 的格式
     ///
@@ -31,15 +34,15 @@ struct BLUITestSeedDataTests {
     @Test(arguments: BLUITestSeedProfile.allCases)
     func seed_各種子組合_主檔與訂單欄位不含本地化Key(profile: BLUITestSeedProfile) throws {
         // Given
-        let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+        let container = TestContainerCreationLock().withLock {
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let localizationKeyPattern = "^[a-z]+(\\.[a-z][a-zA-Z0-9]*){2,3}$"
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(profile, referenceDate: TestEnvironment.fixedNow)
+        seedData.seed(profile, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -60,8 +63,8 @@ struct BLUITestSeedDataTests {
     @Test
     func seed_主檔種子組合_付款方式名稱與旗標符合規格範例() throws {
         // Given
-        let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+        let container = TestContainerCreationLock().withLock {
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let expected: [String: PaymentMethodFlags] = [
             "信用卡": PaymentMethodFlags(isCardless: false, isBankTransfer: false),
@@ -75,7 +78,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(.lookupsOnly, referenceDate: TestEnvironment.fixedNow)
+        seedData.seed(.lookupsOnly, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -99,14 +102,14 @@ struct BLUITestSeedDataTests {
     @Test(arguments: BLUITestSeedDataTests.populatedProfiles)
     func seed_寫入主檔的種子組合_有自動帶入的費用項目與帶費用的訂單來源(profile: BLUITestSeedProfile) throws {
         // Given
-        let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+        let container = TestContainerCreationLock().withLock {
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(profile, referenceDate: TestEnvironment.fixedNow)
+        seedData.seed(profile, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -133,14 +136,14 @@ struct BLUITestSeedDataTests {
     @Test(arguments: BLUITestSeedProfile.allCases)
     func seed_各種子組合_訂單來源設定引用的名稱都存在於主檔(profile: BLUITestSeedProfile) throws {
         // Given
-        let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+        let container = TestContainerCreationLock().withLock {
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(profile, referenceDate: TestEnvironment.fixedNow)
+        seedData.seed(profile, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -170,43 +173,43 @@ struct BLUITestSeedDataTests {
     @Test
     func seed_主檔種子組合_費用項目與訂單來源設定符合測試預期() throws {
         // Given
-        let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+        let container = TestContainerCreationLock().withLock {
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let expectedFeeItems: [String: SeededFeeItem] = [
             "刷卡手續費": SeededFeeItem(
                 calculation: "rate",
                 rateBase: "foreignCardPayment",
                 rounding: "unrounded",
-                defaultValue: Decimal.literal("0.015"),
+                defaultValue: Decimal(literal: "0.015"),
                 appliesToNewOrders: true
             ),
             "平台手續費": SeededFeeItem(
                 calculation: "rate",
                 rateBase: "chargedAmount",
                 rounding: "roundUp",
-                defaultValue: Decimal.literal("0"),
+                defaultValue: Decimal(literal: "0"),
                 appliesToNewOrders: false
             ),
             "金流手續費": SeededFeeItem(
                 calculation: "rate",
                 rateBase: "chargedAmount",
                 rounding: "unrounded",
-                defaultValue: Decimal.literal("0"),
+                defaultValue: Decimal(literal: "0"),
                 appliesToNewOrders: false
             ),
             "包材費": SeededFeeItem(
                 calculation: "fixedAmount",
                 rateBase: "chargedAmount",
                 rounding: "unrounded",
-                defaultValue: Decimal.literal("30"),
+                defaultValue: Decimal(literal: "30"),
                 appliesToNewOrders: false
             ),
         ]
         let expectedOrderSources: [String: SeededOrderSource] = [
             "蝦皮": SeededOrderSource(
                 fees: [
-                    PersistedFeeItemValue(feeItemName: "平台手續費", value: Decimal.literal("0.05")),
+                    PersistedFeeItemValue(feeItemName: "平台手續費", value: Decimal(literal: "0.05")),
                 ],
                 acceptedPaymentMethods: [
                     PersistedAcceptedPaymentMethod(
@@ -214,7 +217,7 @@ struct BLUITestSeedDataTests {
                         fees: [
                             PersistedFeeItemValue(
                                 feeItemName: "金流手續費",
-                                value: Decimal.literal("0.02")
+                                value: Decimal(literal: "0.02")
                             ),
                         ]
                     ),
@@ -228,7 +231,7 @@ struct BLUITestSeedDataTests {
                         fees: [
                             PersistedFeeItemValue(
                                 feeItemName: "金流手續費",
-                                value: Decimal.literal("0.0275")
+                                value: Decimal(literal: "0.0275")
                             ),
                         ]
                     ),
@@ -246,7 +249,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(.lookupsOnly, referenceDate: TestEnvironment.fixedNow)
+        seedData.seed(.lookupsOnly, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -288,8 +291,8 @@ struct BLUITestSeedDataTests {
     @Test
     func seed_種子情境無法辨識_store維持空白() throws {
         // Given
-        let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+        let container = TestContainerCreationLock().withLock {
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let configuration = BLUITestConfiguration(
             arguments: ["-BLUITest", "-BLUITestSeed", "notAProfile"]
@@ -298,7 +301,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(configuration.seedProfile, referenceDate: TestEnvironment.fixedNow)
+        seedData.seed(configuration.seedProfile, referenceDate: environment.fixedNow)
         try seedContext.save()
 
         // Then

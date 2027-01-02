@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "rates_unavailable",
+    "message": "No exchange rate data is available yet."
+  }
+}

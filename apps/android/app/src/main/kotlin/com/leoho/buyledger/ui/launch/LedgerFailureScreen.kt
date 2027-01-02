@@ -1,0 +1,302 @@
+package com.leoho.buyledger.ui.launch
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import com.leoho.buyledger.R
+import com.leoho.buyledger.launch.LedgerFailure
+import com.leoho.buyledger.launch.LedgerResolution
+import com.leoho.buyledger.shared.capabilities.LaunchReadiness
+import com.leoho.buyledger.shared.capabilities.LaunchResolutionOption
+import com.leoho.buyledger.shared.presentation.session.AppSessionIntent
+import com.leoho.buyledger.shared.presentation.session.LaunchPhase
+import com.leoho.buyledger.ui.designsystem.AnnouncedBanner
+import com.leoho.buyledger.ui.designsystem.BLConfirmDialog
+import com.leoho.buyledger.ui.designsystem.BLDialogAction
+import io.github.leoho0722.leokit.LKTheme
+import io.github.leoho0722.leokit.components.LKBannerTone
+import io.github.leoho0722.leokit.components.LKButton
+import io.github.leoho0722.leokit.components.LKButtonVariant
+import io.github.leoho0722.leokit.components.LKCard
+import io.github.leoho0722.leokit.tokens.LKSpacing
+
+/**
+ * 說明帳本不能使用的原因，再依序列出可以做的事：不會改變帳本的在前，移開帳本在後
+ *
+ * @param phase 原因與可以選的處置
+ * @param isScreenLockMissing 沒有通過驗證是不是因為裝置沒有設定螢幕鎖定
+ * @param onIntent 送出 App 層級的意圖
+ * @param modifier 外部傳入的 modifier
+ */
+@Composable
+fun LedgerFailureScreen(
+    phase: LaunchPhase.NeedsResolution,
+    isScreenLockMissing: Boolean,
+    onIntent: (AppSessionIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val explanation = phase.details.explanation
+    val failure = remember(explanation) { LedgerFailure.decode(explanation) }
+    var executionCount by remember { mutableIntStateOf(0) }
+    val execute: (AppSessionIntent) -> Unit = {
+        executionCount += 1
+        onIntent(it)
+    }
+    LaunchScreenColumn(modifier) {
+        FailureHeader(failure.reason)
+        if (phase.details.hasFailedResolution && !phase.hasFailedUnlock && phase.resolvingCode == null) {
+            // 很快就再次失敗時，畫面可能沒有經過執行中的狀態，所以每次執行都換一個，才會再朗讀
+            key(executionCount) { FailureBanner(unfinishedMessage(phase, failure)) }
+        }
+        phase.details.resolutions.forEach { option ->
+            val selection = AppSessionIntent.ResolutionSelected(option.code)
+            when (LedgerResolution.entries.first { it.code == option.code }) {
+                // 還要再確認一次才執行
+                LedgerResolution.MOVE_ASIDE -> MoveAsideSection(
+                    phase = phase,
+                    isScreenLockMissing = isScreenLockMissing,
+                    onSelect = { onIntent(selection) },
+                )
+
+                LedgerResolution.RETRY -> LKButton(
+                    label = stringResource(R.string.common_action_button_retry),
+                    onClick = { execute(selection) },
+                    enabled = phase.resolvingCode == null,
+                    fullWidth = true,
+                )
+            }
+        }
+    }
+    if (phase.confirmation != null) {
+        val confirm = BLDialogAction(
+            label = stringResource(R.string.launch_block_button_confirm_move_aside),
+            isDestructive = true,
+            onClick = { execute(AppSessionIntent.ResolutionConfirmed) },
+        )
+        BLConfirmDialog(
+            title = stringResource(R.string.launch_block_label_confirm_move_aside),
+            message = stringResource(R.string.launch_block_message_confirm_move_aside_then_empty),
+            actions = listOf(confirm),
+            cancelLabel = stringResource(R.string.common_action_cancel),
+            onCancel = { onIntent(AppSessionIntent.ConfirmationCancelled) },
+        )
+    }
+}
+
+/**
+ * 標題與不能使用的原因
+ *
+ * @param reason 不能使用的原因
+ */
+@Composable
+private fun FailureHeader(reason: LedgerFailure.Reason) {
+    val (titleId, messageId) = when (reason) {
+        LedgerFailure.Reason.UNREADABLE ->
+            R.string.launch_block_label_ledger_not_opened to R.string.launch_block_message_shared_unreadable
+
+        LedgerFailure.Reason.DAMAGED ->
+            R.string.launch_block_label_ledger_needs_attention to R.string.launch_block_message_shared_damaged
+
+        LedgerFailure.Reason.NEWER_SCHEMA ->
+            R.string.launch_block_label_newer_version_required to R.string.launch_block_message_newer_state
+
+        LedgerFailure.Reason.NOT_CREATED ->
+            R.string.ledger_failure_not_created_title to R.string.ledger_failure_not_created
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing8)) {
+        Text(
+            text = stringResource(titleId),
+            modifier = Modifier.semantics { heading() },
+            color = LKTheme.colors.textPrimary,
+            style = LKTheme.typography.title1,
+        )
+        Text(stringResource(messageId), color = LKTheme.colors.textSecondary, style = LKTheme.typography.body)
+    }
+}
+
+/**
+ * 把整份帳本移開，再以空白帳本開始
+ *
+ * @param phase 解鎖的結果與正在執行的處置
+ * @param isScreenLockMissing 沒有通過驗證是不是因為裝置沒有設定螢幕鎖定，要先設定才能移開
+ * @param onSelect 使用者選了這個處置，之後會再確認一次
+ */
+@Composable
+private fun MoveAsideSection(
+    phase: LaunchPhase.NeedsResolution,
+    isScreenLockMissing: Boolean,
+    onSelect: () -> Unit,
+) {
+    Section(R.string.launch_block_button_confirm_move_aside) {
+        SectionMessage(R.string.ledger_failure_move_message)
+        if (phase.hasFailedUnlock) {
+            FailureBanner(
+                if (isScreenLockMissing) {
+                    R.string.app_lock_message_screen_lock_required
+                } else {
+                    R.string.settings_preference_message_authentication_not_completed
+                },
+            )
+        }
+        LKButton(
+            label = stringResource(R.string.launch_block_button_move_aside),
+            onClick = onSelect,
+            variant = LKButtonVariant.Destructive,
+            enabled = phase.resolvingCode == null,
+            fullWidth = true,
+        )
+    }
+}
+
+/**
+ * 剛才的操作沒有做完的說明
+ *
+ * 移開還沒做完時，重新開啟 App 會接著移開，按重試則會取消移開，所以要說明兩者的差別
+ *
+ * @param phase 可以選的處置
+ * @param failure 不能使用的原因
+ * @return 說明的字串資源
+ */
+@StringRes
+private fun unfinishedMessage(phase: LaunchPhase.NeedsResolution, failure: LedgerFailure): Int {
+    val canRetry = phase.details.resolutions.any { it.code == LedgerResolution.RETRY.code }
+    return when {
+        !failure.hasUnfinishedMove -> R.string.ledger_failure_resolution_failed
+        canRetry -> R.string.ledger_failure_move_unfinished_retry
+        else -> R.string.ledger_failure_move_unfinished
+    }
+}
+
+/**
+ * 剛才的操作沒有做完
+ *
+ * @param messageId 說明的字串資源
+ */
+@Composable
+private fun FailureBanner(@StringRes messageId: Int) {
+    AnnouncedBanner(stringResource(messageId), LKBannerTone.Danger)
+}
+
+/**
+ * 一個選項的卡片
+ *
+ * @param titleId 標題的字串資源
+ * @param content 標題下方的內容
+ */
+@Composable
+private fun Section(@StringRes titleId: Int, content: @Composable ColumnScope.() -> Unit) {
+    LKCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing12)) {
+            Text(
+                text = stringResource(titleId),
+                modifier = Modifier.semantics { heading() },
+                color = LKTheme.colors.textPrimary,
+                style = LKTheme.typography.headline,
+            )
+            content()
+        }
+    }
+}
+
+/**
+ * 選項的說明
+ *
+ * @param messageId 說明的字串資源
+ */
+@Composable
+private fun SectionMessage(@StringRes messageId: Int) {
+    Text(stringResource(messageId), color = LKTheme.colors.textSecondary, style = LKTheme.typography.callout)
+}
+
+/**
+ * 預覽使用的階段
+ *
+ * @param failure 不能使用的原因
+ * @param resolutions 可以選的處置，由上而下
+ * @param hasFailedResolution 上一次是否沒有做完
+ * @return 沒有進行中工作的階段
+ */
+private fun makePreviewPhase(
+    failure: LedgerFailure,
+    resolutions: List<LedgerResolution>,
+    hasFailedResolution: Boolean,
+) = LaunchPhase.NeedsResolution(
+    LaunchReadiness.NeedsResolution(
+        resolutions = resolutions.map { resolution ->
+            LaunchResolutionOption(resolution.code, needsConfirmation = true, needsUnlock = true)
+        },
+        explanation = failure.encode(),
+        hasFailedResolution = hasFailedResolution,
+        offersMigrationStatus = false,
+        hidesContentWhileLocked = false,
+    ),
+)
+
+/** 檔案毀損的預覽 */
+@PreviewLightDark
+@Composable
+internal fun LedgerFailureScreenDamagedPreview() {
+    LKTheme {
+        LedgerFailureScreen(
+            phase = makePreviewPhase(
+                failure = LedgerFailure(LedgerFailure.Reason.DAMAGED),
+                resolutions = listOf(LedgerResolution.RETRY, LedgerResolution.MOVE_ASIDE),
+                hasFailedResolution = false,
+            ),
+            isScreenLockMissing = false,
+            onIntent = {},
+            modifier = Modifier.background(LKTheme.colors.bgCanvas),
+        )
+    }
+}
+
+/** 這次打不開，重試之後仍打不開的預覽 */
+@PreviewLightDark
+@Composable
+internal fun LedgerFailureScreenUnreadablePreview() {
+    LKTheme {
+        LedgerFailureScreen(
+            phase = makePreviewPhase(
+                failure = LedgerFailure(LedgerFailure.Reason.UNREADABLE),
+                resolutions = listOf(LedgerResolution.RETRY, LedgerResolution.MOVE_ASIDE),
+                hasFailedResolution = true,
+            ),
+            isScreenLockMissing = false,
+            onIntent = {},
+            modifier = Modifier.background(LKTheme.colors.bgCanvas),
+        )
+    }
+}
+
+/** 建立不出帳本的預覽 */
+@PreviewLightDark
+@Composable
+internal fun LedgerFailureScreenNotCreatedPreview() {
+    LKTheme {
+        LedgerFailureScreen(
+            phase = makePreviewPhase(
+                failure = LedgerFailure(LedgerFailure.Reason.NOT_CREATED),
+                resolutions = listOf(LedgerResolution.RETRY),
+                hasFailedResolution = false,
+            ),
+            isScreenLockMissing = false,
+            onIntent = {},
+            modifier = Modifier.background(LKTheme.colors.bgCanvas),
+        )
+    }
+}

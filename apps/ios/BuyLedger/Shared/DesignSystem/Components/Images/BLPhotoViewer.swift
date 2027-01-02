@@ -6,6 +6,7 @@
 //
 
 import ImageIO
+import LeoKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -17,8 +18,8 @@ struct BLPhotoViewer: View {
     /// 是否已開啟「減少動態效果」
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 目前聚焦的照片 index；由 paging `ScrollView` 的 `scrollPosition` 驅動
-    @State private var currentIndex: Int?
+    /// 目前聚焦的照片 index，換頁時由 `TabView` 更新
+    @State private var currentIndex: Int
 
     /// 手勢進行中的暫時位移，手勢結束後併入 ``panOffset``
     @State private var gesturePanOffset: CGSize = .zero
@@ -32,7 +33,7 @@ struct BLPhotoViewer: View {
     /// 目前縮放倍率；大於 1 時停用換頁並改用平移
     @State private var zoomScale: CGFloat = 1
 
-    /// 要檢視的照片集合 (依儲存順序)
+    /// 要檢視的照片集合 (依儲存順序)；無法解碼的那一頁顯示說明，仍計入張數
     private let photos: [Data]
 
     // MARK: - Init
@@ -51,9 +52,9 @@ struct BLPhotoViewer: View {
 
     /// 檢視器的畫面內容
     var body: some View {
-        // `ScrollView` 需留邊距，避免延伸到 navigation bar 下方
+        // 留邊距，避免照片延伸到 navigation bar 下方
         pager
-            .padding(BLSpacing.small)
+            .padding(LKSpacing.spacing8)
             .accessibilityIdentifier(BLAccessibilityID.PhotoViewer.root)
             .navigationTitle(Text(verbatim: counterText))
             .navigationBarTitleDisplayMode(.inline)
@@ -67,18 +68,15 @@ private extension BLPhotoViewer {
     /// 左右滑動的分頁影像列；每頁填滿可視範圍
     @ViewBuilder
     var pager: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                ForEach(Array(photos.enumerated()), id: \.offset) { _, data in
-                    photoPage(data: data)
-                        .containerRelativeFrame([.horizontal, .vertical])
-                }
+        // 不用 `ScrollView` 搭配 `scrollPosition`：檢視器被推進時，它不會捲到初始的第二張
+        TabView(selection: $currentIndex) {
+            ForEach(Array(photos.enumerated()), id: \.offset) { index, data in
+                photoPage(data: data, index: index)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .tag(index)
             }
-            .scrollTargetLayout()
         }
-        .scrollIndicators(.hidden)
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $currentIndex)
+        .tabViewStyle(.page(indexDisplayMode: .never))
         // 只有倍率為 1 時允許換頁
         .scrollDisabled(isZoomedIn)
         .onChange(of: currentIndex) { _, _ in
@@ -86,12 +84,14 @@ private extension BLPhotoViewer {
         }
     }
 
-    /// 顯示單頁影像或 placeholder
+    /// 顯示單頁影像，無法解碼時顯示說明
     ///
-    /// - Parameter data: 該頁的影像 data
-    /// - Returns: 對應照片或 placeholder 的畫面內容
+    /// - Parameters:
+    ///   - data: 該頁的影像 data
+    ///   - index: 該頁照片的序位
+    /// - Returns: 對應照片或說明的畫面內容
     @ViewBuilder
-    func photoPage(data: Data) -> some View {
+    func photoPage(data: Data, index: Int) -> some View {
         if let image = Image(photoData: data) {
             image
                 .resizable()
@@ -100,43 +100,35 @@ private extension BLPhotoViewer {
                 // 直接套在 image-backed layer 上；snapshot 光柵化時，
                 // `clipShape` 在部分渲染路徑不生效，`mask` 兩者皆穩定
                 .mask {
-                    RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous)
+                    LKShape.md
                 }
                 .scaleEffect(zoomScale * gestureScale)
                 // 位移放在遮罩與縮放之後，圓角才會跟著照片一起移動
                 .offset(currentPanOffset)
                 .gesture(magnifyGesture)
                 // 平移手勢只在放大後掛上
-                // 不常駐 `simultaneousGesture`，避免未放大時攔截 `ScrollView` 捲動
+                // 不常駐 `simultaneousGesture`，避免未放大時攔截換頁
                 .simultaneousGesture(panGesture, isEnabled: isZoomedIn)
                 .onTapGesture(count: 2) {
                     toggleZoom()
                 }
-                .animation(Self.zoomAnimation(reduceMotion: reduceMotion), value: zoomScale)
+                .animation(zoomAnimation(isMotionReduced: reduceMotion), value: zoomScale)
                 .accessibilityLabel("orders.edit.label.orderPhotos")
-                .accessibilityIdentifier(BLAccessibilityID.PhotoViewer.image)
+                .accessibilityIdentifier(BLAccessibilityID.PhotoViewer.image(index: index))
         } else {
-            Image(systemName: "photo")
-                // 保持一般字重，避免 placeholder 圖示過粗
-                .font(BLTypographyStyle.largeTitle.font)
-                .foregroundStyle(.blSecondaryLabel)
-                .accessibilityLabel("common.ui.label.photoUnavailable")
+            unavailablePage
         }
     }
-}
 
-// MARK: - Nested Types
-
-private extension BLPhotoViewer {
-
-    /// 照片檢視器的縮放版面常數
-    enum Layout {
-
-        /// 雙點放大時使用的倍率
-        static let zoomedInScale: CGFloat = 2
-
-        /// 手勢可達的最大縮放倍率
-        static let maximumZoomScale: CGFloat = 4
+    /// 照片無法顯示時的說明，朗讀成一個元素
+    var unavailablePage: some View {
+        ContentUnavailableView {
+            Label("common.ui.label.photoUnavailable", systemImage: "photo")
+        } description: {
+            Text("common.ui.message.photoFileUnavailable")
+                .foregroundStyle(.blSecondaryLabel)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -146,11 +138,10 @@ extension BLPhotoViewer {
 
     /// 依系統偏好決定縮放動畫
     ///
-    /// - Parameter reduceMotion: 是否已開啟「減少動態效果」
+    /// - Parameter isMotionReduced: 是否已開啟「減少動態效果」
     /// - Returns: 減少動態效果時為 `nil`，否則為快速動畫
-    /// - Note: 此方法只依賴傳入值，不需讀取 `View` 的隔離狀態
-    nonisolated static func zoomAnimation(reduceMotion: Bool) -> Animation? {
-        reduceMotion ? nil : .snappy(duration: 0.2)
+    func zoomAnimation(isMotionReduced: Bool) -> Animation? {
+        isMotionReduced ? nil : .snappy(duration: 0.2)
     }
 }
 
@@ -179,7 +170,8 @@ private extension BLPhotoViewer {
             }
             .onEnded { value in
                 gestureScale = 1
-                zoomScale = min(max(zoomScale * value.magnification, 1), Layout.maximumZoomScale)
+                let maximumZoomScale: CGFloat = 4
+                zoomScale = min(max(zoomScale * value.magnification, 1), maximumZoomScale)
                 if !isZoomedIn {
                     resetPan()
                 }
@@ -209,7 +201,7 @@ private extension BLPhotoViewer {
 
     /// 計數文字 (目前第幾張/總張數)；navigation title 使用
     var counterText: String {
-        "\((currentIndex ?? 0) + 1)/\(photos.count)"
+        "\(currentIndex + 1)/\(photos.count)"
     }
 
     /// 清除平移位移
@@ -223,7 +215,8 @@ private extension BLPhotoViewer {
         if isZoomedIn {
             resetZoom()
         } else {
-            zoomScale = Layout.zoomedInScale
+            let zoomedInScale: CGFloat = 2
+            zoomScale = zoomedInScale
         }
     }
 

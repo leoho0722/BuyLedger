@@ -7,74 +7,47 @@
 
 import Foundation
 
-/// 檢查命名空間目錄之外的原始檔是否擴充、宣告或轉名 `BLAccessibilityID`，以及範圍外目錄是否都有原始檔
-enum AccessibilityIdentifierLocationChecker {
+/// 檢查一個命名空間目錄之外的原始檔是否擴充、宣告或轉名 `BLAccessibilityID`
+struct AccessibilityIdentifierLocationChecker {
 
     // MARK: - Properties
 
+    /// 命名空間目錄之外的原始檔
+    let file: AccessibilityIdentifierScanner.SourceFile
+
+    /// 原始檔的對照
+    private let model: AccessibilityIdentifierSourceModel
+
     /// 宣告新型別的關鍵字
-    private static let typeKeywords: Set<String> = [
+    private let typeKeywords: Set<String> = [
         "enum", "struct", "class", "actor", "typealias", "protocol",
     ]
 
     /// 命名空間的名稱
-    private static let namespaceName = "BLAccessibilityID"
+    private let namespaceName = "BLAccessibilityID"
+
+    // MARK: - Init
+
+    /// 以要檢查的原始檔建立
+    ///
+    /// - Parameter file: 命名空間目錄之外的原始檔
+    init(file: AccessibilityIdentifierScanner.SourceFile) {
+        self.file = file
+        model = AccessibilityIdentifierSourceModel(
+            text: file.text,
+            blankedText: file.blankedText
+        )
+    }
 }
 
 // MARK: - Internal Method
 
 extension AccessibilityIdentifierLocationChecker {
 
-    /// 找出範圍外檔案中擴充、宣告或轉名 `BLAccessibilityID` 的位置
+    /// 找出檔案中擴充、宣告或轉名 `BLAccessibilityID` 的位置
     ///
-    /// - Parameter files: App 與 UI 測試 target 在命名空間目錄之外的原始檔
     /// - Returns: 宣告位置違規
-    static func violations(
-        in files: [AccessibilityIdentifierScanner.SourceFile]
-    ) -> [AccessibilityIdentifierScanner.Violation] {
-        files.flatMap { declarationViolations(in: $0) }
-    }
-
-    /// 找出沒有任何原始檔的範圍外目錄
-    ///
-    /// - Parameters:
-    ///   - roots: 範圍外目錄名稱，即相對路徑的第一段
-    ///   - files: App 與 UI 測試 target 在命名空間目錄之外的原始檔
-    /// - Returns: 每個沒有原始檔的目錄一筆空掃描違規；`roots` 為空陣列時沒有違規
-    static func missingRootViolations(
-        roots: [String],
-        in files: [AccessibilityIdentifierScanner.SourceFile]
-    ) -> [AccessibilityIdentifierScanner.Violation] {
-        let missingRoots = roots.filter { root in
-            files.allSatisfy {
-                !$0.relativePath.hasPrefix("\(root)/")
-            }
-        }
-        return missingRoots.map {
-            AccessibilityIdentifierScanner.Violation(
-                rule: .emptyScan,
-                path: $0,
-                line: 1,
-                subject: "\(namespaceName).(掃描)",
-                value: "",
-                detail: "範圍外目錄 \($0)/ 沒有任何原始檔"
-            )
-        }
-    }
-}
-
-// MARK: - Private Method
-
-private extension AccessibilityIdentifierLocationChecker {
-
-    /// 找出一個範圍外檔案中擴充、宣告或轉名 `BLAccessibilityID` 的位置
-    ///
-    /// - Parameter file: 命名空間目錄之外的原始檔
-    /// - Returns: 宣告位置違規
-    static func declarationViolations(
-        in file: AccessibilityIdentifierScanner.SourceFile
-    ) -> [AccessibilityIdentifierScanner.Violation] {
-        let model = AccessibilityIdentifierSourceModel(text: file.text)
+    func violations() -> [AccessibilityIdentifierScanner.Violation] {
         guard model.isAligned else {
             return [
                 AccessibilityIdentifierScanner.Violation(
@@ -89,7 +62,7 @@ private extension AccessibilityIdentifierLocationChecker {
         }
         var violations: [AccessibilityIdentifierScanner.Violation] = []
         for index in model.tokens.indices {
-            if let declarationSubject = subject(ofDeclarationAt: index, in: model) {
+            if let declarationSubject = subject(ofDeclarationAt: index) {
                 violations.append(
                     AccessibilityIdentifierScanner.Violation(
                         rule: .declarationLocation,
@@ -104,48 +77,43 @@ private extension AccessibilityIdentifierLocationChecker {
         }
         return violations
     }
+}
+
+// MARK: - Private Method
+
+private extension AccessibilityIdentifierLocationChecker {
 
     /// 取得一個記號開頭的宣告若擴充、宣告或轉名 `BLAccessibilityID` 時的違規主旨
     ///
-    /// - Parameters:
-    ///   - index: 宣告關鍵字的記號索引
-    ///   - model: 原始檔的對照
+    /// - Parameter index: 宣告關鍵字的記號索引
     /// - Returns: 違規主旨；記號不是這類宣告的關鍵字，或宣告沒有涉及 `BLAccessibilityID` 時為 `nil`
-    static func subject(
-        ofDeclarationAt index: Int,
-        in model: AccessibilityIdentifierSourceModel
-    ) -> String? {
+    func subject(ofDeclarationAt index: Int) -> String? {
         let keyword = model.tokens[index].text
         let isMemberAccess = index > 0 && model.tokens[index - 1].text == "."
         guard !isMemberAccess else {
             return nil
         }
         if keyword == "extension" {
-            let headerEnd = extensionHeaderEnd(in: model, after: index)
-            return subject(of: keyword, in: model, searching: (index + 1)..<headerEnd)
+            let headerEnd = extensionHeaderEnd(after: index)
+            return subject(of: keyword, searching: (index + 1)..<headerEnd)
         }
         guard typeKeywords.contains(keyword) else {
             return nil
         }
-        if qualifiedName(in: model, startingAt: index + 1).first == namespaceName {
+        if qualifiedName(startingAt: index + 1).first == namespaceName {
             return "\(namespaceName).\(keyword)"
         }
         guard keyword == "typealias" else {
             return nil
         }
-        return subject(of: keyword, in: model, searching: aliasTargetRange(in: model, after: index))
+        return subject(of: keyword, searching: aliasTargetRange(after: index))
     }
 
     /// 找出 `extension` 的宣告標頭結尾，即第一個開大括號
     ///
-    /// - Parameters:
-    ///   - model: 原始檔的對照
-    ///   - index: `extension` 的記號索引
+    /// - Parameter index: `extension` 的記號索引
     /// - Returns: 第一個 `{` 或 `}` 的記號索引；都沒有時為記號總數
-    static func extensionHeaderEnd(
-        in model: AccessibilityIdentifierSourceModel,
-        after index: Int
-    ) -> Int {
+    func extensionHeaderEnd(after index: Int) -> Int {
         let end = ((index + 1)..<model.tokens.count).first {
             ["{", "}"].contains(model.tokens[$0].text)
         }
@@ -156,34 +124,24 @@ private extension AccessibilityIdentifierLocationChecker {
     ///
     /// - Parameters:
     ///   - keyword: 宣告關鍵字
-    ///   - model: 原始檔的對照
     ///   - range: 要搜尋的記號索引範圍
     /// - Returns: `<限定名稱>.<關鍵字>`；範圍內沒有 `BLAccessibilityID` 時為 `nil`
-    static func subject(
-        of keyword: String,
-        in model: AccessibilityIdentifierSourceModel,
-        searching range: Range<Int>
-    ) -> String? {
+    func subject(of keyword: String, searching range: Range<Int>) -> String? {
         guard let position = range.first(where: { model.tokens[$0].text == namespaceName }) else {
             return nil
         }
-        let names = qualifiedName(in: model, startingAt: position)
+        let names = qualifiedName(startingAt: position)
         return (names + [keyword]).joined(separator: ".")
     }
 
     /// 讀取以 `.` 連接的識別字名稱，以反引號包住的名稱視同識別字
     ///
-    /// - Parameters:
-    ///   - model: 原始檔的對照
-    ///   - start: 第一個記號的索引
+    /// - Parameter start: 第一個記號的索引
     /// - Returns: 名稱各段；第一個記號不是識別字時為空
-    static func qualifiedName(
-        in model: AccessibilityIdentifierSourceModel,
-        startingAt start: Int
-    ) -> [String] {
+    func qualifiedName(startingAt start: Int) -> [String] {
         var names: [String] = []
         var cursor = start
-        while let component = identifierComponent(in: model, at: cursor) {
+        while let component = identifierComponent(at: cursor) {
             names.append(component.name)
             let separator = component.next
             guard separator + 1 < model.tokens.count, model.tokens[separator].text == "." else {
@@ -196,14 +154,9 @@ private extension AccessibilityIdentifierLocationChecker {
 
     /// 讀取一個識別字，或一個以反引號包住的識別字
     ///
-    /// - Parameters:
-    ///   - model: 原始檔的對照
-    ///   - cursor: 第一個記號的索引
+    /// - Parameter cursor: 第一個記號的索引
     /// - Returns: 名稱與其後第一個記號的索引；第一個記號不是識別字時為 `nil`
-    static func identifierComponent(
-        in model: AccessibilityIdentifierSourceModel,
-        at cursor: Int
-    ) -> (name: String, next: Int)? {
+    func identifierComponent(at cursor: Int) -> (name: String, next: Int)? {
         let tokens = model.tokens
         guard cursor < tokens.count else {
             return nil
@@ -222,15 +175,10 @@ private extension AccessibilityIdentifierLocationChecker {
 
     /// 找出 `typealias <名稱> = <右側>` 的右側記號範圍：從等號之後到宣告結束
     ///
-    /// - Parameters:
-    ///   - model: 原始檔的對照
-    ///   - index: `typealias` 的記號索引
+    /// - Parameter index: `typealias` 的記號索引
     /// - Returns: 右側的記號索引範圍；在下一個宣告開始前找不到等號時為空範圍
     /// - Note: 在括號與角括號之外換行、遇到下一個開啟宣告的關鍵字、`{` 或 `}` 時結束；換行處前後以 `.` 接續同一個名稱時不結束
-    static func aliasTargetRange(
-        in model: AccessibilityIdentifierSourceModel,
-        after index: Int
-    ) -> Range<Int> {
+    func aliasTargetRange(after index: Int) -> Range<Int> {
         let tokens = model.tokens
         var cursor = index + 1
         while cursor < tokens.count, tokens[cursor].text != "=" {
@@ -267,8 +215,8 @@ private extension AccessibilityIdentifierLocationChecker {
     ///
     /// - Parameter text: 記號文字
     /// - Returns: 是宣告關鍵字、`{` 或 `}` 時為 `true`
-    static func isDeclarationBoundary(_ text: String) -> Bool {
-        let isKeyword = AccessibilityIdentifierSourceModel.startKeywords.contains(text)
+    func isDeclarationBoundary(_ text: String) -> Bool {
+        let isKeyword = model.startKeywords.contains(text)
         return isKeyword || text == "{" || text == "}"
     }
 }

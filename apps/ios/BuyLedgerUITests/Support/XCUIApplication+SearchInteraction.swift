@@ -9,7 +9,6 @@ import XCTest
 
 // MARK: - Computed Properties
 
-@MainActor
 extension XCUIApplication {
 
     /// 目前第一個可互動的系統搜尋欄；沒有時為 `nil`
@@ -26,7 +25,6 @@ extension XCUIApplication {
 // MARK: - Internal Method
 
 /// 集中查詢與操作目前前景畫面的搜尋欄
-@MainActor
 extension XCUIApplication {
 
     /// 等待並取得目前前景可互動的系統搜尋欄
@@ -41,7 +39,7 @@ extension XCUIApplication {
         line: UInt = #line
     ) throws(UITestError) -> XCUIElement {
         var field: XCUIElement?
-        let hasField = Polling.wait(timeout: 10) {
+        let hasField = Polling().wait(timeout: 10) {
             field = firstHittableSearchField
             return field != nil
         }
@@ -109,7 +107,7 @@ extension XCUIApplication {
             searchField = try hittableSearchField(file: file, line: line)
         }
         try searchField.dismissKeyboardByReturn(in: self, file: file, line: line)
-        let hasDismissed = Polling.wait(timeout: 5) {
+        let hasDismissed = Polling().wait(timeout: 5) {
             !searchField.hasKeyboardFocus && !keyboards.firstMatch.exists
         }
         guard hasDismissed else {

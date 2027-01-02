@@ -8,7 +8,25 @@
 import Foundation
 
 /// 解析命名空間目錄的原始檔，取得固定值、組出前綴與定義形式違規
-enum AccessibilityIdentifierDeclarationParser {}
+struct AccessibilityIdentifierDeclarationParser {
+
+    // MARK: - Properties
+
+    /// 命名空間目錄的原始檔
+    let files: [AccessibilityIdentifierScanner.SourceFile]
+
+    /// 解析過程累積的結果
+    private var state = ParseState()
+
+    // MARK: - Init
+
+    /// 以命名空間目錄的原始檔建立
+    ///
+    /// - Parameter files: 命名空間目錄的原始檔
+    init(files: [AccessibilityIdentifierScanner.SourceFile]) {
+        self.files = files
+    }
+}
 
 // MARK: - Nested Types
 
@@ -82,24 +100,22 @@ extension AccessibilityIdentifierDeclarationParser {
 
     /// 解析命名空間目錄的原始檔，取得定義清單與定義形式違規
     ///
-    /// - Parameter files: 命名空間目錄的原始檔
     /// - Returns: 定義清單與定義形式違規
-    static func scan(
-        _ files: [AccessibilityIdentifierScanner.SourceFile]
-    ) -> AccessibilityIdentifierScanner.ScanResult {
-        var state = ParseState()
-        state.knownFunctions = declaredFunctions(in: files)
-        for file in files {
-            parse(file, into: &state)
-        }
+    /// - Note: 第一輪只取各所屬型別內宣告過的函式名稱與宣告數，第二輪用它判斷遮蔽與根層重載
+    func scan() -> AccessibilityIdentifierScanner.ScanResult {
+        var declarationPass = self
+        declarationPass.parseFiles()
+        var parsingPass = self
+        parsingPass.state.knownFunctions = declarationPass.state.declaredFunctions
+        parsingPass.parseFiles()
         let definitions = AccessibilityIdentifierScanner.Definitions(
             fileCount: files.count,
-            fixed: state.fixed,
-            prefixes: state.prefixes
+            fixed: parsingPass.state.fixed,
+            prefixes: parsingPass.state.prefixes
         )
         return AccessibilityIdentifierScanner.ScanResult(
             definitions: definitions,
-            violations: state.violations
+            violations: parsingPass.state.violations
         )
     }
 }
@@ -108,31 +124,23 @@ extension AccessibilityIdentifierDeclarationParser {
 
 private extension AccessibilityIdentifierDeclarationParser {
 
-    /// 先解析一輪，取得各所屬型別內宣告過的函式名稱與宣告數，供第二輪判斷遮蔽與根層重載
+    /// 依序解析全部原始檔
     ///
-    /// - Parameter files: 命名空間目錄的原始檔
-    /// - Returns: 以所屬巢狀型別名稱為鍵 (根層為 `nil`)、函式名稱對宣告數的表
     /// - Note: 是否進入某個本體不可依賴解析狀態 (`knownFunctions` 與 `declaredFunctions`)，否則第一輪的名稱表會缺漏
-    static func declaredFunctions(
-        in files: [AccessibilityIdentifierScanner.SourceFile]
-    ) -> [String?: [String: Int]] {
-        var scratch = ParseState()
+    mutating func parseFiles() {
         for file in files {
-            parse(file, into: &scratch)
+            parse(file)
         }
-        return scratch.declaredFunctions
     }
 
     /// 解析一個命名空間原始檔，把固定值、組出前綴與定義形式違規累積進結果
     ///
-    /// - Parameters:
-    ///   - file: 命名空間目錄的原始檔
-    ///   - state: 累積的解析結果
-    static func parse(
-        _ file: AccessibilityIdentifierScanner.SourceFile,
-        into state: inout ParseState
-    ) {
-        let model = AccessibilityIdentifierSourceModel(text: file.text)
+    /// - Parameter file: 命名空間目錄的原始檔
+    mutating func parse(_ file: AccessibilityIdentifierScanner.SourceFile) {
+        let model = AccessibilityIdentifierSourceModel(
+            text: file.text,
+            blankedText: file.blankedText
+        )
         let context = Context(path: file.relativePath, owner: nil, isRootLevel: true)
         guard model.isAligned else {
             state.violations.append(
@@ -148,13 +156,13 @@ private extension AccessibilityIdentifierDeclarationParser {
             return
         }
         let leadingEnd = model.tokens.first?.start ?? model.original.count
-        checkTrivia(in: model, from: 0, to: leadingEnd, context: context, state: &state)
+        checkTrivia(in: model, from: 0, to: leadingEnd, context: context)
         let declarations = model.declarations(
             in: model.tokens.indices,
             endLimit: model.original.count
         )
         for declaration in declarations {
-            analyzeTopLevel(declaration, context: context, state: &state)
+            analyzeTopLevel(declaration, context: context)
         }
     }
 
@@ -165,13 +173,11 @@ private extension AccessibilityIdentifierDeclarationParser {
     ///   - start: 起始位置
     ///   - end: 結束位置，不含
     ///   - context: 所在位置
-    ///   - state: 累積的解析結果
-    static func checkTrivia(
+    mutating func checkTrivia(
         in model: AccessibilityIdentifierSourceModel,
         from start: Int,
         to end: Int,
-        context: Context,
-        state: inout ParseState
+        context: Context
     ) {
         guard model.gap(from: start, to: end) != .trivia else {
             return
@@ -194,11 +200,9 @@ private extension AccessibilityIdentifierDeclarationParser {
     /// - Parameters:
     ///   - declaration: 宣告的記號視圖
     ///   - context: 檔案最外層的位置
-    ///   - state: 累積的解析結果
-    static func analyzeTopLevel(
+    mutating func analyzeTopLevel(
         _ declaration: AccessibilityIdentifierDeclaration,
-        context: Context,
-        state: inout ParseState
+        context: Context
     ) {
         if isImport(declaration) {
             return
@@ -219,20 +223,19 @@ private extension AccessibilityIdentifierDeclarationParser {
                     in: declaration.model,
                     open: declaration.range.lowerBound + shape.openOffset,
                     close: declaration.range.lowerBound + shape.closeOffset,
-                    context: bodyContext,
-                    state: &state
+                    context: bodyContext
                 )
                 return
             }
         }
-        reportForm(declaration, context: context, state: &state)
+        reportForm(declaration, context: context)
     }
 
     /// 宣告是否只是 `import <模組>`
     ///
     /// - Parameter declaration: 宣告的記號視圖
     /// - Returns: 是否為單純的 import
-    static func isImport(_ declaration: AccessibilityIdentifierDeclaration) -> Bool {
+    func isImport(_ declaration: AccessibilityIdentifierDeclaration) -> Bool {
         guard declaration.texts[0] == "import", declaration.isIdentifier(at: 1) else {
             return false
         }
@@ -249,7 +252,7 @@ private extension AccessibilityIdentifierDeclarationParser {
     ///
     /// - Parameter declaration: 宣告的記號視圖
     /// - Returns: 名稱各段與大括號位置；不是這個外觀或大括號之後還有內容時為 `nil`
-    static func containerShape(
+    func containerShape(
         of declaration: AccessibilityIdentifierDeclaration
     ) -> ContainerShape? {
         guard ["extension", "enum"].contains(declaration.texts[0]),
@@ -275,26 +278,18 @@ private extension AccessibilityIdentifierDeclarationParser {
     ///   - open: 開大括號的記號索引
     ///   - close: 閉大括號的記號索引
     ///   - context: 本體所在的位置
-    ///   - state: 累積的解析結果
-    static func parseMembers(
+    mutating func parseMembers(
         in model: AccessibilityIdentifierSourceModel,
         open: Int,
         close: Int,
-        context: Context,
-        state: inout ParseState
+        context: Context
     ) {
         let bodyRange = (open + 1)..<close
         let closeStart = model.tokens[close].start
         let leadingEnd = bodyRange.isEmpty ? closeStart : model.tokens[bodyRange.lowerBound].start
-        checkTrivia(
-            in: model,
-            from: model.tokens[open].end,
-            to: leadingEnd,
-            context: context,
-            state: &state
-        )
+        checkTrivia(in: model, from: model.tokens[open].end, to: leadingEnd, context: context)
         for declaration in model.declarations(in: bodyRange, endLimit: closeStart) {
-            analyzeMember(declaration, context: context, state: &state)
+            analyzeMember(declaration, context: context)
         }
     }
 
@@ -303,17 +298,15 @@ private extension AccessibilityIdentifierDeclarationParser {
     /// - Parameters:
     ///   - declaration: 宣告的記號視圖
     ///   - context: 宣告所在的位置
-    ///   - state: 累積的解析結果
-    static func analyzeMember(
+    mutating func analyzeMember(
         _ declaration: AccessibilityIdentifierDeclaration,
-        context: Context,
-        state: inout ParseState
+        context: Context
     ) {
         if let name = declaredFunctionName(of: declaration) {
             state.declaredFunctions[context.owner, default: [:]][name, default: 0] += 1
         }
         if declaration.texts[0] == "enum" {
-            if parseEnum(declaration, context: context, state: &state) {
+            if parseEnum(declaration, context: context) {
                 return
             }
         } else if declaration.texts[0] == "case" {
@@ -336,11 +329,11 @@ private extension AccessibilityIdentifierDeclarationParser {
             if context.isRootLevel,
                AccessibilityIdentifierScanner.Composer(identifier: shape.name) != nil {
                 if isTemplate(declaration, shape: shape),
-                   !isOverloaded(shape.name, state: state) {
+                   !isOverloaded(shape.name) {
                     return
                 }
             } else if let wrapper = matchWrapper(declaration, shape: shape),
-                      !isShadowed(wrapper.unqualifiedCallee, context: context, state: state) {
+                      !isShadowed(wrapper.unqualifiedCallee, context: context) {
                 state.prefixes.append(
                     AccessibilityIdentifierScanner.Definition(
                         kind: .prefix(wrapper.composer),
@@ -354,14 +347,14 @@ private extension AccessibilityIdentifierDeclarationParser {
                 return
             }
         }
-        reportForm(declaration, context: context, state: &state)
+        reportForm(declaration, context: context)
     }
 
     /// 取出宣告的函式名稱，不論宣告是否符合接受的形式
     ///
     /// - Parameter declaration: 宣告的記號視圖
     /// - Returns: `func` 之後的識別字；宣告本身不是函式 (`func` 出現在大括號之內) 時為 `nil`
-    static func declaredFunctionName(
+    func declaredFunctionName(
         of declaration: AccessibilityIdentifierDeclaration
     ) -> String? {
         guard let funcOffset = declaration.texts.firstIndex(of: "func"),
@@ -377,13 +370,11 @@ private extension AccessibilityIdentifierDeclarationParser {
     /// - Parameters:
     ///   - declaration: 宣告的記號視圖
     ///   - context: 宣告所在的位置
-    ///   - state: 累積的解析結果
     /// - Returns: 外觀符合 `enum <名稱>` 加選用的遵循清單 (只接受 `String`、`Sendable`) 與大括號，
     ///   且名稱不是 `BLAccessibilityID` 時為 `true`
-    static func parseEnum(
+    mutating func parseEnum(
         _ declaration: AccessibilityIdentifierDeclaration,
-        context: Context,
-        state: inout ParseState
+        context: Context
     ) -> Bool {
         guard declaration.count >= 4,
               declaration.isIdentifier(at: 1),
@@ -417,8 +408,7 @@ private extension AccessibilityIdentifierDeclarationParser {
             in: declaration.model,
             open: declaration.range.lowerBound + offset,
             close: declaration.range.lowerBound + close,
-            context: bodyContext,
-            state: &state
+            context: bodyContext
         )
         return true
     }
@@ -429,7 +419,7 @@ private extension AccessibilityIdentifierDeclarationParser {
     ///   - declaration: 宣告的記號視圖
     ///   - context: 宣告所在的位置
     /// - Returns: 在巢狀型別內且外觀符合時為 `true`
-    static func matchCase(
+    func matchCase(
         _ declaration: AccessibilityIdentifierDeclaration,
         context: Context
     ) -> Bool {
@@ -453,7 +443,7 @@ private extension AccessibilityIdentifierDeclarationParser {
     /// - Parameter declaration: 宣告的記號視圖
     /// - Returns: 函式名稱與本體大括號位置；不是這個外觀或大括號之後還有內容時為 `nil`
     /// - Note: 參數區之後必須恰為 `-> String`，`async`、`throws` 與其他回傳型別都不接受
-    static func functionShape(
+    func functionShape(
         of declaration: AccessibilityIdentifierDeclaration
     ) -> FunctionShape? {
         let texts = declaration.texts
@@ -485,7 +475,7 @@ private extension AccessibilityIdentifierDeclarationParser {
     ///   - declaration: 宣告的記號視圖
     ///   - shape: 函式外觀
     /// - Returns: 本體只有一個字串模板與插值內的識別字時為 `true`；多行字串與 raw string 為 `false`
-    static func isTemplate(
+    func isTemplate(
         _ declaration: AccessibilityIdentifierDeclaration,
         shape: FunctionShape
     ) -> Bool {
@@ -511,11 +501,9 @@ private extension AccessibilityIdentifierDeclarationParser {
 
     /// `BLAccessibilityID` 根層是否宣告了不只一個同名函式，含不同參數型別的重載
     ///
-    /// - Parameters:
-    ///   - name: 函式名稱
-    ///   - state: 累積的解析結果
+    /// - Parameter name: 函式名稱
     /// - Returns: 第一輪統計的根層宣告數大於 1 時為 `true`，同名的每一處宣告都不接受
-    static func isOverloaded(_ name: String, state: ParseState) -> Bool {
+    func isOverloaded(_ name: String) -> Bool {
         let rootOwner: String? = nil
         return (state.knownFunctions[rootOwner]?[name] ?? 0) > 1
     }
@@ -527,7 +515,7 @@ private extension AccessibilityIdentifierDeclarationParser {
     ///   - shape: 函式外觀
     /// - Returns: 組字串函式、前綴與未限定呼叫的函式名稱 (限定寫法為 `nil`)；本體不符時為 `nil`
     /// - Note: 未限定的呼叫與參數區內的識別字不可同名
-    static func matchWrapper(
+    func matchWrapper(
         _ declaration: AccessibilityIdentifierDeclaration,
         shape: FunctionShape
     ) -> (
@@ -578,9 +566,8 @@ private extension AccessibilityIdentifierDeclarationParser {
     /// - Parameters:
     ///   - callee: 未限定呼叫的函式名稱；限定寫法為 `nil`
     ///   - context: 宣告所在的位置
-    ///   - state: 累積的解析結果
     /// - Returns: 所屬型別內宣告過同名函式時為 `true`
-    static func isShadowed(_ callee: String?, context: Context, state: ParseState) -> Bool {
+    func isShadowed(_ callee: String?, context: Context) -> Bool {
         guard let callee, let owner = context.owner else {
             return false
         }
@@ -592,11 +579,9 @@ private extension AccessibilityIdentifierDeclarationParser {
     /// - Parameters:
     ///   - declaration: 違規宣告的記號視圖
     ///   - context: 宣告所在的位置
-    ///   - state: 累積的解析結果
-    static func reportForm(
+    mutating func reportForm(
         _ declaration: AccessibilityIdentifierDeclaration,
-        context: Context,
-        state: inout ParseState
+        context: Context
     ) {
         let owner = context.owner ?? "BLAccessibilityID"
         state.violations.append(
@@ -615,14 +600,14 @@ private extension AccessibilityIdentifierDeclarationParser {
     ///
     /// - Parameter declaration: 宣告的記號視圖
     /// - Returns: 第一個不是關鍵字的識別字；`subscript` 與編譯指令取關鍵字本身；找不到時為「(宣告)」
-    static func declaredName(of declaration: AccessibilityIdentifierDeclaration) -> String {
+    func declaredName(of declaration: AccessibilityIdentifierDeclaration) -> String {
         if declaration.texts.contains("subscript") {
             return "subscript"
         }
         if declaration.model.tokens[declaration.range.lowerBound].kind == .directive {
             return declaration.texts[0]
         }
-        let keywords = AccessibilityIdentifierSourceModel.startKeywords
+        let keywords = declaration.model.startKeywords
         let name = declaration.texts.indices.first {
             declaration.isIdentifier(at: $0) && !keywords.contains(declaration.texts[$0])
         }

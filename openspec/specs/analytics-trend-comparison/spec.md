@@ -427,89 +427,88 @@ tests:
 ---
 ### Requirement: Overview and insights figures follow a recorded current date
 
-The overview's month figures (revenue, cost, profit, margin, order count, goal progress, the twelve-month profit trend and their month-over-month deltas), the overview's date subtitle (formatted with the recorded calendar and its time zone), and the insights trend bars, period comparison and order heatmap SHALL be computed against a current date and calendar recorded in the overview feature's state and the insights feature's state respectively. Each feature's reducer SHALL record the date and calendar from the injected date and calendar dependencies. The overview and insights views SHALL NOT read the current date, the calendar, or the time zone themselves, and no production source SHALL read the device's current calendar.
+The overview's month figures (revenue, cost, profit, margin, order count, goal progress, the twelve-month profit trend and their month-over-month deltas), the overview's date subtitle, and the insights trend bars, period comparison and order heatmap SHALL be computed against one current date and one ledger calendar. Each computation SHALL read the current date and the calendar once, from the sources that the screen's store received, when it starts, and SHALL record the date and the time zone it used in the same state as its figures. The overview's date subtitle SHALL be formatted from the recorded date and time zone. The overview and insights views SHALL NOT read the current date, the calendar, or the time zone themselves, and only the composition root of the app SHALL read the device's current calendar.
 
-The recorded date SHALL be refreshed each time the screen's appearance task runs, each time the user retries after a load failure, each time the app returns to the foreground, and each time the system reports a significant time change, such as passing midnight while the app stays in the foreground. Each of these events SHALL replace the recorded date even when one has already been recorded. Between these events the recorded date SHALL NOT change. Whenever the orders, the campaigns, the monthly goal, or the selected insights range change, the figures SHALL be recomputed immediately against the recorded date, without waiting for one of these events. A retry SHALL record the new date before it requests the orders again.
+The figures SHALL be recomputed each time the screen's appearance task runs, each time the user retries after a load failure, each time the app returns to the foreground, each time the system reports a significant time change, such as passing midnight while the app stays in the foreground, and each time the orders, the campaigns, the monthly goal, or the selected insights range change. While the tab of a screen that already shows figures is off screen, these events SHALL NOT recompute the figures at once; `shared-presentation-store` defines the recomputation when the tab comes back. A recomputation SHALL replace the recorded date even when one has already been recorded, and a result computed from older content SHALL NOT replace a newer one. When the calendar settings cannot be used, the computation SHALL keep the calendar of the previous computation, and SHALL show the load failure when there is none.
 
-A load failure SHALL be shown as the failure view with its retry button whether or not a date has been recorded. Otherwise, while no date has been recorded, each screen SHALL show its loading placeholder. It SHALL NOT show the onboarding, the empty state, or figures computed from any other date.
+Until a screen has shown its first content, a load failure SHALL be shown as the failure view with its retry button. After that, a load failure SHALL leave the shown figures, onboarding or empty state in place. Until the first computation has finished, each screen SHALL show its loading placeholder. It SHALL NOT show the onboarding, the empty state, or figures before the orders have been read.
 
-The heatmap's weekday labels SHALL be taken from the recorded calendar localized to the app language, ordered from Monday to Sunday.
+The heatmap's weekday labels SHALL be taken from the ledger calendar localized to the app language, ordered from Monday to Sunday.
 
 #### Scenario: Overview month figures follow the recorded date
 
-- **WHEN** the overview feature has recorded a date
-- **THEN** its month figures count only the orders inside the recorded date's month, and the previous-month comparison uses the month before it
+- **WHEN** the overview computes its figures
+- **THEN** its month figures count only the orders inside the month of the date it records, and the previous-month comparison uses the month before it
 
 ##### Example: one order in each month
 
-- **GIVEN** a recorded date of 2026-05-12 10:00 in a calendar fixed to UTC, and two revenue-attributed orders: one on 2026-05-03 with revenue 1000, one on 2026-04-20 with revenue 800
+- **GIVEN** a current date of 2026-05-12 10:00 in a calendar fixed to UTC, and two revenue-attributed orders: one on 2026-05-03 with revenue 1000, one on 2026-04-20 with revenue 800
 - **WHEN** the overview computes its figures
 - **THEN** this month's revenue is 1000, this month's order count is 1, and the revenue delta is the Decimal 0.25
 
-#### Scenario: Figures follow data changes without changing the recorded date
+#### Scenario: Figures follow data changes
 
-- **WHEN** the orders, the campaigns, the monthly goal, or the insights range change while a date is recorded
-- **THEN** the figures are recomputed against the same recorded date
+- **WHEN** the orders, the campaigns, the monthly goal, or the insights range change while figures are shown and the screen's tab is on screen
+- **THEN** the figures are recomputed from the new content against the current date, without waiting for the screen to appear again, and the previous figures stay on screen until the new ones are ready
 
 ##### Example: a new order in the current month
 
-- **GIVEN** a recorded date of 2026-05-12 10:00 in a calendar fixed to UTC and one revenue-attributed order on 2026-05-03 with revenue 1000
+- **GIVEN** a current date of 2026-05-12 10:00 in a calendar fixed to UTC and one revenue-attributed order on 2026-05-03 with revenue 1000
 - **WHEN** an order on 2026-05-10 with revenue 500 is added to the overview's orders
-- **THEN** this month's revenue is 1500 and the recorded date is still 2026-05-12 10:00
+- **THEN** this month's revenue is 1500
 
 #### Scenario: Figures move to the new month when the app returns to the foreground
 
-- **WHEN** the overview has recorded a date, the app moves to the background, the month changes, and the app returns to the foreground
-- **THEN** the previously recorded date is replaced with the current date when the app becomes active, without the overview's appearance task running again
+- **WHEN** the overview shows figures while its tab is on screen, the app moves to the background, the month changes, and the app returns to the foreground
+- **THEN** the figures are recomputed against the current date when the app becomes active, without the overview's appearance task running again
 
 ##### Example: returning after the month ends
 
-- **GIVEN** a recorded date of 2026-05-31 23:50 in a calendar fixed to UTC, and one revenue-attributed order on 2026-05-31 with revenue 1000
+- **GIVEN** figures computed at 2026-05-31 23:50 in a calendar fixed to UTC, and one revenue-attributed order on 2026-05-31 with revenue 1000
 - **WHEN** the app goes to the background and returns to the foreground at 2026-06-01 00:30
 - **THEN** this month's revenue is 0 and this month's order count is 0, and the 2026-05-31 order counts toward the previous month
 
 #### Scenario: Insights follow a significant time change while on screen
 
 - **WHEN** the insights screen stays on screen in the foreground and the system reports a significant time change
-- **THEN** the recorded date is replaced with the current date without the insights appearance task running again
+- **THEN** the figures are recomputed against the current date without the insights appearance task running again
 
 ##### Example: midnight passes on the thirty-day range
 
-- **GIVEN** the thirty-day range, a recorded date of 2026-05-12 23:50 in a calendar fixed to UTC
+- **GIVEN** the thirty-day range and figures computed at 2026-05-12 23:50 in a calendar fixed to UTC
 - **WHEN** the system reports a significant time change at 2026-05-13 00:00
 - **THEN** the last trend bar is labelled "05/13" instead of "05/12"
 
-#### Scenario: A retry records the date before reloading
+#### Scenario: A retry reads the orders again and uses the date of the retry
 
 - **WHEN** the overview or the insights screen shows a load failure and the user taps retry
-- **THEN** the feature records the current date and then asks the root feature to load the orders again
+- **THEN** the screen returns to its loading placeholder, the orders are read again, and the figures are computed against the date at which the retry's result arrives
 
 ##### Example: retrying the next morning
 
-- **GIVEN** the overview recorded 2026-05-12 10:00 in a calendar fixed to UTC and then showed a load failure
-- **WHEN** the user taps retry at 2026-05-13 09:00
-- **THEN** the recorded date becomes 2026-05-13 09:00 before the refresh request is sent, and the month figures use May 2026
+- **GIVEN** the overview showed a load failure at 2026-05-12 10:00 in a calendar fixed to UTC
+- **WHEN** the user taps retry at 2026-05-13 09:00 and the orders are read
+- **THEN** the recorded date is 2026-05-13 09:00, and the month figures use May 2026
 
-#### Scenario: No figures are shown before a date is recorded
+#### Scenario: No figures are shown before the first computation has finished
 
-- **WHEN** the orders have finished loading but the overview or the insights feature has not recorded a date
-- **THEN** the screen shows its loading placeholder instead of the onboarding, the empty state, or any figure, while a load failure is still shown as the failure view
+- **WHEN** the orders have not been read yet, or the first computation has not finished
+- **THEN** the screen shows its loading placeholder instead of the onboarding, the empty state, or any figure, while a load failure is shown as the failure view
 
-##### Example: loaded orders without a recorded date
+##### Example: what each screen shows
 
-| Load state | Orders | Recorded date | Overview shows | Insights shows |
-| ---------- | ------ | ------------- | -------------- | -------------- |
-| failed | 0 | none | failure view with retry | failure view with retry |
-| loading | 0 | 2026-05-12 10:00 | loading placeholder | loading placeholder |
-| loaded | 3 | none | loading placeholder | loading placeholder |
-| loaded | 0 | none | loading placeholder | loading placeholder |
-| loaded | 0 | 2026-05-12 10:00 | onboarding | empty state |
-| loaded | 3 | 2026-05-12 10:00 | overview figures | analytics |
+| Orders read | Orders | First computation | Overview shows | Insights shows |
+| ----------- | ------ | ----------------- | -------------- | -------------- |
+| failed | none | not started | failure view with retry | failure view with retry |
+| not yet | none | not started | loading placeholder | loading placeholder |
+| yes | 3 | running | loading placeholder | loading placeholder |
+| yes | 0 | not needed | onboarding | empty state |
+| yes | 3 | finished | overview figures | analytics |
 
 #### Scenario: Heatmap weekday labels follow the app language
 
 - **WHEN** the insights heatmap renders its weekday labels
-- **THEN** the labels come from the recorded calendar localized to the app language, starting on Monday
+- **THEN** the labels come from the ledger calendar localized to the app language, starting on Monday
 
 ##### Example: labels per app language
 
@@ -521,217 +520,267 @@ The heatmap's weekday labels SHALL be taken from the recorded calendar localized
 #### Scenario: Views do not read the current date
 
 - **WHEN** the production sources are scanned
-- **THEN** no view type declares an injected dependency, and no source reads the device's current calendar
+- **THEN** no view reads the current date, the calendar or the time zone from the system, and only the composition root reads the device's current calendar
+
+---
+### Requirement: Period-over-period ratios are rounded to ten decimal places
+
+The Dashboard KPI deltas that divide the change by the previous period value, and the Insights trend ratio, SHALL be rounded to ten decimal places with halves rounded away from zero after that division, and before they are presented or compared. The margin delta, which subtracts two margins that are already rounded, SHALL NOT be rounded again. A comparison that is not presented because the previous period is zero SHALL remain absent.
+
+#### Scenario: A negative ratio rounds away from zero
+
+- **GIVEN** a previous period profit of 300 and a current period profit of 100
+- **WHEN** the profit delta is computed
+- **THEN** the delta is `-0.6666666667`
+
+#### Scenario: A ratio that terminates within ten places
+
+- **GIVEN** a previous period revenue of 200 and a current period revenue of 300
+- **WHEN** the revenue delta is computed
+- **THEN** the delta is `0.5`
+
 
 <!-- @trace
-source: palette-analytics-style-compliance
-updated: 2026-10-17
+source: 01-kmp-migration-baseline
+updated: 2026-12-23
 code:
-  - apps/ios/BuyLedgerTests/CustomersFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterCategorySection.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsDateRange.swift
-  - apps/ios/BuyLedgerTests/InsightsStatsTests+Fixtures.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+Scanner.swift
-  - apps/ios/BuyLedgerTests/DashboardStatsTests+Progress.swift
-  - apps/ios/BuyLedgerTests/OrderPercentConversionTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderMerge/orderMergeCandidateSheet_有可合併訂單_顯示候選清單.1.png
-  - apps/ios/BuyLedger/Features/Insights/InsightsCostSegment.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderDetailCardlessView.swift
-  - apps/ios/BuyLedgerTests/InsightsFeatureTests+ScreenState.swift
-  - apps/ios/BuyLedgerTests/CampaignFormattersTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Customers/customersView_一般客戶資料_顯示名次徽章與排行卡.1.png
-  - apps/ios/BuyLedger/Features/Customers/CustomerFormatters.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Customers/customersView_無客戶資料_顯示空狀態.1.png
-  - apps/ios/BuyLedgerTests/InsightsFeatureTests.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLHitTarget.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+Customers.swift
-  - apps/ios/BuyLedger/Features/App/PersistenceFailureView.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardKPITile.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardOngoingCampaignsSection.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLTrend.swift
-  - apps/ios/BuyLedger/Features/Quote/Components/QuoteInputsCard.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Insights/insightsView_已載入無訂單_顯示空狀態.1.png
-  - apps/ios/BuyLedgerTests/DashboardStatsTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+More/settingsView_開啟AI摘要與生物辨識_顯示對應列.1.png
-  - apps/ios/BuyLedger/Features/Orders/OrderPercentConversion.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardRecentOrdersSection.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrdersToolbarContent.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsHeatmapCard.swift
-  - apps/ios/BuyLedgerTests/ColorContrast.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+Dashboard.swift
-  - apps/ios/BuyLedgerTests/InsightsFeatureTests+DateContext.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Charts/BLDonutChart.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario+ViewCases.swift
-  - apps/ios/BuyLedgerTests/DesignSystemSourceScanTests.swift
-  - apps/ios/BuyLedgerTests/FxFormattersTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/MergePhotoTile.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLMetrics.swift
-  - apps/ios/BuyLedgerTests/InsightsFormattersTests.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+Rules.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsFormatters.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/ViewModifiers/BLHeroCardBackground.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderMerge/mergePhotoPickerSheet_七張照片只選部分_顯示未選取照片.1.png
-  - apps/ios/BuyLedger/Features/FX/FxFormatters.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Insights/insightsView_載入中_顯示載入骨架.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Dashboard/dashboardView_載入中_顯示載入骨架.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderMerge/mergePhotoPickerSheet_七張照片選滿上限_顯示已選與未選照片.1.png
-  - apps/ios/BuyLedgerTests/DesignSystemSourceScanTests+Scanner.swift
-  - apps/ios/BuyLedger/Features/Lookups/Components/LookupItemList.swift
-  - apps/ios/BuyLedgerTests/DashboardFeatureTests+DateContext.swift
-  - apps/ios/BuyLedger/Features/Customers/CustomersView.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderDetailNotesView.swift
-  - apps/ios/BuyLedgerTests/ContrastComplianceTests.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/Color+Semantic.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsFeature.swift
-  - apps/ios/BuyLedger/Features/FX/FxView.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignFormatters.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsDateContext.swift
-  - apps/ios/BuyLedger/Features/Quote/QuoteFormatters.swift
-  - apps/ios/BuyLedger/Features/Customers/CustomerRankBadgeStyle.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Images/BLPhotoThumbnail.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignEditView.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderEditPaymentSection.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Tags/BLTagPill.swift
-  - apps/ios/BuyLedger/Features/App/RootFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+More/moreView_預設清單_顯示各入口.1.png
-  - apps/ios/BuyLedgerTests/DesignSystemSourceScanTests+ScaledMetric.swift
-  - apps/ios/BuyLedgerTests/DashboardFormattersTests.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardView.swift
-  - apps/ios/BuyLedgerTests/CustomerFormattersTests.swift
-  - apps/ios/BuyLedgerTests/CampaignListFeatureTests+DateContext.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardFormatters.swift
-  - apps/ios/BuyLedgerTests/DashboardFeatureTests.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+DeepLinks.swift
-  - apps/ios/BuyLedger/Features/Lookups/LookupNameEditorSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderEditFeesSection.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+CampaignDetail.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+More/appLockView_生物辨識解鎖_顯示解鎖鈕.1.png
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLRadius.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLListMetrics.swift
-  - apps/ios/BuyLedger/Features/Customers/CustomersFeature.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Buttons/BLButtonStyle.swift
-  - apps/ios/BuyLedgerTests/FxFeatureTests+CurrencyCodes.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardStats.swift
-  - apps/ios/BuyLedger/Features/Quote/Components/QuoteStatusBanner.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterPaymentMethodSection.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderDetailSummaryView.swift
-  - apps/ios/BuyLedgerTests/CampaignListFeatureTests+VisibleSections.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Images/BLPhotoViewer.swift
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedger/Features/AISummary/AISummaryView.swift
-  - apps/ios/BuyLedger/Features/FX/FxFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderMerge/orderMergeCandidateSheet_無可合併訂單_顯示空狀態.1.png
-  - apps/ios/BuyLedger/Features/FX/Components/FxRatesList.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderEditPercentField.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Components/CampaignSectionList.swift
-  - apps/ios/BuyLedgerTests/InsightsAttributionTests.swift
-  - apps/ios/BuyLedger/Features/Customers/Components/CustomerListRow.swift
-  - apps/ios/BuyLedgerTests/BLTrendTests.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+ViewRules.swift
-  - apps/ios/BuyLedger/Features/Lookups/LookupManagementView.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/MergePhotoPickerSheet.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsCostStructureCard.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderEditPhotosSection.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderDetailContentView.swift
-  - apps/ios/BuyLedgerTests/InsightsHeatmapTests.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Components/CampaignDetailSettlementSection.swift
-  - apps/ios/BuyLedgerTests/DashboardStatsTests+Fixtures.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignEditFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsCategoryCard.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Shared/paymentMethodEditorSheet_編輯既有付款方式_顯示三種旗標.1.png
-  - apps/ios/BuyLedger/Features/Quote/QuoteRateFeature.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+TestValueRules.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderRowView.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrderMerge.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardSummarySection.swift
-  - apps/ios/BuyLedger/Features/App/AppLockView.swift
-  - apps/ios/BuyLedgerTests/CampaignFeatureTests+ReminderIntegration.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Progress/BLProgressView.swift
-  - apps/ios/BuyLedger.xcodeproj/project.pbxproj
-  - apps/ios/BuyLedgerTests/RootFeatureTests+Foreground.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsCampaignProfitCard.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsHeatmap.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsTrendBucket.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderEditSelectionRow.swift
-  - apps/ios/BuyLedgerTests/DesignSystemSourceScanTests+Patterns.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+Fixtures.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Components/CampaignRow.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardDateContext.swift
-  - apps/ios/BuyLedgerTests/CampaignFeatureTests+ReminderRename.swift
-  - apps/ios/BuyLedger/Features/Settings/SettingsView.swift
-  - apps/ios/BuyLedgerTests/CampaignListFeatureTests+RowSummaries.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardHeroCard.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderDetailSourceView.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Charts/BLBarChart.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Shared/aiSummaryView_總結完成_顯示摘要內容.1.png
-  - apps/ios/BuyLedgerTests/DesignSystemSourceScanTests+ScaledMetricScanner.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+Insights.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+Shared.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsCategory.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderSelectableRow.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderDetailItemsView.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignListFeature.swift
-  - apps/ios/BuyLedger/Features/Quote/QuoteView.swift
-  - apps/ios/BuyLedger/Features/Lookups/Components/LookupItemRow.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+More/appLockView_解鎖失敗_顯示失敗訊息與重試鈕.1.png
-  - apps/ios/BuyLedger/Features/Orders/OrdersRegularDetailColumn.swift
-  - apps/ios/BuyLedger/Features/Customers/CustomerRank.swift
-  - apps/ios/BuyLedger/Features/FX/Components/FxStatusBanner.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Components/CampaignDetailDistributionSection.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderEditItemsSection.swift
-  - apps/ios/BuyLedger/Shared/Extensions/Color+Extensions.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLSpacing.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Components/CampaignDetailInfoSection.swift
-  - apps/ios/BuyLedgerTests/DashboardFormattersTests+Summary.swift
-  - apps/ios/BuyLedgerTests/AISummaryFeatureTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Shared/paymentMethodEditorSheet_新增付款方式_顯示空白表單.1.png
+  - CLAUDE.md
+  - README.md
+  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
+  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
+  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
+  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
+  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
+  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
+  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
+  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
+  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
+  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
+  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
+  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
   - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedgerTests/RootFeatureTests+LoadRequests.swift
-  - apps/ios/BuyLedgerTests/CampaignEditFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsStats.swift
-  - apps/ios/BuyLedgerTests/CampaignFeatureTests+FailureTimingFollowUp.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersRegularListColumn.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderEditCostSection.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsStats+Trend.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterDateSection.swift
-  - apps/ios/BuyLedgerTests/CampaignFeatureTests+NameConflict.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Foundations/BLPalette.swift
-  - apps/ios/BuyLedger/Features/Customers/Components/CustomerTopCard.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderDetailCostView.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+More/settingsView_預設偏好_顯示版本與偏好列.1.png
-  - apps/ios/BuyLedgerTests/QuoteFormattersTests.swift
-  - apps/ios/BuyLedgerTests/InsightsStatsTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Insights/insightsView_帶開團資料_顯示每團毛利排行卡.1.png
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardKPITiles.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignListView.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderEditBasicSection.swift
-  - apps/ios/BuyLedgerTests/DashboardStatsTests+Comparison.swift
-  - apps/ios/BuyLedger/Features/App/RootSidebarLayout.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Forms/PaymentMethodEditorSheet.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Shared/aiSummaryView_總結失敗_顯示重試鈕.1.png
-  - apps/ios/BuyLedger/Features/Insights/CampaignProfitRank.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Charts/BLSparkline.swift
-  - apps/ios/BuyLedger/Features/Quote/Components/QuoteBreakdownCard.swift
-  - apps/ios/BuyLedgerTests/InsightsStatsTests+Breakdown.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Dashboard/dashboardView_已載入無訂單_顯示首次使用畫面.1.png
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Progress/BLProgressViewStyle.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrdersCompactListView.swift
-  - apps/ios/BuyLedger/Features/More/MoreView.swift
-  - apps/ios/BuyLedger/Features/AISummary/AISummaryFeature.swift
-  - apps/ios/BuyLedgerTests/CampaignEditFeatureTests+NavigationTitle.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+More.swift
-  - apps/ios/BuyLedgerTests/DashboardFeatureTests+ScreenState.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsTrendCard.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsView.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Cards/BLCard.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderMergeCandidateSheet.swift
-  - apps/ios/BuyLedgerTests/QuoteFeatureTests+CurrencyCodes.swift
-  - apps/ios/BuyLedgerTests/CampaignFeatureTests+Editing.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChip.swift
-  - apps/ios/BuyLedgerTests/ColorContrastTests.swift
+  - apps/ios/README.md
+  - apps/ios/scripts/legacy-store-audit.sh
+  - apps/ios/scripts/upload-testflight.sh
+  - shared/fixtures/parity/README.md
+  - shared/fixtures/parity/campaign-auto-close.json
+  - shared/fixtures/parity/campaign-summary.json
+  - shared/fixtures/parity/customer-rows.json
+  - shared/fixtures/parity/dashboard-stats.json
+  - shared/fixtures/parity/decimal-arithmetic.json
+  - shared/fixtures/parity/fee-entry-resolution.json
+  - shared/fixtures/parity/insights-stats.json
+  - shared/fixtures/parity/order-summary.json
+  - shared/fixtures/parity/quote-pricing.json
+  - shared/fixtures/parity/revenue-attribution.json
+-->
+
+---
+### Requirement: The monthly goal percentage is computed exactly and truncated
+
+The overview SHALL show the progress toward the monthly profit goal as a whole percentage computed with decimal arithmetic: the month's profit multiplied by 100 and divided by the goal, with the fraction discarded, limited to the range from 0 to 100. The percentage SHALL NOT be derived from a floating-point ratio; a floating-point ratio MAY be used only for the length of the progress bar. When no goal is set, the percentage SHALL be 0.
+
+#### Scenario: A whole percentage is not reported one lower
+
+- **GIVEN** a monthly goal of 10,000 and a profit of 2,900 this month
+- **WHEN** the overview computes the goal percentage
+- **THEN** the percentage is 29
+
+#### Scenario: Goal percentages at the boundaries
+
+- **WHEN** the overview computes the goal percentage for each row of the example
+- **THEN** it shows the listed percentage
+
+##### Example: goal percentages
+
+| Profit | Goal | Percentage | Notes |
+| ------ | ---- | ---------- | ----- |
+| 5,700 | 10,000 | 57 | the exact value is a whole percentage |
+| 999 | 1,000 | 99 | 99.9% is truncated, not rounded up |
+| 1 | 3 | 33 | the quotient does not terminate |
+| 2,000 | 1,000 | 100 | limited to 100 |
+| -500 | 1,000 | 0 | a loss shows no progress |
+| 2,000 | 0 | 0 | no goal is set |
+
+<!-- @trace
+source: 01-kmp-migration-baseline
+updated: 2026-12-23
+code:
+  - CLAUDE.md
+  - README.md
+  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
+  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
+  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
+  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
+  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
+  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
+  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
+  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
+  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
+  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
+  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
+  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
+  - apps/ios/CLAUDE.md
+  - apps/ios/README.md
+  - apps/ios/scripts/legacy-store-audit.sh
+  - apps/ios/scripts/upload-testflight.sh
+  - shared/fixtures/parity/README.md
+  - shared/fixtures/parity/campaign-auto-close.json
+  - shared/fixtures/parity/campaign-summary.json
+  - shared/fixtures/parity/customer-rows.json
+  - shared/fixtures/parity/dashboard-stats.json
+  - shared/fixtures/parity/decimal-arithmetic.json
+  - shared/fixtures/parity/fee-entry-resolution.json
+  - shared/fixtures/parity/insights-stats.json
+  - shared/fixtures/parity/order-summary.json
+  - shared/fixtures/parity/quote-pricing.json
+  - shared/fixtures/parity/revenue-attribution.json
 -->

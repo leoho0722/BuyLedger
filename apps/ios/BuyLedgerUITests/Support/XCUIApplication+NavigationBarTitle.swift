@@ -11,7 +11,6 @@ import XCTest
 // MARK: - Internal Method
 
 /// 依目前畫面顯示的標題查詢系統導覽列
-@MainActor
 extension XCUIApplication {
 
     /// 判斷任一導覽列中是否有指定標題可見
@@ -50,7 +49,7 @@ extension XCUIApplication {
     ///   - timeout: 等待導覽列出現的秒數
     /// - Returns: 導覽列是否在逾時前出現
     func waitForNavigationBarTitle(_ title: String, timeout: TimeInterval = 10) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             navigationBar(containingTitle: title).exists
         }
     }

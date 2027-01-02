@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
-import ComposableArchitecture
+import LeoKit
 import SwiftUI
 
 /// 詳情的訂單來源、商品類別與開團卡片
@@ -26,8 +26,8 @@ struct OrderDetailSourceView: View {
 
     /// 畫面骨架，內容由下方的具名區段組成
     var body: some View {
-        BLCard {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 infoPair(title: "orders.detail.label.orderSource") {
                     orderSource
                 }
@@ -80,17 +80,17 @@ private extension OrderDetailSourceView {
         title: LocalizedStringKey,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: BLSpacing.small) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
             Text(title)
-                .font(BLTypographyStyle.footnote.font.weight(.semibold))
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote.weight(.semibold))
+                .foregroundStyle(LKColor.textSecondary)
                 .textCase(.uppercase)
 
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .foregroundStyle(.blLabel)
+                .font(LKFont.subhead.weight(.semibold))
+                .foregroundStyle(LKColor.textPrimary)
                 .textSelection(.enabled)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -100,14 +100,9 @@ private extension OrderDetailSourceView {
 // MARK: - Preview
 
 #Preview("詳情的訂單來源、商品類別與開團卡片") {
-    let detail = OrderDetailFeature.State(
-        orderID: LedgerOrder.sampleOrders[0].id,
-        orders: SharedReader(value: LedgerOrder.sampleOrders)
-    )
-
     OrderDetailSourceView(
-        campaignNamesText: detail.campaignNamesText,
-        categoriesText: detail.categoriesText,
-        orderSourceText: detail.orderSourceText
+        campaignNamesText: nil,
+        categoriesText: "美妝、服飾",
+        orderSourceText: "蝦皮"
     )
 }

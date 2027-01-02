@@ -19,7 +19,7 @@ struct DependencyScanViolationCase: Sendable {
     /// 假設片段所在的相對路徑，決定哪些規則適用
     let relativePath: String
 
-    /// App 正式程式碼或單元測試；決定各規則是否適用
+    /// 片段屬於哪一棵目錄，決定各規則是否適用
     let sourceTree: DependencySourceTree
 
     /// 此案例要驗證的掃描規則

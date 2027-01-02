@@ -1,0 +1,122 @@
+//
+//  OrderEditStoreFactory.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2026/12/25.
+//
+
+import BuyLedgerShared
+import BuyLedgerSharedPresentation
+
+/// 建立訂單編輯表單的共用 Store 與承接它的 handle
+struct OrderEditStoreFactory: Sendable {
+
+    // MARK: - Properties
+
+    /// 建立一個新的 handle，Store 建立時就開始讀取訂單與主檔
+    ///
+    /// - Parameter seed: 開啟表單的方式：新增、編輯、合併確認或還原草稿
+    /// - Returns: 新的 handle，由移除表單的父層關閉
+    var make: Make
+}
+
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension OrderEditStoreFactory {
+
+    /// 以共用物件建立正式的工廠，每次建立都使用同一個共用資料庫
+    ///
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(
+            make: { seed in
+                let handle = SharedStoreHandle(
+                    source: Source(environment.object.makeOrderEditStore(seed: seed))
+                )
+                // 讀取完成得夠快時，第一份狀態就可以編輯，不會再有「讀取中變成可以編輯」的改變
+                handle.host.focusedField = handle.host.viewState.initialFocus
+                return handle
+            }
+        )
+    }
+}
+
+private extension OrderEditStoreFactory.Source {
+
+    /// 把共用 Store 的成員接成宿主的入口
+    ///
+    /// - Parameter store: 訂單編輯表單的共用 Store
+    init(_ store: SharedPresentation.orderedit.OrderEditStore) {
+        let reader = SharedFieldReader(screenName: "訂單編輯表單")
+        self.init(
+            state: store.state,
+            outputSequence: store.outputSequence,
+            currentState: {
+                store.currentState()
+            },
+            makeViewState: { OrderEditViewState($0, reader: reader) },
+            send: { store.send(intent: $0) },
+            takeOutputs: {
+                store.takeOutputs().map { OrderEditViewOutput($0) }
+            },
+            close: { store.close() }
+        )
+    }
+}
+
+// MARK: - Nested Types
+
+extension OrderEditStoreFactory {
+
+    /// 訂單編輯表單的 handle 型別
+    typealias Handle = SharedStoreHandle<
+        OrderEditViewState,
+        any SharedPresentation.orderedit.OrderEditIntent,
+        OrderEditViewOutput
+    >
+
+    /// 訂單編輯表單的宿主型別
+    typealias Host = SharedStoreHost<
+        OrderEditViewState,
+        any SharedPresentation.orderedit.OrderEditIntent,
+        OrderEditViewOutput
+    >
+
+    /// 訂單編輯表單宿主的 Store 入口型別
+    typealias Source = SharedStoreSource<
+        OrderEditViewState,
+        any SharedPresentation.orderedit.OrderEditIntent,
+        OrderEditViewOutput
+    >
+
+    /// `make` 的函式型別
+    typealias Make = @MainActor @Sendable (
+        _ seed: any SharedPresentation.orderedit.OrderEditSeed
+    ) -> Handle
+
+    /// 表單把使用者的操作交給共用 Store 的函式型別
+    typealias Send = @MainActor (
+        _ intent: any SharedPresentation.orderedit.OrderEditIntent
+    ) -> Void
+}
+
+// MARK: - Computed Properties
+
+#if DEBUG
+
+extension OrderEditStoreFactory {
+
+    /// Preview 顯示固定的表單，不建立 Store 也不需要資料庫
+    static var previewValue: Self {
+        assert(
+            RuntimeEnvironment().allowsPreviewStub,
+            "OrderEditStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
+        )
+        return Self(
+            make: { _ in Handle(fixed: .sample) }
+        )
+    }
+}
+
+#endif

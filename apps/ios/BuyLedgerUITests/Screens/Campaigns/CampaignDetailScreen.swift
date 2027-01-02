@@ -41,6 +41,27 @@ extension CampaignDetailScreen {
             .waitForExistence(timeout: timeout)
     }
 
+    /// 等待提醒的成功提示出現
+    ///
+    /// - Parameter timeout: 等待提示出現的秒數
+    /// - Returns: 提示是否在逾時前出現
+    /// - Note: 提示幾秒後自動消失，要在確認其他內容之前先呼叫
+    func hasReminderFeedback(timeout: TimeInterval = 10) -> Bool {
+        app.descendants(matching: .any)[BLAccessibilityID.Campaigns.reminderFeedback]
+            .firstMatch
+            .waitForExistence(timeout: timeout)
+    }
+
+    /// 等待提醒的成功提示自己消失
+    ///
+    /// - Parameter timeout: 等待提示消失的秒數，要比顯示的時間長
+    /// - Returns: 提示是否在逾時前消失
+    func waitForReminderFeedbackToDisappear(timeout: TimeInterval = 15) -> Bool {
+        app.descendants(matching: .any)[BLAccessibilityID.Campaigns.reminderFeedback]
+            .firstMatch
+            .waitForNonExistence(timeout: timeout)
+    }
+
     /// 沿用結算數值列的讀法取得已收金額
     ///
     /// - Returns: 已收金額的 accessibility value；數值列不存在時為 `nil`
@@ -305,7 +326,7 @@ extension CampaignDetailScreen {
     /// - Parameter timeout: 等待 alert 出現的秒數
     /// - Returns: alert 是否在逾時前出現
     func waitForSettleConfirmation(timeout: TimeInterval = 5) -> Bool {
-        app.alertPresented(timeout: timeout)
+        app.hasAlert(timeout: timeout)
     }
 
     /// 點結團確認 alert 的取消按鈕
@@ -323,7 +344,7 @@ extension CampaignDetailScreen {
     /// - Parameter timeout: 等待 alert 出現的秒數
     /// - Returns: alert 是否在逾時前出現
     func waitForDeleteConfirmation(timeout: TimeInterval = 5) -> Bool {
-        app.alertPresented(timeout: timeout)
+        app.hasAlert(timeout: timeout)
     }
 
     /// 等待刪除確認 alert 收回
@@ -331,7 +352,7 @@ extension CampaignDetailScreen {
     /// - Parameter timeout: 等待 alert 消失的秒數
     /// - Returns: alert 是否在逾時前消失
     func waitForDeleteConfirmationDismissal(timeout: TimeInterval = 5) -> Bool {
-        app.alertDismissed(timeout: timeout)
+        app.waitForAlertDismissal(timeout: timeout)
     }
 
     /// 點刪除確認 alert 的破壞性刪除按鈕
@@ -359,7 +380,7 @@ extension CampaignDetailScreen {
     /// - Parameter timeout: 等待 alert 消失的秒數
     /// - Returns: alert 是否在逾時前消失
     func waitForConfirmationDismissal(timeout: TimeInterval = 5) -> Bool {
-        app.alertDismissed(timeout: timeout)
+        app.waitForAlertDismissal(timeout: timeout)
     }
 
     /// 從詳情的導覽列返回開團列表，避免點到 iPad 側邊欄的返回鍵

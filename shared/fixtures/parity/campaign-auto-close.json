@@ -1,0 +1,226 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "status" : "ongoing"
+      },
+      "input" : {
+        "campaign" : {
+          "closeDateEpochMillis" : 1775817000000,
+          "id" : "1",
+          "name" : "Spring",
+          "notes" : "",
+          "openDateEpochMillis" : 1767196800000,
+          "settledDateEpochMillis" : null,
+          "status" : "ongoing"
+        },
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1775836799999,
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "ongoing until the close date ends in Taipei"
+    },
+    {
+      "expected" : {
+        "status" : "closed"
+      },
+      "input" : {
+        "campaign" : {
+          "closeDateEpochMillis" : 1775817000000,
+          "id" : "1",
+          "name" : "Spring",
+          "notes" : "",
+          "openDateEpochMillis" : 1767196800000,
+          "settledDateEpochMillis" : null,
+          "status" : "ongoing"
+        },
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1775836800000,
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "closed when the next day starts in Taipei"
+    },
+    {
+      "expected" : {
+        "status" : "ongoing"
+      },
+      "input" : {
+        "campaign" : {
+          "closeDateEpochMillis" : 1775871000000,
+          "id" : "1",
+          "name" : "Spring",
+          "notes" : "",
+          "openDateEpochMillis" : 1767196800000,
+          "settledDateEpochMillis" : null,
+          "status" : "ongoing"
+        },
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1775890799999,
+        "timeZone" : "America/Los_Angeles"
+      },
+      "name" : "ongoing until the close date ends in Los Angeles"
+    },
+    {
+      "expected" : {
+        "status" : "closed"
+      },
+      "input" : {
+        "campaign" : {
+          "closeDateEpochMillis" : 1775871000000,
+          "id" : "1",
+          "name" : "Spring",
+          "notes" : "",
+          "openDateEpochMillis" : 1767196800000,
+          "settledDateEpochMillis" : null,
+          "status" : "ongoing"
+        },
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1775890800000,
+        "timeZone" : "America/Los_Angeles"
+      },
+      "name" : "closed when the next day starts in Los Angeles"
+    },
+    {
+      "expected" : {
+        "status" : "ongoing"
+      },
+      "input" : {
+        "campaign" : {
+          "closeDateEpochMillis" : 1775752200000,
+          "id" : "1",
+          "name" : "Spring",
+          "notes" : "",
+          "openDateEpochMillis" : 1767196800000,
+          "settledDateEpochMillis" : null,
+          "status" : "ongoing"
+        },
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1775804400000,
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "same instants are still the close date in Taipei"
+    },
+    {
+      "expected" : {
+        "status" : "closed"
+      },
+      "input" : {
+        "campaign" : {
+          "closeDateEpochMillis" : 1775752200000,
+          "id" : "1",
+          "name" : "Spring",
+          "notes" : "",
+          "openDateEpochMillis" : 1767196800000,
+          "settledDateEpochMillis" : null,
+          "status" : "ongoing"
+        },
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1775804400000,
+        "timeZone" : "America/Los_Angeles"
+      },
+      "name" : "same instants are the next day in Los Angeles"
+    },
+    {
+      "expected" : {
+        "status" : "ongoing"
+      },
+      "input" : {
+        "campaign" : {
+          "closeDateEpochMillis" : 1772956800000,
+          "id" : "1",
+          "name" : "Spring",
+          "notes" : "",
+          "openDateEpochMillis" : 1767196800000,
+          "settledDateEpochMillis" : null,
+          "status" : "ongoing"
+        },
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1773039599999,
+        "timeZone" : "America/Los_Angeles"
+      },
+      "name" : "ongoing until a day of 23 hours ends"
+    },
+    {
+      "expected" : {
+        "status" : "closed"
+      },
+      "input" : {
+        "campaign" : {
+          "closeDateEpochMillis" : 1772956800000,
+          "id" : "1",
+          "name" : "Spring",
+          "notes" : "",
+          "openDateEpochMillis" : 1767196800000,
+          "settledDateEpochMillis" : null,
+          "status" : "ongoing"
+        },
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1773039600000,
+        "timeZone" : "America/Los_Angeles"
+      },
+      "name" : "closed after a day of 23 hours"
+    },
+    {
+      "expected" : {
+        "status" : "ongoing"
+      },
+      "input" : {
+        "campaign" : {
+          "closeDateEpochMillis" : 1793516400000,
+          "id" : "1",
+          "name" : "Spring",
+          "notes" : "",
+          "openDateEpochMillis" : 1767196800000,
+          "settledDateEpochMillis" : null,
+          "status" : "ongoing"
+        },
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1793606399999,
+        "timeZone" : "America/Los_Angeles"
+      },
+      "name" : "ongoing until a day of 25 hours ends"
+    },
+    {
+      "expected" : {
+        "status" : "ongoing"
+      },
+      "input" : {
+        "campaign" : {
+          "closeDateEpochMillis" : null,
+          "id" : "1",
+          "name" : "Spring",
+          "notes" : "",
+          "openDateEpochMillis" : 1767196800000,
+          "settledDateEpochMillis" : null,
+          "status" : "ongoing"
+        },
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1798689600000,
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "ongoing without a close date"
+    },
+    {
+      "expected" : {
+        "status" : "closed"
+      },
+      "input" : {
+        "campaign" : {
+          "closeDateEpochMillis" : 1775817000000,
+          "id" : "1",
+          "name" : "Spring",
+          "notes" : "",
+          "openDateEpochMillis" : 1767196800000,
+          "settledDateEpochMillis" : null,
+          "status" : "closed"
+        },
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1775016000000,
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "closed before the close date stays closed"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "campaign-auto-close"
+}

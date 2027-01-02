@@ -5,12 +5,11 @@
 //  Created by Leo Ho on 2026/9/27.
 //
 
-import ComposableArchitecture
 import Foundation
 import LKAIKit
 import OSLog
 
-/// AI 摘要串流與 API 金鑰讀取入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// AI 摘要的串流入口；`init(sessionConfiguration:)` 建立正式實作
 struct AISummaryService: Sendable {
 
     // MARK: - Properties
@@ -21,20 +20,39 @@ struct AISummaryService: Sendable {
     ///   - prompt: 已組好的商品明細總結指令
     ///   - provider: 產生摘要的 AI 供應商
     ///   - model: 供應商的模型名稱
-    ///   - apiKey: 供應商的 API 金鑰
+    ///   - credential: 送給供應商的憑證
     /// - Returns: 文字片段的串流，依序接起來就是完整摘要
-    /// - Note: 迭代摘要串流時，金鑰無效或沒有權限會丟出 `.invalidKey`；傳輸失敗會丟出
-    ///   `.transport(underlying:)`；其他錯誤依 LKAIKit 的錯誤種類轉成 `APIError`；
+    /// - Note: 迭代摘要串流時，憑證無效會丟出 `.invalidKey`；憑證有效但沒有權限會丟出
+    ///   `.permissionDenied`；傳輸失敗會丟出 `.transport(underlying:)`；其他錯誤依 LKAIKit 的錯誤種類轉成 `APIError`；
     ///   呼叫被取消時正常結束，不丟出錯誤
     /// - Note: Service 內建立的 `Task` 只為把 LKAIKit 串流接到回傳的 `AsyncThrowingStream`，
     ///   生命週期只由 `onTermination` 取消，不另外保存
     var streamSummary: StreamSummary
+}
 
-    /// 讀取指定供應商的 API 金鑰
+// MARK: - Init
+
+extension AISummaryService {
+
+    /// 建立正式實作，經 LKAIKit 呼叫供應商串流摘要；不跟隨轉址，也不使用快取
     ///
-    /// - Parameter provider: 要讀取金鑰的 AI 供應商
-    /// - Returns: 設定的 API 金鑰，未設定時回傳 `nil`
-    var apiKey: APIKey
+    /// - Parameter sessionConfiguration: 送出請求的連線設定，快取會被關閉；正式 App 使用預設值，
+    ///   摘要內容與 cookie 都不寫入磁碟
+    init(sessionConfiguration: URLSessionConfiguration = .ephemeral) {
+        sessionConfiguration.urlCache = nil
+        let urlSession = URLSession(
+            configuration: sessionConfiguration,
+            delegate: RedirectRefusingDelegate(),
+            delegateQueue: nil
+        )
+        self.init(
+            streamSummary: { prompt, provider, model, credential in
+                provider
+                    .makeClient(credential: credential, urlSession: urlSession)
+                    .streamSummary(prompt: prompt, model: model)
+            }
+        )
+    }
 }
 
 // MARK: - Nested Types
@@ -46,64 +64,20 @@ extension AISummaryService {
         _ prompt: String,
         _ provider: AISummaryProvider,
         _ model: String,
-        _ apiKey: String
+        _ credential: AISummaryCredential
     ) -> AsyncThrowingStream<String, any Error>
-
-    /// `apiKey` 的函式型別
-    typealias APIKey = @Sendable (_ provider: AISummaryProvider) -> String?
 }
 
-// MARK: - DependencyKey
+// MARK: - Computed Properties
 
-extension AISummaryService: DependencyKey {
+#if DEBUG
 
-    /// 正式 App 經注入的 `URLSession` 呼叫 LKAIKit 串流摘要，並從設定來源讀取金鑰
-    ///
-    /// - Note: 必須是 computed property，測試以 `withDependencies` 換掉 `urlSession` 與設定來源
-    static var liveValue: Self {
-        @Dependency(\.urlSession) var urlSession
-        @Dependency(\.appConfigurationStore) var configurationStore
+extension AISummaryService {
 
-        return Self(
-            streamSummary: { prompt, provider, model, apiKey in
-                // 新增供應商時在這裡加對應的 case；Haiku 5.5 沒有伺服器端的拒答備援，
-                // 拒答備援維持預設的 `.disabled`
-                let client: any LKAIChatClientProtocol
-                switch provider {
-                case .anthropic:
-                    client = LKAnthropicClient(apiKey: apiKey, urlSession: urlSession)
-                }
-
-                // maxOutputTokens 是 Anthropic 必填；Haiku 5.5 的 thinking 計入此上限，
-                // 實際長度由 30 秒整體上限決定
-                let request = LKAIChatRequest(
-                    model: model,
-                    messages: [LKAIMessage(role: .user, text: prompt)],
-                    maxOutputTokens: 16_000
-                )
-
-                return AsyncThrowingStream<String, any Error> { continuation in
-                    let task = Task {
-                        await Self.relay(client.stream(request), to: continuation)
-                    }
-
-                    continuation.onTermination = { _ in
-                        task.cancel()
-                    }
-                }
-            },
-            apiKey: {
-                configurationStore.string(forKey: $0.apiKeyConfigurationKey)
-            }
-        )
-    }
-
-    #if DEBUG
-
-    /// Preview 使用固定的 Markdown 摘要與 API 金鑰
+    /// Preview 使用固定的 Markdown 摘要
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "AISummaryService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(
@@ -121,48 +95,83 @@ extension AISummaryService: DependencyKey {
                     }
                     continuation.finish()
                 }
-            },
-            apiKey: { _ in "preview-stub-key" }
-        )
-    }
-
-    #endif
-
-    /// 測試預設值；每個 closure 都必須由測試明確覆寫
-    static var testValue: Self {
-        let emptyStream = AsyncThrowingStream<String, any Error> {
-            $0.finish()
-        }
-
-        return Self(
-            streamSummary: unimplemented(
-                "AISummaryService.streamSummary",
-                placeholder: emptyStream
-            ),
-            apiKey: unimplemented("AISummaryService.apiKey", placeholder: nil)
+            }
         )
     }
 }
 
+#endif
+
 // MARK: - Private Method
 
-private extension AISummaryService {
+private extension AISummaryProvider {
 
-    /// 把 LKAIKit 的串流事件轉成摘要文字片段，依序交給 `continuation` 並在結束或失敗時收尾
+    /// 建立這個供應商的用戶端，憑證依種類放進不同的請求標頭
     ///
     /// - Parameters:
-    ///   - stream: LKAIKit 回傳的對話事件串流
-    ///   - continuation: 摘要文字串流的 continuation
+    ///   - credential: 送給供應商的憑證
+    ///   - urlSession: 送出請求的 `URLSession`
+    /// - Returns: 供應商的用戶端
+    func makeClient(
+        credential: AISummaryCredential,
+        urlSession: URLSession
+    ) -> any LKAIChatClientProtocol {
+        // 新增供應商時在這裡加對應的 case
+        // 拒答備援維持預設的 `.disabled`：備援會改用選單以外、使用者沒有選擇的模型
+        switch self {
+        case .anthropic:
+            switch credential {
+            case .accessToken(let token):
+                return LKAnthropicClient(accessToken: token, urlSession: urlSession)
+
+            case .apiKey(let key):
+                return LKAnthropicClient(apiKey: key, urlSession: urlSession)
+            }
+        }
+    }
+}
+
+private extension LKAIChatClientProtocol {
+
+    /// 送出摘要請求，把供應商的回覆接到回傳的串流
+    ///
+    /// - Parameters:
+    ///   - prompt: 已組好的商品明細總結指令
+    ///   - model: 供應商的模型名稱
+    /// - Returns: 文字片段的串流，依序接起來就是完整摘要
+    func streamSummary(prompt: String, model: String) -> AsyncThrowingStream<String, any Error> {
+        // maxOutputTokens 是 Anthropic 必填；選單中每個模型的 thinking 都計入此上限，
+        // 實際長度由 30 秒整體上限決定
+        let request = LKAIChatRequest(
+            model: model,
+            messages: [LKAIMessage(role: .user, text: prompt)],
+            maxOutputTokens: 16_000
+        )
+
+        return AsyncThrowingStream<String, any Error> { continuation in
+            let task = Task {
+                await stream(request).relaySummary(to: continuation)
+            }
+
+            continuation.onTermination = { _ in
+                task.cancel()
+            }
+        }
+    }
+}
+
+private extension LKAIChatStream {
+
+    /// 把串流事件轉成摘要文字片段，依序交給 `continuation` 並在結束或失敗時收尾
+    ///
+    /// - Parameter continuation: 摘要文字串流的 continuation
     /// - Note: 收到結束事件即結束；結束原因不是完成時只記錄原因到診斷紀錄，不記錄內容
-    /// - Note: 失敗先依錯誤種類記錄不含網址的摘要，再依 `apiError(from:)` 轉成 `APIError`；
+    /// - Note: 失敗先記錄錯誤的種類，再依 `LKAIError.apiError` 轉成 `APIError`；
     ///   呼叫被取消 (如 sheet 關閉) 視為正常結束
-    static func relay(
-        _ stream: LKAIChatStream,
-        to continuation: AsyncThrowingStream<String, any Error>.Continuation
-    ) async {
+    func relaySummary(to continuation: AsyncThrowingStream<String, any Error>.Continuation) async {
         // 一般 `do` 推不出 `LKAIError`，`catch` 會拿到 `any Error`，所以明確標註 typed throws
         do throws(LKAIError) {
-            for try await event in stream {
+            for try await event in self {
                 switch event {
                 case .textDelta(let text):
                     if !text.isEmpty {
@@ -183,71 +192,26 @@ private extension AISummaryService {
             }
             continuation.finish()
         } catch {
-            Self.logFailure(of: error)
-            if let mappedError = Self.apiError(from: error) {
+            error.logSummaryFailure()
+            if let mappedError = error.apiError {
                 continuation.finish(throwing: mappedError)
             } else {
                 continuation.finish()
             }
         }
     }
+}
 
-    /// 依錯誤種類記錄串流失敗的摘要，只記種類名稱與不含網址的細節
-    ///
-    /// - Parameter error: LKAIKit 丟出的錯誤
-    /// - Note: 為什麼是 `static`：呼叫點在 `liveValue` 建立的 closure 內，沒有實例可用
-    /// - Note: `.transport` 只記 `URLError` 的代碼，`URLError` 的描述含完整請求網址
-    /// - Note: `.invalidResponse` 的原因可能包住含網址的錯誤，只記種類名稱
-    /// - Note: `.invalidRequest` 與 `.refused` 的細節可能引用使用者內容，標為 private
-    /// - Note: 呼叫被取消不是失敗，不記錄
-    static func logFailure(of error: LKAIError) {
-        let logger = AppLogger.inference
-        switch error {
-        case .cancelled:
-            break
+private extension LKAIError {
 
+    /// 對應的 `APIError`；呼叫被取消時為 `nil`，由呼叫端視為正常結束
+    var apiError: APIError? {
+        switch self {
         case .invalidAPIKey:
-            logger.error("AI 摘要串流失敗：invalidAPIKey")
+            .invalidKey
 
         case .permissionDenied:
-            logger.error("AI 摘要串流失敗：permissionDenied")
-
-        case .rateLimited:
-            logger.error("AI 摘要串流失敗：rateLimited")
-
-        case .quotaExceeded:
-            logger.error("AI 摘要串流失敗：quotaExceeded")
-
-        case .serviceUnavailable:
-            logger.error("AI 摘要串流失敗：serviceUnavailable")
-
-        case .invalidRequest(let message):
-            logger.error("AI 摘要串流失敗：invalidRequest，細節 \(message ?? "無", privacy: .private)")
-
-        case .refused(let detail):
-            logger.error("AI 摘要串流失敗：refused，細節 \(detail ?? "無", privacy: .private)")
-
-        case .transport(let underlying):
-            logger.error(
-                "AI 摘要串流失敗：transport，URLError 代碼 \(underlying.code.rawValue, privacy: .public)"
-            )
-
-        case .invalidResponse:
-            logger.error("AI 摘要串流失敗：invalidResponse")
-
-        @unknown default:
-            logger.error("AI 摘要串流失敗：unknown")
-        }
-    }
-
-    /// 把 LKAIKit 的錯誤轉成 App 的 `APIError`
-    ///
-    /// - Parameter error: LKAIKit 丟出的錯誤
-    /// - Returns: 對應的 `APIError`；呼叫被取消時為 `nil`，由呼叫端視為正常結束
-    static func apiError(from error: LKAIError) -> APIError? {
-        switch error {
-        case .invalidAPIKey, .permissionDenied:
-            .invalidKey
+            .permissionDenied
 
         case .quotaExceeded:
             .quotaExceeded
@@ -268,7 +232,7 @@ private extension AISummaryService {
             .transport(underlying: urlError as NSError)
 
         case .invalidResponse:
-            .decoding(underlying: error as NSError)
+            .decoding(underlying: self as NSError)
 
         case .cancelled:
             nil
@@ -277,15 +241,50 @@ private extension AISummaryService {
             .apiError(code: "unknown")
         }
     }
-}
 
-// MARK: - DependencyValues
+    /// 記錄串流失敗的種類，不記錄供應商的說明、提示內容或模型回覆
+    ///
+    /// - Note: `.transport` 只記 `URLError` 的代碼，`URLError` 的描述含完整請求網址
+    /// - Note: `.invalidRequest`、`.refused` 與 `.invalidResponse` 帶的文字可能引用使用者內容或網址，
+    ///   只記種類名稱
+    /// - Note: 呼叫被取消不是失敗，不記錄
+    func logSummaryFailure() {
+        let logger = AppLogger.inference
+        switch self {
+        case .cancelled:
+            break
 
-extension DependencyValues {
+        case .invalidAPIKey:
+            logger.error("AI 摘要串流失敗：invalidAPIKey")
 
-    /// 供 reducer 以 `@Dependency(\.aiSummaryService)` 取得的 AI Summary Service
-    var aiSummaryService: AISummaryService {
-        get { self[AISummaryService.self] }
-        set { self[AISummaryService.self] = newValue }
+        case .permissionDenied:
+            logger.error("AI 摘要串流失敗：permissionDenied")
+
+        case .rateLimited:
+            logger.error("AI 摘要串流失敗：rateLimited")
+
+        case .quotaExceeded:
+            logger.error("AI 摘要串流失敗：quotaExceeded")
+
+        case .serviceUnavailable:
+            logger.error("AI 摘要串流失敗：serviceUnavailable")
+
+        case .invalidRequest:
+            logger.error("AI 摘要串流失敗：invalidRequest")
+
+        case .refused:
+            logger.error("AI 摘要串流失敗：refused")
+
+        case .transport(let underlying):
+            logger.error(
+                "AI 摘要串流失敗：transport，URLError 代碼 \(underlying.code.rawValue, privacy: .public)"
+            )
+
+        case .invalidResponse:
+            logger.error("AI 摘要串流失敗：invalidResponse")
+
+        @unknown default:
+            logger.error("AI 摘要串流失敗：unknown")
+        }
     }
 }

@@ -1,0 +1,40 @@
+package com.leoho.buyledger.shared.bridge
+
+import com.leoho.buyledger.shared.data.DatabaseHandle
+import com.leoho.buyledger.shared.data.LedgerAssemblyApi
+import com.leoho.buyledger.shared.data.LedgerStorageLocation
+import com.leoho.buyledger.shared.migration.LedgerReset
+import com.leoho.buyledger.shared.migration.LegacyImportSession
+import com.leoho.buyledger.shared.migration.MigrationLedger
+import com.leoho.buyledger.shared.migration.PrimarySwitchJournal
+import com.leoho.buyledger.shared.migration.makeLedgerReset
+import com.leoho.buyledger.shared.migration.makeLegacyImportSession
+import com.leoho.buyledger.shared.migration.makeMigrationLedger
+import com.leoho.buyledger.shared.migration.makePrimarySwitchJournal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import org.koin.core.module.Module
+import org.koin.dsl.module
+
+/**
+ * 從 SwiftData 遷移到共用資料庫；只有 iOS 有既有的資料
+ *
+ * @return 遷移用物件的模組；[LegacyImportSession] 每次取用都新建立，其餘是單例
+ */
+@OptIn(LedgerAssemblyApi::class)
+internal fun migrationModule(): Module = module {
+    single<MigrationLedger> { makeMigrationLedger(handle = get(), location = get(), clock = get()) }
+    single<LedgerReset> {
+        makeLedgerReset(
+            handle = get(),
+            location = get(),
+            clock = get(),
+            makeDetachedHandle = { DatabaseHandle(driverFactory = get(), clock = get(), dispatcher = Dispatchers.IO) },
+        )
+    }
+    single<PrimarySwitchJournal> { makePrimarySwitchJournal(handle = get(), clock = get()) }
+    // 一個實例只匯入一次，每次都要新的
+    factory<LegacyImportSession> {
+        makeLegacyImportSession(handle = get(), location = get<LedgerStorageLocation>(), reset = get(), clock = get())
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "providers": [
+    {
+      "id": "anthropic",
+      "defaultModel": "example-model-small",
+      "models": [
+        { "id": "example-model-small", "name": "Example Model Small" },
+        { "id": "example-model-large", "name": "Example Model Large" }
+      ]
+    }
+  ]
+}

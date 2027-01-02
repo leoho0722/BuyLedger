@@ -42,7 +42,7 @@ struct BLUITestHarnessViewAnimationTests {
         var calls: [Bool] = []
 
         // When
-        BLUITestHarness.applyViewAnimationPolicy(for: configuration) {
+        BLUITestHarness(configuration: configuration).applyViewAnimationPolicy {
             calls.append($0)
         }
 

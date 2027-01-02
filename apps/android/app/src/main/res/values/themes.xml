@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 只決定 Compose 畫面出現之前的視窗；畫面的顏色與字級由 LKTheme 決定 -->
+    <style name="Theme.BuyLedger" parent="Theme.AppCompat.DayNight.NoActionBar" />
+</resources>

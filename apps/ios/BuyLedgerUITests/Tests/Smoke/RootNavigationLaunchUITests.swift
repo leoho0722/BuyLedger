@@ -79,6 +79,7 @@ final class RootNavigationLaunchUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: ui-test-element-identity / Tab bar items have no attachable identifier
     /// 驗證從總覽依序切過其他四個分頁時，每次切換後目的地畫面都就緒，切回總覽後總覽畫面也就緒
     ///
     /// - Throws: 根導覽或前四次分頁切換的前置條件不成立，或切回總覽後總覽畫面未就緒時丟出測試錯誤

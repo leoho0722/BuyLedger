@@ -13,11 +13,11 @@ struct LocalizationCatalogTests {
 
     // MARK: - Properties
 
-    /// 主要字串目錄相對於 apps/ios 的路徑
-    private static let localizableCatalogPath = "BuyLedger/Resources/Localizable.xcstrings"
+    /// `apps/ios` 目錄的位置
+    private let paths = TestPaths()
 
-    /// `Info.plist` 的本地化字串目錄 `InfoPlist.xcstrings` 相對於 apps/ios 的路徑
-    private static let infoPlistCatalogPath = "BuyLedger/Resources/InfoPlist.xcstrings"
+    /// 主要字串目錄相對於 apps/ios 的路徑
+    private let localizableCatalogPath = "BuyLedger/Resources/Localizable.xcstrings"
 
     /// 驗證原始碼中的使用者可見字面值都已收錄於字串目錄，缺漏時列出字面值與所在位置
     ///
@@ -25,14 +25,14 @@ struct LocalizationCatalogTests {
     @Test
     func missingUserVisibleCodeLiterals_程式字面值_皆已收錄於目錄() throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
-        let sourceRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
-
-        // When
-        let missingCodeLiterals = try LocalizationCatalogLiteralScan.missingUserVisibleCodeLiterals(
-            in: sourceRoot,
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
+        let scan = LocalizationCatalogLiteralScan(
+            sourceRoot: paths.iosRoot.appending(path: "BuyLedger"),
             catalogKeys: Set(strings.keys)
         )
+
+        // When
+        let missingCodeLiterals = try scan.missingUserVisibleCodeLiterals()
 
         // Then
         #expect(
@@ -48,15 +48,18 @@ struct LocalizationCatalogTests {
     @Test(arguments: DocumentedEnglishValue.examples)
     func stringValue_已驗收的字串_與驗收值相同(example: DocumentedEnglishValue) throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
 
         // When
-        let englishValue = Self.stringValue(forKey: example.key, language: "en", in: strings)
+        let englishValue = stringValue(forKey: example.key, language: "en", in: strings)
 
         // Then
         #expect(englishValue == example.expectedEnglishValue, "字串目錄條目缺少英文值或與驗收值不同：\(example.key)")
     }
 
+    // spectra-scenario: app-localization / Component parameter literal is extracted
+    // spectra-scenario: app-localization / Resource returned from a function is extracted
+    // spectra-scenario: app-localization / A key that Release starts to use loses the manual mark
     /// 驗證規格範例的字串目錄條目，`extractionState` 與正體中文、英文值皆與規格相同
     ///
     /// - Parameter example: 規格範例的 key、`extractionState` 與中英文值
@@ -64,13 +67,13 @@ struct LocalizationCatalogTests {
     @Test(arguments: SpecCatalogEntryExample.examples)
     func catalogEntry_規格範例條目_狀態與中英文值皆與規格相同(example: SpecCatalogEntryExample) throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
 
         // When
         let entry = strings[example.key] as? [String: Any]
         let extractionState = entry?["extractionState"] as? String
-        let chineseValue = Self.stringValue(forKey: example.key, language: "zh-Hant", in: strings)
-        let englishValue = Self.stringValue(forKey: example.key, language: "en", in: strings)
+        let chineseValue = stringValue(forKey: example.key, language: "zh-Hant", in: strings)
+        let englishValue = stringValue(forKey: example.key, language: "en", in: strings)
 
         // Then
         #expect(extractionState == example.expectedExtractionState, "條目狀態與規格不同：\(example.key)")
@@ -78,39 +81,151 @@ struct LocalizationCatalogTests {
         #expect(englishValue == example.expectedEnglishValue, "英文值與規格不同：\(example.key)")
     }
 
-    /// 驗證含中文的條目，英文值與正體中文來源不得相同，允許清單內的條目除外
+    /// 驗證需要翻譯的條目，英文值不含中文，含有時列出該 key
     ///
     /// - Throws: 讀取字串目錄失敗時丟出錯誤
     @Test
-    func hasUntranslatedEnglishValue_中文來源_不得與英文值相同() throws {
+    func findChineseEnglishValues_每個需翻譯條目_英文值不含中文() throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
         try #require(!strings.isEmpty)
 
         // When
-        let untranslatedChineseKeys = strings
-            .filter { Self.hasUntranslatedEnglishValue(key: $0.key, value: $0.value) }
-            .keys
-            .sorted()
+        let keys = findChineseEnglishValues(in: strings)
 
         // Then
-        #expect(untranslatedChineseKeys.isEmpty, "英文翻譯仍與中文來源相同：\(untranslatedChineseKeys)")
+        #expect(keys.isEmpty, "英文值仍含中文：\(keys)")
     }
 
+    /// 驗證英文值含中文的條目會被列出，單複數變體與替代變數的任一項含中文也算，不需翻譯的條目除外
+    @Test
+    func findChineseEnglishValues_合成條目_列出英文值含中文的key() {
+        // Given
+        let chineseUnit = ["stringUnit": ["value": "訂單"]]
+        let englishUnit = ["stringUnit": ["value": "Orders"]]
+        let strings: [String: Any] = [
+            "plural": [
+                "localizations": [
+                    "en": ["variations": ["plural": ["one": chineseUnit, "other": englishUnit]]],
+                ],
+            ],
+            "single": ["localizations": ["en": chineseUnit]],
+            "substitution": [
+                "localizations": [
+                    "en": [
+                        "stringUnit": ["value": "%#@count@"],
+                        "substitutions": [
+                            "count": ["variations": ["plural": ["one": chineseUnit]]],
+                        ],
+                    ],
+                ],
+            ],
+            "translated": ["localizations": ["en": englishUnit, "zh-Hant": chineseUnit]],
+            "untranslatable": [
+                "shouldTranslate": false,
+                "localizations": ["en": chineseUnit],
+            ],
+        ]
+
+        // When
+        let keys = findChineseEnglishValues(in: strings)
+
+        // Then
+        #expect(keys == ["plural", "single", "substitution"])
+    }
+
+    // spectra-scenario: app-localization / Both supported localizations are complete
     /// 驗證需要翻譯的條目都有非空白的正體中文與英文值，缺漏時列出該 key 與語言
     ///
     /// - Throws: 讀取字串目錄失敗時丟出錯誤
     @Test
     func findBlankLocalizations_每個需翻譯條目_中英文值皆非空白() throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
         try #require(!strings.isEmpty)
 
         // When
-        let blankLocalizations = Self.findBlankLocalizations(in: strings)
+        let blankLocalizations = findBlankLocalizations(in: strings)
 
         // Then
         #expect(blankLocalizations.isEmpty, "缺少或空白的本地化值：\(blankLocalizations)")
+    }
+
+    // spectra-scenario: app-localization / Both supported localizations are complete
+    /// 驗證需要翻譯的條目，正體中文與英文值都不是 key 字面值
+    ///
+    /// - Throws: 讀取字串目錄失敗時丟出錯誤
+    @Test
+    func findRawKeyLocalizations_每個需翻譯條目_中英文值不是原始key() throws {
+        // Given
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
+        try #require(!strings.isEmpty)
+
+        // When
+        let rawKeyLocalizations = findRawKeyLocalizations(in: strings)
+
+        // Then
+        #expect(rawKeyLocalizations.isEmpty, "翻譯值仍是 key 字面值：\(rawKeyLocalizations)")
+    }
+
+    /// 驗證缺少英文與中文只有空白的合成條目都會回報，完整的條目不回報
+    @Test
+    func findBlankLocalizations_合成缺值與空白的條目_逐一回報() {
+        // Given
+        let strings: [String: Any] = [
+            "common.action.blank": catalogEntry(chinese: "  ", english: "Save"),
+            "common.action.complete": catalogEntry(chinese: "刪除", english: "Delete"),
+            "common.action.missing": catalogEntry(chinese: "儲存", english: nil),
+        ]
+
+        // When
+        let blankLocalizations = findBlankLocalizations(in: strings)
+
+        // Then
+        #expect(
+            blankLocalizations
+                == ["common.action.blank [zh-Hant]", "common.action.missing [en]"]
+        )
+    }
+
+    /// 驗證合成條目的值等於自己的 key、是其他結構化 key 或藏在複數變化裡時都會回報
+    @Test
+    func findRawKeyLocalizations_合成原始key的條目_逐一回報() {
+        // Given
+        let pluralEntry: [String: Any] = [
+            "localizations": [
+                "en": [
+                    "variations": [
+                        "plural": [
+                            "one": ["stringUnit": ["value": "orders.list.count"]],
+                            "other": ["stringUnit": ["value": "%lld orders"]],
+                        ]
+                    ]
+                ]
+            ]
+        ]
+        let strings: [String: Any] = [
+            "common.action.cancel": catalogEntry(
+                chinese: "common.action.cancel",
+                english: "Cancel"
+            ),
+            "common.action.save": catalogEntry(chinese: "儲存", english: " common.action.cancel "),
+            "orders.list.count": pluralEntry,
+            "save_button": catalogEntry(chinese: "儲存", english: "save_button"),
+        ]
+
+        // When
+        let rawKeyLocalizations = findRawKeyLocalizations(in: strings)
+
+        // Then
+        #expect(
+            rawKeyLocalizations == [
+                "common.action.cancel [zh-Hant]",
+                "common.action.save [en]",
+                "orders.list.count [en]",
+                "save_button [en]",
+            ]
+        )
     }
 
     /// 驗證字串目錄的 `sourceLanguage` 為 `zh-Hant`，其餘語言以此為翻譯基準
@@ -119,7 +234,7 @@ struct LocalizationCatalogTests {
     @Test
     func sourceLanguage_字串目錄_為正體中文() throws {
         // Given
-        let root = try Self.catalogRoot(atRelativePath: Self.localizableCatalogPath)
+        let root = try catalogRoot(atRelativePath: localizableCatalogPath)
 
         // When
         let sourceLanguage = root["sourceLanguage"] as? String
@@ -134,7 +249,7 @@ struct LocalizationCatalogTests {
     @Test
     func retiredKeys_舊提醒文案_不得復活於目錄() throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
         let retiredKeys = ["新增提醒", "移除提醒"]
 
         // When
@@ -151,11 +266,13 @@ struct LocalizationCatalogTests {
     @Test(arguments: ["zh-Hant", "en"])
     func stringValue_行事曆權限說明_中英文說明皆非空白(language: String) throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.infoPlistCatalogPath)
+        // `Info.plist` 的本地化字串目錄 `InfoPlist.xcstrings` 相對於 apps/ios 的路徑
+        let infoPlistCatalogPath = "BuyLedger/Resources/InfoPlist.xcstrings"
+        let strings = try catalogStrings(atRelativePath: infoPlistCatalogPath)
         let key = "NSCalendarsFullAccessUsageDescription"
 
         // When
-        let value = Self.stringValue(forKey: key, language: language, in: strings)
+        let value = stringValue(forKey: key, language: language, in: strings)
 
         // Then
         #expect(value?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
@@ -167,7 +284,7 @@ struct LocalizationCatalogTests {
     @Test
     func noResidualChineseKeys_字串目錄_不得含有中文Key() throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
         let chinesePattern = try NSRegularExpression(pattern: #"[\x{4E00}-\x{9FFF}]"#)
 
         // When
@@ -188,7 +305,7 @@ struct LocalizationCatalogTests {
     @Test
     func structuredKeysFormat_結構化英文Key_符合點記號與小駝峰規範() throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
         let pattern = "^[a-z]+(\\.[a-z][a-zA-Z0-9]*){2,3}$"
         var invalidKeys: [String] = []
         var structuredCount = 0
@@ -222,7 +339,7 @@ struct LocalizationCatalogTests {
     @Test
     func noNonTranslatableEntries_字串目錄_不得含有非本地化條目() throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
 
         // When
         let nonTranslatableKeys = strings
@@ -239,13 +356,14 @@ struct LocalizationCatalogTests {
         )
     }
 
+    // spectra-scenario: app-localization / Unreferenced key is removed
     /// 驗證已清理的死碼 key (歷史廢棄、重複的通用 key 與無程式引用的條目) 不存在於字串目錄
     ///
     /// - Throws: 讀取字串目錄失敗時丟出錯誤
     @Test
     func prunedDeadKeys_歷史廢棄與重複通用Key_不得存在於目錄() throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
         let deadKeys = [
             "campaigns.general.label.deleteData",
             "common.action.confirm",
@@ -282,16 +400,17 @@ struct LocalizationCatalogTests {
         #expect(foundDeadKeys.isEmpty, "已清理之死碼 Key 不得存在於目錄：\(foundDeadKeys)")
     }
 
+    // spectra-scenario: app-localization / Catalog has no stale entries
     /// 驗證字串目錄沒有 `extractionState` 為 `stale` 的條目，殘留的條目需改為 manual 或刪除
     ///
     /// - Throws: 讀取字串目錄失敗時丟出錯誤
     @Test
     func staleKeys_真實目錄_不得有stale條目() throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
 
         // When
-        let keys = Self.staleKeys(in: strings)
+        let keys = staleKeys(in: strings)
 
         // Then
         #expect(keys.isEmpty, "字串目錄仍有 stale 條目，需改為 manual 或刪除：\(keys)")
@@ -304,10 +423,10 @@ struct LocalizationCatalogTests {
     @Test
     func literalPercentageKeys_真實目錄_不得含字面百分比() throws {
         // Given
-        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
+        let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
 
         // When
-        let keys = try Self.literalPercentageKeys(in: strings)
+        let keys = try literalPercentageKeys(in: strings)
 
         // Then
         #expect(keys.isEmpty, "翻譯值寫死了百分比數字，應改由 FormatStyle 格式化：\(keys)")
@@ -335,7 +454,7 @@ struct LocalizationCatalogTests {
         ]
 
         // When
-        let keys = try Self.literalPercentageKeys(in: strings)
+        let keys = try literalPercentageKeys(in: strings)
 
         // Then
         #expect(keys == example.expectedKeys)
@@ -368,7 +487,7 @@ struct LocalizationCatalogTests {
         ]
 
         // When
-        let keys = try Self.literalPercentageKeys(in: strings)
+        let keys = try literalPercentageKeys(in: strings)
 
         // Then
         #expect(keys == ["synthetic.plural"])
@@ -407,7 +526,7 @@ struct LocalizationCatalogTests {
         ]
 
         // When
-        let keys = try Self.literalPercentageKeys(in: strings)
+        let keys = try literalPercentageKeys(in: strings)
 
         // Then
         #expect(keys == ["synthetic.substitution"])
@@ -433,7 +552,7 @@ struct LocalizationCatalogTests {
         ]
 
         // When
-        let keys = Self.staleKeys(in: strings)
+        let keys = staleKeys(in: strings)
 
         // Then
         #expect(keys == ["synthetic.stale"])
@@ -498,12 +617,12 @@ extension LocalizationCatalogTests {
                 expectedEnglishValue: "Select Order Source"
             ),
             Self(
-                key: "orders.edit.message.enterNewOrder",
+                key: "orders.edit.message.enterNewOrderSource",
                 expectedEnglishValue: "Enter a new order source name. It will be applied to this order immediately."
             ),
             Self(key: "orders.list.label.category1", expectedEnglishValue: "Category"),
             Self(
-                key: "orders.edit.message.enterNewProduct",
+                key: "orders.edit.message.enterNewItemCategory",
                 expectedEnglishValue: "Enter a new product category name. It will be applied to this order immediately."
             ),
             Self(
@@ -537,14 +656,14 @@ extension LocalizationCatalogTests {
             ),
             Self(
                 key: "orders.lookup.message.confirmRecalculateNotice",
-                expectedEnglishValue: "After confirmation, %lld existing orders will be recalculated for payment flags and profit. Deduction, supplement, or reconciliation status may be cleared. This cannot be undone."
+                expectedEnglishValue: "After confirmation, %lld existing orders will be recalculated for payment flags and profit. Deduction, top-up, or reconciliation status may be cleared. This cannot be undone."
             ),
             Self(
-                key: "orders.lookup.message.paymentMethodEdit",
+                key: "orders.lookup.message.paymentMethodUpdateFailed",
                 expectedEnglishValue: "Payment method edit failed. Please try again later."
             ),
             Self(
-                key: "ai.summary.message.aiSummaryReached",
+                key: "ai.summary.message.aiSummaryTimeLimitReached",
                 expectedEnglishValue: "The AI summary reached its time limit. The content received so far is shown; the summary was cut short."
             ),
         ]
@@ -559,7 +678,7 @@ extension LocalizationCatalogTests {
     /// 規格範例的字串目錄條目，每筆為一組 key、狀態與中英文值，供參數化測試逐一驗證
     struct SpecCatalogEntryExample: Sendable {
 
-        /// 規格範例的三筆條目，兩筆沒有 `extractionState`，一筆為 manual
+        /// 規格範例的三筆條目，Debug 與 Release 都會抽取，都沒有 `extractionState`
         static let examples = [
             Self(
                 key: "dashboard.overview.label.revenue",
@@ -568,14 +687,14 @@ extension LocalizationCatalogTests {
                 expectedEnglishValue: "Revenue"
             ),
             Self(
-                key: "orders.general.message.orderSavedTry",
+                key: "orders.general.message.orderSaveFailed",
                 expectedExtractionState: nil,
                 expectedChineseValue: "訂單儲存失敗，請稍後再試。",
                 expectedEnglishValue: "The order could not be saved. Try again later."
             ),
             Self(
                 key: "orders.general.label.model",
-                expectedExtractionState: "manual",
+                expectedExtractionState: nil,
                 expectedChineseValue: "模型",
                 expectedEnglishValue: "Model"
             ),
@@ -634,8 +753,8 @@ private extension LocalizationCatalogTests {
     /// - Parameter relativePath: 字串目錄檔相對於 apps/ios 的路徑
     /// - Returns: 以 key 為索引的條目內容
     /// - Throws: 讀檔失敗，或內容缺少 `strings` 時丟出錯誤
-    static func catalogStrings(atRelativePath relativePath: String) throws -> [String: Any] {
-        let root = try Self.catalogRoot(atRelativePath: relativePath)
+    func catalogStrings(atRelativePath relativePath: String) throws -> [String: Any] {
+        let root = try catalogRoot(atRelativePath: relativePath)
         return try #require(root["strings"] as? [String: Any])
     }
 
@@ -644,8 +763,8 @@ private extension LocalizationCatalogTests {
     /// - Parameter relativePath: 字串目錄檔相對於 apps/ios 的路徑
     /// - Returns: 解析後的頂層 JSON 物件
     /// - Throws: 讀檔失敗，或內容不是 JSON 物件時丟出錯誤
-    static func catalogRoot(atRelativePath relativePath: String) throws -> [String: Any] {
-        let catalogURL = TestPaths.iosRoot.appending(path: relativePath)
+    func catalogRoot(atRelativePath relativePath: String) throws -> [String: Any] {
+        let catalogURL = paths.iosRoot.appending(path: relativePath)
         let data = try Data(contentsOf: catalogURL)
         return try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
@@ -657,7 +776,7 @@ private extension LocalizationCatalogTests {
     ///   - language: 語言代碼，例如 `en`
     ///   - strings: 字串目錄的 `strings` 內容
     /// - Returns: 該語言的字串值，缺少條目或該語言時為 `nil`
-    static func stringValue(
+    func stringValue(
         forKey key: String,
         language: String,
         in strings: [String: Any]
@@ -677,36 +796,29 @@ private extension LocalizationCatalogTests {
         return nil
     }
 
-    /// 判斷條目是否為含中文、需要翻譯，但英文值仍與正體中文來源相同
+    /// 找出需要翻譯、英文值卻含中文的條目，包含單複數變體與替代變數
     ///
-    /// - Parameters:
-    ///   - key: 字串目錄的 key
-    ///   - value: 該 key 的條目內容
-    /// - Returns: 英文值仍與中文來源相同且不在允許清單時為 `true`
-    static func hasUntranslatedEnglishValue(key: String, value: Any) -> Bool {
-        let allowedSameSourceAndEnglishValues: Set<String> = ["VIP"]
-        guard key.range(of: #"[\x{3400}-\x{9FFF}]"#, options: .regularExpression) != nil,
-              let entry = value as? [String: Any],
-              entry["shouldTranslate"] as? Bool != false,
-              let localizations = entry["localizations"] as? [String: Any],
-              let traditionalChinese = localizations["zh-Hant"] as? [String: Any],
-              let traditionalChineseUnit = traditionalChinese["stringUnit"] as? [String: Any],
-              let traditionalChineseValue = traditionalChineseUnit["value"] as? String,
-              let english = localizations["en"] as? [String: Any],
-              let englishUnit = english["stringUnit"] as? [String: Any],
-              let englishValue = englishUnit["value"] as? String,
-              traditionalChineseValue == englishValue,
-              !allowedSameSourceAndEnglishValues.contains(key) else {
-            return false
+    /// - Parameter strings: 字串目錄的 `strings` 內容
+    /// - Returns: 依字母序排列的 key
+    func findChineseEnglishValues(in strings: [String: Any]) -> [String] {
+        strings.keys.sorted().filter { key in
+            let record = strings[key] as? [String: Any]
+            guard record?["shouldTranslate"] as? Bool != false else {
+                return false
+            }
+            let localizations = record?["localizations"] as? [String: Any]
+            let values = localizations?["en"].map { stringUnitValues(in: $0) } ?? []
+            return values.contains {
+                $0.range(of: #"[\x{3400}-\x{9FFF}]"#, options: .regularExpression) != nil
+            }
         }
-        return true
     }
 
     /// 找出需要翻譯、卻缺少或只有空白值的語言版本
     ///
     /// - Parameter strings: 字串目錄的 `strings` 內容
     /// - Returns: 依 key 排序，每筆格式為 key [語言]
-    static func findBlankLocalizations(in strings: [String: Any]) -> [String] {
+    func findBlankLocalizations(in strings: [String: Any]) -> [String] {
         var blankLocalizations: [String] = []
         for key in strings.keys.sorted() {
             let record = strings[key] as? [String: Any]
@@ -714,7 +826,7 @@ private extension LocalizationCatalogTests {
                 continue
             }
             for language in ["zh-Hant", "en"] {
-                let value = Self.stringValue(forKey: key, language: language, in: strings)
+                let value = stringValue(forKey: key, language: language, in: strings)
                 let isBlank = value?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true
                 if isBlank {
                     blankLocalizations.append("\(key) [\(language)]")
@@ -724,11 +836,56 @@ private extension LocalizationCatalogTests {
         return blankLocalizations
     }
 
+    /// 找出需要翻譯、但某語言的值仍是 key 字面值的條目；值等於自己的 key，或整個值是結構化 key 的格式都算
+    ///
+    /// - Parameter strings: 字串目錄的 `strings` 內容
+    /// - Returns: 依 key 排序，每筆格式為 key [語言]
+    func findRawKeyLocalizations(in strings: [String: Any]) -> [String] {
+        let structuredKeyPattern = "^[a-z]+(\\.[a-z][a-zA-Z0-9]*){2,3}$"
+        var rawKeyLocalizations: [String] = []
+        for key in strings.keys.sorted() {
+            let record = strings[key] as? [String: Any]
+            guard record?["shouldTranslate"] as? Bool != false,
+                  let localizations = record?["localizations"] as? [String: Any] else {
+                continue
+            }
+            for language in ["zh-Hant", "en"] {
+                let values = localizations[language].map { stringUnitValues(in: $0) } ?? []
+                let holdsRawKey = values.contains { value in
+                    let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return text == key
+                        || text.range(of: structuredKeyPattern, options: .regularExpression) != nil
+                }
+                if holdsRawKey {
+                    rawKeyLocalizations.append("\(key) [\(language)]")
+                }
+            }
+        }
+        return rawKeyLocalizations
+    }
+
+    /// 組出一個合成的字串目錄條目
+    ///
+    /// - Parameters:
+    ///   - chinese: 正體中文值；`nil` 時沒有正體中文
+    ///   - english: 英文值；`nil` 時沒有英文
+    /// - Returns: 與字串目錄相同結構的條目
+    func catalogEntry(chinese: String?, english: String?) -> [String: Any] {
+        var localizations: [String: Any] = [:]
+        if let chinese {
+            localizations["zh-Hant"] = ["stringUnit": ["value": chinese]]
+        }
+        if let english {
+            localizations["en"] = ["stringUnit": ["value": english]]
+        }
+        return ["localizations": localizations]
+    }
+
     /// 找出 `extractionState` 為 `stale` 的條目 key，依字母序排列
     ///
     /// - Parameter strings: 字串目錄的 `strings` 內容
     /// - Returns: 狀態為 `stale` 的 key
-    static func staleKeys(in strings: [String: Any]) -> [String] {
+    func staleKeys(in strings: [String: Any]) -> [String] {
         strings
             .filter { _, entry in
                 (entry as? [String: Any])?["extractionState"] as? String == "stale"
@@ -742,11 +899,11 @@ private extension LocalizationCatalogTests {
     /// - Parameter strings: 字串目錄的 `strings` 內容
     /// - Returns: 命中字面百分比規則的 key
     /// - Throws: 建立正規表示式失敗時丟出錯誤
-    static func literalPercentageKeys(in strings: [String: Any]) throws -> [String] {
+    func literalPercentageKeys(in strings: [String: Any]) throws -> [String] {
         var keys: [String] = []
         for (key, entry) in strings {
-            for value in Self.localizedValues(inEntry: entry) {
-                if try Self.containsLiteralPercentage(value) {
+            for value in localizedValues(inEntry: entry) {
+                if try containsLiteralPercentage(value) {
                     keys.append(key)
                     break
                 }
@@ -759,18 +916,18 @@ private extension LocalizationCatalogTests {
     ///
     /// - Parameter entry: 字串目錄中單一條目的內容
     /// - Returns: 條目內所有 `stringUnit.value`
-    static func localizedValues(inEntry entry: Any) -> [String] {
+    func localizedValues(inEntry entry: Any) -> [String] {
         guard let localizations = (entry as? [String: Any])?["localizations"] else {
             return []
         }
-        return Self.stringUnitValues(in: localizations)
+        return stringUnitValues(in: localizations)
     }
 
     /// 遞迴走訪 JSON 節點，收集節點以下所有 `stringUnit.value`
     ///
     /// - Parameter node: 字串目錄中任一層的 JSON 節點
     /// - Returns: 節點以下所有字串值
-    static func stringUnitValues(in node: Any) -> [String] {
+    func stringUnitValues(in node: Any) -> [String] {
         if let dictionary = node as? [String: Any] {
             var values: [String] = []
             if let stringUnit = dictionary["stringUnit"] as? [String: Any],
@@ -778,12 +935,12 @@ private extension LocalizationCatalogTests {
                 values.append(value)
             }
             for child in dictionary.values {
-                values += Self.stringUnitValues(in: child)
+                values += stringUnitValues(in: child)
             }
             return values
         }
         if let array = node as? [Any] {
-            return array.flatMap { Self.stringUnitValues(in: $0) }
+            return array.flatMap { stringUnitValues(in: $0) }
         }
         return []
     }
@@ -794,7 +951,7 @@ private extension LocalizationCatalogTests {
     /// - Returns: 含字面百分比時為 `true`
     /// - Throws: 建立正規表示式失敗時丟出錯誤
     /// - Note: 格式指定符只認 `%` 直接接位置標記、精度、長度修飾與轉換字元，不認旗標與空白；`%%` 不是指定符，視為字面百分比
-    static func containsLiteralPercentage(_ text: String) throws -> Bool {
+    func containsLiteralPercentage(_ text: String) throws -> Bool {
         let regex = try NSRegularExpression(
             pattern: #"[0-9] *%(?!(?:[0-9]+\$)?(?:\.[0-9]+)?(?:hh|ll|h|l|q|z|t|j)?[@dDiuUxXoOfFeEgGcCsSp])"#
         )

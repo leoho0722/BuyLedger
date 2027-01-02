@@ -1,0 +1,49 @@
+//
+//  MigrationAttentionReason.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2026/12/23.
+//
+
+/// 遷移無法繼續的原因
+enum MigrationAttentionReason: CaseIterable, Sendable {
+
+    /// 狀態檔由較新版本的 App 寫入
+    case newerStateFile
+
+    /// 狀態檔讀不到或寫不進去
+    case stateFileUnavailable
+
+    /// 主要來源已經是共用資料庫
+    case sharedLedgerIsPrimary
+
+    /// 移開共用資料庫的動作沒有做完
+    case moveAsideUnfinished
+
+    /// 共用資料庫打不開、建立不起來或讀不出內容
+    case sharedLedgerUnreadable
+
+    /// 移開保留的共用資料庫太多
+    case tooManyMovedAsideCopies
+
+    /// SwiftData 的資料庫無法使用
+    case legacyStoreUnavailable
+
+    /// SwiftData 沒有訂單，共用資料庫卻有；清空後就找不回來，所以不重新匯入
+    case legacyStoreEmpty
+
+    /// 儲存空間不足
+    case insufficientSpace
+
+    /// 冷備份失敗
+    case backupFailed
+
+    /// 匯入連續失敗太多次
+    case repeatedFailures
+
+    /// 匯入連續太多次沒有結束就中斷
+    case repeatedInterruptions
+
+    /// 沒有改以共用資料庫為主，下次啟動會再試一次
+    case switchAborted
+}

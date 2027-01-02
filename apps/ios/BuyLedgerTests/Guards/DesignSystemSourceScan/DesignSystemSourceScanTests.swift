@@ -121,11 +121,12 @@ struct DesignSystemSourceScanTests {
     ) {
         // Given
         let source = scenario.source
+        let scanner = DesignSystemSourceScanner(sources: SwiftSourceSnapshot())
 
         // When
-        let lineNumbers = DesignSystemSourceScanner.violatingLineNumbers(
+        let lineNumbers = scanner.violatingLineNumbers(
             in: source,
-            matching: DesignSystemSourcePatterns.namedHueTokenPattern,
+            matching: .namedHueToken,
             shouldHonorExemptions: true
         )
 
@@ -133,6 +134,7 @@ struct DesignSystemSourceScanTests {
         #expect(lineNumbers == scenario.expectedLineNumbers, "原始碼片段：\(scenario.source)")
     }
 
+    // spectra-scenario: design-system-hygiene / Matching text in comments and strings is not reported
     /// 驗證規則十一的分類結果與規格範例表各列相符：註解或字串結束之後的引用，以及帶豁免標記的引用都回報，註解與字串內容不回報
     ///
     /// - Parameter scenario: 原始碼片段與獨立指定的預期違規行號
@@ -140,30 +142,13 @@ struct DesignSystemSourceScanTests {
     func sizeClassViolations_規格範例表各列_分類結果符合預期(scenario: DesignSystemSourceScanner.SourceScanCase) {
         // Given
         let source = scenario.source
+        let scanner = DesignSystemSourceScanner(sources: SwiftSourceSnapshot())
 
         // When
-        let lineNumbers = DesignSystemSourceScanner.sizeClassViolations(in: source)
+        let lineNumbers = scanner.sizeClassViolations(in: source)
 
         // Then
         #expect(lineNumbers == scenario.expectedLineNumbers, "原始碼片段：\(scenario.source)")
-    }
-
-    /// 驗證產品程式碼目錄能掃到 Swift 檔案，避免目錄解析錯誤時因掃描結果為空而通過
-    ///
-    /// - Throws: 掃描檔案失敗時丟出錯誤
-    @Test
-    func productionRoot_掃描產品程式碼_取得非空檔案清單() throws {
-        // Given
-        let root = DesignSystemSourceScanner.productionRoot
-
-        // When
-        let files = try SwiftSourceFiles.swiftFiles(under: root)
-
-        // Then
-        #expect(
-            !files.isEmpty,
-            "掃描到 0 個 Swift 檔案，productionRoot 疑似解析錯誤：\(DesignSystemSourceScanner.productionRoot.path)"
-        )
     }
 
     /// 驗證產品程式碼只透過 `CurrencyDisplayName` 查找幣別名稱，其他位置不得重新建立查表
@@ -172,15 +157,15 @@ struct DesignSystemSourceScanTests {
     @Test
     func currencyLookupViolations_查找幣別名稱_僅使用唯一入口() throws {
         // Given
-        let scan = DesignSystemSourceScanner.currencyLookupViolations
+        let scanner = try makeProductionScanner()
 
         // When
-        let violations = try scan()
+        let violations = scanner.currencyLookupViolations()
 
         // Then
         #expect(
             violations.isEmpty,
-            "production code 不得建立第二份幣別名稱查表：\(DesignSystemSourceScanner.describe(violations))"
+            "\(scanner.currencyLookupFailureMessage(violations))"
         )
     }
 
@@ -190,126 +175,127 @@ struct DesignSystemSourceScanTests {
     @Test
     func languageDerivationViolations_推導語言_僅使用唯一入口() throws {
         // Given
-        let scan = DesignSystemSourceScanner.languageDerivationViolations
+        let scanner = try makeProductionScanner()
 
         // When
-        let violations = try scan()
+        let violations = scanner.languageDerivationViolations()
 
         // Then
         #expect(
             violations.isEmpty,
-            "production code 不得自行以 locale 推導語言：\(DesignSystemSourceScanner.describe(violations))"
+            "\(scanner.languageDerivationFailureMessage(violations))"
         )
     }
 
+    // spectra-scenario: design-system-color-contrast / Secondary informational text uses the palette, not the system value
     /// 驗證規則一的資訊性文字沒有直接使用系統次要色，應改用 `.blSecondaryLabel`
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
     @Test
     func findViolations_設定資訊性文字色彩_使用設計系統次要色() throws {
         // Given
-        let root = DesignSystemSourceScanner.productionRoot
+        let scanner = try makeProductionScanner()
 
         // When
-        let violations = try DesignSystemSourceScanner.findViolations(
-            under: root,
-            matching: DesignSystemSourcePatterns.secondaryColorPattern
+        let violations = scanner.findViolations(
+            matching: .secondaryColor
         )
 
         // Then
         #expect(
             violations.isEmpty,
-            "以下位置直接使用系統次要色於文字，應改用 `.blSecondaryLabel`：\(DesignSystemSourceScanner.describe(violations))"
+            "以下位置直接使用系統次要色於文字，應改用 `.blSecondaryLabel`：\(scanner.describe(violations))"
         )
     }
 
     // spectra-scenario: color-system-foundation / Named system colors are not used in place of palette colors
+    // spectra-scenario: color-system-foundation / Custom components take accent from LeoKit or the palette
     /// 驗證規則二沒有直接使用系統強調色，應改用色盤的 `.blAccent`
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
     @Test
     func findViolations_使用強調色_經由色盤取用() throws {
         // Given
-        let root = DesignSystemSourceScanner.productionRoot
+        let scanner = try makeProductionScanner()
 
         // When
-        let violations = try DesignSystemSourceScanner.findViolations(
-            under: root,
-            matching: DesignSystemSourcePatterns.accentColorPattern
+        let violations = scanner.findViolations(
+            matching: .accentColor
         )
 
         // Then
         #expect(
             violations.isEmpty,
-            "以下位置直接使用系統強調色，應改用 `.blAccent`：\(DesignSystemSourceScanner.describe(violations))"
+            "以下位置直接使用系統強調色，應改用 `.blAccent`：\(scanner.describe(violations))"
         )
     }
 
     // spectra-scenario: color-system-foundation / Named system colors are not used in place of palette colors
+    // spectra-scenario: color-system-foundation / Custom components take accent from LeoKit or the palette
     /// 驗證規則三沒有直接使用具名系統色相字面值，應改用對應的 `bl` 前綴色盤成員
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
     @Test
     func findViolations_使用具名系統色相_經由色盤取用() throws {
         // Given
-        let root = DesignSystemSourceScanner.productionRoot
+        let scanner = try makeProductionScanner()
 
         // When
-        let violations = try DesignSystemSourceScanner.findViolations(
-            under: root,
-            matching: DesignSystemSourcePatterns.namedHueTokenPattern
+        let violations = scanner.findViolations(
+            matching: .namedHueToken
         )
 
         // Then
         #expect(
             violations.isEmpty,
-            "以下位置直接使用系統色相字面值，應改用對應的 `bl` 前綴色盤成員，例如 `.blRed`：\(DesignSystemSourceScanner.describe(violations))"
+            "以下位置直接使用系統色相字面值，應改用對應的 `bl` 前綴色盤成員，例如 `.blRed`：\(scanner.describe(violations))"
         )
     }
 
     // spectra-scenario: color-system-foundation / System color APIs appear only in the palette
+    // spectra-scenario: color-system-foundation / A screen that has adopted LeoKit
+    // spectra-scenario: color-system-foundation / Custom components take accent from LeoKit or the palette
     /// 驗證規則四的系統取色介面只出現在色盤檔 `Color+Semantic.swift`，其他檔案不呼叫
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
     @Test
     func findViolations_呼叫系統取色介面_僅出現在色盤() throws {
         // Given
-        let root = DesignSystemSourceScanner.productionRoot
+        let scanner = try makeProductionScanner()
 
         // When
-        let violations = try DesignSystemSourceScanner.findViolations(
-            under: root,
-            matching: DesignSystemSourcePatterns.systemColorAPIPattern,
+        let violations = scanner.findViolations(
+            matching: .systemColorAPI,
             excludingFilesNamed: ["Color+Semantic.swift"]
         )
 
         // Then
         #expect(
             violations.isEmpty,
-            "以下位置在色盤檔之外呼叫系統取色介面，應於 `Color+Semantic.swift` 新增 `bl` 成員後以 `.blX` 取用：\(DesignSystemSourceScanner.describe(violations))"
+            "以下位置在色盤檔之外呼叫系統取色介面，應於 `Color+Semantic.swift` 新增 `bl` 成員後以 `.blX` 取用：\(scanner.describe(violations))"
         )
     }
 
-    // spectra-scenario: color-system-foundation / Raw color construction does not exist outside its two homes
-    /// 驗證規則五只有色盤檔與 `BLAvatar` 從原始分量建構色彩，其他檔案不得這麼做
+    // spectra-scenario: color-system-foundation / Raw color construction does not exist outside the palette
+    // spectra-scenario: color-system-foundation / Custom components take accent from LeoKit or the palette
+    /// 驗證規則五只有色盤檔從原始分量建構色彩，其他檔案不得這麼做
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
     @Test
-    func findViolations_從原始分量建構色彩_僅出現在色盤與頭像() throws {
+    func findViolations_從原始分量建構色彩_僅出現在色盤() throws {
         // Given
-        let root = DesignSystemSourceScanner.productionRoot
+        let scanner = try makeProductionScanner()
 
         // When
-        let violations = try DesignSystemSourceScanner.findViolations(
-            under: root,
-            matching: DesignSystemSourcePatterns.rawConstructionPattern,
-            excludingFilesNamed: ["Color+Semantic.swift", "BLAvatar.swift"]
+        let violations = scanner.findViolations(
+            matching: .rawConstruction,
+            excludingFilesNamed: ["Color+Semantic.swift"]
         )
 
         // Then
         #expect(
             violations.isEmpty,
-            "以下位置在色盤檔與頭像元件之外從原始分量建構色彩，語意色一律改經色盤的系統取色介面：\(DesignSystemSourceScanner.describe(violations))"
+            "以下位置在色盤檔之外從原始分量建構色彩，語意色一律改經色盤的系統取色介面：\(scanner.describe(violations))"
         )
     }
 
@@ -319,60 +305,196 @@ struct DesignSystemSourceScanTests {
     @Test
     func findViolations_宣告外觀環境依賴_僅出現在卡片陰影() throws {
         // Given
-        let root = DesignSystemSourceScanner.productionRoot
+        let scanner = try makeProductionScanner()
 
         // When
-        let violations = try DesignSystemSourceScanner.findViolations(
-            under: root,
-            matching: DesignSystemSourcePatterns.colorSchemeDeclarationPattern,
+        let violations = scanner.findViolations(
+            matching: .colorSchemeDeclaration,
             excludingFilesNamed: ["BLCardShadow.swift"]
         )
 
         // Then
         #expect(
             violations.isEmpty,
-            "以下位置宣告了外觀環境依賴，僅卡片陰影修飾子真正讀取此值，其餘宣告應移除：\(DesignSystemSourceScanner.describe(violations))"
+            "以下位置宣告了外觀環境依賴，僅卡片陰影修飾子真正讀取此值，其餘宣告應移除：\(scanner.describe(violations))"
         )
     }
 
-    // spectra-scenario: color-system-foundation / Raw color construction does not exist outside its two homes
+    // spectra-scenario: color-system-foundation / Raw color construction does not exist outside the palette
     /// 驗證規則七的十六進位顏色建構子已全庫移除，沒有任何引用
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
     @Test
     func findViolations_使用十六進位顏色建構子_不存在引用() throws {
         // Given
-        let root = DesignSystemSourceScanner.productionRoot
+        let scanner = try makeProductionScanner()
 
         // When
-        let violations = try DesignSystemSourceScanner.findViolations(
-            under: root,
-            matching: DesignSystemSourcePatterns.hexInitializerPattern
+        let violations = scanner.findViolations(
+            matching: .hexInitializer
         )
 
         // Then
         #expect(
             violations.isEmpty,
-            "以下位置仍存在十六進位顏色建構子，該建構子應已完全移除：\(DesignSystemSourceScanner.describe(violations))"
+            "以下位置仍存在十六進位顏色建構子，該建構子應已完全移除：\(scanner.describe(violations))"
         )
     }
 
-    /// 驗證規則八的豁免標記都附有非空理由，未附理由的標記會使測試失敗
+    // spectra-scenario: design-system-hygiene / An exemption without a reason fails
+    // spectra-scenario: design-system-hygiene / Active exemptions are always visible
+    /// 驗證規則八的豁免標記都附有非空理由，未附理由的標記會使測試失敗，並印出目前全部有效豁免與筆數
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
     @Test
     func findExemptionMarkers_使用豁免標記_附有非空理由() throws {
         // Given
-        let root = DesignSystemSourceScanner.productionRoot
+        let scanner = try makeProductionScanner()
 
         // When
-        let markers = try DesignSystemSourceScanner.findExemptionMarkers(under: root)
+        let markers = scanner.findExemptionMarkers()
+        print(scanner.describeExemptions(markers))
         let emptyReasonMarkers = markers.filter { $0.reason.isEmpty }
 
         // Then
         #expect(
             emptyReasonMarkers.isEmpty,
-            "以下豁免標記未附理由，具名豁免標記必須帶非空理由：\(DesignSystemSourceScanner.describe(emptyReasonMarkers.map(\.violation)))"
+            "以下豁免標記未附理由，具名豁免標記必須帶非空理由：\(scanner.describe(emptyReasonMarkers.map(\.violation)))"
         )
+    }
+
+    // spectra-scenario: design-system-hygiene / A bypass introduced later fails the scan
+    /// 驗證新增的檔案繞過既有入口時，掃描回報相對路徑與行號，失敗訊息指出該改用的入口
+    ///
+    /// - Throws: 暫存目錄無法建立或原始檔讀取失敗時丟出錯誤
+    @Test
+    func findViolations_檔案繞過既有入口_回報位置與替代寫法() throws {
+        // Given
+        let root = try makeSourceRoot(files: [
+            "Features/Sample/SampleView.swift": """
+                let locale: Locale
+                let name = locale.localizedString(forCurrencyCode: "TWD")
+                let code = locale.language.languageCode?.identifier
+                """,
+        ])
+        defer { try? FileManager.default.removeItem(at: root) }  // 暫存目錄清不掉不影響結果
+        let scanner = try makeScanner(root: root)
+
+        // When
+        let currency = scanner.currencyLookupViolations()
+        let language = scanner.languageDerivationViolations()
+        let currencyMessage = scanner.currencyLookupFailureMessage(currency)
+        let languageMessage = scanner.languageDerivationFailureMessage(language)
+
+        // Then
+        #expect(currency.map(\.file) == ["Features/Sample/SampleView.swift"])
+        #expect(currency.map(\.line) == [2])
+        #expect(language.map(\.file) == ["Features/Sample/SampleView.swift"])
+        #expect(language.map(\.line) == [3])
+        #expect(currencyMessage.contains("Features/Sample/SampleView.swift:2"))
+        #expect(currencyMessage.contains("`CurrencyDisplayName.localizedName(code:)`"))
+        #expect(languageMessage.contains("Features/Sample/SampleView.swift:3"))
+        #expect(languageMessage.contains("`AppLanguage(locale:)`"))
+    }
+
+    // spectra-scenario: design-system-hygiene / An exemption without a reason fails
+    /// 驗證冒號後只有空白的豁免標記回報檔案與行號，理由是空字串
+    ///
+    /// - Throws: 暫存目錄無法建立或原始檔讀取失敗時丟出錯誤
+    @Test
+    func findExemptionMarkers_標記沒有理由_回報位置與空理由() throws {
+        // Given
+        let root = try makeSourceRoot(files: [
+            "Views/Missing.swift": """
+                import SwiftUI
+                let tint = Color.red // design-system-scan-exempt:\u{20}\u{20}
+                """,
+        ])
+        defer { try? FileManager.default.removeItem(at: root) }  // 暫存目錄清不掉不影響結果
+        let scanner = try makeScanner(root: root)
+
+        // When
+        let markers = scanner.findExemptionMarkers()
+
+        // Then
+        #expect(markers.map(\.violation.file) == ["Views/Missing.swift"])
+        #expect(markers.map(\.violation.line) == [2])
+        #expect(markers.map(\.reason) == [""])
+    }
+
+    // spectra-scenario: design-system-hygiene / Active exemptions are always visible
+    /// 驗證掃描輸出列出筆數與每一筆豁免的檔案、行號與理由，沒有理由的也列出
+    ///
+    /// - Throws: 暫存目錄無法建立或原始檔讀取失敗時丟出錯誤
+    @Test
+    func describeExemptions_有與沒有理由的標記_逐筆列出() throws {
+        // Given
+        let root = try makeSourceRoot(files: [
+            "Views/Missing.swift": "let tint = Color.red // design-system-scan-exempt:",
+            "Views/Reasoned.swift": """
+                import SwiftUI
+                let tint = Color.red // design-system-scan-exempt: 系統元件只接受具名色
+                """,
+        ])
+        defer { try? FileManager.default.removeItem(at: root) }  // 暫存目錄清不掉不影響結果
+        let scanner = try makeScanner(root: root)
+
+        // When
+        let markers = scanner.findExemptionMarkers()
+        let output = scanner.describeExemptions(markers)
+
+        // Then
+        #expect(
+            output == """
+                目前有效豁免 2 筆
+                Views/Missing.swift:1，理由：(無理由)
+                Views/Reasoned.swift:2，理由：系統元件只接受具名色
+                """
+        )
+    }
+}
+
+// MARK: - Private Method
+
+private extension DesignSystemSourceScanTests {
+
+    /// 建立掃描產品程式碼的掃描器
+    ///
+    /// - Returns: 設計系統掃描器
+    /// - Throws: 產品程式碼讀取失敗時丟出錯誤
+    func makeProductionScanner() throws -> DesignSystemSourceScanner {
+        DesignSystemSourceScanner(sources: try GuardSourceSnapshots.designSystemStrippedApp.get())
+    }
+
+    /// 建立掃描指定目錄的掃描器
+    ///
+    /// - Parameter root: 掃描根目錄
+    /// - Returns: 設計系統掃描器
+    /// - Throws: 原始檔讀取失敗時丟出錯誤
+    func makeScanner(root: URL) throws -> DesignSystemSourceScanner {
+        DesignSystemSourceScanner(
+            sources: try SwiftSourceSnapshot(root: root, process: DesignSystemStrippedSource.init)
+        )
+    }
+
+    /// 在新的暫存目錄寫入指定的原始檔
+    ///
+    /// - Parameter files: 以相對路徑為鍵的檔案內容
+    /// - Returns: 暫存目錄，呼叫端結束時刪除
+    /// - Throws: 無法建立目錄或寫入檔案時丟出錯誤
+    func makeSourceRoot(files: [String: String]) throws -> URL {
+        let root = FileManager.default.temporaryDirectory.appending(
+            path: "DesignSystemSourceScan-\(UUID().uuidString)",
+            directoryHint: .isDirectory
+        )
+        for (path, source) in files {
+            let file = root.appending(path: path)
+            try FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try source.write(to: file, atomically: true, encoding: .utf8)
+        }
+        return root
     }
 }

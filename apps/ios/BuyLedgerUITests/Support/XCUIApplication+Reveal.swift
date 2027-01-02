@@ -10,7 +10,6 @@ import XCTest
 
 // MARK: - Nested Types
 
-@MainActor
 extension XCUIApplication {
 
     /// 露出元素時使用的捲動手勢
@@ -30,7 +29,6 @@ extension XCUIApplication {
 // MARK: - Internal Method
 
 /// 依內容位置是否改變，捲動容器直到指定元素符合可見條件
-@MainActor
 extension XCUIApplication {
 
     /// 捲動容器尋找元素，內容位置停止改變或達手勢上限時停止
@@ -161,7 +159,6 @@ extension XCUIApplication {
 // MARK: - Private Method
 
 /// 集中處理露出元素時的位置簽章、手勢與可見條件
-@MainActor
 private extension XCUIApplication {
 
     /// 判斷元素是否符合呼叫端指定的可見條件
@@ -250,7 +247,7 @@ private extension XCUIApplication {
         var previous: String?
         var stableSignature: String?
         var matchingSamples = 0
-        let isStable = Polling.wait(timeout: timeout, interval: 0.15) {
+        let isStable = Polling().wait(timeout: timeout, interval: 0.15) {
             guard let current = revealPositionSignature(in: container, sampling: elements) else {
                 previous = nil
                 matchingSamples = 0

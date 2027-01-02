@@ -35,16 +35,3 @@ final class OrderSourceRecord {
         self.name = name
     }
 }
-
-// MARK: - NameLookupRecordProtocol
-
-extension OrderSourceRecord: NameLookupRecordProtocol {
-
-    /// 以訂單來源名稱比對的查詢條件
-    ///
-    /// - Parameter name: 要比對的訂單來源名稱
-    /// - Returns: 供 `FetchDescriptor` 使用的查詢條件
-    static func matchingName(_ name: String) -> Predicate<OrderSourceRecord> {
-        #Predicate { $0.name == name }
-    }
-}

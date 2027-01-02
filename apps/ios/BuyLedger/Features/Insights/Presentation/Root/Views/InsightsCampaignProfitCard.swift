@@ -5,12 +5,16 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 分析頁的每團毛利排行卡，點擊一列會通知呼叫端查看該開團
 struct InsightsCampaignProfitCard: View {
 
     // MARK: - Properties
+
+    /// 目前的動態字級，無障礙字級時開團名稱與金額上下排列
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
@@ -25,13 +29,12 @@ struct InsightsCampaignProfitCard: View {
 
     /// 卡片骨架，由上而下是標題與每個開團一列的毛利進度
     var body: some View {
-        BLCard {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 title
 
                 rankRows
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -43,14 +46,16 @@ private extension InsightsCampaignProfitCard {
     /// 固定顯示「每團毛利排行」的卡片標題
     var title: some View {
         Text("insights.chart.label.campaignProfitRanking")
-            .font(BLTypographyStyle.subhead.font.weight(.semibold))
-            .foregroundStyle(.blLabel)
+            .font(LKFont.label)
+            .foregroundStyle(LKColor.textPrimary)
     }
 
     /// 每個開團一列可點擊的毛利進度
     var rankRows: some View {
-        ForEach(ranks) {
-            rankRow($0)
+        VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
+            ForEach(ranks) {
+                rankRow($0)
+            }
         }
     }
 
@@ -62,13 +67,9 @@ private extension InsightsCampaignProfitCard {
         Button {
             onCampaignTapped(rank.campaignName)
         } label: {
-            BLProgressView(
-                tint: .blAccent,
-                verbatimTitle: "\(rank.rank). \(rank.campaignName)",
-                trailingText: rank.profit.formatted(.twd(locale: locale)),
-                value: rank.ratio
-            )
-            .contentShape(.rect)
+            rankRowContent(rank)
+                .frame(minHeight: LKSize.tapMinIos)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityHint(
@@ -79,8 +80,61 @@ private extension InsightsCampaignProfitCard {
                 )
             )
         )
-        .accessibilityValue(Text(rank.profit.formatted(.twd(locale: locale))))
+        .accessibilityValue(Text(verbatim: profitText(rank.profit)))
         .accessibilityIdentifier(BLAccessibilityID.Insights.campaignRankRow(campaignID: rank.id))
+    }
+
+    /// 組出排行列的內容，上方是名次、開團名稱與毛利，下方是相對於第一名的長條
+    ///
+    /// - Parameter rank: 開團的毛利排行資料
+    /// - Returns: 合併成一個朗讀單位的列內容
+    func rankRowContent(_ rank: CampaignProfitRank) -> some View {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
+            rankRowLayout {
+                Text(verbatim: "\(rank.rank). \(rank.campaignName)")
+                    .font(LKFont.labelSm)
+                    .foregroundStyle(LKColor.textPrimary)
+
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer()
+                }
+
+                // 名稱太長時由名稱換行，金額維持原本的大小
+                Text(verbatim: profitText(rank.profit))
+                    .blSingleLineAmount()
+                    .font(LKFont.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(LKColor.textSecondary)
+                    .layoutPriority(1)
+            }
+
+            // 排行的長條是圖表，和類別排行用同一種樣式
+            ProgressView(value: min(max(rank.ratio, 0), 1))
+                .progressViewStyle(
+                    BLProgressViewStyle(tint: LKColor.brand, track: LKColor.bgInset)
+                )
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Private Method
+
+private extension InsightsCampaignProfitCard {
+
+    /// 排行列的排列版面，標準字級橫排，無障礙字級時金額另起一列
+    var rankRowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing0))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
+    }
+
+    /// 毛利的顯示文字，讀不懂時為「—」
+    ///
+    /// - Parameter profit: 開團的毛利
+    /// - Returns: 台幣金額或「—」
+    func profitText(_ profit: Decimal?) -> String {
+        OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(profit)
     }
 }
 

@@ -5,23 +5,22 @@
 //  Created by Leo Ho on 2026/10/16.
 //
 
-import Foundation
 import Testing
 
-/// 服務擁有權的單元測試，涵蓋專屬服務取用邊界、各功能資料庫服務數量與訂單只讀主檔目錄
+/// 服務擁有權的單元測試，涵蓋專屬服務取用邊界與各功能資料庫服務數量
 struct ServiceOwnershipScanTests {
 
-    // spectra-scenario: lookup-management / Order features cannot write the lookup store
-    /// 驗證正式原始碼中的功能只取得自己擁有或共用的服務，有跨功能引用時列出各處的檔案、行號與鍵值
+    // spectra-scenario: app-layer-boundaries / Cross-feature work goes through the shared repository
+    /// 驗證正式原始碼中的功能只取得自己擁有或共用的服務，有跨功能引用時列出各處的檔案、行號與服務
     ///
     /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
     @Test
-    func scanTree_正式原始碼_不跨功能取得專屬服務() throws {
+    func scan_正式原始碼_不跨功能取得專屬服務() throws {
         // Given
-        let root = ServiceOwnershipScanner.productionRoot
+        let scanner = ServiceOwnershipScanner(snapshot: try GuardSourceSnapshots.blankedApp.get())
 
         // When
-        let result = try ServiceOwnershipScanner.scanTree(under: root)
+        let result = try scanner.scan()
 
         // Then
         #expect(result.foreignReferences.isEmpty, "跨功能服務引用：\(result.foreignReferences)")
@@ -31,12 +30,12 @@ struct ServiceOwnershipScanTests {
     ///
     /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
     @Test
-    func scanTree_正式原始碼_每個功能至多一個資料庫服務() throws {
+    func scan_正式原始碼_每個功能至多一個資料庫服務() throws {
         // Given
-        let root = ServiceOwnershipScanner.productionRoot
+        let scanner = ServiceOwnershipScanner(snapshot: try GuardSourceSnapshots.blankedApp.get())
 
         // When
-        let result = try ServiceOwnershipScanner.scanTree(under: root)
+        let result = try scanner.scan()
 
         // Then
         #expect(
@@ -46,96 +45,48 @@ struct ServiceOwnershipScanTests {
     }
 
     // spectra-scenario: app-layer-boundaries / A second database-backed service in a feature fails the scan / database-backed services per feature after this change
-    // spectra-scenario: app-layer-boundaries / The lookup kinds share one service
     /// 驗證正式原始碼中各功能的資料庫服務與規格「database-backed services per feature after this change」的對照表完全相同
     ///
     /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
     /// - Note: 共用服務 (Core 與 App 組合根) 不屬任何功能，不列入對照表
     @Test
-    func scanTree_正式原始碼_各功能的資料庫服務符合對照表() throws {
+    func scan_正式原始碼_各功能的資料庫服務符合對照表() throws {
         // Given
-        let root = ServiceOwnershipScanner.productionRoot
+        let scanner = ServiceOwnershipScanner(snapshot: try GuardSourceSnapshots.blankedApp.get())
 
         // When
-        let result = try ServiceOwnershipScanner.scanTree(under: root)
+        let result = try scanner.scan()
 
         // Then
         let databaseServices = result.services.filter { $0.isDatabaseBacked && $0.owner != nil }
         let featureServices = Dictionary(grouping: databaseServices) { $0.owner ?? "" }
             .mapValues { $0.map(\.typeName).sorted() }
-        #expect(
-            featureServices == [
-                "App": ["PersistenceRecoveryService"],
-                "Campaigns": ["CampaignService"],
-                "Lookups": ["LookupService"],
-                "Orders": ["OrderService"],
-            ]
-        )
-    }
-
-    // spectra-scenario: lookup-management / Order features cannot write the lookup store
-    /// 驗證正式原始碼中只有 `Features/Lookups/` 宣告可寫入的主檔目錄，其他功能只以 `SharedReader` 讀取，有可寫入宣告時列出檔案與行號
-    ///
-    /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
-    @Test
-    func scanTree_正式原始碼_主檔功能以外只讀主檔目錄() throws {
-        // Given
-        let root = ServiceOwnershipScanner.productionRoot
-
-        // When
-        let result = try ServiceOwnershipScanner.scanTree(under: root)
-
-        // Then
-        #expect(
-            result.writableLookupCatalogs.isEmpty,
-            "主檔功能以外的功能可寫入主檔目錄：\(result.writableLookupCatalogs)"
-        )
-    }
-
-    /// 驗證根目錄為不存在的路徑或檔案本身時，掃描丟出帶該路徑的 `sourceRootNotFound`，避免掃不到程式碼卻通過
-    ///
-    /// - Parameter isMissing: 是否使用必定不存在的子路徑
-    /// - Throws: 掃描沒有丟出預期錯誤時由 `#require` 丟出
-    @Test(arguments: [false, true])
-    func scanTree_根目錄不存在或不是目錄_回報根目錄錯誤(isMissing: Bool) throws {
-        // Given
-        let sourceFile = URL(fileURLWithPath: #filePath)
-        let root = isMissing ? sourceFile.appending(path: "missing") : sourceFile
-        var actualError: (any Error)?
-
-        // When
-        do {
-            _ = try ServiceOwnershipScanner.scanTree(under: root)
-        } catch {
-            actualError = error
-        }
-
-        // Then
-        let error = try #require(actualError as? ServiceOwnershipModels.ScanError)
-        var reportedPath: String?
-        if case .sourceRootNotFound(let path) = error {
-            reportedPath = path
-        }
-        #expect(reportedPath == root.path, "應回報原始碼根目錄錯誤：\(error)")
+        #expect(featureServices == ["App": ["PersistenceRecoveryService"]])
     }
 
     /// 驗證沒有檔案或適用的服務宣告時，掃描丟出 `noServiceDeclarations`，不得視為通過
     ///
     /// - Parameter files: 沒有適用服務宣告的記憶體片段
     /// - Throws: 掃描沒有丟出預期錯誤時由 `#require` 丟出
-    /// - Note: 服務宣告須位於 `DependencyValues` 擴充內，且檔案宣告 `DependencyKey`
+    /// - Note: 只認宣告在檔案最外層的服務型別，使用服務的屬性、擴充與巢狀型別都不算
     @Test(arguments: [
         [ServiceOwnershipModels.SourceFile](),
         [
             ServiceOwnershipModels.SourceFile(
-                path: "Features/Orders/Data/Order/OrderService+Dependency.swift",
+                path: "Features/Orders/Data/OrderReader.swift",
                 contents: "struct Other { var orderService: OrderService }"
             ),
         ],
         [
             ServiceOwnershipModels.SourceFile(
-                path: "Features/Orders/Data/Order/OrderService+Preview.swift",
-                contents: "extension DependencyValues { var orderService: OrderService {} }"
+                path: "Features/Orders/Data/OrderService+Preview.swift",
+                contents: "extension OrderService { static var previewValue: Self { Self() } }"
+            ),
+        ],
+        [
+            ServiceOwnershipModels.SourceFile(
+                path: "Features/Orders/Data/OrderReader.swift",
+                contents: "enum Other { struct OrderService {} }"
             ),
         ],
     ])
@@ -145,7 +96,7 @@ struct ServiceOwnershipScanTests {
 
         // When
         do {
-            _ = try ServiceOwnershipScanner.scan(files: files)
+            _ = try ServiceOwnershipScanner(files: files).scan()
         } catch {
             actualError = error
         }
@@ -161,39 +112,43 @@ struct ServiceOwnershipScanTests {
         #expect(hasNoServiceDeclarations, "應回報沒有服務宣告：\(error)")
     }
 
-    /// 驗證服務的所屬功能由宣告檔的目錄決定，Core 的服務沒有所屬功能，資料庫分類只看宣告檔是否取得資料庫依賴
+    /// 驗證服務的所屬功能由宣告檔的目錄決定，Core 的服務沒有所屬功能，資料庫分類只看服務的檔案是否使用資料庫型別
     ///
     /// - Throws: 掃描沒有適用的服務宣告時丟出 `noServiceDeclarations`
     @Test
     func scan_功能與共用服務宣告_保留目錄擁有者與資料庫分類() throws {
         // Given
-        let files = ServiceOwnershipFixtures.referenceServices()
+        let files = ServiceOwnershipFixtures().referenceServices()
 
         // When
-        let result = try ServiceOwnershipScanner.scan(files: files)
+        let result = try ServiceOwnershipScanner(files: files).scan()
 
         // Then
         #expect(
-            result.services.map(\.key).sorted() == [
-                "currencyMetadataService",
-                "lookupService",
-                "orderService",
-                "telemetryService",
-            ]
-        )
-        #expect(result.services.filter { $0.owner == "Orders" }.map(\.key) == ["orderService"])
-        #expect(result.services.filter { $0.owner == "Lookups" }.map(\.key) == ["lookupService"])
-        #expect(
-            result.services.filter { $0.owner == nil }.map(\.key).sorted() == [
-                "currencyMetadataService",
-                "telemetryService",
+            result.services.map(\.typeName).sorted() == [
+                "CurrencyMetadataService",
+                "LookupService",
+                "OrderService",
+                "TelemetryService",
             ]
         )
         #expect(
-            result.services.filter(\.isDatabaseBacked).map(\.key).sorted() == [
-                "currencyMetadataService",
-                "lookupService",
-                "orderService",
+            result.services.filter { $0.owner == "Orders" }.map(\.typeName) == ["OrderService"]
+        )
+        #expect(
+            result.services.filter { $0.owner == "Lookups" }.map(\.typeName) == ["LookupService"]
+        )
+        #expect(
+            result.services.filter { $0.owner == nil }.map(\.typeName).sorted() == [
+                "CurrencyMetadataService",
+                "TelemetryService",
+            ]
+        )
+        #expect(
+            result.services.filter(\.isDatabaseBacked).map(\.typeName).sorted() == [
+                "CurrencyMetadataService",
+                "LookupService",
+                "OrderService",
             ]
         )
     }

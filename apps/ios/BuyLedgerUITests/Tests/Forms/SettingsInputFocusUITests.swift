@@ -22,12 +22,12 @@ final class SettingsInputFocusUITests: BLUITestCase {
 
         // When
         settings.monthlyGoalField.typeText("1")
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             settings.monthlyGoalFieldValue() == "1"
         }
         let editingValue = settings.monthlyGoalFieldValue()
         try settings.dismissMonthlyGoalKeyboard()
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             settings.monthlyGoalFieldValue() == "1"
         }
         let finalValue = settings.monthlyGoalFieldValue()
@@ -51,7 +51,7 @@ final class SettingsInputFocusUITests: BLUITestCase {
         try settings.focusMonthlyGoalFromLeft()
         let focusedValue = settings.monthlyGoalFieldValue()
         try settings.dismissMonthlyGoalKeyboard()
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             settings.monthlyGoalFieldValue() == "80000"
         }
         let finalValue = settings.monthlyGoalFieldValue()
@@ -70,27 +70,24 @@ final class SettingsInputFocusUITests: BLUITestCase {
         let settings = try SettingsScreen(app: app).open()
         try settings.focusMonthlyGoalFromLeft()
         settings.monthlyGoalField.typeText("1")
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             settings.monthlyGoalFieldValue() == "1"
         }
 
         // When
         settings.monthlyGoalField.typeText(XCUIKeyboardKey.delete.rawValue)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             settings.monthlyGoalFieldValue() == "目標金額"
         }
         let emptiedValue = settings.monthlyGoalFieldValue()
         try settings.dismissMonthlyGoalKeyboard()
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             settings.monthlyGoalFieldValue() == "80000"
         }
         let finalValue = settings.monthlyGoalFieldValue()
-        // 並排版面的設定頁是詳情欄根畫面，沒有返回鍵
-        if try moreLayout(in: app) == .compact {
-            try settings.goBack()
-        }
+        try settings.leave(from: moreLayout(in: app))
         let reopened = try SettingsScreen(app: app).open()
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             reopened.monthlyGoalFieldValue() == "80000"
         }
         let reopenedValue = reopened.monthlyGoalFieldValue()

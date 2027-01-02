@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/16.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 隨動態字級調整版面的費用數值輸入欄，標題是使用者建立的費用名稱
@@ -19,10 +20,10 @@ struct OrderEditFeeValueField: View {
     let calculation: FeeCalculation
 
     /// 對應的表單焦點欄位
-    let field: OrderEditFeature.State.Field
+    let field: OrderEditViewState.FocusedField
 
     /// 表單共用的鍵盤焦點綁定
-    let focusedField: FocusState<OrderEditFeature.State.Field?>.Binding
+    let focusedField: FocusState<OrderEditViewState.FocusedField?>.Binding
 
     /// UI 測試定位用的識別碼
     let identifier: String
@@ -30,8 +31,8 @@ struct OrderEditFeeValueField: View {
     /// 費用名稱，屬於使用者資料，以原文顯示並作為輸入欄的無障礙標籤
     let title: String
 
-    /// 費用數值的雙向綁定：比例以百分比計 (如 1.5 代表 1.5%)，固定金額以新台幣計
-    let value: Binding<Decimal>
+    /// 費用數值的雙向綁定：比例以百分比計 (如 1.5 代表 1.5%)，固定金額以新台幣計；讀不懂時為 `nil`，不提供編輯
+    let value: Binding<Decimal>?
 
     // MARK: - Body
 
@@ -39,16 +40,16 @@ struct OrderEditFeeValueField: View {
     var body: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: BLSpacing.small) {
+                VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
                     fieldTitle
 
-                    numberField
+                    valueContent
                 }
             } else {
-                HStack(alignment: .center, spacing: BLSpacing.small) {
+                HStack(alignment: .center, spacing: LKSpacing.spacing8) {
                     fieldTitle
 
-                    numberField
+                    valueContent
                 }
             }
         }
@@ -65,28 +66,40 @@ private extension OrderEditFeeValueField {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// 數值與單位，直接寫回呼叫端提供的綁定
-    var numberField: some View {
-        HStack(spacing: BLSpacing.extraSmall) {
-            BLNumberField(
-                value: value,
-                format: .number.precision(fractionDigits).grouping(.never),
-                focus: focusedField,
-                equals: field
-            )
-            .multilineTextAlignment(.trailing)
-            .monospacedDigit()
-            .labelsHidden()
-            .keyboardType(.decimalPad)
-            .accessibilityLabel(Text(verbatim: title))
-            .accessibilityIdentifier(identifier)
+    /// 數值與單位
+    var valueContent: some View {
+        HStack(spacing: LKSpacing.spacing4) {
+            if let value {
+                numberField(value: value)
+            } else {
+                OrderEditUnreadableValue(label: Text(verbatim: title))
+            }
 
             Text(verbatim: unit)
-                .foregroundStyle(.blSecondaryLabel)
+                .foregroundStyle(LKColor.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .frame(minHeight: BLHitTarget.minimum)
+        .frame(minHeight: LKSize.tapMinIos)
         .contentShape(.rect)
+    }
+
+    /// 費用數值輸入欄，直接寫回呼叫端提供的綁定
+    ///
+    /// - Parameter value: 費用數值的雙向綁定
+    /// - Returns: 數字輸入欄
+    func numberField(value: Binding<Decimal>) -> some View {
+        BLNumberField(
+            value: value,
+            format: .number.precision(fractionDigits).grouping(.never),
+            focus: focusedField,
+            equals: field
+        )
+        .multilineTextAlignment(.trailing)
+        .monospacedDigit()
+        .labelsHidden()
+        .keyboardType(.decimalPad)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityIdentifier(identifier)
     }
 }
 
@@ -120,7 +133,7 @@ private extension OrderEditFeeValueField {
 // MARK: - Preview
 
 #Preview("比例費用") {
-    @Previewable @FocusState var focusedField: OrderEditFeature.State.Field?
+    @Previewable @FocusState var focusedField: OrderEditViewState.FocusedField?
 
     Form {
         OrderEditFeeValueField(
@@ -135,7 +148,7 @@ private extension OrderEditFeeValueField {
 }
 
 #Preview("固定金額費用") {
-    @Previewable @FocusState var focusedField: OrderEditFeature.State.Field?
+    @Previewable @FocusState var focusedField: OrderEditViewState.FocusedField?
 
     Form {
         OrderEditFeeValueField(

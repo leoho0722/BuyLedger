@@ -12,17 +12,17 @@ struct OrderEditOriginalSection: View {
 
     // MARK: - Properties
 
-    /// 編輯既有訂單時顯示的原始訂單
-    let original: LedgerOrder?
+    /// 正在編輯的訂單的短識別碼；新訂單為 `nil`
+    let displayID: String?
 
     // MARK: - Body
 
     /// 組合區段或元件的內容
     var body: some View {
         Group {
-            if let original {
+            if let displayID {
                 Section("orders.edit.label.originalOrders") {
-                    orderIdentifier(original.displayID)
+                    orderIdentifier(displayID)
                 }
             }
         }
@@ -47,6 +47,6 @@ private extension OrderEditOriginalSection {
 
 #Preview {
     Form {
-        OrderEditOriginalSection(original: LedgerOrder.sampleOrders[0])
+        OrderEditOriginalSection(displayID: "BL-2604-018")
     }
 }

@@ -1,0 +1,561 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Insights 分析架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261229-190246/insights/insights.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "23dd86378c3711ba8366729a5aa36b614d62cc15",
+      "link_mode": "web"
+    },
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "iOS 端 (Swift)"
+        },
+        "backend": {
+          "label": "共用邏輯 (Kotlin)"
+        },
+        "external": {
+          "label": "平台能力"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "view",
+      "type": "frontend",
+      "label": "InsightsView",
+      "sublabel": "骨架、失敗、空狀態、分析",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/Views/InsightsView.swift",
+          "line": 59,
+          "end_line": 83,
+          "label": "依 content 切換內容"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/Views/InsightsView.swift",
+          "line": 137,
+          "end_line": 159,
+          "label": "分析內容的排列"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/Views/InsightsView.swift",
+          "line": 243,
+          "end_line": 250,
+          "label": "期間選擇器的綁定"
+        }
+      ]
+    },
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "SharedStoreHost",
+      "sublabel": "對映成 InsightsViewState",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 11,
+          "end_line": 23,
+          "label": "SharedStoreHost 與 viewState"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsViewState.swift",
+          "line": 11,
+          "end_line": 49,
+          "label": "InsightsViewState 的對映"
+        }
+      ]
+    },
+    {
+      "id": "coordinator",
+      "type": "frontend",
+      "label": "InsightsCoordinator",
+      "sublabel": "持有 Store、通知分頁顯示",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/InsightsCoordinator.swift",
+          "line": 11,
+          "end_line": 25,
+          "label": "InsightsCoordinator"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/InsightsCoordinator.swift",
+          "line": 60,
+          "end_line": 72,
+          "label": "tabSelected 與 tabDeselected"
+        }
+      ]
+    },
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "AppCoordinator",
+      "sublabel": "前往類別訂單或開團",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 236,
+          "end_line": 289,
+          "label": "navigate(to:)"
+        }
+      ]
+    },
+    {
+      "id": "factory",
+      "type": "frontend",
+      "label": "InsightsStoreFactory",
+      "sublabel": "接上 Kotlin Store 的外觀",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsStoreFactory.swift",
+          "line": 64,
+          "end_line": 75,
+          "label": "live(environment:)"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsStoreFactory.swift",
+          "line": 79,
+          "end_line": 103,
+          "label": "source(of:)"
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "backend",
+      "label": "InsightsStore",
+      "sublabel": "InsightsReducer 管理狀態",
+      "sources": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsStore.kt",
+          "line": 13,
+          "end_line": 43,
+          "label": "建立 InsightsStore"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsReducer.kt",
+          "line": 38,
+          "end_line": 111,
+          "label": "InsightsReducer"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsState.kt",
+          "line": 5,
+          "end_line": 17,
+          "label": "InsightsState"
+        }
+      ]
+    },
+    {
+      "id": "stats",
+      "type": "backend",
+      "label": "InsightsStats",
+      "sublabel": "走勢、類別排行、成本結構",
+      "sources": [
+        {
+          "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsStats.kt",
+          "line": 41,
+          "end_line": 72,
+          "label": "InsightsStats.calculate"
+        },
+        {
+          "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsStats.kt",
+          "line": 74,
+          "end_line": 109,
+          "label": "trendBuckets"
+        }
+      ]
+    },
+    {
+      "id": "ranks",
+      "type": "backend",
+      "label": "開團排行與熱力圖",
+      "sublabel": "開團毛利、近 8 週下單筆數",
+      "sources": [
+        {
+          "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignProfitRank.kt",
+          "line": 30,
+          "end_line": 65,
+          "label": "CampaignProfitRank.ranking"
+        },
+        {
+          "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsHeatmap.kt",
+          "line": 31,
+          "end_line": 56,
+          "label": "InsightsHeatmap.calculate"
+        }
+      ]
+    },
+    {
+      "id": "guard",
+      "type": "backend",
+      "label": "observeStatisticsLedger",
+      "sublabel": "比對訂單與開團的變更序號",
+      "sources": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/statistics/StatisticsLedgerObservation.kt",
+          "line": 11,
+          "end_line": 41,
+          "label": "observeStatisticsLedger"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/statistics/StatisticsLedgerReads.kt",
+          "line": 27,
+          "end_line": 55,
+          "label": "collectLedgerReads"
+        }
+      ]
+    },
+    {
+      "id": "queries",
+      "type": "backend",
+      "label": "LedgerQueries",
+      "sublabel": "帳本改變後重讀訂單與開團",
+      "sources": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQueries.kt",
+          "line": 18,
+          "end_line": 46,
+          "label": "LedgerQueries"
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQueryLoader.kt",
+          "line": 53,
+          "end_line": 95,
+          "label": "RepositoryQueryLoader"
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/CampaignRepository.kt",
+          "line": 27,
+          "end_line": 33,
+          "label": "fetchCampaigns"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "BuyLedger-shared.db",
+      "sublabel": "共用帳本資料庫",
+      "sources": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerStorageLocation.kt",
+          "line": 21,
+          "end_line": 29,
+          "label": "DATABASE_NAME"
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandle.kt",
+          "line": 18,
+          "end_line": 32,
+          "label": "DatabaseHandle"
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "type": "external",
+      "label": "iOS 平台能力",
+      "sublabel": "裝置曆法、環境事件",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/App/PlatformBindingsAssembly.swift",
+          "line": 35,
+          "end_line": 57,
+          "label": "makeBindings"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedLedgerCalendarSource.swift",
+          "line": 12,
+          "end_line": 41,
+          "label": "SharedLedgerCalendarSource"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Data/SharedAppEnvironmentEvents.swift",
+          "line": 45,
+          "end_line": 78,
+          "label": "回到前景與時間變更"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "coordinator-factory",
+      "from": "coordinator",
+      "to": "factory",
+      "label": "資料可用時建立",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/InsightsCoordinator.swift",
+          "line": 47,
+          "end_line": 58,
+          "label": "open 與 close"
+        }
+      ]
+    },
+    {
+      "id": "factory-store",
+      "from": "factory",
+      "to": "store",
+      "label": "makeInsightsStore",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsStoreFactory.swift",
+          "line": 70,
+          "end_line": 74,
+          "label": "建立 Store 與 handle"
+        }
+      ]
+    },
+    {
+      "id": "view-host",
+      "from": "view",
+      "to": "host",
+      "label": "InsightsIntent",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/Views/InsightsView.swift",
+          "line": 243,
+          "end_line": 250,
+          "label": "送出 RangeSelected"
+        }
+      ]
+    },
+    {
+      "id": "host-view",
+      "from": "host",
+      "to": "view",
+      "label": "ViewState",
+      "variant": "emphasis"
+    },
+    {
+      "id": "host-store",
+      "from": "host",
+      "to": "store",
+      "label": "send",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 59,
+          "end_line": 65,
+          "label": "send 後立即 refresh"
+        }
+      ]
+    },
+    {
+      "id": "store-host",
+      "from": "store",
+      "to": "host",
+      "label": "狀態與輸出",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 88,
+          "end_line": 112,
+          "label": "observe 與 takeOutputs"
+        }
+      ]
+    },
+    {
+      "id": "db-queries",
+      "from": "db",
+      "to": "queries",
+      "label": "讀取",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQuery.kt",
+          "line": 94,
+          "end_line": 102,
+          "label": "讀取並附上變更序號"
+        }
+      ]
+    },
+    {
+      "id": "queries-guard",
+      "from": "queries",
+      "to": "guard",
+      "label": "兩份查詢結果",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/statistics/StatisticsLedgerReads.kt",
+          "line": 41,
+          "end_line": 51,
+          "label": "合併訂單與開團"
+        }
+      ]
+    },
+    {
+      "id": "guard-store",
+      "from": "guard",
+      "to": "store",
+      "label": "序號相同才送出",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/statistics/StatisticsLedgerReads.kt",
+          "line": 51,
+          "end_line": 54,
+          "label": "比對 changeSequence"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsReducer.kt",
+          "line": 84,
+          "end_line": 88,
+          "label": "LedgerReceived"
+        }
+      ]
+    },
+    {
+      "id": "store-queries",
+      "from": "store",
+      "to": "queries",
+      "label": "失敗後重讀",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsReducer.kt",
+          "line": 188,
+          "end_line": 201,
+          "label": "isReloadNeeded 時重讀"
+        }
+      ]
+    },
+    {
+      "id": "store-stats",
+      "from": "store",
+      "to": "stats",
+      "label": "依期間計算走勢",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsReducer.kt",
+          "line": 131,
+          "end_line": 137,
+          "label": "不可見時略過計算"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsReducer.kt",
+          "line": 255,
+          "end_line": 272,
+          "label": "calculate"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsAnalyticsCalculation.kt",
+          "line": 33,
+          "end_line": 41,
+          "label": "帶入期間計算 InsightsStats"
+        }
+      ]
+    },
+    {
+      "id": "store-ranks",
+      "from": "store",
+      "to": "ranks",
+      "label": "不受期間影響",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsAnalyticsCalculation.kt",
+          "line": 42,
+          "end_line": 43,
+          "label": "排行與熱力圖不帶期間"
+        }
+      ]
+    },
+    {
+      "id": "platform-store",
+      "from": "platform",
+      "to": "store",
+      "label": "事件觸發重算",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/insights/InsightsReducer.kt",
+          "line": 241,
+          "end_line": 245,
+          "label": "訂閱環境事件"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/statistics/LedgerMoment.kt",
+          "line": 23,
+          "end_line": 47,
+          "label": "計算前讀取時間與曆法"
+        }
+      ]
+    },
+    {
+      "id": "host-coordinator",
+      "from": "host",
+      "to": "coordinator",
+      "label": "Navigate 輸出",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHandle.swift",
+          "line": 64,
+          "end_line": 77,
+          "label": "deliverOutputs"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/InsightsCoordinator.swift",
+          "line": 87,
+          "end_line": 95,
+          "label": "receive"
+        }
+      ]
+    },
+    {
+      "id": "coordinator-app",
+      "from": "coordinator",
+      "to": "app",
+      "label": "navigate",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 50,
+          "end_line": 55,
+          "label": "注入 navigate"
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "期間與結果都在 Store",
+      "items": [
+        "InsightsStore 持有選擇的期間與算好的統計，預設是過去 12 個月；選擇期間時 InsightsView 只送出 RangeSelected，不自己計算。",
+        "換期間後先保留原本的統計，算完才更新；走勢卡的標題採用統計的期間，和數字一致。",
+        "帳本改變、App 回到前景或時間重大變更時重新計算；分頁不在畫面上而且已有統計時先略過，回到分析再補算。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "各項統計的範圍",
+      "items": [
+        "期間只影響走勢與成長率：30 天逐日，6 與 12 個月逐月；類別排行與成本結構計算全部期間。",
+        "走勢、成長率與成本結構只算計入營收的訂單；開團毛利不分訂單狀態，只排除合併產生的訂單，沒有訂單的開團不列出。",
+        "熱力圖也不分訂單狀態，計入近 8 週的全部訂單，每週從週一開始。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "失敗、空狀態與導覽",
+      "items": [
+        "訂單讀取或計算失敗時保留已有的內容，還沒有內容才顯示失敗與重試；沒有任何訂單時顯示空狀態。",
+        "開團讀取失敗時沿用上一次讀到的開團，仍顯示分析；一次都沒有讀到時不顯示開團毛利卡。",
+        "點選類別前往訂單分頁並只列出該類別；點選開團前往詳情，帳本已沒有這個名稱時前往開團清單。"
+      ]
+    }
+  ]
+}

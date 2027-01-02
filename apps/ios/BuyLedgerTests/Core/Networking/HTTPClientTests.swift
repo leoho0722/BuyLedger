@@ -10,215 +10,101 @@ import Testing
 
 @testable import BuyLedger
 
-/// `HTTPClient` 的單元測試，涵蓋請求組裝與錯誤分類
+/// `HTTPClient` 的單元測試，涵蓋回應的交回與傳輸錯誤的包裝；請求的組成由 `BackendClientTests` 涵蓋
 struct HTTPClientTests {
 
-    /// 驗證 `send` 建立的請求保留 `URL`、POST 方法、標頭、本文與 12.5 秒逾時
+    /// 驗證狀態碼不是 2xx 時也交回內容，由呼叫端決定是不是失敗
     ///
-    /// - Throws: 測試前置條件或請求檢查未通過時丟出測試斷言錯誤；傳輸失敗時丟出網路錯誤，狀態碼不在 200 至 299 時丟出 HTTP 狀態錯誤
+    /// - Throws: 建立測試 URL 失敗或傳輸失敗時丟出錯誤
     @Test
-    func send_自訂方法標頭本文與逾時_完整建立請求() async throws {
+    func data_狀態碼不是二百至二九九_原樣交回內容與狀態碼() async throws {
         // Given
-        let url = try #require(URL(string: "https://example.com/resource"))
-        let response = try #require(
-            HTTPURLResponse(
-                url: url,
-                statusCode: 200,
-                httpVersion: nil,
-                headerFields: nil
-            )
-        )
-        let body = Data("request-body".utf8)
-        let client = MockHTTPClient()
-        client.dataResult = .success((Data(), response))
+        let url = try #require(URL(string: "https://example.com/unavailable"))
+        let body = Data("unavailable".utf8)
+        let request = makeRequest(url: url, authorization: "Bearer http-client-status-test")
+        MockURLProtocol.setStub(for: request, result: .response(statusCode: 503, body: body))
 
         // When
-        _ = try await client.send(
-            url: url,
-            method: .post,
-            headers: [
-                "Authorization": "Bearer test-token",
-                "Content-Type": "application/json",
-            ],
-            body: body,
-            timeout: 12.5
-        )
+        let (receivedBody, response) = try await makeClient().data(for: request)
 
         // Then
-        let request = try #require(client.dataReceivedArguments.first)
-        #expect(request.url == url)
-        #expect(request.httpMethod == "POST")
-        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
-        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
-        #expect(request.httpBody == body)
-        #expect(request.timeoutInterval == 12.5)
+        #expect(receivedBody == body)
+        #expect(response.statusCode == 503)
     }
 
-    /// 驗證回應狀態碼為 300 (非 2xx) 時歸類為 `APIError.http`，並保留該狀態碼
+    /// 驗證收到轉址時不送往新的主機，原樣交回要求轉址的回應
     ///
-    /// - Throws: 測試 URL、`HTTPURLResponse` 建立失敗，或預期的 HTTP 錯誤 case 未出現時，
-    ///   由 `#require` 丟出測試失敗
+    /// - Throws: 建立測試 URL 失敗，或跟隨轉址而找不到回應時丟出錯誤
     @Test
-    func send_回應狀態非二百至二九九_分類為狀態碼錯誤() async throws {
+    func data_收到轉址_不跟隨並交回轉址的回應() async throws {
         // Given
-        let url = try #require(URL(string: "https://example.com/resource"))
-        let response = try #require(
-            HTTPURLResponse(
-                url: url,
-                statusCode: 300,
-                httpVersion: nil,
-                headerFields: nil
-            )
-        )
-        let client = MockHTTPClient()
-        client.dataResult = .success((Data("response".utf8), response))
-        var actualError: APIError?
+        let url = try #require(URL(string: "https://example.com/moved"))
+        let destination = try #require(URL(string: "https://other.example.com/moved"))
+        let request = makeRequest(url: url, authorization: "Bearer http-client-redirect-test")
+        MockURLProtocol.setStub(for: request, result: .redirect(to: destination))
 
         // When
-        do throws(APIError) {
-            _ = try await client.send(url: url)
-        } catch {
-            actualError = error
-        }
+        let (_, response) = try await makeClient().data(for: request)
 
         // Then
-        let error = try #require(actualError)
-        let receivedStatusCode: Int?
-        switch error {
-        case .http(let statusCode):
-            receivedStatusCode = statusCode
-
-        case .transport, .decoding, .apiError, .quotaExceeded, .invalidKey:
-            receivedStatusCode = nil
-        }
-        let statusCode = try #require(receivedStatusCode)
-        #expect(statusCode == 300)
+        #expect(response.statusCode == 302)
+        #expect(response.url == url)
     }
 
-    /// 驗證 `data(for:)` 丟出的 `.transport(underlying:)` 經 `send` 原樣轉送，底層錯誤的 `domain`、`code` 與說明都不變
+    // spectra-scenario: network-error-handling / A transport failure keeps the framework error
+    // spectra-scenario: network-error-handling / A transport failure keeps the framework error / Request times out
+    /// 驗證 `URLSession` 回報逾時時，底層錯誤的網域與代碼都保留
     ///
-    /// - Throws: 測試 URL 建立失敗，或預期的錯誤 case／底層資訊未出現時，
-    ///   由 `#require` 丟出測試失敗
+    /// - Throws: 建立測試 URL 失敗、沒有丟出錯誤或沒有底層錯誤時，由 `#require` 丟出
     @Test
-    func send_傳輸發生錯誤_原樣轉送錯誤() async throws {
+    func data_連線逾時_保留系統回報的錯誤() async throws {
         // Given
-        let url = try #require(URL(string: "https://example.com/resource"))
-        let expectedUnderlying = NSError(
-            domain: "com.leoho.BuyLedger.http-client-test",
-            code: 503,
-            userInfo: [NSLocalizedDescriptionKey: "network unavailable"]
-        )
-        let client = MockHTTPClient()
-        client.dataResult = .failure(.transport(underlying: expectedUnderlying))
-        var actualError: APIError?
-
-        // When
-        do throws(APIError) {
-            _ = try await client.send(url: url)
-        } catch {
-            actualError = error
-        }
-
-        // Then
-        let error = try #require(actualError)
-        let receivedUnderlying: (any Error & Sendable)?
-        switch error {
-        case .transport(let underlying):
-            receivedUnderlying = underlying
-
-        case .http, .decoding, .apiError, .quotaExceeded, .invalidKey:
-            receivedUnderlying = nil
-        }
-        let underlying = try #require(receivedUnderlying)
-        let actualUnderlying = underlying as NSError
-        #expect(actualUnderlying.domain == expectedUnderlying.domain)
-        #expect(actualUnderlying.code == expectedUnderlying.code)
-        #expect(actualUnderlying.localizedDescription == expectedUnderlying.localizedDescription)
-    }
-
-    /// 驗證 `stream` 送出的請求保留 POST 方法、標頭、本文與 12.5 秒逾時，且只呼叫一次 `bytes(for:)`
-    ///
-    /// - Throws: 建立測試 URL 失敗、串流沒有丟出任何錯誤，或 `bytes(for:)` 沒有收到請求時，由 `#require` 丟出
-    @Test
-    func stream_自訂方法標頭本文與逾時_完整建立請求() async throws {
-        // Given
-        let url = try #require(URL(string: "https://example.com/stream"))
-        let body = Data("stream-request-body".utf8)
-        let client = MockHTTPClient()
-        var actualError: APIError?
-
-        // When
-        do throws(APIError) {
-            _ = try await client.stream(
-                url: url,
-                method: .post,
-                headers: [
-                    "Authorization": "Bearer stream-test-token",
-                    "Content-Type": "application/x-ndjson",
-                ],
-                body: body,
-                timeout: 12.5
-            )
-        } catch {
-            actualError = error
-        }
-
-        // Then
-        let error = try #require(actualError)
-        let receivedUnderlying: (any Error & Sendable)?
-        switch error {
-        case .transport(let underlying):
-            receivedUnderlying = underlying
-
-        case .http, .decoding, .apiError, .quotaExceeded, .invalidKey:
-            receivedUnderlying = nil
-        }
-        #expect(receivedUnderlying != nil)
-        #expect(client.bytesCallCount == 1)
-        let request = try #require(client.bytesReceivedArguments.first)
-        #expect(request.url == url)
-        #expect(request.httpMethod == "POST")
-        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer stream-test-token")
-        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/x-ndjson")
-        #expect(request.httpBody == body)
-        #expect(request.timeoutInterval == 12.5)
-    }
-
-    /// 驗證串流回應狀態碼為 503 (非 2xx) 時歸類為 `APIError.http`，並保留該狀態碼
-    ///
-    /// - Throws: 建立測試 URL 失敗或串流沒有丟出任何錯誤時，由 `#require` 丟出
-    @Test
-    func stream_回應狀態非二百至二九九_分類為狀態碼錯誤() async throws {
-        // Given
-        let url = try #require(URL(string: "https://example.com/non-success-stream"))
-        let authorization = "Bearer http-client-status-test"
+        let url = try #require(URL(string: "https://example.com/timeout"))
+        let request = makeRequest(url: url, authorization: "Bearer http-client-timeout-test")
         MockURLProtocol.setStub(
-            authorization: authorization,
-            statusCode: 503,
-            body: Data("unavailable".utf8)
+            for: request,
+            result: .failure(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)
         )
+        var actualError: APIError?
+
+        // When
+        do throws(APIError) {
+            _ = try await makeClient().data(for: request)
+        } catch {
+            actualError = error
+        }
+
+        // Then
+        let error = try #require(actualError)
+        #expect(ParityNetworkFailure(error).kind == .transport)
+        let underlying = try #require(error.underlyingError)
+        #expect(underlying.domain == NSURLErrorDomain)
+        #expect(underlying.code == NSURLErrorTimedOut)
+    }
+}
+
+// MARK: - Private Method
+
+private extension HTTPClientTests {
+
+    /// 建立由 `MockURLProtocol` 作答的 HTTP client
+    ///
+    /// - Returns: 不會連線的 `HTTPClient`
+    func makeClient() -> HTTPClient {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [MockURLProtocol.self]
-        let client = HTTPClient(session: URLSession(configuration: configuration))
-        var actualError: APIError?
+        return HTTPClient(session: URLSession(configuration: configuration))
+    }
 
-        // When
-        do throws(APIError) {
-            _ = try await client.stream(url: url, headers: ["Authorization": authorization])
-        } catch {
-            actualError = error
-        }
-
-        // Then
-        let error = try #require(actualError)
-        let receivedStatusCode: Int?
-        switch error {
-        case .http(let statusCode):
-            receivedStatusCode = statusCode
-
-        case .transport, .decoding, .apiError, .quotaExceeded, .invalidKey:
-            receivedStatusCode = nil
-        }
-        #expect(receivedStatusCode == 503)
+    /// 建立帶授權標頭的請求
+    ///
+    /// - Parameters:
+    ///   - url: 目標網址
+    ///   - authorization: 授權標頭，每個測試不同，讓同時執行的測試各自取得自己的回應
+    /// - Returns: GET 請求
+    func makeRequest(url: URL, authorization: String) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.setValue(authorization, forHTTPHeaderField: "Authorization")
+        return request
     }
 }

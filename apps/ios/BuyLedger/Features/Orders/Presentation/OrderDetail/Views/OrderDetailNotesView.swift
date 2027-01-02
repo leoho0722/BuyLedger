@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 詳情中唯讀的備註卡片
@@ -12,8 +13,8 @@ struct OrderDetailNotesView: View {
 
     // MARK: - Properties
 
-    /// 目前詳情顯示的訂單
-    let order: LedgerOrder
+    /// 備註原文
+    let notes: String
 
     // MARK: - Body
 
@@ -30,14 +31,16 @@ private extension OrderDetailNotesView {
     /// 顯示唯讀備註卡片，由父層判斷有備註時呈現
     @ViewBuilder
     var notesSection: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.small) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
             Text("orders.detail.label.notes")
-                .blTextStyle(.headline)
+                .font(LKFont.headline)
+                .foregroundStyle(LKColor.textPrimary)
 
-            BLCard {
-                Text(order.notes)
+            LKCard {
+                Text(notes)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .blTextStyle(.subhead)
+                    .font(LKFont.subhead)
+                    .foregroundStyle(LKColor.textPrimary)
                     .textSelection(.enabled)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -49,5 +52,5 @@ private extension OrderDetailNotesView {
 // MARK: - Preview
 
 #Preview("訂單詳情區段") {
-    OrderDetailNotesView(order: LedgerOrder.sampleOrders[0])
+    OrderDetailNotesView(notes: "客戶指定到貨後先拍照確認，再安排出貨。")
 }

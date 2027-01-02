@@ -8,15 +8,18 @@
 import Foundation
 
 /// 掃描 UI 測試 target 的檔名、`@discardableResult` 回傳與失敗出口，守門 UI 測試規範
-enum UITestConventionScanner {
+struct UITestConventionScanner {
 
     // MARK: - Properties
 
+    /// UI 測試 target 的原始碼，已移除註解與字串
+    let sources: SwiftSourceSnapshot<StrippedSwiftSource>
+
     /// `Tests/` 下測試檔允許的檔名後綴
-    static let allowedNameSuffixes = ["UITests.swift", "TestSupport.swift"]
+    private let allowedNameSuffixes = ["UITests.swift", "TestSupport.swift"]
 
     /// 不符合檔名後綴但保留的檔案，以檔名列出並寫明理由
-    static let namingExceptions: [NamingException] = [
+    private let namingExceptions: [NamingException] = [
         NamingException(
             fileName: "LaunchPerformanceTests.swift",
             reason: "kit 的效能測試命名為 `<TypeUnderTest>PerformanceTests`"
@@ -28,10 +31,19 @@ enum UITestConventionScanner {
     ]
 
     /// 允許呼叫非拋錯失敗出口的診斷檔，路徑相對於 UI target 根目錄
-    static let diagnosticsRelativePaths: Set<String> = [
+    private let diagnosticsRelativePaths: Set<String> = [
         "Support/XCTestCase+Diagnostics.swift",
         "Support/XCUIApplication+Diagnostics.swift",
     ]
+
+    // MARK: - Init
+
+    /// 以指定的掃描範圍建立
+    ///
+    /// - Parameter sources: UI 測試 target 的原始碼
+    init(sources: SwiftSourceSnapshot<StrippedSwiftSource>) {
+        self.sources = sources
+    }
 }
 
 // MARK: - Nested Types
@@ -88,26 +100,6 @@ extension UITestConventionScanner {
         /// 命中的違規，依檔案路徑與行號排列
         let violations: [Violation]
     }
-
-    /// 掃描範圍內的一個檔案
-    struct ScannedFile: Sendable {
-
-        /// 相對於 UI target 根目錄的檔案路徑
-        let relativePath: String
-
-        /// 檔案的原始碼
-        let source: String
-    }
-}
-
-// MARK: - Computed Properties
-
-extension UITestConventionScanner {
-
-    /// UI 測試 target 的原始碼根目錄 (`apps/ios/BuyLedgerUITests`)
-    static var uiRoot: URL {
-        TestPaths.iosRoot.appending(path: "BuyLedgerUITests")
-    }
 }
 
 // MARK: - Internal Method
@@ -116,15 +108,12 @@ extension UITestConventionScanner {
 
     /// 掃描 UI target 內規則範圍的所有檔案
     ///
-    /// - Parameters:
-    ///   - rule: 要套用的守門規則
-    ///   - root: UI target 的根目錄
+    /// - Parameter rule: 要套用的守門規則
     /// - Returns: 掃描到的檔案數與違規清單
-    /// - Throws: 列舉目錄或讀取原始碼失敗時丟出錯誤
-    static func scan(_ rule: Rule, under root: URL) throws -> ScanReport {
-        let files = try sourceFiles(under: root).filter { isInScope($0.relativePath, for: rule) }
+    func scan(_ rule: Rule) -> ScanReport {
+        let files = sources.files.filter { isInScope($0.relativePath, for: rule) }
         let findings = files.flatMap {
-            violations(for: rule, relativePath: $0.relativePath, source: $0.source)
+            violations(for: rule, relativePath: $0.relativePath, stripped: $0.processed)
         }
         return ScanReport(fileCount: files.count, violations: findings)
     }
@@ -136,17 +125,8 @@ extension UITestConventionScanner {
     ///   - relativePath: 相對於 UI target 根目錄的檔案路徑
     ///   - source: 檔案的原始碼
     /// - Returns: 該檔案的違規清單
-    static func violations(for rule: Rule, relativePath: String, source: String) -> [Violation] {
-        switch rule {
-        case .naming:
-            return namingViolations(relativePath: relativePath)
-
-        case .discardableBool:
-            return discardableBoolViolations(in: source, relativePath: relativePath)
-
-        case .failureExit:
-            return failureExitViolations(in: source, relativePath: relativePath)
-        }
+    func violations(for rule: Rule, relativePath: String, source: String) -> [Violation] {
+        violations(for: rule, relativePath: relativePath, stripped: StrippedSwiftSource(source))
     }
 
     /// 判斷檔案是否屬於規則的掃描範圍
@@ -155,7 +135,7 @@ extension UITestConventionScanner {
     ///   - relativePath: 相對於 UI target 根目錄的檔案路徑
     ///   - rule: 守門規則
     /// - Returns: 檔案是否在規則範圍內
-    static func isInScope(_ relativePath: String, for rule: Rule) -> Bool {
+    func isInScope(_ relativePath: String, for rule: Rule) -> Bool {
         switch rule {
         case .naming:
             return relativePath.hasPrefix("Tests/")
@@ -168,11 +148,51 @@ extension UITestConventionScanner {
         }
     }
 
+    /// 把守門違規格式化為人可讀的條列訊息
+    ///
+    /// - Parameter violations: 違規清單
+    /// - Returns: 違規說明，沒有違規時為「無」
+    func describe(_ violations: [Violation]) -> String {
+        guard !violations.isEmpty else {
+            return "無"
+        }
+        return violations.map { "\($0.location) (\($0.detail))" }.joined(separator: "、")
+    }
+}
+
+// MARK: - Private Method
+
+private extension UITestConventionScanner {
+
+    /// 依規則檢查一個已移除註解與字串的檔案
+    ///
+    /// - Parameters:
+    ///   - rule: 要套用的守門規則
+    ///   - relativePath: 相對於 UI target 根目錄的檔案路徑
+    ///   - stripped: 移除註解與字串後的原始碼
+    /// - Returns: 該檔案的違規清單
+    func violations(
+        for rule: Rule,
+        relativePath: String,
+        stripped: StrippedSwiftSource
+    ) -> [Violation] {
+        switch rule {
+        case .naming:
+            return namingViolations(relativePath: relativePath)
+
+        case .discardableBool:
+            return discardableBoolViolations(in: stripped, relativePath: relativePath)
+
+        case .failureExit:
+            return failureExitViolations(in: stripped, relativePath: relativePath)
+        }
+    }
+
     /// 檢查 `Tests/` 下的檔名是否使用允許的後綴，列名的例外除外
     ///
     /// - Parameter relativePath: 相對於 UI target 根目錄的檔案路徑
     /// - Returns: 檔名不符時回傳一筆違規，固定回報第 1 行
-    static func namingViolations(relativePath: String) -> [Violation] {
+    func namingViolations(relativePath: String) -> [Violation] {
         guard isInScope(relativePath, for: .naming) else {
             return []
         }
@@ -194,14 +214,14 @@ extension UITestConventionScanner {
     /// 找出 `@discardableResult` 後接回傳 `Bool` 的函式，比對範圍為整個宣告直到左大括號
     ///
     /// - Parameters:
-    ///   - source: 檔案的原始碼
+    ///   - source: 移除註解與字串後的原始碼
     ///   - relativePath: 相對於 UI target 根目錄的檔案路徑
     /// - Returns: 違規清單，位置為 `@discardableResult` 所在行
-    static func discardableBoolViolations(
-        in source: String,
+    func discardableBoolViolations(
+        in source: StrippedSwiftSource,
         relativePath: String
     ) -> [Violation] {
-        let text = strippedLines(of: source).joined(separator: "\n")
+        let text = source.text
         let pattern = #/@discardableResult\b[^{]*->\s*Bool\s*\{/#.wordBoundaryKind(.simple)
         return text.matches(of: pattern).map {
             Violation(
@@ -215,10 +235,13 @@ extension UITestConventionScanner {
     /// 找出範圍內的檔案中呼叫非拋錯失敗出口的行
     ///
     /// - Parameters:
-    ///   - source: 檔案的原始碼
+    ///   - source: 移除註解與字串後的原始碼
     ///   - relativePath: 相對於 UI target 根目錄的檔案路徑
     /// - Returns: 違規清單，每個命中的行各回報一筆
-    static func failureExitViolations(in source: String, relativePath: String) -> [Violation] {
+    func failureExitViolations(
+        in source: StrippedSwiftSource,
+        relativePath: String
+    ) -> [Violation] {
         guard isInScope(relativePath, for: .failureExit) else {
             return []
         }
@@ -226,7 +249,7 @@ extension UITestConventionScanner {
         let pattern = #/\bfailWithDiagnostics\s*\(|\bXCTFail\s*\(|\bXCTAssert\w*/#
             .wordBoundaryKind(.simple)
         var findings: [Violation] = []
-        for (index, line) in strippedLines(of: source).enumerated() {
+        for (index, line) in source.lines.enumerated() {
             guard let match = line.firstMatch(of: pattern) else {
                 continue
             }
@@ -242,58 +265,13 @@ extension UITestConventionScanner {
         return findings
     }
 
-    /// 把守門違規格式化為人可讀的條列訊息
-    ///
-    /// - Parameter violations: 違規清單
-    /// - Returns: 違規說明，沒有違規時為「無」
-    static func describe(_ violations: [Violation]) -> String {
-        guard !violations.isEmpty else {
-            return "無"
-        }
-        return violations.map { "\($0.location) (\($0.detail))" }.joined(separator: "、")
-    }
-}
-
-// MARK: - Private Method
-
-private extension UITestConventionScanner {
-
-    /// 列出 UI target 內的 Swift 檔並讀取原始碼，依相對路徑排序
-    ///
-    /// - Parameter root: UI target 的根目錄
-    /// - Returns: 每個檔案的相對路徑與原始碼
-    /// - Throws: 列舉目錄或讀取檔案失敗時丟出錯誤
-    static func sourceFiles(under root: URL) throws -> [ScannedFile] {
-        let urls = try SwiftSourceFiles.swiftFiles(under: root)
-        var files: [ScannedFile] = []
-        for url in urls {
-            let source = try String(contentsOf: url, encoding: .utf8)
-            let relativePath = SwiftSourceFiles.relativePath(of: url, under: root)
-            files.append(ScannedFile(relativePath: relativePath, source: source))
-        }
-        return files.sorted { $0.relativePath < $1.relativePath }
-    }
-
-    /// 逐行剝除註解與字串內容，保留每行位置以便回報行號
-    ///
-    /// - Parameter source: 檔案的原始碼
-    /// - Returns: 每行剝除後的程式碼，索引加 1 即為行號
-    static func strippedLines(of source: String) -> [String] {
-        var mode = SwiftSourceStripping.StripMode.normal
-        var lines: [String] = []
-        for line in source.components(separatedBy: "\n") {
-            lines.append(SwiftSourceStripping.stripCommentsAndStrings(from: line, mode: &mode))
-        }
-        return lines
-    }
-
     /// 計算文字位置所在的行號，從 1 起算
     ///
     /// - Parameters:
     ///   - index: 文字中的位置
     ///   - text: 以換行符號分行的文字
     /// - Returns: 位置所在的行號
-    static func lineNumber(of index: String.Index, in text: String) -> Int {
+    func lineNumber(of index: String.Index, in text: String) -> Int {
         text.unicodeScalars[..<index].filter { $0 == "\n" }.count + 1
     }
 
@@ -301,7 +279,7 @@ private extension UITestConventionScanner {
     ///
     /// - Parameter relativePath: 相對於 UI target 根目錄的檔案路徑
     /// - Returns: 檔案是否在失敗出口範圍內
-    static func isFailureExitScope(_ relativePath: String) -> Bool {
+    func isFailureExitScope(_ relativePath: String) -> Bool {
         guard !diagnosticsRelativePaths.contains(relativePath) else {
             return false
         }

@@ -7,6 +7,8 @@
 
 #if DEBUG
 
+import BuyLedgerSharedDebugSupport
+
 /// UI 測試啟動時要寫入的種子資料組合
 enum BLUITestSeedProfile: String, CaseIterable, Equatable, Sendable {
 
@@ -34,6 +36,9 @@ enum BLUITestSeedProfile: String, CaseIterable, Equatable, Sendable {
     /// 3 筆可合併的訂單，供合併流程測試
     case mergeCandidates
 
+    /// 2 筆可合併的訂單，照片合計超過一筆訂單的上限，供挑選照片的步驟測試
+    case mergePhotos
+
     /// 1 筆含 5 張照片的訂單，供照片上限測試
     case photos
 
@@ -48,6 +53,58 @@ enum BLUITestSeedProfile: String, CaseIterable, Equatable, Sendable {
 
     /// 分類篩選的大量情境：300 個商品類別 (5 個進行中) 與 30 種付款方式
     case categoryFilterLarge
+}
+
+// MARK: - Computed Properties
+
+extension BLUITestSeedProfile {
+
+    /// 直接寫進共用資料庫時使用的組合，內容和 SwiftData 的種子相同
+    var sharedProfile: SharedDebugSupport.SeedProfile {
+        switch self {
+        case .empty:
+            .EMPTY
+
+        case .lookupsOnly:
+            .LOOKUPS_ONLY
+
+        case .minimalOrders:
+            .MINIMAL_ORDERS
+
+        case .fullOrders:
+            .FULL_ORDERS
+
+        case .paymentMethodCorrection:
+            .PAYMENT_METHOD_CORRECTION
+
+        case .revenueAttribution:
+            .REVENUE_ATTRIBUTION
+
+        case .campaignsWithOrders:
+            .CAMPAIGNS_WITH_ORDERS
+
+        case .mergeCandidates:
+            .MERGE_CANDIDATES
+
+        case .mergePhotos:
+            .MERGE_PHOTOS
+
+        case .photos:
+            .PHOTOS
+
+        case .customerRanking:
+            .CUSTOMER_RANKING
+
+        case .insightsRange:
+            .INSIGHTS_RANGE
+
+        case .categoryFilter:
+            .CATEGORY_FILTER
+
+        case .categoryFilterLarge:
+            .CATEGORY_FILTER_LARGE
+        }
+    }
 }
 
 #endif

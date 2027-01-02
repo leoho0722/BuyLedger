@@ -5,32 +5,35 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
-import ComposableArchitecture
 import SwiftUI
 
-/// App 根畫面，阻斷持久層失敗並呈現自適應根導覽
+/// 一個視窗的根畫面，資料不能使用時顯示啟動階段的畫面，其餘呈現自適應根導覽
 struct RootView: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由 App 進入點建立後傳入
-    @Bindable var store: StoreOf<RootFeature>
+    /// 這個視窗的場景階段，用來判斷哪一個視窗正在使用
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// 這個視窗的根 Coordinator，由 `RootWindowView` 持有
+    let coordinator: AppCoordinator
 
     // MARK: - Body
 
-    /// 根畫面骨架：持久層無法開啟時顯示復原畫面，否則顯示主內容，並套用 App 選用的語系
+    /// 依啟動階段切換畫面，並套用 App 選用的語系；要先解鎖才看得到的復原畫面由鎖定畫面取代
     var body: some View {
-        Group {
-            if let failureStore = store.scope(
-                \.persistenceFailure,
-                action: \.persistenceFailure.presented
-            ) {
-                PersistenceFailureView(store: failureStore)
+        ZStack {
+            if coordinator.session.viewState.showsLockScreen, !coordinator.isDataAvailable {
+                lockScreen
             } else {
-                mainContent
+                launchPhase
             }
         }
-        .environment(\.locale, store.preferences.language.locale)
+        .environment(coordinator)
+        .environment(\.locale, coordinator.language.locale)
+        .onChange(of: scenePhase, initial: true) { _, newPhase in
+            coordinator.windowPhaseChanged(to: AppScenePhase(newPhase))
+        }
     }
 }
 
@@ -38,34 +41,48 @@ struct RootView: View {
 
 private extension RootView {
 
-    /// 持久層正常時的主內容，單一容器包住鎖定畫面與一般佈局的切換，鎖定與解鎖不會取消或重跑根層 `.task`
-    ///
-    /// - Note: `.task` 不可掛到 `body` 外層的 `Group`，持久層失敗時也會發起讀取；啟動工作壽命跟 store 而不跟 view，所以只送出
-    var mainContent: some View {
-        ZStack {
-            if store.appLock.isLocked {
-                AppLockView(store: store.scope(\.appLock, action: \.appLock))
-            } else {
-                rootNavigation
-            }
-        }
-        .task {
-            store.send(.view(.task))
+    /// 目前啟動階段的畫面，資料可以使用時是主內容
+    var launchPhase: some View {
+        LaunchPhaseView(
+            phase: coordinator.session.viewState.phase,
+            makeMigrationStatusModel: { [session = coordinator.session] blockReason in
+                session.makeMigrationStatusModel(blockReason: blockReason)
+            },
+            send: coordinator.session.send
+        ) {
+            mainContent
         }
     }
 
-    /// 正式 App 使用的唯一自適應根導覽
-    var rootNavigation: some View {
-        RootNavigationLayout(store: store, language: store.preferences.language)
+    /// App 鎖定畫面
+    var lockScreen: some View {
+        AppLockView(
+            viewState: coordinator.session.viewState.lock,
+            send: coordinator.session.send
+        )
+    }
+
+    /// 資料可以使用時的主內容，單一容器包住鎖定畫面、同意頁與一般佈局的切換；鎖定不會關閉任何共用 Store
+    var mainContent: some View {
+        ZStack {
+            if coordinator.session.viewState.showsLockScreen {
+                lockScreen
+            } else if coordinator.session.viewState.needsTelemetryConsent {
+                TelemetryConsentView(send: coordinator.session.send)
+            } else {
+                RootNavigationLayout(language: coordinator.language)
+            }
+        }
+        .modifier(LateFailureNoticeModifier())
     }
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("Root") {
-    RootView(
-        store: Store(initialState: RootFeature.State()) {
-            RootFeature()
-        }
-    )
+    RootView(coordinator: .previewValue)
 }
+
+#endif

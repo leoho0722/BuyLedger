@@ -49,6 +49,7 @@ struct FullTimestampFormatStyleTests {
         #expect(text == "2026/04/30 14:00:37")
     }
 
+    // spectra-scenario: app-localization / The editor timestamp keeps the Gregorian year under another calendar system
     /// 驗證 locale 帶民國曆或佛曆時，年份仍以西曆顯示為 2026，不變成 115 或 2569
     ///
     /// - Parameter localeIdentifier: 帶有曆法設定的 locale 識別字

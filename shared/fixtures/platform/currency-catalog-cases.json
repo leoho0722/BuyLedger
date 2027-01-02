@@ -1,0 +1,481 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "codes" : [
+          "JPY",
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "refreshed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1800000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : null,
+        "cachedCodes" : null,
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"updatedAt\":1700000000,\"codes\":[\"TWD\",\"JPY\",\"USD\"]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "no cache"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "JPY",
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "refreshed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1800000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"updatedAt\":1700000000,\"codes\":[\"TWD\",\"JPY\",\"USD\"]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "expired cache"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "stillFresh",
+        "requestCount" : 0,
+        "updatedAtEpochMillis" : 1799395201000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799395201000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"updatedAt\":1700000000,\"codes\":[\"TWD\",\"JPY\",\"USD\"]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "cache one second younger than the limit"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "JPY",
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "refreshed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1800000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799395200000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"updatedAt\":1700000000,\"codes\":[\"TWD\",\"JPY\",\"USD\"]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "cache exactly at the age limit"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "stillFresh",
+        "requestCount" : 0,
+        "updatedAtEpochMillis" : 1800000060000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1800000060000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"updatedAt\":1700000000,\"codes\":[\"TWD\",\"JPY\",\"USD\"]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "cache updated later than now"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "emptyResponse",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"updatedAt\":1700000000,\"codes\":[]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "empty codes"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"updatedAt\":1700000000}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "missing codes"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "KRW"
+        ],
+        "failure" : null,
+        "outcome" : "refreshed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1800000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"codes\":[\"KRW\"]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "missing time of the list"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "KRW"
+        ],
+        "failure" : null,
+        "outcome" : "refreshed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1800000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"updatedAt\":1700000000,\"codes\":[\"KRW\"],\"added\":{\"later\":1}}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "unknown fields"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "<html></html>",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "unreadable body"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 503
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"rates_unavailable\",\"message\":\"Test error.\"}}",
+          "statusCode" : 503
+        },
+        "storageFailure" : null
+      },
+      "name" : "list unavailable"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 500
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"added_later\",\"message\":\"Test error.\"}}",
+          "statusCode" : 500
+        },
+        "storageFailure" : null
+      },
+      "name" : "unknown error code"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "appVerification",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 2,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"app_check_invalid\",\"message\":\"Test error.\"}}",
+          "statusCode" : 401
+        },
+        "storageFailure" : null
+      },
+      "name" : "every request answered with status 401"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "transport",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : null,
+        "storageFailure" : null
+      },
+      "name" : "transport failure"
+    },
+    {
+      "expected" : {
+        "codes" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "transport",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : null
+      },
+      "input" : {
+        "cachedAtEpochMillis" : null,
+        "cachedCodes" : null,
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : null,
+        "storageFailure" : null
+      },
+      "name" : "no cache and transport failure"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "storageFailed",
+        "requestCount" : 0,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"updatedAt\":1700000000,\"codes\":[\"TWD\",\"JPY\",\"USD\"]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : "read"
+      },
+      "name" : "cache read failure"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "storageFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"updatedAt\":1700000000,\"codes\":[\"TWD\",\"JPY\",\"USD\"]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : "write"
+      },
+      "name" : "cache write failure"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "currency-catalog-cases"
+}

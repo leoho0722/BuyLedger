@@ -1,0 +1,877 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "availableShare" : "0.7",
+        "breakdownItems" : [
+          {
+            "amount" : "252.6316",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "displayedSuggestedTWD" : "370",
+        "displayedTotalCostTWD" : "252.6316",
+        "estimatedMarginPercent" : "31.72119488",
+        "estimatedProfitTWD" : "117.3684",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "estimate",
+        "itemTWD" : "252.6316",
+        "subtotalTWD" : "252.6316",
+        "suggestedTWD" : "370"
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "JPY",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "1200",
+        "rateSnapshot" : {
+          "base" : "TWD",
+          "rates" : {
+            "JPY" : "4.75"
+          }
+        },
+        "targetMarginPercent" : "30"
+      },
+      "name" : "JPY divided by a rate that does not terminate"
+    },
+    {
+      "expected" : {
+        "availableShare" : "0.825",
+        "breakdownItems" : [
+          {
+            "amount" : "683.9945",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "60",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "150",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "68.3995",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "11",
+            "id" : "fee:Card fee"
+          },
+          {
+            "amount" : "30.5",
+            "id" : "fee:Packing"
+          },
+          {
+            "amount" : "61",
+            "id" : "fee:Platform fee"
+          }
+        ],
+        "displayedSuggestedTWD" : "1220",
+        "displayedTotalCostTWD" : "1064.894",
+        "estimatedMarginPercent" : "12.71360813",
+        "estimatedProfitTWD" : "155.106",
+        "foreignDomesticTWD" : "68.3995",
+        "heroMessage" : "estimate",
+        "itemTWD" : "683.9945",
+        "subtotalTWD" : "1003.894",
+        "suggestedTWD" : "1220"
+      },
+      "input" : {
+        "domesticShippingTWD" : "60",
+        "feeEntries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Platform fee",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.05"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "other",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundHalfUp",
+            "value" : "0.015"
+          },
+          {
+            "calculation" : "fixedAmount",
+            "name" : "Packing",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "30.5"
+          }
+        ],
+        "foreignDomesticShipping" : "3000",
+        "fromCurrency" : "KRW",
+        "internationalShippingTWD" : "150",
+        "itemPrice" : "30000",
+        "rateSnapshot" : {
+          "base" : "TWD",
+          "rates" : {
+            "JPY" : "4.75",
+            "KRW" : "43.86"
+          }
+        },
+        "targetMarginPercent" : "12.5"
+      },
+      "name" : "KRW with every shipping cost and fee base"
+    },
+    {
+      "expected" : {
+        "availableShare" : "0.5",
+        "breakdownItems" : [
+          {
+            "amount" : "200",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "displayedSuggestedTWD" : "400",
+        "displayedTotalCostTWD" : "200",
+        "estimatedMarginPercent" : "50",
+        "estimatedProfitTWD" : "200",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "estimate",
+        "itemTWD" : "200",
+        "subtotalTWD" : "200",
+        "suggestedTWD" : "400"
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "JPY",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "300",
+        "rateSnapshot" : {
+          "base" : "TWD",
+          "rates" : {
+            "JPY" : "1.5"
+          }
+        },
+        "targetMarginPercent" : "50"
+      },
+      "name" : "converted price that lands on a ten dollar step"
+    },
+    {
+      "expected" : {
+        "availableShare" : "1",
+        "breakdownItems" : [
+          {
+            "amount" : "100",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "1",
+            "id" : "fee:Card fee"
+          }
+        ],
+        "displayedSuggestedTWD" : "110",
+        "displayedTotalCostTWD" : "101",
+        "estimatedMarginPercent" : "8.18181818",
+        "estimatedProfitTWD" : "9",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "estimate",
+        "itemTWD" : "100",
+        "subtotalTWD" : "101",
+        "suggestedTWD" : "110"
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "other",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundDown",
+            "value" : "0.01"
+          }
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "JPY",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "475",
+        "rateSnapshot" : {
+          "base" : "TWD",
+          "rates" : {
+            "JPY" : "4.75"
+          }
+        },
+        "targetMarginPercent" : "0"
+      },
+      "name" : "fee rounded down on a whole converted amount"
+    },
+    {
+      "expected" : {
+        "availableShare" : "1",
+        "breakdownItems" : [
+          {
+            "amount" : "100",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "1",
+            "id" : "fee:Card fee"
+          }
+        ],
+        "displayedSuggestedTWD" : "110",
+        "displayedTotalCostTWD" : "101",
+        "estimatedMarginPercent" : "8.18181818",
+        "estimatedProfitTWD" : "9",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "estimate",
+        "itemTWD" : "100",
+        "subtotalTWD" : "101",
+        "suggestedTWD" : "110"
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "other",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundUp",
+            "value" : "0.01"
+          }
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "JPY",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "475",
+        "rateSnapshot" : {
+          "base" : "TWD",
+          "rates" : {
+            "JPY" : "4.75"
+          }
+        },
+        "targetMarginPercent" : "0"
+      },
+      "name" : "fee rounded up on a whole converted amount"
+    },
+    {
+      "expected" : {
+        "availableShare" : "1",
+        "breakdownItems" : [
+          {
+            "amount" : "99.7895",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0.2105",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "1",
+            "id" : "fee:Card fee"
+          }
+        ],
+        "displayedSuggestedTWD" : "110",
+        "displayedTotalCostTWD" : "101",
+        "estimatedMarginPercent" : "8.18181818",
+        "estimatedProfitTWD" : "9",
+        "foreignDomesticTWD" : "0.2105",
+        "heroMessage" : "estimate",
+        "itemTWD" : "99.7895",
+        "subtotalTWD" : "101",
+        "suggestedTWD" : "110"
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "other",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundDown",
+            "value" : "0.01"
+          }
+        ],
+        "foreignDomesticShipping" : "1",
+        "fromCurrency" : "JPY",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "474",
+        "rateSnapshot" : {
+          "base" : "TWD",
+          "rates" : {
+            "JPY" : "4.75"
+          }
+        },
+        "targetMarginPercent" : "0"
+      },
+      "name" : "fee rounded down on price and shipping whole only together"
+    },
+    {
+      "expected" : {
+        "availableShare" : "1",
+        "breakdownItems" : [
+          {
+            "amount" : "3333.3333",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "50",
+            "id" : "fee:Card fee"
+          }
+        ],
+        "displayedSuggestedTWD" : "3390",
+        "displayedTotalCostTWD" : "3383.3333",
+        "estimatedMarginPercent" : "0.19665683",
+        "estimatedProfitTWD" : "6.6667",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "estimate",
+        "itemTWD" : "3333.3333",
+        "subtotalTWD" : "3383.3333",
+        "suggestedTWD" : "3390"
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Card fee",
+            "origin" : "other",
+            "rateBase" : "foreignCardPayment",
+            "rounding" : "roundDown",
+            "value" : "0.015"
+          }
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "JPY",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "15708",
+        "rateSnapshot" : {
+          "base" : "TWD",
+          "rates" : {
+            "JPY" : "4.7124"
+          }
+        },
+        "targetMarginPercent" : "0"
+      },
+      "name" : "whole fee rounded down on a conversion that does not terminate"
+    },
+    {
+      "expected" : {
+        "availableShare" : "0.8",
+        "breakdownItems" : [
+          {
+            "amount" : "648.6755",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "displayedSuggestedTWD" : "820",
+        "displayedTotalCostTWD" : "648.6755",
+        "estimatedMarginPercent" : "20.89323171",
+        "estimatedProfitTWD" : "171.3245",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "estimate",
+        "itemTWD" : "648.6755",
+        "subtotalTWD" : "648.6755",
+        "suggestedTWD" : "820"
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "USD",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "19.99",
+        "rateSnapshot" : {
+          "base" : "USD",
+          "rates" : {
+            "TWD" : "32.45"
+          }
+        },
+        "targetMarginPercent" : "20"
+      },
+      "name" : "snapshot based on the source currency"
+    },
+    {
+      "expected" : {
+        "availableShare" : "0.7",
+        "breakdownItems" : [
+          {
+            "amount" : "0",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "displayedSuggestedTWD" : null,
+        "displayedTotalCostTWD" : "0",
+        "estimatedMarginPercent" : null,
+        "estimatedProfitTWD" : "0",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "rateUnavailable",
+        "itemTWD" : "0",
+        "subtotalTWD" : "0",
+        "suggestedTWD" : "0"
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "JPY",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "1200",
+        "rateSnapshot" : null,
+        "targetMarginPercent" : "30"
+      },
+      "name" : "no rate snapshot"
+    },
+    {
+      "expected" : {
+        "availableShare" : "1",
+        "breakdownItems" : [
+          {
+            "amount" : "0",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "displayedSuggestedTWD" : null,
+        "displayedTotalCostTWD" : "0",
+        "estimatedMarginPercent" : null,
+        "estimatedProfitTWD" : "0",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "rateUnavailable",
+        "itemTWD" : "0",
+        "subtotalTWD" : "0",
+        "suggestedTWD" : "0"
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "JPY",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "1200",
+        "rateSnapshot" : {
+          "base" : "TWD",
+          "rates" : {
+            "KRW" : "43.86"
+          }
+        },
+        "targetMarginPercent" : "0"
+      },
+      "name" : "currency missing from the snapshot"
+    },
+    {
+      "expected" : {
+        "availableShare" : "1",
+        "breakdownItems" : [
+          {
+            "amount" : "0",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "60",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "displayedSuggestedTWD" : null,
+        "displayedTotalCostTWD" : "60",
+        "estimatedMarginPercent" : "0",
+        "estimatedProfitTWD" : "0",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "rateUnavailable",
+        "itemTWD" : "0",
+        "subtotalTWD" : "60",
+        "suggestedTWD" : "60"
+      },
+      "input" : {
+        "domesticShippingTWD" : "60",
+        "feeEntries" : [
+
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "JPY",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "1200",
+        "rateSnapshot" : {
+          "base" : "TWD",
+          "rates" : {
+            "JPY" : "0"
+          }
+        },
+        "targetMarginPercent" : "0"
+      },
+      "name" : "rate of zero"
+    },
+    {
+      "expected" : {
+        "availableShare" : "1",
+        "breakdownItems" : [
+          {
+            "amount" : "0",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "displayedSuggestedTWD" : "0",
+        "displayedTotalCostTWD" : "0",
+        "estimatedMarginPercent" : null,
+        "estimatedProfitTWD" : "0",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "noEstimate",
+        "itemTWD" : "0",
+        "subtotalTWD" : "0",
+        "suggestedTWD" : "0"
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "TWD",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "0",
+        "rateSnapshot" : null,
+        "targetMarginPercent" : "0"
+      },
+      "name" : "nothing entered"
+    },
+    {
+      "expected" : {
+        "availableShare" : "0.7",
+        "breakdownItems" : [
+          {
+            "amount" : "1000",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "displayedSuggestedTWD" : "1430",
+        "displayedTotalCostTWD" : "1000",
+        "estimatedMarginPercent" : "30.06993007",
+        "estimatedProfitTWD" : "430",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "estimate",
+        "itemTWD" : "1000",
+        "subtotalTWD" : "1000",
+        "suggestedTWD" : "1430"
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "TWD",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "1000",
+        "rateSnapshot" : null,
+        "targetMarginPercent" : "30"
+      },
+      "name" : "suggested price rounds up to ten dollars"
+    },
+    {
+      "expected" : {
+        "availableShare" : "0.5",
+        "breakdownItems" : [
+          {
+            "amount" : "1000",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "displayedSuggestedTWD" : "2000",
+        "displayedTotalCostTWD" : "1000",
+        "estimatedMarginPercent" : "50",
+        "estimatedProfitTWD" : "1000",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "estimate",
+        "itemTWD" : "1000",
+        "subtotalTWD" : "1000",
+        "suggestedTWD" : "2000"
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "TWD",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "1000",
+        "rateSnapshot" : null,
+        "targetMarginPercent" : "50"
+      },
+      "name" : "suggested price that needs no rounding"
+    },
+    {
+      "expected" : {
+        "availableShare" : "0.63",
+        "breakdownItems" : [
+          {
+            "amount" : "1000",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "100",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "75",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "37.4",
+            "id" : "fee:Fee 2"
+          },
+          {
+            "amount" : "93.5",
+            "id" : "fee:Fee 10"
+          }
+        ],
+        "displayedSuggestedTWD" : "1870",
+        "displayedTotalCostTWD" : "1305.9",
+        "estimatedMarginPercent" : "30.1657754",
+        "estimatedProfitTWD" : "564.1",
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "estimate",
+        "itemTWD" : "1000",
+        "subtotalTWD" : "1175",
+        "suggestedTWD" : "1870"
+      },
+      "input" : {
+        "domesticShippingTWD" : "100",
+        "feeEntries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.05"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Fee 2",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.02"
+          }
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "TWD",
+        "internationalShippingTWD" : "75",
+        "itemPrice" : "1000",
+        "rateSnapshot" : null,
+        "targetMarginPercent" : "30"
+      },
+      "name" : "charged amount fees reduce the available share"
+    },
+    {
+      "expected" : {
+        "availableShare" : "0",
+        "breakdownItems" : null,
+        "displayedSuggestedTWD" : null,
+        "displayedTotalCostTWD" : "1000",
+        "estimatedMarginPercent" : null,
+        "estimatedProfitTWD" : null,
+        "foreignDomesticTWD" : "0",
+        "heroMessage" : "marginTooHigh",
+        "itemTWD" : "1000",
+        "subtotalTWD" : "1000",
+        "suggestedTWD" : null
+      },
+      "input" : {
+        "domesticShippingTWD" : "0",
+        "feeEntries" : [
+          {
+            "calculation" : "rate",
+            "name" : "Fee 10",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.05"
+          },
+          {
+            "calculation" : "rate",
+            "name" : "Fee 2",
+            "origin" : "other",
+            "rateBase" : "chargedAmount",
+            "rounding" : "unrounded",
+            "value" : "0.02"
+          }
+        ],
+        "foreignDomesticShipping" : "0",
+        "fromCurrency" : "TWD",
+        "internationalShippingTWD" : "0",
+        "itemPrice" : "1000",
+        "rateSnapshot" : null,
+        "targetMarginPercent" : "93"
+      },
+      "name" : "target margin that leaves no share"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "quote-pricing"
+}

@@ -25,6 +25,30 @@ struct AppLanguageTests {
         LanguageCase(language: .english, expectedIdentifier: "en", expectedTitle: "English"),
     ]
 
+    /// 缺少、空字串、不支援與英文的儲存值
+    private static let storedLanguageCases = [
+        StoredLanguageCase(
+            testDescription: "沒有儲存值",
+            storedValue: nil,
+            expectedLanguage: .traditionalChinese
+        ),
+        StoredLanguageCase(
+            testDescription: "空字串",
+            storedValue: "",
+            expectedLanguage: .traditionalChinese
+        ),
+        StoredLanguageCase(
+            testDescription: "不支援的值",
+            storedValue: "unsupported",
+            expectedLanguage: .traditionalChinese
+        ),
+        StoredLanguageCase(
+            testDescription: "英文值",
+            storedValue: "english",
+            expectedLanguage: .english
+        ),
+    ]
+
     /// 驗證各支援語言的 `localeIdentifier` 固定為 `zh-Hant` 或 `en`
     ///
     /// - Parameter scenario: App 語言與對應的識別字、顯示名稱
@@ -55,6 +79,27 @@ struct AppLanguageTests {
         #expect(locale.identifier == scenario.expectedIdentifier)
     }
 
+    /// 驗證隱私權政策開到 App 語言的段落
+    ///
+    /// - Parameters:
+    ///   - language: App 語言
+    ///   - expectedAddress: 應開啟的網址
+    @Test(
+        arguments: [
+            (AppLanguage.traditionalChinese, "https://buyledger.leoho.app/privacy"),
+            (.english, "https://buyledger.leoho.app/privacy#en"),
+        ]
+    )
+    func privacyPolicyURL_支援的各語言_開到對應的段落(language: AppLanguage, expectedAddress: String) {
+        // Given
+
+        // When
+        let address = language.privacyPolicyURL.absoluteString
+
+        // Then
+        #expect(address == expectedAddress)
+    }
+
     /// 驗證各支援語言的 `title` 以原文自稱顯示，即「正體中文」與 English
     ///
     /// - Parameter scenario: App 語言與對應的識別字、顯示名稱
@@ -73,8 +118,8 @@ struct AppLanguageTests {
     /// 驗證儲存值缺少、為空字串或不受支援時回退正體中文，已知的英文值則保留英文
     ///
     /// - Parameter scenario: 儲存值的輸入情境與預期語言
-    @Test(arguments: StoredLanguageScenario.allCases)
-    func init_未知或缺少的儲存值_回退正體中文(scenario: StoredLanguageScenario) {
+    @Test(arguments: Self.storedLanguageCases)
+    func init_各種儲存值_已知時沿用否則回退正體中文(scenario: StoredLanguageCase) {
         // Given
         let storedValue = scenario.storedValue
 
@@ -104,46 +149,15 @@ extension AppLanguageTests {
     }
 
     /// AppLanguage 的持久化輸入情境
-    enum StoredLanguageScenario: CaseIterable {
+    struct StoredLanguageCase: CustomTestStringConvertible, Sendable {
 
-        /// 沒有儲存值
-        case missing
-
-        /// 空字串
-        case empty
-
-        /// 不支援的值
-        case unsupported
-
-        /// 英文值
-        case english
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
 
         /// 此情境的儲存值
-        var storedValue: String? {
-            switch self {
-            case .missing:
-                nil
-
-            case .empty:
-                ""
-
-            case .unsupported:
-                "unsupported"
-
-            case .english:
-                "english"
-            }
-        }
+        let storedValue: String?
 
         /// 此情境預期的語言
-        var expectedLanguage: AppLanguage {
-            switch self {
-            case .missing, .empty, .unsupported:
-                .traditionalChinese
-
-            case .english:
-                .english
-            }
-        }
+        let expectedLanguage: AppLanguage
     }
 }

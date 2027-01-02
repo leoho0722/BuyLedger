@@ -1,0 +1,147 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  BuyLedger website: private S3 bucket served by CloudFront at buyledger.leoho.app.
+  Deployed by the developer with scripts/deploy.sh.
+
+# 只能部署在 us-east-1：CloudFront 只接受這個區域的憑證，放在同一個 stack 就不必跨區域引用
+#
+# leoho.app 的 DNS 在 Cloudflare，兩筆 CNAME 由開發者手動建立，步驟見 apps/website/README.md
+# 不記錄造訪紀錄：隱私權政策沒有說明會保存造訪者的 IP
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
+Resources:
+  # 建立時會等到 Cloudflare 有驗證用的 CNAME；自動續期也靠那筆記錄，不可刪除
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: buyledger.leoho.app
+      ValidationMethod: DNS
+
+  # 內容都在 repo，不需要版本控制；刪除 stack 時留下，由開發者確認後自己清空
+  ContentBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  # 只有這個 distribution 能讀取；沒有列出檔案的權限，所以不存在的路徑 S3 回 403
+  ContentBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ContentBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowDistribution
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub ${ContentBucket.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt ContentBucket.Arn
+              - !Sub ${ContentBucket.Arn}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub ${AWS::StackName}-content
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # 頁面沒有腳本、表單與外部資源，所以只開放自己的樣式與圖片
+  SecurityHeaders:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub ${AWS::StackName}-security-headers
+        SecurityHeadersConfig:
+          ContentSecurityPolicy:
+            ContentSecurityPolicy: >-
+              default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+            Override: true
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: no-referrer
+            Override: true
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 63072000
+            Override: true
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: BuyLedger website
+        Aliases:
+          - buyledger.leoho.app
+        ViewerCertificate:
+          AcmCertificateArn: !Ref Certificate
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        # 包含台灣與日本，不含南美洲、澳洲與紐西蘭的節點；那些地區仍可連線，由較遠的節點回應
+        PriceClass: PriceClass_200
+        # 目前只有這一頁，網域的首頁也顯示它
+        DefaultRootObject: privacy
+        Origins:
+          - Id: content
+            DomainName: !GetAtt ContentBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            # 使用 OAC 時這個欄位仍是必填，留空
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: content
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          # AWS 內建的 CachingOptimized，保存多久由檔案的 Cache-Control 決定
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: !Ref SecurityHeaders
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 404
+            ResponsePagePath: /not-found
+
+Outputs:
+  BucketName:
+    Description: Bucket that holds the pages
+    Value: !Ref ContentBucket
+  DistributionDomainName:
+    Description: Target of the CNAME record for buyledger.leoho.app
+    Value: !GetAtt Distribution.DomainName

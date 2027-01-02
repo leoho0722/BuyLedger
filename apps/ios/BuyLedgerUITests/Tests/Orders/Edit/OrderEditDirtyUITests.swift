@@ -16,6 +16,9 @@ final class OrderEditDirtyUITests: BLUITestCase {
     /// 造成未儲存變更用的客戶名稱草稿
     private let draftCustomerName = "草稿客戶"
 
+    // spectra-scenario: sheet-dismissal-safeguard / Presentation state does not make the sheet dirty
+    // spectra-scenario: sheet-nested-presentation / Selecting from the order editor pushes instead of stacking a sheet
+    // spectra-scenario: sheet-nested-presentation / Cancel closes the order editor after returning from a picker
     /// 驗證未修改表單時開啟來源選擇器再返回，按取消會直接關閉表單並回到清單
     ///
     /// - Throws: 必要的 UI 操作或返回表單前置不成立時丟出 UITestError.stopped
@@ -46,13 +49,13 @@ final class OrderEditDirtyUITests: BLUITestCase {
         let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.typeCustomerName(draftCustomerName)
         try edit.tapCancel()
-        try requireCondition(app.alertPresented(), in: app, "有未儲存變更時點取消，捨棄確認 alert 未呈現")
+        try requireCondition(app.hasAlert(), in: app, "有未儲存變更時點取消，捨棄確認 alert 未呈現")
 
         // When
         try app.tapAlertButton(label: continueEditingLabel)
 
         // Then
-        XCTAssertTrue(app.alertDismissed(), "點「繼續編輯」後捨棄確認 alert 未收回")
+        XCTAssertTrue(app.waitForAlertDismissal(), "點「繼續編輯」後捨棄確認 alert 未收回")
         XCTAssertTrue(edit.waitUntilReady(), "點「繼續編輯」後應仍停留在編輯表單")
     }
 
@@ -67,7 +70,7 @@ final class OrderEditDirtyUITests: BLUITestCase {
         let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.typeCustomerName(draftCustomerName)
         try edit.tapCancel()
-        try requireCondition(app.alertPresented(), in: app, "有未儲存變更時點取消，捨棄確認 alert 未呈現")
+        try requireCondition(app.hasAlert(), in: app, "有未儲存變更時點取消，捨棄確認 alert 未呈現")
 
         // When
         try app.tapAlertButton(label: discardLabel)

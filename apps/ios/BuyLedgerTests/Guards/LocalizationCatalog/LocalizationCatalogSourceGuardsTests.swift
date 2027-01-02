@@ -11,13 +11,18 @@ import Testing
 /// 本地化原始碼規範的單元測試，以掃描原始碼守住語言、標題與本地化文字規範
 struct LocalizationCatalogSourceGuardsTests {
 
+    // MARK: - Properties
+
+    /// `apps/ios` 目錄的位置
+    private let paths = TestPaths()
+
     /// 驗證原始碼沒有寫死 `zh_TW` 語系，語系一律跟隨 App 內選擇的語言
     ///
     /// - Throws: 原始檔列舉或讀取失敗時丟出錯誤
     @Test
     func localeModifier_所有原始檔_不得寫死正體中文地區() throws {
         // Given
-        let sourceRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sourceRoot = paths.iosRoot.appending(path: "BuyLedger")
         let enumerator = try #require(
             FileManager.default.enumerator(at: sourceRoot, includingPropertiesForKeys: nil)
         )
@@ -41,13 +46,14 @@ struct LocalizationCatalogSourceGuardsTests {
         )
     }
 
+    // spectra-scenario: app-localization / Legacy string-key APIs are absent
     /// 驗證正式程式碼不呼叫舊本地化 API，且動態 `LocalizedStringKey` 只能使用字面值
     ///
     /// - Throws: 原始檔列舉或讀取失敗時丟出錯誤
     @Test
     func localizationSourceRules_所有原始檔_不得使用舊API或動態LocalizedStringKey() throws {
         // Given
-        let sourceRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sourceRoot = paths.iosRoot.appending(path: "BuyLedger")
         let enumerator = try #require(
             FileManager.default.enumerator(at: sourceRoot, includingPropertiesForKeys: nil)
         )
@@ -58,10 +64,11 @@ struct LocalizationCatalogSourceGuardsTests {
         for file in swiftFiles {
             let relativePath = file.path.replacingOccurrences(of: sourceRoot.path + "/", with: "")
             let source = try String(contentsOf: file, encoding: .utf8)
-            let violations = LocalizationSourceScanner.violations(
-                in: source,
+            let violations = LocalizationSourceScanner(
+                source: source,
                 relativePath: relativePath
             )
+            .violations()
             if !violations.isEmpty {
                 violatingFiles.append("\(relativePath): \(violations)")
             }
@@ -162,15 +169,21 @@ struct LocalizationCatalogSourceGuardsTests {
         let source = scenario.source
 
         // When
-        let violations = LocalizationSourceScanner.violations(
-            in: source,
+        let violations = LocalizationSourceScanner(
+            source: source,
             relativePath: scenario.relativePath
         )
+        .violations()
 
         // Then
         #expect(!violations.isEmpty == scenario.shouldViolate)
     }
 
+    // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged
+    // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged / Boundary outputs
+    // spectra-scenario: condition-readability / Localization forbidden patterns are data-driven
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table / Targeted rule truth table
     /// 驗證禁止寫法掃描器命中每個禁止的寫法，且不誤判不含禁止寫法的原始碼
     ///
     /// - Parameter scenario: 原始碼片段與是否應命中的固定預期
@@ -188,8 +201,7 @@ struct LocalizationCatalogSourceGuardsTests {
         let source = scenario.source
 
         // When
-        let isMatched = LocalizationCatalogLiteralScan
-            .containsForbiddenNavigationTitlePattern(in: source)
+        let isMatched = containsForbiddenNavigationTitlePattern(in: source)
 
         // Then
         #expect(isMatched == scenario.shouldMatch, "禁止的導覽標題寫法應命中，其他寫法不應誤判")
@@ -201,7 +213,7 @@ struct LocalizationCatalogSourceGuardsTests {
     @Test
     func containsForbiddenNavigationTitlePattern_七個根畫面_不得以字面值呼叫原生標題() throws {
         // Given
-        let sourceRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sourceRoot = paths.iosRoot.appending(path: "BuyLedger")
         let rootViews = [
             "Features/Dashboard/Presentation/Root/Views/DashboardView.swift",
             "Features/Orders/Presentation/Root/Views/OrdersCompactView.swift",
@@ -217,7 +229,7 @@ struct LocalizationCatalogSourceGuardsTests {
         for relativePath in rootViews {
             let sourceURL = sourceRoot.appending(path: relativePath)
             let source = try String(contentsOf: sourceURL, encoding: .utf8)
-            if LocalizationCatalogLiteralScan.containsForbiddenNavigationTitlePattern(in: source) {
+            if containsForbiddenNavigationTitlePattern(in: source) {
                 violatingViews.append(relativePath)
             }
         }
@@ -232,7 +244,7 @@ struct LocalizationCatalogSourceGuardsTests {
     @Test
     func campaignDetailDistributionSection_收款狀態文字_經字串目錄本地化() throws {
         // Given
-        let iosRoot = TestPaths.iosRoot
+        let iosRoot = paths.iosRoot
         let sectionURL = iosRoot
             .appending(path: "BuyLedger/Features/Campaigns/Presentation/CampaignDetail")
             .appending(path: "CampaignDetailDistributionSection.swift")
@@ -244,11 +256,11 @@ struct LocalizationCatalogSourceGuardsTests {
 
         // Then
         #expect(
-            sectionSource.contains("Text(order.paymentReceiptStatus.title)"),
+            sectionSource.contains("Text(order.receiptStatus.title)"),
             "開團詳情的收款狀態文字必須直接以 resource 交給 Text"
         )
         #expect(
-            !sectionSource.contains("LocalizedStringKey(order.paymentReceiptStatus.title)"),
+            !sectionSource.contains("LocalizedStringKey(order.receiptStatus.title)"),
             "開團詳情的收款狀態文字不得以 String 包 LocalizedStringKey"
         )
         #expect(
@@ -263,12 +275,12 @@ struct LocalizationCatalogSourceGuardsTests {
     @Test
     func filterSummary_精簡訂單列表_不拼接本地化文字() throws {
         // Given
-        let sourceRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sourceRoot = paths.iosRoot.appending(path: "BuyLedger")
         let sourcePaths = [
             "Features/Orders/Presentation/Root/Views/OrdersCompactView.swift",
             "Features/Orders/Presentation/OrderList/Views/OrdersCompactListView.swift",
         ]
-        let forbiddenPattern = LocalizationCatalogLiteralScan.normalizedWhitespace(
+        let forbiddenPattern = normalizedWhitespace(
             "Text(\"篩選\") + Text(verbatim: \": \") + summary"
         )
         var violatingPaths: [String] = []
@@ -277,9 +289,7 @@ struct LocalizationCatalogSourceGuardsTests {
         for relativePath in sourcePaths {
             let sourceURL = sourceRoot.appending(path: relativePath)
             let source = try String(contentsOf: sourceURL, encoding: .utf8)
-            if LocalizationCatalogLiteralScan.normalizedWhitespace(source).contains(
-                forbiddenPattern
-            ) {
+            if normalizedWhitespace(source).contains(forbiddenPattern) {
                 violatingPaths.append(relativePath)
             }
         }
@@ -294,7 +304,7 @@ struct LocalizationCatalogSourceGuardsTests {
     @Test
     func textConcatenation_所有原始檔_不得以加號拼接Text() throws {
         // Given
-        let sourceRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sourceRoot = paths.iosRoot.appending(path: "BuyLedger")
         let enumerator = try #require(
             FileManager.default.enumerator(at: sourceRoot, includingPropertiesForKeys: nil)
         )
@@ -349,19 +359,31 @@ extension LocalizationCatalogSourceGuardsTests {
     }
 
     /// 本地化原始碼的禁用寫法掃描
-    private enum LocalizationSourceScanner {
+    private struct LocalizationSourceScanner {
 
-        /// 回傳原始碼中所有違反本地化入口或 key 傳遞規則的寫法
+        /// 移除整行註解後的 Swift 原始碼
+        private let source: String
+
+        /// 相對於 BuyLedger 根目錄的檔案路徑
+        private let relativePath: String
+
+        /// 移除整行註解後建立掃描器
         ///
         /// - Parameters:
         ///   - source: 要掃描的 Swift 原始碼
         ///   - relativePath: 相對於 BuyLedger 根目錄的檔案路徑
-        /// - Returns: 違反規則的描述；沒有違規時為空陣列
-        static func violations(in source: String, relativePath: String) -> [String] {
-            let source = source
+        init(source: String, relativePath: String) {
+            self.source = source
                 .components(separatedBy: .newlines)
                 .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
                 .joined(separator: "\n")
+            self.relativePath = relativePath
+        }
+
+        /// 回傳原始碼中所有違反本地化入口或 key 傳遞規則的寫法
+        ///
+        /// - Returns: 違反規則的描述；沒有違規時為空陣列
+        func violations() -> [String] {
             var violations: [String] = []
 
             if relativePath != "Shared/Localization/AppLanguage.swift" {
@@ -381,7 +403,7 @@ extension LocalizationCatalogSourceGuardsTests {
             if source.contains("String.LocalizationValue") {
                 violations.append("String.LocalizationValue")
             }
-            if hasNonLiteralLocalizedStringKey(in: source) {
+            if hasNonLiteralLocalizedStringKey() {
                 violations.append("LocalizedStringKey(non-literal)")
             }
             return violations
@@ -389,9 +411,8 @@ extension LocalizationCatalogSourceGuardsTests {
 
         /// 檢查 `LocalizedStringKey` 呼叫 (含 `.init` 寫法) 是否只接一個完整字串字面值
         ///
-        /// - Parameter source: 已移除整行註解的 Swift 原始碼
         /// - Returns: 呼叫未接字串字面值或字面值後還有運算式時為 `true`
-        private static func hasNonLiteralLocalizedStringKey(in source: String) -> Bool {
+        private func hasNonLiteralLocalizedStringKey() -> Bool {
             var searchStart = source.startIndex
             while let nameRange = source.range(
                 of: "LocalizedStringKey",
@@ -410,16 +431,12 @@ extension LocalizationCatalogSourceGuardsTests {
                 }
 
                 guard let openingParen = openingParenthesis(
-                    in: source,
                     afterTypeName: nameRange.upperBound
                 ) else {
                     continue
                 }
 
-                let argumentStart = skipTrivia(
-                    in: source,
-                    startingAt: source.index(after: openingParen)
-                )
+                let argumentStart = skipTrivia(startingAt: source.index(after: openingParen))
                 guard argumentStart < source.endIndex, source[argumentStart] == "\"" else {
                     return true
                 }
@@ -447,10 +464,7 @@ extension LocalizationCatalogSourceGuardsTests {
                 guard let closingQuote else {
                     return true
                 }
-                let trailingToken = skipTrivia(
-                    in: source,
-                    startingAt: source.index(after: closingQuote)
-                )
+                let trailingToken = skipTrivia(startingAt: source.index(after: closingQuote))
                 guard trailingToken < source.endIndex,
                       source[trailingToken] == ")" || source[trailingToken] == "," else {
                     return true
@@ -461,17 +475,12 @@ extension LocalizationCatalogSourceGuardsTests {
 
         /// 找出 `LocalizedStringKey` 之後的呼叫開括號，支援 `LocalizedStringKey(` 與 `.init(` 兩種寫法
         ///
-        /// - Parameters:
-        ///   - source: 已移除整行註解的 Swift 原始碼
-        ///   - afterTypeName: 型別名稱結束的位置
+        /// - Parameter afterTypeName: 型別名稱結束的位置
         /// - Returns: 開括號的位置；型別名稱之後不是呼叫時為 `nil`
-        private static func openingParenthesis(
-            in source: String,
-            afterTypeName: String.Index
-        ) -> String.Index? {
-            var index = skipTrivia(in: source, startingAt: afterTypeName)
+        private func openingParenthesis(afterTypeName: String.Index) -> String.Index? {
+            var index = skipTrivia(startingAt: afterTypeName)
             if index < source.endIndex, source[index] == "." {
-                index = skipTrivia(in: source, startingAt: source.index(after: index))
+                index = skipTrivia(startingAt: source.index(after: index))
                 guard source[index...].hasPrefix("init") else {
                     return nil
                 }
@@ -479,7 +488,7 @@ extension LocalizationCatalogSourceGuardsTests {
                 if index < source.endIndex, isIdentifierCharacter(source[index]) {
                     return nil
                 }
-                index = skipTrivia(in: source, startingAt: index)
+                index = skipTrivia(startingAt: index)
             }
             guard index < source.endIndex, source[index] == "(" else {
                 return nil
@@ -491,20 +500,15 @@ extension LocalizationCatalogSourceGuardsTests {
         ///
         /// - Parameter character: 要檢查的字元
         /// - Returns: 字元屬於字母、數字或底線時為 `true`
-        private static func isIdentifierCharacter(_ character: Character) -> Bool {
+        private func isIdentifierCharacter(_ character: Character) -> Bool {
             character.isLetter || character.isNumber || character == "_"
         }
 
         /// 略過空白與註解，找到下一個 Swift token
         ///
-        /// - Parameters:
-        ///   - source: 要讀取的 Swift 原始碼
-        ///   - startingAt: 開始略過的位置
+        /// - Parameter start: 開始略過的位置
         /// - Returns: 第一個非空白或註解的位置；沒有時為原始碼結尾
-        private static func skipTrivia(
-            in source: String,
-            startingAt start: String.Index
-        ) -> String.Index {
+        private func skipTrivia(startingAt start: String.Index) -> String.Index {
             var index = start
             while index < source.endIndex {
                 if source[index].isWhitespace {
@@ -548,5 +552,30 @@ extension LocalizationCatalogSourceGuardsTests {
             }
             return index
         }
+    }
+}
+
+// MARK: - Private Method
+
+private extension LocalizationCatalogSourceGuardsTests {
+
+    /// 將原始碼中的連續空白折疊，讓掃描可涵蓋換行與不同縮排
+    ///
+    /// - Parameter source: 要正規化的原始碼文字
+    /// - Returns: 連續空白被折疊成單一空白的文字
+    func normalizedWhitespace(_ source: String) -> String {
+        source.replacing(/\s+/, with: " ")
+    }
+
+    /// 判斷 `source` 是否含有任一禁止的 `navigationTitle` pattern
+    ///
+    /// - Parameter source: 要檢查的 Swift 原始碼
+    /// - Returns: 命中任一禁止 pattern 時為 `true`
+    func containsForbiddenNavigationTitlePattern(in source: String) -> Bool {
+        [
+            ".navigationTitle(\"",
+            ".navigationTitle(Text(\"",
+            ".navigationTitle(Text(LocalizedStringKey(",
+        ].contains(where: source.contains)
     }
 }

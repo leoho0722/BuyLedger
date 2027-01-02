@@ -11,6 +11,8 @@ import XCTest
 @MainActor
 final class OrderEditRenamedCategoryUITests: BLUITestCase {
 
+    // spectra-scenario: lookup-management / Renaming reaches every consumer once the write succeeds
+    // spectra-scenario: lookup-management / A rename never leaves the old name reachable
     /// 驗證商品類別「服飾」改名為「衣著」後，新增訂單的類別選擇器只列出「衣著」，不含「服飾」
     ///
     /// - Throws: 改名未完成，或訂單清單、新增訂單表單、類別選擇器未就緒時丟出測試錯誤

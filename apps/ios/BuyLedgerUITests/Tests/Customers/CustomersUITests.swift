@@ -14,7 +14,7 @@ final class CustomersUITests: BLUITestCase {
     /// 驗證空資料時進入客戶名單，顯示尚無客戶的空狀態
     ///
     /// - Throws: 客戶頁或空狀態未就緒時丟出測試錯誤
-    func testTask_空資料_顯示空狀態() throws {
+    func testOpen_空資料_顯示空狀態() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
 
