@@ -47,7 +47,7 @@ KMP 遷移的 Phase 5 第二段：在 `14` 的基礎上，把 iOS 已經搬到�
 - `api-key-handling`: 自填與發放的 AI 摘要金鑰在 Android 的保存方式；Play build 不含供應商的金鑰
 - `backend-client-access`: Android 以 Play Integrity 驗證、以 Gradle 屬性設定後端主機；兩個平台都以契約樣本與它的未來版測試
 - `interface-consistency`: Android 在系統結束行程後返回時還原分頁與返回堆疊，其他啟動和 iOS 一樣回到總覽
-- `order-photo-attachments`: 照片檢視在 iOS 推入表單的導覽堆疊，在 Android 蓋住整個視窗
+- `order-photo-attachments`: 照片檢視在 iOS 推入表單的導覽堆疊，在 Android 蓋住整個視窗；保留的照片已沒有訂單引用、檔案也不在時才擋住儲存
 - `sheet-nested-presentation`: 表單內的選擇器、新增項目、照片檢視與多步驟表單在 Android 的呈現方式
 - `navigation-path-integrity`: Android 表單上方可以開啟對話框或選擇器，同一層仍只有一個
 - `system-component-preference`: Android 以 LeoKit 與 Compose 的元件為優先，缺少的元件放在 App 設計系統

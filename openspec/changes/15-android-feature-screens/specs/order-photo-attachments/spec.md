@@ -59,6 +59,6 @@ While picked photos are still being processed, the order edit form SHALL show th
 
 #### Scenario: The file of a kept photo is missing
 
-- **GIVEN** the edit form of an order with two photos, and since the form was opened another write removed one of them from the order and its file was deleted
-- **WHEN** the user removes the other photo and saves
-- **THEN** nothing is stored and the form states that a photo cannot be used, and the save succeeds after the user also removes the photo whose file was deleted
+- **GIVEN** an order edit form that keeps a stored photo which no order references any more and whose file is gone, such as a merge whose source order lost that photo after the form was opened
+- **WHEN** the user saves
+- **THEN** nothing is stored and the form states that a photo cannot be used, and the save succeeds after the user removes that photo
