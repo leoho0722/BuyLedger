@@ -209,37 +209,6 @@ struct AppSessionViewStateTests {
         #expect(viewState == AppLockViewState(biometryKind: kind))
     }
 
-    /// 驗證舊資料的狀態逐一對映，還不知道時視為沒有舊資料
-    ///
-    /// - Parameter example: 共用模組的舊資料狀態與預期的狀態
-    @Test("舊資料的狀態逐一對映，還不知道時視為沒有", arguments: LegacyDataExample.all)
-    func init_舊資料狀態_逐一對映(example: LegacyDataExample) {
-        // Given
-        let state = makeState(
-            phase: LaunchPhase.DataAvailable.shared,
-            legacyData: example.legacyData?.sharedState
-        )
-
-        // When
-        let viewState = AppSessionViewState(state, reader: reader)
-
-        // Then
-        #expect(viewState.legacyData == example.expected)
-    }
-
-    /// 驗證 App 的三種舊資料狀態各對映成共用模組的狀態
-    @Test("舊資料的狀態逐一對映成共用模組的狀態")
-    func sharedState_三種舊資料狀態_逐一對映() {
-        // Given
-        let states: [LegacyDataState] = [.absent, .pendingImport, .imported]
-
-        // When
-        let sharedStates = states.map(\.sharedState)
-
-        // Then
-        #expect(sharedStates == [.ABSENT, .PENDING_IMPORT, .IMPORTED])
-    }
-
     /// 驗證有畫面關閉後才失敗的寫入時要告知使用者，總數原樣交出，關閉通知時才能送回
     @Test("有還沒告知的寫入失敗時顯示通知並帶著總數")
     func init_有還沒告知的寫入失敗_顯示通知() {
@@ -287,14 +256,11 @@ struct AppSessionViewStateTests {
             details: SharedCapabilities.LaunchReadiness.NeedsResolution(
                 resolutions: [],
                 explanation: "不是說明",
-                hasFailedResolution: false,
-                offersMigrationStatus: false,
-                hidesContentWhileLocked: false
+                hasFailedResolution: false
             ),
             confirmation: nil,
             hasFailedUnlock: false,
-            resolvingCode: nil,
-            isMigrationStatusPresented: false
+            resolvingCode: nil
         )
 
         // When
@@ -355,27 +321,6 @@ extension AppSessionViewStateTests {
             }
         }
     }
-
-    /// 裝置上 SwiftData 資料的狀態
-    struct LegacyDataExample: CustomTestStringConvertible, Sendable {
-
-        /// 所有要驗證的狀態
-        static let all: [LegacyDataExample] = [
-            Self(testDescription: "主內容還不能出現，不知道狀態", legacyData: nil, expected: .absent),
-            Self(testDescription: "沒有舊資料", legacyData: .absent, expected: .absent),
-            Self(testDescription: "還沒匯入", legacyData: .pendingImport, expected: .pendingImport),
-            Self(testDescription: "已經匯入", legacyData: .imported, expected: .imported),
-        ]
-
-        /// 顯示在測試結果裡的情境名稱
-        let testDescription: String
-
-        /// 共用模組知道的舊資料狀態，不知道時為 `nil`
-        let legacyData: LegacyDataState?
-
-        /// 預期對映成的狀態
-        let expected: LegacyDataState
-    }
 }
 
 // MARK: - Private Method
@@ -389,7 +334,6 @@ private extension AppSessionViewStateTests {
     ///   - lock: 鎖定狀態，預設沒有啟用 App 鎖定
     ///   - language: 使用者選用的語言，預設是正體中文
     ///   - telemetryConsent: 是否同意收集紀錄，預設是已經選了不同意
-    ///   - legacyData: 舊資料的狀態
     ///   - lateFailureCount: 畫面關閉後才失敗的寫入總數
     /// - Returns: 共用模組的 App 狀態
     func makeState(
@@ -397,7 +341,6 @@ private extension AppSessionViewStateTests {
         lock: SharedPresentation.session.AppLockState? = nil,
         language: SharedCapabilities.PreferredLanguage = .TRADITIONAL_CHINESE,
         telemetryConsent: SharedCapabilities.TelemetryConsent = .DENIED,
-        legacyData: SharedCapabilities.LegacyDataState? = nil,
         lateFailureCount: Int64 = 0
     ) -> SharedPresentation.session.AppSessionState {
         SharedPresentation.session.AppSessionState(
@@ -412,7 +355,6 @@ private extension AppSessionViewStateTests {
             ),
             language: language,
             telemetryConsent: telemetryConsent,
-            legacyData: legacyData,
             lateFailureCount: lateFailureCount
         )
     }
@@ -446,8 +388,7 @@ private extension AppSessionViewStateTests {
                 )
             },
             hasFailedUnlock: hasFailedUnlock,
-            resolvingCode: nil,
-            isMigrationStatusPresented: false
+            resolvingCode: nil
         )
     }
 }

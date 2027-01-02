@@ -5,7 +5,6 @@ package com.leoho.buyledger.shared.bridge
 import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
 import com.leoho.buyledger.shared.capabilities.LaunchReadinessEmitter
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.DriverFactory
 import com.leoho.buyledger.shared.data.LedgerQueries
@@ -176,7 +175,6 @@ class StoreBindingsTest {
         // When
         val store = koin.buildSettingsStore(
             appVersion = "3.0.0 (1)",
-            legacyData = LegacyDataState.IMPORTED,
         )
         val codes = store.state.first { it.availableCurrencyCodes == listOf("JPY", "TWD") }.availableCurrencyCodes
 
@@ -195,7 +193,7 @@ class StoreBindingsTest {
             val configuration = makeConfiguration().copy(allowsCustomAIModels = allowsCustomAIModels)
             val environment = makeVirtualTimeEnvironment(testScheduler)
             val koin = makeKoin(testScheduler, configuration, overrides = listOf(environment))
-            val store = koin.buildSettingsStore(appVersion = "3.0.0 (1)", legacyData = LegacyDataState.ABSENT)
+            val store = koin.buildSettingsStore(appVersion = "3.0.0 (1)")
 
             // When
             store.send(SettingsIntent.ScreenAppeared)
@@ -536,7 +534,7 @@ private class ReadyLaunchPreparer : AppLaunchPreparer {
      * @param emitter 接收結果的物件
      */
     override suspend fun prepare(emitter: LaunchReadinessEmitter) {
-        emitter.emit(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT))
+        emitter.emit(LaunchReadiness.DataAvailable)
     }
 
     /**

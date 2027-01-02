@@ -1,7 +1,6 @@
 package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.LaunchLedger
 import com.leoho.buyledger.shared.presentation.Store
@@ -229,7 +228,7 @@ public class AndroidSharedEnvironment internal constructor(internal val koin: Ko
      * @return 每次呼叫都是新的 [Store]，用完要呼叫 [Store.close]
      */
     public fun makeSettingsStore(appVersion: String): Store<SettingsState, SettingsIntent, SettingsOutput> =
-        koin.buildSettingsStore(appVersion, LegacyDataState.ABSENT)
+        koin.buildSettingsStore(appVersion)
 
     /**
      * 建立商品類別或對帳狀態管理畫面的 Store 並立刻開始讀取主檔；在主執行緒呼叫

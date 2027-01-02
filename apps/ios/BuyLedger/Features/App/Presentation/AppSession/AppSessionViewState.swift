@@ -31,9 +31,6 @@ struct AppSessionViewState: SharedViewState, Equatable, Sendable {
     /// 是否要先請使用者選擇要不要收集紀錄，選了才顯示主內容
     var needsTelemetryConsent: Bool
 
-    /// 裝置上舊資料的狀態；主內容可以出現之前視為沒有
-    var legacyData: LegacyDataState
-
     /// 畫面關閉後才失敗的寫入總數；關閉通知時要連同它一起送回
     var lateFailureCount: Int64
 
@@ -66,7 +63,6 @@ extension AppSessionViewState {
             language: AppLanguage(state.language),
             telemetryConsent: TelemetryConsent(state.telemetryConsent),
             needsTelemetryConsent: state.needsTelemetryConsent,
-            legacyData: state.legacyData.map { LegacyDataState($0) } ?? .absent,
             lateFailureCount: state.lateFailureCount,
             showsLateFailureNotice: state.showsLateFailureNotice
         )
@@ -123,10 +119,6 @@ private extension AppSessionViewState.Phase {
                 )
             )
 
-        case .relaunchRequired:
-            // 啟動準備不會要求重新啟動
-            self = .preparing
-
         case .dataAvailable:
             self = .ready
         }
@@ -164,7 +156,6 @@ extension AppSessionViewState {
             language: .traditionalChinese,
             telemetryConsent: .denied,
             needsTelemetryConsent: false,
-            legacyData: .imported,
             lateFailureCount: 0,
             showsLateFailureNotice: false
         )

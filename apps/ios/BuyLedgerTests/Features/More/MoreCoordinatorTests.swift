@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
+import BuyLedgerSharedPresentation
 import Testing
 
 @testable import BuyLedger
@@ -122,7 +123,7 @@ struct MoreCoordinatorTests {
         #expect(coordinator.path.last?.id != previousID)
     }
 
-    /// 驗證設定頁以 App 版本與舊資料的狀態建立一次
+    /// 驗證設定頁以 App 版本建立一次
     @Test("開啟設定頁時以 App 提供的內容建立一次")
     func select_設定頁_以App提供的內容建立一次() {
         // Given
@@ -135,7 +136,7 @@ struct MoreCoordinatorTests {
         // Then
         #expect(
             stores.settings.requests == [
-                SettingsStoreFactory.Request(appVersion: "2.9.1", legacyData: .pendingImport),
+                SettingsStoreFactory.Request(appVersion: "2.9.1"),
             ]
         )
     }
@@ -147,13 +148,17 @@ struct MoreCoordinatorTests {
         let coordinator = makeCoordinator()
         coordinator.select(.settings)
         let store = try #require(stores.settings.stores.first)
+        guard case .settings(let handle) = coordinator.path.last else {
+            Issue.record("沒有開啟設定頁")
+            return
+        }
         var presenting = SettingsViewState.sample
         presenting.alert = .screenLockMissing
         store.viewStateOnIntent = presenting
         let initial = coordinator.isPresentingModal
 
         // When
-        coordinator.requestMigrationStatus()
+        handle.host.send(SharedPresentation.settings.SettingsIntent.AlertDismissed.shared)
 
         // Then
         #expect(!initial)
@@ -241,13 +246,6 @@ private extension MoreCoordinatorTests {
         MoreCoordinator(
             factories: stores.factories.more,
             appVersion: "2.9.1",
-            legacyData: { .pendingImport },
-            makeMigrationStatusModel: {
-                MigrationStatusModel(
-                    viewState: MigrationStatusViewState(openedFrom: nil),
-                    migrationService: MockMigrationService().service
-                )
-            },
             navigate: { destinations.append($0) }
         )
     }

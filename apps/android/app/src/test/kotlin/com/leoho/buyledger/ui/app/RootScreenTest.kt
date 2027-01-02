@@ -2,7 +2,6 @@ package com.leoho.buyledger.ui.app
 
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.presentation.session.AppLockState
@@ -73,15 +72,12 @@ class RootScreenTest {
                 resolutions = emptyList(),
                 explanation = "UNREADABLE",
                 hasFailedResolution = false,
-                offersMigrationStatus = false,
-                hidesContentWhileLocked = false,
             ),
         )
         val phases = listOf(
             LaunchPhase.Preparing(isUpdatingData = false),
             LaunchPhase.Preparing(isUpdatingData = true),
             needsResolution,
-            LaunchPhase.RelaunchRequired,
         )
 
         // When
@@ -92,7 +88,6 @@ class RootScreenTest {
             RootScreen.Blank,
             RootScreen.Preparing,
             RootScreen.LedgerUnavailable(needsResolution),
-            RootScreen.RelaunchRequired,
         )
         assertEquals(expected, screens)
     }
@@ -121,7 +116,6 @@ class RootScreenTest {
         ),
         language = PreferredLanguage.TRADITIONAL_CHINESE,
         telemetryConsent = consent,
-        legacyData = LegacyDataState.ABSENT,
         lateFailureCount = 0,
     )
 }

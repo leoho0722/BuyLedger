@@ -12,9 +12,6 @@ public sealed interface Destination {
      */
     public data class OrdersOfCustomer(val customerName: String) : Destination
 
-    /** 資料遷移狀態頁，只有顯示這個入口的平台會送出 */
-    public data object MigrationStatus : Destination
-
     /** 設定頁 */
     public data object Settings : Destination
 

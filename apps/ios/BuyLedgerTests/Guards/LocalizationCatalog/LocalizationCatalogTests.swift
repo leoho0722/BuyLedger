@@ -634,15 +634,6 @@ extension LocalizationCatalogTests {
                 expectedEnglishValue: "The current list's product details (category, product name, quantity, unit price, and currency) are sent to a third-party cloud service; customer names are not included."
             ),
             Self(
-                key: "common.general.label.continueBlankDatabase",
-                expectedEnglishValue: "Continue with a Blank Database"
-            ),
-            Self(
-                key: "common.general.label.unableOpenData",
-                expectedEnglishValue: "Unable to Open Data"
-            ),
-            Self(key: "common.general.label.backupKept", expectedEnglishValue: "Backup Kept"),
-            Self(
                 key: "orders.list.label.operationFailed",
                 expectedEnglishValue: "Operation Failed"
             ),

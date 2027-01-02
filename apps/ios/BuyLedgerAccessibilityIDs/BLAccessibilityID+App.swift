@@ -9,16 +9,6 @@
 
 extension BLAccessibilityID {
 
-    /// 持久層開啟失敗時的全畫面阻斷狀態
-    enum PersistenceFailure {
-
-        /// 持久層開啟失敗畫面的根 accessibility identifier
-        static let root = "persistenceFailure.root"
-
-        /// 持久層復原操作按鈕
-        static let recoveryButton = "persistenceFailure.recoveryButton"
-    }
-
     /// 帳本鎖定時的阻斷畫面
     enum AppLock {
 
@@ -57,32 +47,14 @@ extension BLAccessibilityID {
         /// 重試按鈕
         static let retryButton = "launchBlock.retryButton"
 
-        /// 以這台裝置上的資料繼續的按鈕
-        static let continueButton = "launchBlock.continueButton"
-
-        /// 把共用資料庫移開保留的按鈕
+        /// 把帳本移開保留的按鈕
         static let moveAsideButton = "launchBlock.moveAsideButton"
 
-        /// SwiftData 退役之後，以空白帳本開始的按鈕
+        /// 以空白帳本開始的按鈕
         static let startEmptyButton = "launchBlock.startEmptyButton"
-
-        /// SwiftData 退役之後，再匯入一次舊資料的按鈕
-        static let importRetiredButton = "launchBlock.importRetiredButton"
-
-        /// 用共用資料庫的資料還原的按鈕
-        static let restoreButton = "launchBlock.restoreButton"
-
-        /// 復原打不開的 SwiftData 並改用空白資料庫的按鈕
-        static let recoverButton = "launchBlock.recoverButton"
 
         /// 上一次選的動作沒有做完的提示文字
         static let failedMessage = "launchBlock.failedMessage"
-
-        /// 打開資料遷移狀態頁的按鈕
-        static let migrationStatusButton = "launchBlock.migrationStatusButton"
-
-        /// 關閉資料遷移狀態頁的按鈕
-        static let migrationStatusCloseButton = "launchBlock.migrationStatusCloseButton"
     }
 
     /// 主內容出現之前更新資料時顯示的畫面

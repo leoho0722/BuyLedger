@@ -61,7 +61,7 @@ struct LedgerLaunchCleanupTests {
 
         // Then
         #expect(recordCounts.value == [2])
-        #expect(emitter.object.records.last == .dataAvailable(legacyData: .absent))
+        #expect(emitter.object.records.last == .dataAvailable)
         try bench.remove()
     }
 
@@ -133,7 +133,7 @@ struct LedgerLaunchCleanupTests {
         #expect(blocked?.prompt?.explanation == "RECORD_NOT_WRITTEN@false")
         #expect(blocked?.prompt?.options.map(\.code) == ["retry"])
         #expect(failedAgain.prompt?.hasFailedResolution == true)
-        #expect(retried == .dataAvailable(legacyData: .absent))
+        #expect(retried == .dataAvailable)
         try expectLegacyFilesKept(in: bench)
         try bench.remove()
     }
@@ -266,7 +266,7 @@ struct LedgerLaunchCleanupTests {
         try await launch(bench)
 
         // Then
-        #expect(result == .dataAvailable(legacyData: .absent))
+        #expect(result == .dataAvailable)
         #expect(
             Set(remaining) == Set(
                 otherFiles + otherDirectories + ["BuyLedger-launch.json", "MigrationBackups"]

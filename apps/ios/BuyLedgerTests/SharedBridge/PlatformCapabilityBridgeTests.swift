@@ -127,10 +127,7 @@ struct PlatformCapabilityBridgeTests {
             )
         )
         let store = KotlinReference(
-            environment.object.makeSettingsStore(
-                appVersion: "3.0.0 (1)",
-                legacyData: .IMPORTED
-            )
+            environment.object.makeSettingsStore(appVersion: "3.0.0 (1)")
         )
         try await waitForSettings(of: store) { $0.availableCurrencyCodes.contains("AUD") }
 
@@ -143,9 +140,6 @@ struct PlatformCapabilityBridgeTests {
         )
         try await waitForSettings(of: store) { $0.preferences.isAppLockEnabled }
         try await environment.object.waitForCommits()
-        store.object.send(
-            intent: SharedPresentation.settings.SettingsIntent.MigrationStatusTapped.shared
-        )
 
         // Then
         #expect(
@@ -159,7 +153,7 @@ struct PlatformCapabilityBridgeTests {
             }
         )
         #expect(store.object.currentState().preferences.defaultCurrencyCode == "AUD")
-        #expect(store.object.takeOutputs().count == 1)
+        #expect(store.object.takeOutputs().isEmpty)
         store.object.close()
         try await environment.object.close()
         try directory.remove()

@@ -228,3 +228,19 @@
   - 在模擬器實際操作：弄壞帳本後出現阻擋畫面，重試會說明沒有完成，確認改用新的帳本後是空的，重新啟動仍是空的，原本的檔案在移開的目錄。
   - 阻擋畫面使用的 25 則文字在 Android 都有同名的資源，`CrossPlatformTextTest` 通過。
   - VoiceOver 實際讀出的內容無法以 UI 自動化確認，仍未驗證。
+
+### 4.3 移除資料遷移頁與舊的阻擋畫面
+
+- 兩個平台都沒有資料遷移頁、重新啟動畫面與它們的導覽、文字、識別碼和測試；共用的啟動 Store 可以使用之後，忽略之後送來的結果。
+- 設定頁不再有輸出，`SettingsOutput` 改成沒有實例的型別，和 `AppSessionOutput` 相同。替代做法是連輸出型別一起拿掉，沒有採用：Store 的共同介面需要它。
+- 選擇的動作改用 `PendingResolution` 保存，進入背景只上鎖，不清掉確認訊息：回到 App 並解鎖後，使用者仍在原本的步驟。
+- `MigrationLaunchPreparer`、`LaunchExplanation`、`LaunchOutcome`、`LaunchProgress` 與 `PersistenceRecoveryService` 提早在這裡刪除：它們只接舊的畫面，4.2 之後沒有人使用。`MigrationEngine` 的狀態還用到 `LegacyDataState`，所以把它搬到引擎的目錄並拿掉共用模組的對映，4.4 一起刪除。
+- `LaunchPreparingView` 仍在使用，搬到 `AppSession/`；它和 `LaunchPhaseView` 的快照搬到 `SnapshotLaunchPhaseTests`，基準圖內容沒有改變。
+- 刪除 94 則沒有程式引用的文字；`LaunchBlockReason` 的說明文字還有引用，4.4 一起刪除。
+- `LaunchRecoveryUITests` 提早在這裡改寫：舊的兩個測試操作已刪除的畫面，留著不能編譯。
+- 文件先改和現況矛盾的部分：專案結構、阻擋畫面的表格，以及提到已刪除型別的規則；匯入、切換與換回之前的 build 在 7.1 一起改寫。
+- 驗證：
+  - `:capabilities`、`:presentation`、`:bridge` 在 JVM 與 iOS 模擬器的測試、KDoc、排版、分層與 Swift 介面檢查通過；Android 單元測試、Lint 與截圖比對通過。
+  - iOS 單元測試在 CI 的範圍內執行 2113 個，第一次有 1 個失敗：英文字串的核對清單還列著三則已刪除的文字。移除後只重跑 `LocalizationCatalogTests` (22 個通過)，沒有再跑一次完整範圍。
+  - 設定頁的四張基準圖重錄，逐像素比對後差異只有「資料遷移」那一列；阻擋畫面的基準圖沒有改變並通過。
+  - `LaunchRecoveryUITests` 與 `TelemetryConsentUITests` 在 iPhone 17 (27.2) 共 7 個通過：移開毀損的帳本後是空的，重新啟動仍是空的。這次沒有出現 4.2 的捲動逾時。

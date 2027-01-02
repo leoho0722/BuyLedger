@@ -224,7 +224,6 @@ internal fun previewSettingsState(
     biometryKind = BiometryKind.FINGERPRINT,
     alert = alert,
     appVersion = "3.0.0 (1)",
-    showsMigrationStatusEntry = false,
     aiModelMenu = menu,
     isAIModelMenuLoading = false,
     allowsCustomAIModel = allowsCustomAIModel,

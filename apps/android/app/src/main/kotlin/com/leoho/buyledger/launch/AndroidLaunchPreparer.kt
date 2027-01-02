@@ -4,7 +4,6 @@ import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
 import com.leoho.buyledger.shared.capabilities.LaunchReadinessEmitter
 import com.leoho.buyledger.shared.capabilities.LaunchResolutionOption
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.data.LaunchFailure
 import com.leoho.buyledger.shared.data.LaunchFailureReason
 import com.leoho.buyledger.shared.data.LaunchLedger
@@ -69,7 +68,7 @@ class AndroidLaunchPreparer(
     override suspend fun prepare(emitter: LaunchReadinessEmitter) {
         coroutineScope {
             launch { readiness.value = openOrFinishMove() }
-            readiness.onEach { emitter.emit(it) }.first { it is LaunchReadiness.DataAvailable }
+            readiness.onEach { emitter.emit(it) }.first { it == LaunchReadiness.DataAvailable }
         }
     }
 
@@ -177,7 +176,7 @@ class AndroidLaunchPreparer(
      */
     private suspend fun makeUsable(): LaunchReadiness {
         recordOpened()
-        return dataAvailable
+        return LaunchReadiness.DataAvailable
     }
 
     /**
@@ -394,8 +393,6 @@ class AndroidLaunchPreparer(
             },
             explanation = LaunchFailure(reason, hasUnfinishedMove).encode(),
             hasFailedResolution = hasFailedResolution,
-            offersMigrationStatus = false,
-            hidesContentWhileLocked = false,
         )
     }
 
@@ -408,11 +405,8 @@ class AndroidLaunchPreparer(
     private fun decodeFailure(readiness: LaunchReadiness.NeedsResolution): LaunchFailure =
         checkNotNull(LaunchFailure.decode(readiness.explanation)) { "不是啟動準備寫入的原因" }
 
-    /** 固定的結果與格式 */
+    /** 固定的格式 */
     private companion object {
-
-        /** 帳本可以使用；Android 沒有舊版資料 */
-        val dataAvailable = LaunchReadiness.DataAvailable(LegacyDataState.ABSENT)
 
         /** 移開的帳本的目錄名稱，和 iOS 的格式相同，例如 `20261224T093015123Z` */
         val directoryNameFormat: DateTimeFormatter =

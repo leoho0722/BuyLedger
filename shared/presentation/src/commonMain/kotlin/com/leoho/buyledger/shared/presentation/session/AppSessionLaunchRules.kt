@@ -6,14 +6,14 @@ import com.leoho.buyledger.shared.capabilities.LaunchResolutionOption
 /**
  * 套用平台送出的啟動準備結果；收到結果就代表沒有處置在執行
  *
- * 原因和內容都沒變時保留畫面上開著的確認訊息與狀態頁，否則整個換新
+ * 原因和內容都沒變時保留畫面上開著的確認訊息，否則整個換新
  *
  * @param readiness 目前的結果
- * @return 新的狀態；已經要求重新啟動 App 時狀態不變
+ * @return 新的狀態；帳本已經可以使用時狀態不變
  */
 internal fun AppSessionState.receivingReadiness(readiness: LaunchReadiness): AppSessionState {
-    // 這個行程的資料檔案已經搬走，之後的任何結果都不能再使用
-    if (phase == LaunchPhase.RelaunchRequired) return this
+    // 開著的畫面正在讀寫帳本，離開這個階段會關閉它們
+    if (phase == LaunchPhase.DataAvailable) return this
     val next = when (readiness) {
         is LaunchReadiness.Preparing -> LaunchPhase.Preparing(readiness.isUpdatingData)
 
@@ -22,11 +22,9 @@ internal fun AppSessionState.receivingReadiness(readiness: LaunchReadiness): App
             ?.copy(resolvingCode = null)
             ?: LaunchPhase.NeedsResolution(readiness)
 
-        LaunchReadiness.RelaunchRequired -> LaunchPhase.RelaunchRequired
-
-        is LaunchReadiness.DataAvailable -> LaunchPhase.DataAvailable
+        LaunchReadiness.DataAvailable -> LaunchPhase.DataAvailable
     }
-    return copy(phase = next, legacyData = (readiness as? LaunchReadiness.DataAvailable)?.legacyData)
+    return copy(phase = next)
 }
 
 /**
@@ -37,8 +35,7 @@ internal fun AppSessionState.receivingReadiness(readiness: LaunchReadiness): App
 internal fun AppSessionState.launchReadiness(): LaunchReadiness = when (val current = phase) {
     is LaunchPhase.Preparing -> LaunchReadiness.Preparing(current.isUpdatingData)
     is LaunchPhase.NeedsResolution -> current.details
-    LaunchPhase.RelaunchRequired -> LaunchReadiness.RelaunchRequired
-    LaunchPhase.DataAvailable -> LaunchReadiness.DataAvailable(checkNotNull(legacyData) { "缺少舊資料的狀態" })
+    LaunchPhase.DataAvailable -> LaunchReadiness.DataAvailable
 }
 
 /**
@@ -81,46 +78,17 @@ internal fun AppSessionState.dismissingConfirmation(): AppSessionState {
 }
 
 /**
- * 使用者要開啟資料遷移狀態頁；頁面會顯示各種資料的筆數與有問題的編號，鎖定時要先解鎖
+ * 解鎖成功後執行先前記住的處置
  *
- * @return 開啟狀態頁，或記下這件事並要求解鎖；沒有這個入口時狀態不變
- */
-internal fun AppSessionState.requestingMigrationStatus(): SessionStep {
-    val prompt = idlePrompt()?.takeIf { it.details.offersMigrationStatus } ?: return SessionStep(this)
-    val requested = copy(phase = prompt.copy(hasFailedUnlock = false))
-    return if (lock.isLocked) {
-        requested.copy(pendingUnlock = PendingUnlock.MigrationStatus).authenticating(clearsFailure = true)
-    } else {
-        SessionStep(requested.copy(pendingUnlock = null).presentingMigrationStatus())
-    }
-}
-
-/**
- * 關閉資料遷移狀態頁
- *
- * @return 沒有開著狀態頁的狀態
- */
-internal fun AppSessionState.closingMigrationStatus(): AppSessionState {
-    val prompt = phase as? LaunchPhase.NeedsResolution ?: return this
-    return copy(phase = prompt.copy(isMigrationStatusPresented = false))
-}
-
-/**
- * 解鎖成功後執行先前記住的事
- *
- * @param pending 記住的事
+ * @param pending 記住的處置
  * @return 原因和可選的處置都沒變時執行，否則狀態不變
  */
-internal fun AppSessionState.performing(pending: PendingUnlock): SessionStep = when (pending) {
-    is PendingUnlock.Resolution -> {
-        val prompt = idlePrompt()?.takeIf { current ->
-            current.details.explanation == pending.explanation &&
-                current.details.resolutions.any { it.code == pending.code }
-        }
-        if (prompt == null) SessionStep(this) else resolving(prompt, pending.code)
-    }
-
-    PendingUnlock.MigrationStatus -> SessionStep(presentingMigrationStatus())
+internal fun AppSessionState.performing(pending: PendingResolution): SessionStep {
+    val prompt = idlePrompt()?.takeIf { current ->
+        current.details.explanation == pending.explanation &&
+            current.details.resolutions.any { it.code == pending.code }
+    } ?: return SessionStep(this)
+    return resolving(prompt, pending.code)
 }
 
 /**
@@ -142,16 +110,6 @@ private fun AppSessionState.idlePrompt(): LaunchPhase.NeedsResolution? =
     (phase as? LaunchPhase.NeedsResolution)?.takeIf { it.resolvingCode == null }
 
 /**
- * 開啟資料遷移狀態頁
- *
- * @return 開著狀態頁的狀態；目前沒有這個入口時狀態不變
- */
-private fun AppSessionState.presentingMigrationStatus(): AppSessionState {
-    val prompt = idlePrompt()?.takeIf { it.details.offersMigrationStatus } ?: return this
-    return copy(phase = prompt.copy(isMigrationStatusPresented = true))
-}
-
-/**
  * 使用者已經同意執行處置
  *
  * @param prompt 目前的處置畫面
@@ -163,10 +121,10 @@ private fun AppSessionState.proceeding(
     option: LaunchResolutionOption,
 ): SessionStep {
     if (option.needsUnlock && lock.isLocked) {
-        val pending = PendingUnlock.Resolution(option.code, prompt.details.explanation)
-        return copy(pendingUnlock = pending).authenticating(clearsFailure = true)
+        val pending = PendingResolution(option.code, prompt.details.explanation)
+        return copy(pendingResolution = pending).authenticating(clearsFailure = true)
     }
-    val state = if (option.needsUnlock) copy(pendingUnlock = null) else this
+    val state = if (option.needsUnlock) copy(pendingResolution = null) else this
     return state.resolving(prompt, option.code)
 }
 

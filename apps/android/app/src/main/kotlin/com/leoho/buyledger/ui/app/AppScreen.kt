@@ -65,7 +65,6 @@ internal fun AppScreen(
 
         AppScreenKey.Settings -> SettingsRoute(
             makeStore = { dependencies.environment.makeSettingsStore(dependencies.appVersion) },
-            coordinator = coordinator.more,
             onBack = back,
         )
 

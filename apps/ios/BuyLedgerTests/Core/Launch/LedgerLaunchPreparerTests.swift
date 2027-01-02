@@ -52,7 +52,7 @@ struct LedgerLaunchPreparerTests {
         #expect(
             launch.emitter.object.records == [
                 .preparing(isUpdatingData: false),
-                .dataAvailable(legacyData: .absent),
+                .dataAvailable,
             ]
         )
         #expect(bench.ledger.object.calls == ["openAndCheck", "cleanUpPhotos"])
@@ -74,7 +74,7 @@ struct LedgerLaunchPreparerTests {
         let result = await bench.launch().prepare()
 
         // Then
-        #expect(result == .dataAvailable(legacyData: .absent))
+        #expect(result == .dataAvailable)
         #expect(bench.ledger.object.calls == ["openAndCheck", "create"])
         #expect(try bench.readRecord().hasOpenedLedger)
         try bench.remove()
@@ -204,7 +204,7 @@ struct LedgerLaunchPreparerTests {
         #expect(blocked?.prompt?.explanation == "NOT_CREATED@false")
         #expect(blocked?.prompt?.hasFailedResolution == false)
         #expect(failedAgain.prompt?.hasFailedResolution == true)
-        #expect(retried == .dataAvailable(legacyData: .absent))
+        #expect(retried == .dataAvailable)
         try bench.remove()
     }
 
@@ -235,7 +235,7 @@ struct LedgerLaunchPreparerTests {
                 .preparing(isUpdatingData: true),
                 damaged,
                 .preparing(isUpdatingData: true),
-                .dataAvailable(legacyData: .absent),
+                .dataAvailable,
             ]
         )
         try bench.remove()
@@ -298,7 +298,7 @@ struct LedgerLaunchPreparerTests {
         // Then
         await #expect(throws: CancellationError.self) { try await observation.value }
         bench.ledger.object.setOpenResult(.usable)
-        #expect(try await launch.resolve("retry") == .dataAvailable(legacyData: .absent))
+        #expect(try await launch.resolve("retry") == .dataAvailable)
         #expect(launch.emitter.object.records.count == 2)
         try bench.remove()
     }
@@ -324,7 +324,7 @@ struct LedgerLaunchPreparerTests {
         canStart.send()
 
         // Then
-        #expect(await result == .dataAvailable(legacyData: .absent))
+        #expect(await result == .dataAvailable)
         #expect(callsBeforeStart.isEmpty)
         #expect(bench.ledger.object.calls == ["openAndCheck", "cleanUpPhotos"])
         try bench.remove()
@@ -394,7 +394,7 @@ struct LedgerLaunchPreparerTests {
         await waiting.value
 
         // Then
-        #expect(await result == .dataAvailable(legacyData: .absent))
+        #expect(await result == .dataAvailable)
         #expect(eventsWhileOpening.isEmpty)
         #expect(events.events == ["已結束"])
         await launch.preparer.object.waitUntilIdle()

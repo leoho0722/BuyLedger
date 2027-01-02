@@ -52,13 +52,8 @@ extension RecordingLaunchReadinessEmitter {
         /// - Parameter prompt: 處置畫面的內容
         case needsResolution(Prompt)
 
-        /// 重新啟動後才能使用
-        case relaunchRequired
-
         /// 可以顯示主內容
-        ///
-        /// - Parameter legacyData: SwiftData 的資料有沒有匯入
-        case dataAvailable(legacyData: LegacyDataState)
+        case dataAvailable
     }
 
     /// 處置畫面的內容
@@ -72,12 +67,6 @@ extension RecordingLaunchReadinessEmitter {
 
         /// 上一次選的事是否沒有做完
         var hasFailedResolution = false
-
-        /// 是否可以打開資料遷移狀態頁
-        var offersMigrationStatus = false
-
-        /// 鎖定時是否改為顯示鎖定畫面
-        var hidesContentWhileLocked = false
     }
 
     /// 處置畫面的一個選項
@@ -117,17 +106,12 @@ extension RecordingLaunchReadinessEmitter.Record {
                         )
                     },
                     explanation: prompt.value.explanation,
-                    hasFailedResolution: prompt.value.hasFailedResolution,
-                    offersMigrationStatus: prompt.value.offersMigrationStatus,
-                    hidesContentWhileLocked: prompt.value.hidesContentWhileLocked
+                    hasFailedResolution: prompt.value.hasFailedResolution
                 )
             )
 
-        case .relaunchRequired:
-            self = .relaunchRequired
-
-        case .dataAvailable(let data):
-            self = .dataAvailable(legacyData: LegacyDataState(data.value.legacyData))
+        case .dataAvailable:
+            self = .dataAvailable
         }
     }
 }

@@ -133,10 +133,6 @@
           {
             "destination" : "settings",
             "type" : "navigate"
-          },
-          {
-            "destination" : "migrationStatus",
-            "type" : "navigate"
           }
         ],
         "start" : {
@@ -1060,41 +1056,6 @@
     },
     {
       "expected" : {
-        "opened" : [
-          "migrationStatus"
-        ],
-        "stacks" : {
-          "more" : [
-            "settings",
-            "migrationStatus"
-          ]
-        },
-        "tab" : "more"
-      },
-      "input" : {
-        "events" : [
-          {
-            "destination" : "migrationStatus",
-            "type" : "navigate"
-          }
-        ],
-        "start" : {
-          "stacks" : {
-            "more" : [
-              "settings"
-            ]
-          },
-          "tab" : "more"
-        }
-      },
-      "name" : "migration status opens above settings",
-      "platforms" : [
-        "ios"
-      ],
-      "row" : 28
-    },
-    {
-      "expected" : {
         "closed" : [
           "customers"
         ],
@@ -1118,7 +1079,7 @@
         }
       },
       "name" : "a tool is created once and closed once",
-      "row" : 29
+      "row" : 28
     },
     {
       "expected" : {
@@ -1155,7 +1116,7 @@
         }
       },
       "name" : "changing the filters closes a detail that is not listed",
-      "row" : 30
+      "row" : 29
     },
     {
       "expected" : {
@@ -1186,7 +1147,7 @@
         }
       },
       "name" : "changing the filters keeps a detail that is still listed",
-      "row" : 30
+      "row" : 29
     },
     {
       "expected" : {
@@ -1232,7 +1193,7 @@
         }
       },
       "name" : "clearing the filters does not bring a closed detail back",
-      "row" : 30
+      "row" : 29
     },
     {
       "expected" : {
@@ -1267,7 +1228,7 @@
         }
       },
       "name" : "changing the filters back in the same turn keeps the detail",
-      "row" : 30
+      "row" : 29
     },
     {
       "expected" : {
@@ -1296,7 +1257,7 @@
         }
       },
       "name" : "an order that no longer matches the filters keeps its detail",
-      "row" : 31
+      "row" : 30
     },
     {
       "expected" : {
@@ -1331,7 +1292,7 @@
         }
       },
       "name" : "a new day closes the detail of an excluded order",
-      "row" : 32
+      "row" : 31
     },
     {
       "expected" : {
@@ -1360,7 +1321,7 @@
         }
       },
       "name" : "a new day keeps the detail of another order",
-      "row" : 32
+      "row" : 31
     },
     {
       "expected" : {
@@ -1393,7 +1354,7 @@
         }
       },
       "name" : "deleting an order closes its detail and form",
-      "row" : 33
+      "row" : 32
     },
     {
       "expected" : {
@@ -1426,7 +1387,7 @@
         }
       },
       "name" : "deleting an order keeps the form of a new order",
-      "row" : 33
+      "row" : 32
     },
     {
       "expected" : {
@@ -1451,7 +1412,7 @@
         }
       },
       "name" : "deleting another order keeps the detail",
-      "row" : 34
+      "row" : 33
     },
     {
       "expected" : {
@@ -1490,7 +1451,7 @@
         }
       },
       "name" : "a close request from a replaced detail is ignored",
-      "row" : 35
+      "row" : 34
     },
     {
       "expected" : {
@@ -1527,7 +1488,7 @@
         }
       },
       "name" : "a detail that closes itself leaves its reason",
-      "row" : 36
+      "row" : 35
     },
     {
       "expected" : {
@@ -1583,7 +1544,7 @@
         }
       },
       "name" : "a reason that was not seen is not replaced",
-      "row" : 36
+      "row" : 35
     },
     {
       "expected" : {
@@ -1622,7 +1583,7 @@
         }
       },
       "name" : "a reason that was seen is not shown again",
-      "row" : 36
+      "row" : 35
     },
     {
       "expected" : {
@@ -1664,7 +1625,7 @@
         }
       },
       "name" : "an output that was not taken is handled once when its screen closes",
-      "row" : 37
+      "row" : 36
     },
     {
       "expected" : {
@@ -1682,7 +1643,7 @@
         }
       },
       "name" : "only the selected tab is on screen when the stores open",
-      "row" : 38
+      "row" : 37
     },
     {
       "expected" : {
@@ -1700,7 +1661,7 @@
         }
       },
       "name" : "a restored tab is on screen when the stores open",
-      "row" : 38
+      "row" : 37
     },
     {
       "expected" : {
@@ -1745,7 +1706,7 @@
         }
       },
       "name" : "the tab that is left is told before the tab that is shown",
-      "row" : 38
+      "row" : 37
     },
     {
       "expected" : {
@@ -1778,7 +1739,7 @@
         }
       },
       "name" : "a destination in another tab changes which tab is on screen",
-      "row" : 38
+      "row" : 37
     },
     {
       "expected" : {
@@ -1806,7 +1767,7 @@
       "platforms" : [
         "android"
       ],
-      "row" : 39
+      "row" : 38
     },
     {
       "expected" : {
@@ -1834,7 +1795,7 @@
       "platforms" : [
         "android"
       ],
-      "row" : 39
+      "row" : 38
     }
   ],
   "formatVersion" : 1,

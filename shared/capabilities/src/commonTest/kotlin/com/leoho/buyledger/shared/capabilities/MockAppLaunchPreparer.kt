@@ -44,7 +44,7 @@ internal class MockAppLaunchPreparer : AppLaunchPreparer {
         } catch (error: CancellationException) {
             isCancelled = true
             // 模擬取消之後平台才送出的結果
-            emitter.emit(LaunchReadiness.RelaunchRequired)
+            emitter.emit(LaunchReadiness.DataAvailable)
             throw error
         }
     }

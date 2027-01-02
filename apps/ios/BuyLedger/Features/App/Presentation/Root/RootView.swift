@@ -22,12 +22,11 @@ struct RootView: View {
 
     /// 依啟動階段切換畫面，並套用 App 選用的語系
     var body: some View {
-        ZStack {
-            if coordinator.session.viewState.showsLockScreen, !coordinator.isDataAvailable {
-                lockScreen
-            } else {
-                launchPhase
-            }
+        LaunchPhaseView(
+            phase: coordinator.session.viewState.phase,
+            send: coordinator.session.send
+        ) {
+            mainContent
         }
         .environment(coordinator)
         .environment(\.locale, coordinator.language.locale)
@@ -41,29 +40,14 @@ struct RootView: View {
 
 private extension RootView {
 
-    /// 目前啟動階段的畫面，資料可以使用時是主內容
-    var launchPhase: some View {
-        LaunchPhaseView(
-            phase: coordinator.session.viewState.phase,
-            send: coordinator.session.send
-        ) {
-            mainContent
-        }
-    }
-
-    /// App 鎖定畫面
-    var lockScreen: some View {
-        AppLockView(
-            viewState: coordinator.session.viewState.lock,
-            send: coordinator.session.send
-        )
-    }
-
     /// 資料可以使用時的主內容，單一容器包住鎖定畫面、同意頁與一般佈局的切換；鎖定不會關閉任何共用 Store
     var mainContent: some View {
         ZStack {
             if coordinator.session.viewState.showsLockScreen {
-                lockScreen
+                AppLockView(
+                    viewState: coordinator.session.viewState.lock,
+                    send: coordinator.session.send
+                )
             } else if coordinator.session.viewState.needsTelemetryConsent {
                 TelemetryConsentView(send: coordinator.session.send)
             } else {

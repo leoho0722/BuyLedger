@@ -25,7 +25,7 @@ class AppLaunchPreparerTest {
         val platform = MockAppLaunchPreparer()
         val expected = listOf(
             LaunchReadiness.Preparing(isUpdatingData = true),
-            LaunchReadiness.DataAvailable(LegacyDataState.PENDING_IMPORT),
+            LaunchReadiness.DataAvailable,
         )
         expected.forEach { platform.source.trySend(it) }
         platform.source.close()

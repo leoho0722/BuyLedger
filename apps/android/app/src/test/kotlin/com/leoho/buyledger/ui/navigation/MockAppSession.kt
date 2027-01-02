@@ -1,7 +1,6 @@
 package com.leoho.buyledger.ui.navigation
 
 import com.leoho.buyledger.shared.capabilities.BiometryKind
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.presentation.session.AppLockState
@@ -84,7 +83,6 @@ internal class MockAppSession(phase: LaunchPhase = LaunchPhase.DataAvailable) {
         ),
         language = PreferredLanguage.TRADITIONAL_CHINESE,
         telemetryConsent = TelemetryConsent.DENIED,
-        legacyData = LegacyDataState.ABSENT,
         lateFailureCount = if (failureCount > dismissedCount) failureCount else 0,
     )
 }

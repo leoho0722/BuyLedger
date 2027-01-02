@@ -31,7 +31,7 @@ struct SettingsView: View {
 
     // MARK: - Body
 
-    /// 只組合設定頁的八個區段與整頁修飾器
+    /// 只組合設定頁的七個區段與整頁修飾器
     var body: some View {
         Form {
             languageSection
@@ -47,10 +47,6 @@ struct SettingsView: View {
             privacySection
 
             aboutSection
-
-            if viewState.showsMigrationStatusEntry {
-                dataMigrationSection
-            }
         }
         .blReadableScrollContent(.form)
         .accessibilityIdentifier(BLAccessibilityID.Settings.root)
@@ -324,17 +320,6 @@ private extension SettingsView {
         }
     }
 
-    /// 資料遷移狀態頁的入口區段，狀態頁由父層的導覽堆疊推入
-    var dataMigrationSection: some View {
-        Section {
-            NavigationLink(
-                "settings.migration.label.dataMigration",
-                value: Route.migrationStatus
-            )
-            .accessibilityIdentifier(BLAccessibilityID.Settings.dataMigrationRow)
-        }
-    }
-
     /// 數字鍵盤的完成按鈕
     @ToolbarContentBuilder
     var keyboardToolbar: some ToolbarContent {
@@ -353,16 +338,6 @@ private extension SettingsView {
 }
 
 // MARK: - Nested Types
-
-extension SettingsView {
-
-    /// 設定頁要求父層推入的子頁
-    enum Route: Hashable {
-
-        /// 資料遷移狀態頁
-        case migrationStatus
-    }
-}
 
 private extension SettingsView {
 
@@ -469,9 +444,6 @@ private extension SettingsView {
 #Preview("orders.edit.title.settings") {
     NavigationStack {
         SettingsView(host: SettingsStoreFactory.Handle(fixed: .sample).host, send: { _ in })
-            .navigationDestination(for: SettingsView.Route.self) { _ in
-                EmptyView()
-            }
     }
 }
 

@@ -3,7 +3,6 @@ package com.leoho.buyledger.shared.presentation.session
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
 import com.leoho.buyledger.shared.capabilities.LaunchResolutionOption
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 
@@ -16,10 +15,9 @@ import com.leoho.buyledger.shared.capabilities.TelemetryConsent
  * @property lock App 鎖定的狀態
  * @property language 使用者選用的介面語言；資料可用之前的畫面也使用它
  * @property telemetryConsent 使用者是否同意收集使用情形、當機與執行速度的紀錄
- * @property legacyData 舊版資料的狀態；資料可用之前是 `null`
  * @property lateFailureCount 畫面關閉後才失敗、需要告知使用者的寫入總數
  * @property dismissedLateFailureCount 其中使用者已經看過通知的數量
- * @property pendingUnlock 解鎖成功後才執行的事
+ * @property pendingResolution 解鎖成功後才執行的處置
  */
 @ConsistentCopyVisibility
 public data class AppSessionState internal constructor(
@@ -27,10 +25,9 @@ public data class AppSessionState internal constructor(
     val lock: AppLockState,
     val language: PreferredLanguage,
     val telemetryConsent: TelemetryConsent,
-    val legacyData: LegacyDataState?,
     val lateFailureCount: Long,
     internal val dismissedLateFailureCount: Long,
-    internal val pendingUnlock: PendingUnlock?,
+    internal val pendingResolution: PendingResolution?,
 ) {
 
     /**
@@ -40,7 +37,6 @@ public data class AppSessionState internal constructor(
      * @param lock App 鎖定的狀態
      * @param language 使用者選用的介面語言
      * @param telemetryConsent 使用者是否同意收集紀錄
-     * @param legacyData 舊版資料的狀態
      * @param lateFailureCount 需要告知使用者的失敗寫入總數
      */
     public constructor(
@@ -48,26 +44,20 @@ public data class AppSessionState internal constructor(
         lock: AppLockState,
         language: PreferredLanguage,
         telemetryConsent: TelemetryConsent,
-        legacyData: LegacyDataState?,
         lateFailureCount: Long,
     ) : this(
         phase,
         lock,
         language,
         telemetryConsent,
-        legacyData,
         lateFailureCount,
         dismissedLateFailureCount = 0,
-        pendingUnlock = null,
+        pendingResolution = null,
     )
 
-    /** 鎖定畫面是否要蓋住目前的畫面；不能顯示主內容時，只蓋說明了帳本內容的畫面 */
+    /** 鎖定畫面是否要蓋住目前的畫面；帳本打不開的說明不含帳本內容，鎖定時仍看得到，處置才要求解鎖 */
     public val showsLockScreen: Boolean
-        get() = lock.isLocked && when (val current = phase) {
-            LaunchPhase.DataAvailable -> true
-            is LaunchPhase.NeedsResolution -> current.details.hidesContentWhileLocked
-            is LaunchPhase.Preparing, LaunchPhase.RelaunchRequired -> false
-        }
+        get() = lock.isLocked && phase == LaunchPhase.DataAvailable
 
     /** 是否要先請使用者選擇要不要收集紀錄，選了才顯示主內容；資料還不能使用或鎖住時先不問 */
     public val needsTelemetryConsent: Boolean
@@ -114,34 +104,22 @@ public sealed interface LaunchPhase {
      * @property confirmation 等使用者再確認一次的處置；沒有時為 `null`
      * @property hasFailedUnlock 上一次需要解鎖的動作是否因為驗證沒有通過而沒執行
      * @property resolvingCode 正在執行的處置代碼；沒有在執行時為 `null`
-     * @property isMigrationStatusPresented 是否開著資料遷移狀態頁
      */
     public data class NeedsResolution(
         val details: LaunchReadiness.NeedsResolution,
         val confirmation: LaunchResolutionOption? = null,
         val hasFailedUnlock: Boolean = false,
         val resolvingCode: String? = null,
-        val isMigrationStatusPresented: Boolean = false,
     ) : LaunchPhase
 
-    /** 關閉 App 再開啟後才能使用；這個行程不會再離開這個階段 */
-    public data object RelaunchRequired : LaunchPhase
-
-    /** 資料可以使用 */
+    /** 資料可以使用；這個行程不會再離開這個階段 */
     public data object DataAvailable : LaunchPhase
 }
 
-/** 解鎖成功後才執行的事 */
-internal sealed interface PendingUnlock {
-
-    /**
-     * 執行一個處置
-     *
-     * @property code 處置代碼
-     * @property explanation 使用者做選擇時的原因說明字串；解鎖後原因不同就不執行
-     */
-    data class Resolution(val code: String, val explanation: String) : PendingUnlock
-
-    /** 開啟資料遷移狀態頁 */
-    data object MigrationStatus : PendingUnlock
-}
+/**
+ * 解鎖成功後才執行的處置
+ *
+ * @property code 處置代碼
+ * @property explanation 使用者做選擇時的原因說明字串；解鎖後原因不同就不執行
+ */
+internal data class PendingResolution(val code: String, val explanation: String)

@@ -15,9 +15,6 @@ enum AppDestination: Equatable, Sendable {
     /// - Parameter customerName: 客戶姓名
     case ordersOfCustomer(customerName: String)
 
-    /// 資料遷移狀態頁
-    case migrationStatus
-
     /// 設定頁
     case settings
 
@@ -71,9 +68,6 @@ extension AppDestination {
         switch destination.sealedType() {
         case .ordersOfCustomer(let ordersOfCustomer):
             self = .ordersOfCustomer(customerName: ordersOfCustomer.value.customerName)
-
-        case .migrationStatus:
-            self = .migrationStatus
 
         case .settings:
             self = .settings

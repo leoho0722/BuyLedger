@@ -54,8 +54,8 @@ struct LedgerLaunchInterruptionTests {
         let relaunched = await bench.launch().prepare()
 
         // Then
-        #expect(retried == .dataAvailable(legacyData: .absent))
-        #expect(relaunched == .dataAvailable(legacyData: .absent))
+        #expect(retried == .dataAvailable)
+        #expect(relaunched == .dataAvailable)
         #expect(bench.ledger.object.moveTargets.isEmpty)
         #expect(try bench.readRecord().interruptionCount == 0)
         try bench.remove()
@@ -133,7 +133,7 @@ struct LedgerLaunchInterruptionTests {
         let result = await bench.launch().prepare()
 
         // Then
-        #expect(result == .dataAvailable(legacyData: .absent))
+        #expect(result == .dataAvailable)
         #expect(bench.ledger.object.calls == ["openAndCheck", "create"])
         try bench.remove()
     }
@@ -152,7 +152,7 @@ struct LedgerLaunchInterruptionTests {
         let result = await bench.launch().prepare()
 
         // Then
-        #expect(result == .dataAvailable(legacyData: .absent))
+        #expect(result == .dataAvailable)
         #expect(bench.log.events.contains("沒有寫入啟動紀錄：NSCocoaErrorDomain 640"))
         try bench.remove()
     }
@@ -182,7 +182,7 @@ struct LedgerLaunchInterruptionTests {
         let result = await bench.launch().prepare()
 
         // Then
-        #expect(result == .dataAvailable(legacyData: .absent))
+        #expect(result == .dataAvailable)
         #expect(bench.ledger.object.moveTargets.isEmpty)
         try bench.remove()
     }

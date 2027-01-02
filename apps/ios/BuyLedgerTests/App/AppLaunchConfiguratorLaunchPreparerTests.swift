@@ -44,7 +44,7 @@ struct AppLaunchConfiguratorLaunchPreparerTests {
             // Then
             #expect(first == .preparing(isUpdatingData: false))
             #expect(!hadDatabaseFile)
-            #expect(emitter.object.records.last == .dataAvailable(legacyData: .absent))
+            #expect(emitter.object.records.last == .dataAvailable)
             #expect(environment.object.launchLedger().hasDatabaseFile())
             #expect(FileManager.default.fileExists(atPath: locations.recordFile.path))
         }

@@ -20,7 +20,6 @@ struct AppDestinationTests {
         "共用模組的每種目的地各對映成一種",
         arguments: [
             AppDestination.ordersOfCustomer(customerName: "林小明"),
-            .migrationStatus,
             .settings,
             .campaignList,
             .orderDetail(orderID: "A1"),
@@ -63,9 +62,6 @@ private extension AppDestinationTests {
         switch destination {
         case .ordersOfCustomer(let customerName):
             SharedPresentation.Destination.OrdersOfCustomer(customerName: customerName)
-
-        case .migrationStatus:
-            SharedPresentation.Destination.MigrationStatus.shared
 
         case .settings:
             SharedPresentation.Destination.Settings.shared

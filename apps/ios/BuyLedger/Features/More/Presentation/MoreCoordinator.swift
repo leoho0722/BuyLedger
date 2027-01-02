@@ -9,7 +9,7 @@ import BuyLedgerSharedPresentation
 import Observation
 import SwiftUI
 
-/// 更多分頁的 Coordinator：決定目前開啟的工具，以及設定頁之上的資料遷移狀態頁
+/// 更多分頁的 Coordinator：決定目前開啟的工具
 @MainActor
 @Observable
 final class MoreCoordinator {
@@ -19,23 +19,11 @@ final class MoreCoordinator {
     /// 目前開啟的工具，同一時間最多一個
     private(set) var path: [Route] = []
 
-    /// 設定頁之上是否推入了資料遷移狀態頁
-    private(set) var isMigrationStatusPresented = false
-
-    /// 資料遷移狀態頁的模型；第一次推入時建立，返回設定頁時保留，離開設定頁時清空
-    private(set) var migrationStatus: MigrationStatusModel?
-
     /// 建立共用 Store 的工廠
     private let factories: MoreStoreFactories
 
     /// 設定頁顯示的 App 版本
     private let appVersion: String
-
-    /// 取得裝置上舊資料的狀態，決定設定頁有沒有資料遷移狀態頁的入口
-    private let legacyData: @MainActor () -> LegacyDataState
-
-    /// 建立資料遷移狀態頁的模型
-    private let makeMigrationStatusModel: @MainActor () -> MigrationStatusModel
 
     /// 前往更多分頁以外的畫面
     private let navigate: @MainActor (AppDestination) -> Void
@@ -47,20 +35,14 @@ final class MoreCoordinator {
     /// - Parameters:
     ///   - factories: 建立共用 Store 的工廠
     ///   - appVersion: 設定頁顯示的 App 版本
-    ///   - legacyData: 取得裝置上舊資料的狀態
-    ///   - makeMigrationStatusModel: 建立資料遷移狀態頁的模型
     ///   - navigate: 前往更多分頁以外的畫面
     init(
         factories: MoreStoreFactories,
         appVersion: String,
-        legacyData: @escaping @MainActor () -> LegacyDataState,
-        makeMigrationStatusModel: @escaping @MainActor () -> MigrationStatusModel,
         navigate: @escaping @MainActor (AppDestination) -> Void
     ) {
         self.factories = factories
         self.appVersion = appVersion
-        self.legacyData = legacyData
-        self.makeMigrationStatusModel = makeMigrationStatusModel
         self.navigate = navigate
     }
 }
@@ -156,11 +138,6 @@ extension MoreCoordinator {
         ///
         /// - Parameter output: 要處理的輸出
         case customers(CustomersViewOutput)
-
-        /// 設定頁的輸出
-        ///
-        /// - Parameter output: 要處理的輸出
-        case settings(SettingsViewOutput)
     }
 }
 
@@ -266,43 +243,12 @@ extension MoreCoordinator {
             return
         }
         let route = makeRoute(for: entry)
-        resetMigrationStatus()
         update { path = [route] }
     }
 
     /// 離開目前的工具，回到入口清單
     func popToRoot() {
-        resetMigrationStatus()
         update { path = [] }
-    }
-
-    /// 開啟設定頁；它之上的資料遷移狀態頁會收起，已經開著時沿用原本的設定頁
-    func showSettings() {
-        open(.settings)
-        dismissMigrationStatus()
-    }
-
-    /// 開啟設定頁並在它之上推入資料遷移狀態頁；已經開著時沿用原本的設定頁
-    func showMigrationStatus() {
-        open(.settings)
-        if migrationStatus == nil {
-            migrationStatus = makeMigrationStatusModel()
-        }
-        isMigrationStatusPresented = true
-    }
-
-    /// 從資料遷移狀態頁返回設定頁；內容保留到離開設定頁
-    func dismissMigrationStatus() {
-        isMigrationStatusPresented = false
-    }
-
-    /// 使用者在設定頁推入子頁：請設定頁的共用 Store 決定，再由它輸出的目的地推入
-    func requestMigrationStatus() {
-        guard case .settings(let handle) = path.last else {
-            return
-        }
-        handle.host.send(SharedPresentation.settings.SettingsIntent.MigrationStatusTapped.shared)
-        handle.deliverOutputs { receive(.settings($0)) }
     }
 }
 
@@ -310,7 +256,7 @@ extension MoreCoordinator {
 
 extension MoreCoordinator {
 
-    /// 產生工具要顯示的畫面；設定頁會推入子頁，有自己的導覽堆疊
+    /// 產生工具要顯示的畫面
     ///
     /// - Parameter route: 要顯示的工具
     /// - Returns: 工具與它的導覽堆疊
@@ -380,7 +326,11 @@ extension MoreCoordinator {
             }
 
         case .settings(let handle):
-            settingsNavigation(for: handle)
+            NavigationStack {
+                container(for: handle) { host, send in
+                    SettingsView(host: host, send: send)
+                }
+            }
         }
     }
 
@@ -440,13 +390,6 @@ extension MoreCoordinator: SharedStoreOwner {
         switch event {
         case .customers(.navigate(let destination)):
             navigate(destination)
-
-        case .settings(.navigate(let destination)):
-            guard currentEntry == .settings else {
-                // 離開設定頁時補送的要求，不把使用者帶回來
-                return
-            }
-            navigate(destination)
         }
     }
 }
@@ -469,52 +412,6 @@ private extension MoreCoordinator {
         ) -> Content
     ) -> some View {
         SharedStoreContainerView(handle: handle, onOutput: { _ in }, content: content)
-    }
-
-    /// 設定頁與資料遷移狀態頁的導覽堆疊
-    ///
-    /// 訂閱共用 Store 的容器在堆疊之外，推入子頁時設定頁仍收得到輸出
-    ///
-    /// - Parameter handle: 設定頁的共用 Store
-    /// - Returns: 設定頁與它推入的子頁
-    func settingsNavigation(for handle: SettingsStoreFactory.Handle) -> some View {
-        SharedStoreContainerView(handle: handle) { output in
-            self.receive(.settings(output))
-        } content: { host, send in
-            NavigationStack(path: self.settingsPath) {
-                SettingsView(host: host, send: send)
-                    .navigationDestination(for: SettingsView.Route.self) { route in
-                        switch route {
-                        case .migrationStatus:
-                            if let model = self.migrationStatus {
-                                MigrationStatusView(model: model)
-                            }
-                        }
-                    }
-            }
-        }
-    }
-
-    /// 設定頁堆疊的綁定：推入時由設定頁的共用 Store 決定，返回時收起狀態頁
-    var settingsPath: Binding<[SettingsView.Route]> {
-        Binding { [self] in
-            isMigrationStatusPresented ? [.migrationStatus] : []
-        } set: { [self] path in
-            guard path.isEmpty == isMigrationStatusPresented else {
-                return
-            }
-            if path.isEmpty {
-                dismissMigrationStatus()
-            } else {
-                requestMigrationStatus()
-            }
-        }
-    }
-
-    /// 收起資料遷移狀態頁並清空內容
-    func resetMigrationStatus() {
-        isMigrationStatusPresented = false
-        migrationStatus = nil
     }
 
     /// 建立入口對應的工具與它的共用 Store；只取用這個入口的工廠
@@ -550,7 +447,7 @@ private extension MoreCoordinator {
         case .settings:
             .settings(
                 factories.settings.make(
-                    SettingsStoreFactory.Request(appVersion: appVersion, legacyData: legacyData())
+                    SettingsStoreFactory.Request(appVersion: appVersion)
                 )
             )
         }
@@ -586,7 +483,7 @@ private extension MoreCoordinator {
             SharedStoreEntry(handle)
 
         case .settings(let handle):
-            SharedStoreEntry(handle) { .settings($0) }
+            SharedStoreEntry(handle)
         }
     }
 }

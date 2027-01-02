@@ -71,7 +71,7 @@ extension LedgerLaunchResult {
             SharedCapabilities.LaunchReadiness.Preparing(isUpdatingData: isResolving)
 
         case .usable:
-            SharedCapabilities.LaunchReadiness.DataAvailable(legacyData: .ABSENT)
+            SharedCapabilities.LaunchReadiness.DataAvailable.shared
 
         case .unusable(let problem):
             SharedCapabilities.LaunchReadiness.NeedsResolution(
@@ -83,9 +83,7 @@ extension LedgerLaunchResult {
                     )
                 },
                 explanation: problem.explanation,
-                hasFailedResolution: problem.hasFailedResolution,
-                offersMigrationStatus: false,
-                hidesContentWhileLocked: false
+                hasFailedResolution: problem.hasFailedResolution
             )
         }
     }

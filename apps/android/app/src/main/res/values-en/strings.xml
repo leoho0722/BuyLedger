@@ -9,8 +9,6 @@
     <!-- 啟動準備 -->
     <string name="launch_preparing_label_title">Updating Your Data</string>
     <string name="launch_preparing_message_keep_open">Keep the app open until it finishes.</string>
-    <string name="relaunch_title">Reopen the App</string>
-    <string name="relaunch_message">Close the app and open it again to continue.</string>
 
     <!-- 資料庫不能使用 -->
     <string name="launch_block_label_newer_version_required">Newer Version Required</string>

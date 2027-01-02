@@ -4,7 +4,6 @@ package com.leoho.buyledger.shared.presentation.session
 
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
@@ -21,7 +20,7 @@ class AppSessionTelemetryConsentTest {
     private val fixture = AppSessionFixture()
 
     /** 資料可以使用的結果 */
-    private val available = LaunchReadiness.DataAvailable(LegacyDataState.ABSENT)
+    private val available = LaunchReadiness.DataAvailable
 
     // spectra-scenario: telemetry-transparency / The first launch asks before anything is collected
     /** 驗證還沒選擇時，資料可以使用之後才詢問，在此之前沒有要求平台收集 */
@@ -33,7 +32,7 @@ class AppSessionTelemetryConsentTest {
         // When / Then
         deliver(fixture, available) {
             assertFalse(needsTelemetryConsent)
-            copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.ABSENT)
+            copy(phase = LaunchPhase.DataAvailable)
                 .also { assertTrue(it.needsTelemetryConsent) }
         }
         assertEquals(emptyList(), fixture.telemetryCollector.applied)
@@ -46,7 +45,7 @@ class AppSessionTelemetryConsentTest {
         // Given
         send(Started)
         deliver(fixture, available) {
-            copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.ABSENT)
+            copy(phase = LaunchPhase.DataAvailable)
                 .also { assertFalse(it.needsTelemetryConsent) }
         }
 
@@ -65,7 +64,7 @@ class AppSessionTelemetryConsentTest {
     fun send_同意_保存並開始收集() = fixture.test {
         // Given
         send(Started)
-        deliver(fixture, available) { copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.ABSENT) }
+        deliver(fixture, available) { copy(phase = LaunchPhase.DataAvailable) }
 
         // When
         choose(isAllowed = true, TelemetryConsent.GRANTED)
@@ -81,7 +80,7 @@ class AppSessionTelemetryConsentTest {
     fun send_不同意_保存並維持不收集() = fixture.test {
         // Given
         send(Started)
-        deliver(fixture, available) { copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.ABSENT) }
+        deliver(fixture, available) { copy(phase = LaunchPhase.DataAvailable) }
 
         // When
         choose(isAllowed = false, TelemetryConsent.DENIED)

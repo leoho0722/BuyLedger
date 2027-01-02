@@ -293,8 +293,6 @@ private fun makePreviewPhase(failure: LaunchFailure, hasFailedResolution: Boolea
         },
         explanation = failure.encode(),
         hasFailedResolution = hasFailedResolution,
-        offersMigrationStatus = false,
-        hidesContentWhileLocked = false,
     ),
 )
 

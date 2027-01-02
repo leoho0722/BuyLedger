@@ -306,8 +306,6 @@ private extension MoreView {
     @Previewable @State var coordinator = MoreCoordinator(
         factories: .previewValue,
         appVersion: "1.0",
-        legacyData: { .imported },
-        makeMigrationStatusModel: { MigrationStatusModel(fixed: MigrationStatusViewState()) },
         navigate: { _ in }
     )
 

@@ -87,27 +87,6 @@ struct SettingsStoreFactoryTests {
         }
     }
 
-    // spectra-scenario: migration-diagnostics / A new installation
-    // spectra-scenario: shared-presentation-store / A platform without legacy data
-    /// 驗證只有回報沒有舊資料時，設定頁不提供資料遷移的入口
-    ///
-    /// - Parameter legacyData: 舊版資料的狀態
-    /// - Throws: 建立或關閉共用物件失敗時丟出錯誤
-    @Test(
-        "沒有舊資料時不提供資料遷移的入口",
-        arguments: [.absent, .pendingImport, .imported] as [LegacyDataState]
-    )
-    func make_舊資料狀態_決定資料遷移的入口(legacyData: LegacyDataState) async throws {
-        try await withSettings(defaultsStore: MockUserDefaultsStore()) { environment in
-            // When
-            let handle = makeFactory(environment).make(makeRequest(legacyData: legacyData))
-
-            // Then
-            #expect(handle.host.viewState.showsMigrationStatusEntry == (legacyData != .absent))
-            #expect(handle.close().isEmpty)
-        }
-    }
-
     // spectra-scenario: shared-presentation-store / Changing the default currency
     /// 驗證變更預設幣別後畫面立刻更新，寫進 `UserDefaults` 的鍵與值和設定服務寫入的相同
     ///
@@ -230,23 +209,6 @@ struct SettingsStoreFactoryTests {
         }
     }
 
-    /// 驗證點資料遷移狀態頁的入口後交出一次前往該頁的輸出
-    ///
-    /// - Throws: 建立或關閉共用物件失敗時丟出錯誤
-    @Test("點資料遷移狀態頁的入口後交出前往該頁的輸出")
-    func send_點資料遷移狀態頁入口_交出前往該頁的輸出() async throws {
-        try await withSettings { environment in
-            // Given
-            let handle = makeFactory(environment).make(makeRequest())
-
-            // When
-            handle.host.send(SettingsIntent.MigrationStatusTapped.shared)
-
-            // Then
-            #expect(handle.close() == [.navigate(.migrationStatus)])
-        }
-    }
-
     // spectra-scenario: api-key-handling / The saved value is never shown
     /// 驗證儲存自己的金鑰後關閉 sheet 並改用自己的，清除後改回由 BuyLedger 提供
     ///
@@ -289,7 +251,7 @@ struct SettingsStoreFactoryTests {
     func previewValue_固定偏好_送出意圖沒有輸出() {
         // Given
         let handle = SettingsStoreFactory.previewValue.make(
-            SettingsStoreFactory.Request(appVersion: "1.7.0", legacyData: .imported)
+            SettingsStoreFactory.Request(appVersion: "1.7.0")
         )
         var expected = SettingsViewState.sample
         expected.appVersion = "1.7.0"
@@ -470,15 +432,10 @@ private extension SettingsStoreFactoryTests {
 
     /// 建立設定頁的要求
     ///
-    /// - Parameters:
-    ///   - appVersion: 設定頁要呈現的 App 版本
-    ///   - legacyData: 舊版資料的狀態，預設為已經匯入
+    /// - Parameter appVersion: 設定頁要呈現的 App 版本
     /// - Returns: 設定頁的要求
-    func makeRequest(
-        appVersion: String = "1.0",
-        legacyData: LegacyDataState = .imported
-    ) -> SettingsStoreFactory.Request {
-        SettingsStoreFactory.Request(appVersion: appVersion, legacyData: legacyData)
+    func makeRequest(appVersion: String = "1.0") -> SettingsStoreFactory.Request {
+        SettingsStoreFactory.Request(appVersion: appVersion)
     }
 
     /// 建立讀寫指定偏好儲存的設定服務

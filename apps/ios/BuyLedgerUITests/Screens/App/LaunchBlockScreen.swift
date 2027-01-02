@@ -7,7 +7,7 @@
 
 import XCTest
 
-/// 不能顯示主內容時，阻擋畫面的 Page Object；選擇怎麼開始的復原畫面也是同一個畫面
+/// 不能顯示主內容時，阻擋畫面的 Page Object
 @MainActor
 struct LaunchBlockScreen {
 
@@ -24,14 +24,11 @@ extension LaunchBlockScreen {
     /// 要先確認才會執行的動作
     enum Action {
 
-        /// 移開共用資料庫
+        /// 移開打不開的帳本
         case moveAside
 
         /// 以空白帳本開始
         case startEmpty
-
-        /// 從舊資料重新匯入
-        case importRetired
 
         /// 按鈕的 identifier
         var identifier: String {
@@ -41,9 +38,6 @@ extension LaunchBlockScreen {
 
             case .startEmpty:
                 return BLAccessibilityID.LaunchBlock.startEmptyButton
-
-            case .importRetired:
-                return BLAccessibilityID.LaunchBlock.importRetiredButton
             }
         }
 
@@ -54,10 +48,7 @@ extension LaunchBlockScreen {
                 return "要改用新的帳本嗎？"
 
             case .startEmpty:
-                return "以空白帳本開始"
-
-            case .importRetired:
-                return "從舊資料重新匯入"
+                return "要以空白帳本開始嗎？"
             }
         }
 
@@ -67,8 +58,8 @@ extension LaunchBlockScreen {
             case .moveAside:
                 return "改用新的帳本"
 
-            case .startEmpty, .importRetired:
-                return "繼續"
+            case .startEmpty:
+                return "以空白帳本開始"
             }
         }
     }
@@ -111,36 +102,6 @@ extension LaunchBlockScreen {
         try app.assertAlertMessage(contains: action.confirmationTitle, file: file, line: line)
         try app.assertAlertMessage(contains: message, file: file, line: line)
         try app.tapAlertButton(label: action.confirmationLabel, file: file, line: line)
-    }
-
-    /// 等一個動作的按鈕出現，取得按鈕上的文字
-    ///
-    /// - Parameter action: 要讀取的動作
-    /// - Returns: 按鈕的文字，逾時仍沒有出現時為 `nil`
-    func waitForTitle(of action: Action) -> String? {
-        let button = app.buttons[action.identifier]
-        guard button.waitForExistence(timeout: 10) else {
-            return nil
-        }
-        return button.label
-    }
-
-    /// 打開資料遷移狀態頁並等待它就緒
-    ///
-    /// - Parameters:
-    ///   - file: 失敗時回報的檔案位置
-    ///   - line: 失敗時回報的行號
-    /// - Returns: 已就緒的資料遷移狀態頁
-    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func openMigrationStatus(
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) -> DataMigrationStatusScreen {
-        try app.buttons[BLAccessibilityID.LaunchBlock.migrationStatusButton]
-            .tapAfterWaiting(in: app, file: file, line: line)
-        let status = DataMigrationStatusScreen(app: app)
-        try status.requireReady(file: file, line: line)
-        return status
     }
 }
 

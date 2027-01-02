@@ -74,8 +74,8 @@ struct LaunchOptions {
     /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；只在使用本機資料庫時有效
     var shouldResetPersistentStore = false
 
-    /// 是否讓上一次啟動留下的共用資料庫打不開 (`-BLUITestDamageSharedDatabase`)；
-    /// 只在使用本機資料庫並指定 `Migration.switched` 時有效
+    /// 是否讓上一次啟動留下的帳本打不開 (`-BLUITestDamageSharedDatabase`)；
+    /// 只在使用本機資料庫時有效
     var shouldDamageSharedDatabase = false
 
     /// 是否保留 UIView 動畫 (`-BLUITestKeepViewAnimations`)；只給驗證關閉後接著呈現提示或確認框的測試使用

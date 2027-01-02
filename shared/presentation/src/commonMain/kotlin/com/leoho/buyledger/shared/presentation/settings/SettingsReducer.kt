@@ -9,7 +9,6 @@ import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.CredentialStorageFailure
 import com.leoho.buyledger.shared.capabilities.CredentialWriteResult
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
 import com.leoho.buyledger.shared.capabilities.SecretText
@@ -75,7 +74,6 @@ internal enum class SettingsEffectKey : EffectKey {
  * @property selection 決定 AI 摘要使用哪一個模型
  * @property userCredentials 保存使用者自填金鑰的安全儲存
  * @property appVersion 平台提供的 App 版本與建置號
- * @property legacyData 舊版資料的狀態
  */
 internal class SettingsReducer(
     private val preferencesRepository: PreferencesRepository,
@@ -86,7 +84,6 @@ internal class SettingsReducer(
     private val selection: AIModelSelection,
     private val userCredentials: SecureCredentialStorage,
     private val appVersion: String,
-    private val legacyData: LegacyDataState,
 ) : Reducer<SettingsState, SettingsIntent, SettingsOutput> {
 
     /**
@@ -102,7 +99,6 @@ internal class SettingsReducer(
         biometryKind = authenticator.biometryKind(),
         alert = null,
         appVersion = appVersion,
-        showsMigrationStatusEntry = legacyData != LegacyDataState.ABSENT,
         aiModelMenu = menus.current(),
         isAIModelMenuLoading = true,
         allowsCustomAIModel = selection.allowsCustomModels,
@@ -193,8 +189,6 @@ internal class SettingsReducer(
         is AuthenticationFinished -> finishAuthentication(state, intent.result)
 
         SettingsIntent.AlertDismissed -> Next(state.copy(alert = null))
-
-        SettingsIntent.MigrationStatusTapped -> openMigrationStatus(state)
 
         is SavedPreferencesReceived -> showSaved(state, intent.preferences)
 
@@ -446,19 +440,6 @@ internal class SettingsReducer(
 
         AuthenticationResult.UNAVAILABLE -> Next(state.copy(alert = SettingsAlert.SCREEN_LOCK_MISSING))
     }
-
-    /**
-     * 開啟資料遷移狀態頁
-     *
-     * @param state 目前的狀態
-     * @return 前往狀態頁的輸出；沒有這個入口時不送出
-     */
-    private fun openMigrationStatus(state: SettingsState): Next<SettingsState, SettingsIntent, SettingsOutput> =
-        if (state.showsMigrationStatusEntry) {
-            Next(state, outputs = listOf(SettingsOutput.Navigate(Destination.MigrationStatus)))
-        } else {
-            Next(state)
-        }
 
     /**
      * 訂閱保存的設定

@@ -1421,22 +1421,6 @@
         }
       }
     },
-    "common.general.label.backupKept" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backup Kept"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "備份已保留"
-          }
-        }
-      }
-    },
     "common.general.label.changeNotSaved" : {
       "localizations" : {
         "en" : {
@@ -1469,22 +1453,6 @@
         }
       }
     },
-    "common.general.label.continueBlankDatabase" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continue with a Blank Database"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "改用空白資料庫繼續"
-          }
-        }
-      }
-    },
     "common.general.label.delivered" : {
       "localizations" : {
         "en" : {
@@ -1497,22 +1465,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已交付"
-          }
-        }
-      }
-    },
-    "common.general.label.keepBackupContinue" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep Backup and Continue"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保留備份並繼續"
           }
         }
       }
@@ -1625,54 +1577,6 @@
         }
       }
     },
-    "common.general.label.unableOpenData" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unable to Open Data"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "資料無法開啟"
-          }
-        }
-      }
-    },
-    "common.general.message.closeReopenApp" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close and reopen the app to continue."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請關閉 App 後重新開啟，再繼續使用。"
-          }
-        }
-      }
-    },
-    "common.general.message.confirmMoveDataToBackup" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This moves the data that can't be opened to a backup folder on this device without deleting it. After you reopen the app, it no longer uses that data. Your orders won't appear, and you can't bring them back in the app."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這會將目前無法開啟的資料搬到裝置上的備份目錄，不會刪除。重新開啟 App 後不會再使用它，原本的訂單不會出現，也不能在 App 裡搬回來。"
-          }
-        }
-      }
-    },
     "common.general.message.contentChangedElsewhere" : {
       "localizations" : {
         "en" : {
@@ -1749,22 +1653,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法載入最新內容，請再試一次。"
-          }
-        }
-      }
-    },
-    "common.general.message.ledgerDataCannot" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your ledger data cannot be opened. The original files remain intact on this device. Do not add or change data, because it would exist only in temporary memory."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "帳本資料目前無法開啟。原始資料仍完整保留在這台裝置上。請勿新增或修改資料，以免資料只留在暫存記憶體中。"
           }
         }
       }
@@ -3283,22 +3171,6 @@
         }
       }
     },
-    "launch.block.button.confirmContinue" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continue"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "繼續"
-          }
-        }
-      }
-    },
     "launch.block.button.confirmMoveAside" : {
       "localizations" : {
         "en" : {
@@ -3311,70 +3183,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "改用新的帳本"
-          }
-        }
-      }
-    },
-    "launch.block.button.continueEmpty" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continue Without Restoring"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不還原並繼續"
-          }
-        }
-      }
-    },
-    "launch.block.button.continueWithDeviceData" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continue with the Data on This Device"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以這台裝置上的資料繼續"
-          }
-        }
-      }
-    },
-    "launch.block.button.importRetired" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import the Older Data Again (Up to %@)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從舊資料重新匯入 (資料截至 %@)"
-          }
-        }
-      }
-    },
-    "launch.block.button.migrationStatus" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View Migration Status"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "查看資料遷移狀態"
           }
         }
       }
@@ -3395,22 +3203,6 @@
         }
       }
     },
-    "launch.block.button.restoreOrders" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore from the Other Copy"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用另一份資料還原"
-          }
-        }
-      }
-    },
     "launch.block.button.startEmpty" : {
       "localizations" : {
         "en" : {
@@ -3423,22 +3215,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以空白帳本開始"
-          }
-        }
-      }
-    },
-    "launch.block.label.chooseStart" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose How to Start"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇怎麼開始"
           }
         }
       }
@@ -3471,54 +3247,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要以空白帳本開始嗎？"
-          }
-        }
-      }
-    },
-    "launch.block.label.currentOrders" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orders in the current data"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目前資料的訂單"
-          }
-        }
-      }
-    },
-    "launch.block.label.deviceOrders" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orders on this device"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這台裝置上的訂單"
-          }
-        }
-      }
-    },
-    "launch.block.label.insufficientSpace" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not Enough Storage"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "儲存空間不足"
           }
         }
       }
@@ -3603,70 +3331,6 @@
         }
       }
     },
-    "launch.block.label.ledgerOrders" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orders in the ledger"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "帳本的訂單"
-          }
-        }
-      }
-    },
-    "launch.block.label.legacyOrders" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orders in the older data"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "舊資料的訂單"
-          }
-        }
-      }
-    },
-    "launch.block.label.migratedOrders" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Migrated orders"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已遷移的訂單"
-          }
-        }
-      }
-    },
-    "launch.block.label.migrationUnfinished" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Data Migration Not Finished"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "資料遷移沒有完成"
-          }
-        }
-      }
-    },
     "launch.block.label.newerVersionRequired" : {
       "localizations" : {
         "en" : {
@@ -3679,22 +3343,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要較新版本的 App"
-          }
-        }
-      }
-    },
-    "launch.block.label.noOrders" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Orders on This Device"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這台裝置上沒有訂單"
           }
         }
       }
@@ -3715,22 +3363,6 @@
         }
       }
     },
-    "launch.block.label.sharedOrders" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orders in the other copy"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "另一份資料的訂單"
-          }
-        }
-      }
-    },
     "launch.block.message.actionUnfinished" : {
       "localizations" : {
         "en" : {
@@ -3747,86 +3379,6 @@
         }
       }
     },
-    "launch.block.message.confirmDeviceData" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The app decides again how to start from the data on this device. The unreadable record file and the original files are kept."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 會依這台裝置上的資料重新判斷怎麼開始。無法讀取的紀錄檔和原本的檔案都會保留。"
-          }
-        }
-      }
-    },
-    "launch.block.message.confirmEmpty" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The other copy's files and photos stay on this device and aren't deleted. But its orders won't appear, and you can't bring them back in the app. The app then imports your current data, which has no orders."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "另一份資料的檔案和照片會留在這台裝置上，不會刪除。但裡面的訂單不會出現，也不能在 App 裡搬回來。接著會匯入目前的資料，裡面沒有訂單。"
-          }
-        }
-      }
-    },
-    "launch.block.message.confirmImportRetired" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The older data only goes up to %@ and doesn't include later changes. The app backs it up before importing it. The original ledger and photos are kept, not deleted."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "舊資料只到 %@為止，之後的變更不包含在內。App 會先備份舊資料再匯入。原本的帳本和照片都會保留，不會刪除。"
-          }
-        }
-      }
-    },
-    "launch.block.message.confirmLegacyData" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The app can't confirm which copy of your data to use, so it imports the older data on this device. It may not be up to date, and later changes won't appear. The app backs up the older data first, and keeps the unreadable record file and the files of the other copy. If the other copy has orders and the older data has none or can't be read, the app asks you to choose."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 無法確定該使用哪一份資料，因此會匯入這台裝置上的舊資料。舊資料可能不是最新的，之後的變更不會出現。App 會先備份舊資料，也會保留無法讀取的紀錄檔和另一份資料的檔案。另一份資料有訂單，而舊資料沒有訂單或讀不到時，會再請你選擇。"
-          }
-        }
-      }
-    },
-    "launch.block.message.confirmMoveAsideThenChoose" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The original files and photos stay on this device and aren't deleted. You can then start with an empty ledger or import the older data again. Orders that aren't in the older data won't appear, and you can't bring them back in the app."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原本的檔案和照片會留在這台裝置上，不會刪除。接著可以選擇以空白帳本開始，或從舊資料重新匯入。舊資料裡沒有的訂單不會出現，也不能在 App 裡搬回來。"
-          }
-        }
-      }
-    },
     "launch.block.message.confirmMoveAsideThenEmpty" : {
       "localizations" : {
         "en" : {
@@ -3839,70 +3391,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原本的檔案和照片會留在這台裝置上，不會刪除。但原本的訂單不會出現在新的帳本裡，也不能在 App 裡搬回來。"
-          }
-        }
-      }
-    },
-    "launch.block.message.confirmMoveAsideThenImport" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The original files and photos stay on this device and aren't deleted. The app then imports the older data on this device. Orders that aren't in the older data won't appear, and you can't bring them back in the app."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原本的檔案和照片會留在這台裝置上，不會刪除。接著會匯入這台裝置上的舊資料。舊資料裡沒有的訂單不會出現，也不能在 App 裡搬回來。"
-          }
-        }
-      }
-    },
-    "launch.block.message.confirmRecordedData" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The app uses the records kept with your data to decide which copy to use. The unreadable record file and the copy that isn't used are kept."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 會依資料裡保存的紀錄，決定使用哪一份。無法讀取的紀錄檔和沒有使用的資料都會保留。"
-          }
-        }
-      }
-    },
-    "launch.block.message.confirmReplaceBeforeBackup" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This moves the files of the existing data on this device to a backup folder without deleting them. After you reopen the app, it no longer uses them. Your current orders won't appear, and you can't bring them back in the app. The app starts with an empty ledger, or asks you to choose if the other copy of your data has orders. Free up storage space and tap Retry first."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這會把這台裝置上原有資料的檔案移到備份目錄，不會刪除。重新開啟 App 後不會再使用它，現在的訂單不會出現，也不能在 App 裡搬回來。另一份資料沒有訂單時會從空白帳本開始，有訂單時會再請你選擇。建議先清出儲存空間，再按「重試」。"
-          }
-        }
-      }
-    },
-    "launch.block.message.confirmReplaceUnreadable" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The existing data on this device can't be read. Continuing moves its files to a backup folder without deleting them. After you reopen the app, it no longer uses them. Your orders won't appear, and you can't bring them back in the app. The app starts with an empty ledger, or asks you to choose if the other copy of your data has orders."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這台裝置上的原有資料讀不出來。繼續會把它的檔案移到備份目錄，不會刪除。重新開啟 App 後不會再使用它，原本的訂單不會出現，也不能在 App 裡搬回來。另一份資料沒有訂單時會從空白帳本開始，有訂單時會再請你選擇。"
           }
         }
       }
@@ -3967,22 +3455,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目前的資料沒有訂單，但這台裝置上的另一份資料還有之前的訂單，可以用來還原。選擇之前，兩份資料都不會變更。"
-          }
-        }
-      }
-    },
-    "launch.block.message.filesKept" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The original files stay on this device."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原本的檔案都會保留在這台裝置上。"
           }
         }
       }
@@ -4095,22 +3567,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "遷移前的備份沒有完成，因此沒有開始遷移。請確認儲存空間足夠，再重試。"
-          }
-        }
-      }
-    },
-    "launch.block.message.migrationDataKept" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your data is still on this device."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "資料仍保留在這台裝置上。"
           }
         }
       }
@@ -4307,22 +3763,6 @@
         }
       }
     },
-    "launch.block.message.moveAsideKeepsFiles" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If retrying doesn't help, you can use a new ledger. The original files and photos stay on this device and aren't deleted."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果重試後仍無法使用，可以改用新的帳本。原本的檔案和照片會留在這台裝置上，不會刪除。"
-          }
-        }
-      }
-    },
     "launch.block.message.moveUnfinished" : {
       "localizations" : {
         "en" : {
@@ -4351,22 +3791,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有改用新的帳本，下次開啟 App 會接著處理。要繼續使用原本的帳本，請按「重試」。"
-          }
-        }
-      }
-    },
-    "launch.block.message.newerSchemaHint" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If you can't install the newer version, you can use a new ledger. The original files and photos stay on this device and aren't deleted."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果無法安裝較新的版本，可以改用新的帳本。原本的檔案和照片會留在這台裝置上，不會刪除。"
           }
         }
       }
@@ -4403,22 +3827,6 @@
         }
       }
     },
-    "launch.block.message.openingInterruptedHint" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your data is still on this device. Retrying opens the ledger once more. If the app keeps getting interrupted, you can use a new ledger. The original files and photos stay on this device and aren't deleted."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "資料仍保留在這台裝置上。重試會再開啟一次帳本。如果一直中斷，可以改用新的帳本。原本的檔案和照片會留在這台裝置上，不會刪除。"
-          }
-        }
-      }
-    },
     "launch.block.message.originalFilesKept" : {
       "localizations" : {
         "en" : {
@@ -4431,54 +3839,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原本的檔案和照片會留在這台裝置上，不會刪除。"
-          }
-        }
-      }
-    },
-    "launch.block.message.resolutionFailed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That didn't finish, but your data is still kept on this device. Make sure there is enough storage space, then try again."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "剛才的操作沒有完成，資料都還保留在這台裝置上。請確認儲存空間足夠，再試一次。"
-          }
-        }
-      }
-    },
-    "launch.block.message.retiredDataMissing" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "There is no older data on this device to import. The original ledger and photos are kept."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這台裝置上沒有可以匯入的舊資料。原本的帳本和照片都會保留。"
-          }
-        }
-      }
-    },
-    "launch.block.message.retiredDataThrough" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The older data only goes up to %@ and doesn't include later changes. The original ledger and photos are kept."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "舊資料只到 %@為止，之後的變更不包含在內。原本的帳本和照片都會保留。"
           }
         }
       }
@@ -10007,102 +9367,6 @@
         }
       }
     },
-    "settings.migration.accessibility.recordCounts" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Older data: %1$@, new ledger: %2$@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "舊資料 %1$@，新帳本 %2$@"
-          }
-        }
-      }
-    },
-    "settings.migration.button.recheck" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check Again"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新檢查"
-          }
-        }
-      }
-    },
-    "settings.migration.label.alignmentRemoved" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removed from the older data because the new ledger didn't have it"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新帳本沒有這筆紀錄，已從舊資料刪除"
-          }
-        }
-      }
-    },
-    "settings.migration.label.caseOnlyNameDifference" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Names differ only in letter case"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名稱只有大小寫不同"
-          }
-        }
-      }
-    },
-    "settings.migration.label.checksumMismatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contents differ after the import"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯入後兩邊的內容不同"
-          }
-        }
-      }
-    },
-    "settings.migration.label.checksumUnavailable" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The new ledger couldn't be read for a comparison"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "比對時無法讀取新帳本"
-          }
-        }
-      }
-    },
     "settings.migration.label.completed" : {
       "localizations" : {
         "en" : {
@@ -10119,166 +9383,6 @@
         }
       }
     },
-    "settings.migration.label.completionTime" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import Completed"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯入完成時間"
-          }
-        }
-      }
-    },
-    "settings.migration.label.constraintViolation" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Violates a database constraint"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "違反資料庫的限制"
-          }
-        }
-      }
-    },
-    "settings.migration.label.dataMigration" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Data Migration"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "資料遷移"
-          }
-        }
-      }
-    },
-    "settings.migration.label.dataThrough" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Older Data Up To"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "舊資料截止日期"
-          }
-        }
-      }
-    },
-    "settings.migration.label.duplicateCampaignID" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duplicate campaign ID"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開團編號重複"
-          }
-        }
-      }
-    },
-    "settings.migration.label.duplicateCampaignName" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duplicate campaign name"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開團名稱重複"
-          }
-        }
-      }
-    },
-    "settings.migration.label.duplicateOrderID" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duplicate order number"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "訂單編號重複"
-          }
-        }
-      }
-    },
-    "settings.migration.label.duplicateReferenceName" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duplicate name"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名稱重複"
-          }
-        }
-      }
-    },
-    "settings.migration.label.formulaMismatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The two versions of a formula gave different results"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "兩個版本的公式算出不同的結果"
-          }
-        }
-      }
-    },
-    "settings.migration.label.history" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Migration History"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "遷移紀錄"
-          }
-        }
-      }
-    },
     "settings.migration.label.inProgress" : {
       "localizations" : {
         "en" : {
@@ -10291,230 +9395,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "進行中"
-          }
-        }
-      }
-    },
-    "settings.migration.label.invalidAmount" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amount can't be converted"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "金額無法轉換"
-          }
-        }
-      }
-    },
-    "settings.migration.label.invalidValue" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Value can't be converted"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "欄位的值無法轉換"
-          }
-        }
-      }
-    },
-    "settings.migration.label.issues" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Issues"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "問題"
-          }
-        }
-      }
-    },
-    "settings.migration.label.legacyCount" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Older data: %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "舊資料 %@"
-          }
-        }
-      }
-    },
-    "settings.migration.label.legacyStoreBehind" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The older data may be missing the most recent changes"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "舊資料可能沒有最後幾筆變更"
-          }
-        }
-      }
-    },
-    "settings.migration.label.legacyStoreEmpty" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The older data has no orders, but the new ledger does"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "舊資料沒有訂單，但新帳本有"
-          }
-        }
-      }
-    },
-    "settings.migration.label.migrationMetaLost" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Earlier migration records couldn't be read"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先前的遷移紀錄無法讀取"
-          }
-        }
-      }
-    },
-    "settings.migration.label.migrationStateMissing" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Migration record file was missing and has been rebuilt"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "遷移紀錄檔遺失，已重新建立"
-          }
-        }
-      }
-    },
-    "settings.migration.label.missingReference" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uses a name that doesn't exist"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用的名稱不存在"
-          }
-        }
-      }
-    },
-    "settings.migration.label.mixedUnicodeForm" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Same name with different character encodings"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名稱相同但字元編碼不同"
-          }
-        }
-      }
-    },
-    "settings.migration.label.movedAsideCount" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Count"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "數量"
-          }
-        }
-      }
-    },
-    "settings.migration.label.movedAsideLedgers" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Previous Ledgers Kept"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保留的舊帳本"
-          }
-        }
-      }
-    },
-    "settings.migration.label.movedAsideTime" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kept Since"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開始保留"
-          }
-        }
-      }
-    },
-    "settings.migration.label.multipleReminderLinks" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Multiple reminders for the same campaign"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同一個開團有多筆提醒"
           }
         }
       }
@@ -10547,390 +9427,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未開始"
-          }
-        }
-      }
-    },
-    "settings.migration.label.photoFailed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Photo couldn't be copied"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "照片無法複製"
-          }
-        }
-      }
-    },
-    "settings.migration.label.photoFileMissing" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A photo is missing from both the older data and the new ledger"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "舊資料與新帳本都找不到這張照片"
-          }
-        }
-      }
-    },
-    "settings.migration.label.photoFileRestored" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A missing photo was restored to the new ledger"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新帳本缺少的照片已補回"
-          }
-        }
-      }
-    },
-    "settings.migration.label.primarySwitchAborted" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Didn't switch to the new ledger"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有切換到新帳本"
-          }
-        }
-      }
-    },
-    "settings.migration.label.quantityOutOfRange" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quantity is out of range"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "數量超出範圍"
-          }
-        }
-      }
-    },
-    "settings.migration.label.recordCounts" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Record Counts"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "筆數"
-          }
-        }
-      }
-    },
-    "settings.migration.label.retirementTime" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Older Data Retired"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "舊資料停用時間"
-          }
-        }
-      }
-    },
-    "settings.migration.label.shadowReadMismatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reading the older data and the new ledger gave different results"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從舊資料與新帳本讀出的結果不同"
-          }
-        }
-      }
-    },
-    "settings.migration.label.shadowRecordMismatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This record differs between the older data and the new ledger"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "舊資料與新帳本的這筆紀錄不同"
-          }
-        }
-      }
-    },
-    "settings.migration.label.shadowResultMismatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A save had different results in the older data and the new ledger"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同一次儲存在舊資料與新帳本的結果不同"
-          }
-        }
-      }
-    },
-    "settings.migration.label.shadowResultUnknown" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A save may be missing from the new ledger"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新帳本可能少了一次儲存"
-          }
-        }
-      }
-    },
-    "settings.migration.label.shadowTotalMismatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Totals differ between the older data and the new ledger"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "舊資料與新帳本的金額合計不同"
-          }
-        }
-      }
-    },
-    "settings.migration.label.sharedCount" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New ledger: %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新帳本 %@"
-          }
-        }
-      }
-    },
-    "settings.migration.label.switchTime" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switched"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "切換時間"
-          }
-        }
-      }
-    },
-    "settings.migration.label.unknownEnumValue" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unrecognized option"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法辨識的選項"
-          }
-        }
-      }
-    },
-    "settings.migration.label.unknownIssue" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other issue"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他問題"
-          }
-        }
-      }
-    },
-    "settings.migration.label.writeFailed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't be saved"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法寫入"
-          }
-        }
-      }
-    },
-    "settings.migration.message.countsAtImport" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "These counts are from the time of the import and don't include later changes."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這是匯入當時的筆數，不包含之後的變更。"
-          }
-        }
-      }
-    },
-    "settings.migration.message.migrated" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your data is in the new ledger and ready to use. The older data is no longer updated."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "資料都在新帳本裡，可以正常使用。舊資料不再更新。"
-          }
-        }
-      }
-    },
-    "settings.migration.message.movedAsideKept" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "These ledgers and their photos are kept on this device. The app doesn't delete them automatically."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這些帳本和照片都保留在這台裝置上，App 不會自動刪除。"
-          }
-        }
-      }
-    },
-    "settings.migration.message.noCounts" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Counts appear after the import."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯入後才會顯示筆數"
-          }
-        }
-      }
-    },
-    "settings.migration.message.noIssues" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No recorded issues"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有記錄到問題"
-          }
-        }
-      }
-    },
-    "settings.migration.message.purpose" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Data migration copies the older data to the new ledger without changing it."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "資料遷移會把舊資料複製到新帳本，不會更改舊資料。"
-          }
-        }
-      }
-    },
-    "settings.migration.message.startedEmpty" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your ledger started empty and is ready to use. The older data wasn't imported."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "帳本從空白開始，可以正常使用。沒有匯入舊資料。"
           }
         }
       }

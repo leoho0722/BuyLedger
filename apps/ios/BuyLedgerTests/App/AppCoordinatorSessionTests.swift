@@ -54,7 +54,7 @@ struct AppCoordinatorSessionTests {
 
         // When
         await environment.updateSession { $0.phase = .ready }
-        await environment.updateSession { $0.legacyData = .pendingImport }
+        await environment.updateSession { $0.lateFailureCount = 1 }
 
         // Then
         #expect(residentStoreCloseCounts(of: environment) == [[0], [0], [0], [0]])

@@ -4,7 +4,6 @@ package com.leoho.buyledger.launch
 
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
 import com.leoho.buyledger.shared.capabilities.LaunchReadinessEmitter
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.data.LaunchFailure
 import com.leoho.buyledger.shared.data.LaunchFailureReason
 import com.leoho.buyledger.shared.data.LaunchLedger
@@ -77,7 +76,7 @@ class AndroidLaunchPreparerTest {
     }
 
     // spectra-scenario: android-app / First launch on a new device
-    /** 驗證沒有帳本時建立空的帳本，並回報沒有舊版資料 */
+    /** 驗證沒有帳本時建立空的帳本，並回報可以使用 */
     @Test
     fun prepare_沒有帳本_建立空的帳本() = runTest {
         // Given
@@ -87,7 +86,7 @@ class AndroidLaunchPreparerTest {
         val readiness = prepare(makePreparer(ledger))
 
         // Then
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
         assertEquals(listOf("openAndCheck", "create"), ledger.calls)
     }
 
@@ -101,7 +100,7 @@ class AndroidLaunchPreparerTest {
         val readiness = prepare(makePreparer(ledger))
 
         // Then
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
         assertEquals(listOf("openAndCheck", "cleanUpPhotos"), ledger.calls)
     }
 
@@ -237,7 +236,7 @@ class AndroidLaunchPreparerTest {
         assertEquals(LedgerMove("20261224T093015123Z", LaunchFailureReason.DAMAGED), recorded)
         assertEquals(listOf(File(movedAsideDirectory, "20261224T093015123Z")), ledger.moveTargets)
         assertNull(moveRecord.read())
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
     }
 
     /** 驗證記不下目標時不移開，並說明沒有做完 */
@@ -279,7 +278,7 @@ class AndroidLaunchPreparerTest {
         runCurrent()
 
         // Then
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
         assertEquals(listOf("openAndCheck", "openAndCheck", "cleanUpPhotos"), ledger.calls)
     }
 
@@ -366,7 +365,7 @@ class AndroidLaunchPreparerTest {
         // Then
         assertEquals("moveAside", ledger.calls.first())
         assertEquals(listOf(File(movedAsideDirectory, "20261223T000000000Z")), ledger.moveTargets)
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
         assertNull(moveRecord.read())
     }
 
@@ -406,7 +405,7 @@ class AndroidLaunchPreparerTest {
         val readiness = prepare(makePreparer(ledger))
 
         // Then
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
         assertEquals(listOf("openAndCheck", "cleanUpPhotos"), ledger.calls)
         assertNull(moveRecord.read())
         assertEquals(emptyList(), warnings)
@@ -456,7 +455,7 @@ class AndroidLaunchPreparerTest {
         // Then
         assertEquals(1, ledger.moveTargets.size)
         assertNull(moveRecord.read())
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
     }
 
     // spectra-scenario: android-app / The directory could not be moved
@@ -546,7 +545,7 @@ class AndroidLaunchPreparerTest {
         assertTrue(decodeFailure(failed).hasUnfinishedMove)
         val target = File(movedAsideDirectory, "20261224T093015123Z")
         assertEquals(listOf(target, target), ledger.moveTargets)
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
     }
 
     /** 驗證已經移開但建立不出新的帳本時，再試一次會以同一個目標接著做 */
@@ -571,7 +570,7 @@ class AndroidLaunchPreparerTest {
         assertFailure(failed, LaunchFailureReason.NOT_CREATED, LaunchResolution.RETRY, hasFailedResolution = true)
         assertEquals(2, ledger.moveTargets.size)
         assertEquals(1, ledger.moveTargets.toSet().size)
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
     }
 
     /** 驗證同一個時間已經移開過一次時，另外取名而不覆蓋 */
@@ -632,8 +631,8 @@ class AndroidLaunchPreparerTest {
         val relaunched = prepare(makePreparer(ledger))
 
         // Then
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), relaunched.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, relaunched.last())
         assertEquals(emptyList(), ledger.moveTargets)
         assertFalse(interruptionFile.exists())
     }
@@ -693,7 +692,7 @@ class AndroidLaunchPreparerTest {
         val readiness = prepare(makePreparer(ledger))
 
         // Then
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
         assertEquals(listOf("openAndCheck", "create"), ledger.calls)
         assertEquals(listOf(3, 3), counts)
     }
@@ -711,7 +710,7 @@ class AndroidLaunchPreparerTest {
         val readiness = prepare(preparer)
 
         // Then
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
         assertEquals(1, warnings.count { it.startsWith("沒有記下開啟帳本的次數") })
     }
 
@@ -732,7 +731,7 @@ class AndroidLaunchPreparerTest {
 
         // Then
         assertEquals(listOf(File(movedAsideDirectory, "20261223T000000000Z")), ledger.moveTargets)
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
         assertEquals(listOf(1), countsWhileOpening)
         assertFalse(interruptionFile.exists())
     }
@@ -751,7 +750,7 @@ class AndroidLaunchPreparerTest {
         val readiness = prepare(makePreparer(ledger))
 
         // Then
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
         assertEquals(emptyList(), ledger.moveTargets)
     }
 
@@ -787,7 +786,7 @@ class AndroidLaunchPreparerTest {
         val readiness = prepare(makePreparer(makeMissingLedger()))
 
         // Then
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
         assertTrue(openedRecord.exists())
     }
 
@@ -807,8 +806,8 @@ class AndroidLaunchPreparerTest {
         val relaunched = prepare(makePreparer(ledger))
 
         // Then
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), relaunched.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, relaunched.last())
         assertEquals(1, ledger.calls.count { it == "create" })
         assertEquals(emptyList(), ledger.moveTargets)
         assertNull(moveRecord.read())
@@ -851,7 +850,7 @@ class AndroidLaunchPreparerTest {
 
                 // Then
                 assertEquals(LaunchFailureReason.NOT_CREATED, reason)
-                assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), result)
+                assertEquals(LaunchReadiness.DataAvailable, result)
                 assertEquals("create", ledger.calls.last())
             }
         }
@@ -874,7 +873,7 @@ class AndroidLaunchPreparerTest {
 
         // Then
         assertTrue(isConfirmed)
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
     }
 
     /** 驗證取消移開之後帳本不見時，仍說明遺失而不直接建立 */
@@ -937,7 +936,7 @@ class AndroidLaunchPreparerTest {
         val readiness = prepare(makePreparer(MockLaunchLedger()))
 
         // Then
-        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable, readiness.last())
         assertEquals(1, warnings.count { it.startsWith("沒有記下開啟過帳本") })
     }
 

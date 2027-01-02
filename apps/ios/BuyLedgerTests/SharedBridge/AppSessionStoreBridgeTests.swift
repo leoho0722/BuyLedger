@@ -44,9 +44,8 @@ struct AppSessionStoreBridgeTests {
 
             // Then
             #expect(!isDataAvailable(initial))
-            #expect(initial.legacyData == nil)
             #expect(preparer.requests.events == ["retry 原因說明"])
-            #expect(available.legacyData == .IMPORTED)
+            #expect(isDataAvailable(available))
             #expect(store.takeOutputs().isEmpty)
         }
     }
@@ -104,7 +103,7 @@ private extension AppSessionStoreBridgeTests {
         /// - Returns: 做完處置之前是有一個處置可以選的結果，之後是資料可以使用
         func currentReadiness() -> any SharedCapabilities.LaunchReadiness {
             guard !isResolved.value else {
-                return SharedCapabilities.LaunchReadiness.DataAvailable(legacyData: .IMPORTED)
+                return SharedCapabilities.LaunchReadiness.DataAvailable.shared
             }
 
             return SharedCapabilities.LaunchReadiness.NeedsResolution(
@@ -116,9 +115,7 @@ private extension AppSessionStoreBridgeTests {
                     ),
                 ],
                 explanation: "原因說明",
-                hasFailedResolution: false,
-                offersMigrationStatus: false,
-                hidesContentWhileLocked: false
+                hasFailedResolution: false
             )
         }
 

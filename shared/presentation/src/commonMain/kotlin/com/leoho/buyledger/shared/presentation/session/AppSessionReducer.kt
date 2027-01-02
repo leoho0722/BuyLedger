@@ -64,7 +64,6 @@ internal class AppSessionReducer(
             ),
             language = preferences.language,
             telemetryConsent = preferences.telemetryConsent,
-            legacyData = null,
             lateFailureCount = lateFailureCounts.value,
         )
         return state.receivingReadiness(preparer.currentReadiness())
@@ -106,10 +105,6 @@ internal class AppSessionReducer(
 
         AppSessionIntent.ConfirmationCancelled -> Next(state.dismissingConfirmation())
 
-        AppSessionIntent.MigrationStatusRequested -> next(state.requestingMigrationStatus())
-
-        AppSessionIntent.MigrationStatusClosed -> Next(state.closingMigrationStatus())
-
         is AppSessionIntent.LateFailureNoticeDismissed -> Next(dismissNotice(state, intent.shownCount))
 
         is ReadinessReceived -> receiveReadiness(state, intent.readiness)
@@ -134,7 +129,7 @@ internal class AppSessionReducer(
     /**
      * 套用平台送出的啟動準備結果，資料變成可以使用時要求更新幣別清單
      *
-     * 主內容已經出現之後再收到相同的階段時不重複要求
+     * 主內容已經出現之後再收到結果時不重複要求
      *
      * @param state 目前的狀態
      * @param readiness 目前的結果

@@ -2,7 +2,7 @@
 
 以 Kotlin 與 Jetpack Compose 開發的 Android App。資料、計算與畫面狀態都來自共用模組 [`shared/`](../../shared/README.md)，介面使用 LeoKit。
 
-功能和 iOS App 相同，少了 iPad 的雙欄與舊資料的遷移；匯率、幣別清單與 AI 摘要要先設定[後端主機](#後端主機與-firebase)，AI 摘要也可以改用自己的金鑰。
+功能和 iOS App 相同，少了 iPad 的雙欄；匯率、幣別清單與 AI 摘要要先設定[後端主機](#後端主機與-firebase)，AI 摘要也可以改用自己的金鑰。
 
 ## 技術棧
 

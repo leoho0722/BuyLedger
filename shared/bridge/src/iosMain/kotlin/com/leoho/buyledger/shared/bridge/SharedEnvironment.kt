@@ -1,7 +1,6 @@
 package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.PhotoNormalizationSpec
 import com.leoho.buyledger.shared.data.CampaignLedger
 import com.leoho.buyledger.shared.data.CurrencyCache
@@ -125,11 +124,10 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * 以保存的設定建立設定頁的 Store；在主執行緒呼叫
      *
      * @param appVersion App 的版本與建置號
-     * @param legacyData 舊版資料的狀態，沒有舊版資料時不顯示資料遷移狀態頁的入口
      * @return 每次呼叫都是新的 [SettingsStore]，用完要呼叫它的 `close()`
      */
-    public fun makeSettingsStore(appVersion: String, legacyData: LegacyDataState): SettingsStore =
-        wrapSettingsStore(koin.buildSettingsStore(appVersion, legacyData))
+    public fun makeSettingsStore(appVersion: String): SettingsStore =
+        wrapSettingsStore(koin.buildSettingsStore(appVersion))
 
     /**
      * 建立總覽的 Store 並立刻開始讀取訂單與開團；在主執行緒呼叫

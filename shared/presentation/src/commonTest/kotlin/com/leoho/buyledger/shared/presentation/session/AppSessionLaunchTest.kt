@@ -4,7 +4,6 @@ package com.leoho.buyledger.shared.presentation.session
 
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
@@ -15,7 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** 測試 App 層級 Store 的啟動階段與舊版資料狀態 */
+/** 測試 App 層級 Store 的啟動階段 */
 class AppSessionLaunchTest {
 
     /** 受測 Store 的依賴 */
@@ -44,7 +43,6 @@ class AppSessionLaunchTest {
             ),
             language = PreferredLanguage.TRADITIONAL_CHINESE,
             telemetryConsent = TelemetryConsent.UNDECIDED,
-            legacyData = null,
             lateFailureCount = 0,
         )
         assertEquals(expected, state)
@@ -57,7 +55,7 @@ class AppSessionLaunchTest {
     fun makeAppSessionStore_第一個結果就要處理_第一個狀態是處置畫面() = runTest {
         // 不用 `StoreTester`：受測的是建立 Store 的函式與第一個狀態
         // Given
-        val readiness = blocked(recoverOption)
+        val readiness = blocked(confirmOption)
         fixture.preparer.current = readiness
 
         // When
@@ -70,29 +68,27 @@ class AppSessionLaunchTest {
         assertEquals(LaunchPhase.NeedsResolution(readiness), phase)
     }
 
-    /** 驗證沒有舊版資料的平台直接顯示主內容，不經過準備畫面 */
-    // spectra-scenario: shared-presentation-store / A platform without legacy data
+    /** 驗證一開始就知道帳本可用時直接顯示主內容，不經過準備畫面 */
     // spectra-scenario: persistence-failure-recovery / Healthy launch is never blocked
     @Test
-    fun makeAppSessionStore_沒有舊版資料且資料可用_不經過準備直接可用() = runTest {
+    fun makeAppSessionStore_一開始就可用_不經過準備直接可用() = runTest {
         // 不用 `StoreTester`：受測的是建立 Store 的函式與第一個狀態
         // Given
-        fixture.preparer.current = LaunchReadiness.DataAvailable(LegacyDataState.ABSENT)
+        fixture.preparer.current = LaunchReadiness.DataAvailable
 
         // When
         val store = fixture.openStore(this)
-        val state = store.state.value
+        val phase = store.state.value.phase
         store.close()
         testScheduler.runCurrent()
 
         // Then
-        assertEquals(LaunchPhase.DataAvailable, state.phase)
-        assertEquals(LegacyDataState.ABSENT, state.legacyData)
+        assertEquals(LaunchPhase.DataAvailable, phase)
     }
 
-    /** 驗證依序收到準備中與資料可用時，先顯示準備畫面再顯示主內容並記下舊版資料狀態 */
+    /** 驗證依序收到準備中與資料可用時，先顯示準備畫面再顯示主內容 */
     @Test
-    fun send_準備完成_顯示主內容並記下舊版資料() = fixture.test {
+    fun send_準備完成_顯示主內容() = fixture.test {
         // Given
         send(Started)
 
@@ -100,38 +96,23 @@ class AppSessionLaunchTest {
         deliver(fixture, LaunchReadiness.Preparing(isUpdatingData = true)) {
             copy(phase = LaunchPhase.Preparing(isUpdatingData = true))
         }
-        deliver(fixture, LaunchReadiness.DataAvailable(LegacyDataState.PENDING_IMPORT)) {
-            copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.PENDING_IMPORT)
-        }
-        deliver(fixture, LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED)) {
-            copy(legacyData = LegacyDataState.IMPORTED)
+        deliver(fixture, LaunchReadiness.DataAvailable) {
+            copy(phase = LaunchPhase.DataAvailable)
         }
     }
 
-    /** 驗證離開資料可用時清掉舊版資料狀態 */
+    /** 驗證帳本可以使用之後，平台送出的其他結果都不採用，開著的畫面不會失去帳本 */
+    // spectra-scenario: shared-presentation-store / Work after the launch
     @Test
-    fun send_資料變成不可用_清掉舊版資料狀態() = fixture.test {
+    fun send_可以使用之後_忽略之後的結果() = fixture.test {
         // Given
         send(Started)
-        deliver(fixture, LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED)) {
-            copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.IMPORTED)
+        deliver(fixture, LaunchReadiness.DataAvailable) {
+            copy(phase = LaunchPhase.DataAvailable)
         }
 
         // When / Then
-        deliver(fixture, LaunchReadiness.Preparing(isUpdatingData = true)) {
-            copy(phase = LaunchPhase.Preparing(isUpdatingData = true), legacyData = null)
-        }
-    }
-
-    /** 驗證要求重新啟動之後，平台送出的其他結果都不採用 */
-    @Test
-    fun send_要求重新啟動之後_忽略之後的結果() = fixture.test {
-        // Given
-        send(Started)
-        deliver(fixture, LaunchReadiness.RelaunchRequired) { copy(phase = LaunchPhase.RelaunchRequired) }
-
-        // When / Then
-        deliver(fixture, LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED))
+        deliver(fixture, LaunchReadiness.Preparing(isUpdatingData = true))
         deliver(fixture, blocked(retryOption))
     }
 
@@ -139,9 +120,9 @@ class AppSessionLaunchTest {
     @Test
     fun send_換成另一個原因_換掉整個處置畫面() = fixture.test {
         // Given
-        startBlocked(fixture, blocked(recoverOption, explanation = "first"))
-        send(AppSessionIntent.ResolutionSelected(recoverOption.code)) {
-            prompting { copy(confirmation = recoverOption) }
+        startBlocked(fixture, blocked(confirmOption, explanation = "first"))
+        send(AppSessionIntent.ResolutionSelected(confirmOption.code)) {
+            prompting { copy(confirmation = confirmOption) }
         }
 
         // When / Then
@@ -153,10 +134,10 @@ class AppSessionLaunchTest {
     @Test
     fun send_相同的結果再送一次_保留確認訊息() = fixture.test {
         // Given
-        val readiness = blocked(recoverOption)
+        val readiness = blocked(confirmOption)
         startBlocked(fixture, readiness)
-        send(AppSessionIntent.ResolutionSelected(recoverOption.code)) {
-            prompting { copy(confirmation = recoverOption) }
+        send(AppSessionIntent.ResolutionSelected(confirmOption.code)) {
+            prompting { copy(confirmation = confirmOption) }
         }
 
         // When / Then
@@ -172,7 +153,7 @@ class AppSessionLaunchTest {
         store.send(AppSessionIntent.ScenePhaseChanged(SessionScenePhase.ACTIVE))
         testScheduler.runCurrent()
         val countWhilePreparing = fixture.reloadFailedReadsCount
-        fixture.preparer.results.trySend(LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED))
+        fixture.preparer.results.trySend(LaunchReadiness.DataAvailable)
         testScheduler.runCurrent()
 
         // When
@@ -187,7 +168,7 @@ class AppSessionLaunchTest {
         store.close()
     }
 
-    /** 驗證資料可以使用之後才要求更新幣別清單，期限是 7 天，之後收到其他舊版資料狀態或回到前景都不再要求 */
+    /** 驗證資料可以使用之後才要求更新幣別清單，期限是 7 天，之後再收到結果或回到前景都不再要求 */
     @Test
     fun send_資料變成可用_要求更新一次幣別清單() = fixture.test {
         // Given
@@ -198,12 +179,10 @@ class AppSessionLaunchTest {
         assertEquals(emptyList(), fixture.currencyCatalog.refreshMaxAges)
 
         // When
-        deliver(fixture, LaunchReadiness.DataAvailable(LegacyDataState.PENDING_IMPORT)) {
-            copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.PENDING_IMPORT)
+        deliver(fixture, LaunchReadiness.DataAvailable) {
+            copy(phase = LaunchPhase.DataAvailable)
         }
-        deliver(fixture, LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED)) {
-            copy(legacyData = LegacyDataState.IMPORTED)
-        }
+        deliver(fixture, LaunchReadiness.DataAvailable)
         activate(fixture)
 
         // Then
@@ -215,8 +194,8 @@ class AppSessionLaunchTest {
     fun makeAppSessionStore_第一個狀態就可用_要求更新一次幣別清單() = runTest {
         // 不用 `StoreTester`：受測的是建立 Store 的函式要求的工作
         // Given
-        fixture.preparer.current = LaunchReadiness.DataAvailable(LegacyDataState.ABSENT)
-        fixture.preparer.results.trySend(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT))
+        fixture.preparer.current = LaunchReadiness.DataAvailable
+        fixture.preparer.results.trySend(LaunchReadiness.DataAvailable)
 
         // When
         val store = fixture.openStore(this)
@@ -235,8 +214,8 @@ class AppSessionLaunchTest {
         send(Started)
 
         // When / Then：結束時 `StoreTester` 確認狀態沒有其他改變，也沒有記錄錯誤
-        deliver(fixture, LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED)) {
-            copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.IMPORTED)
+        deliver(fixture, LaunchReadiness.DataAvailable) {
+            copy(phase = LaunchPhase.DataAvailable)
         }
         assertEquals(1, fixture.currencyCatalog.refreshMaxAges.size)
     }
@@ -256,7 +235,7 @@ class AppSessionLaunchTest {
         expectFault(StoreFaultKind.LOAD_FAILED)
     }
 
-    /** 驗證不能顯示主內容的畫面不蓋鎖定畫面，資料可用後才蓋 */
+    /** 驗證帳本打不開的畫面不蓋鎖定畫面，使用者才知道發生什麼事；資料可用後才蓋 */
     @Test
     fun showsLockScreen_啟用鎖定_只在主內容上蓋鎖定畫面() = runTest {
         // 不用 `StoreTester`：受測的是由狀態算出的值
@@ -267,7 +246,7 @@ class AppSessionLaunchTest {
         val whileBlocked = store.state.value.showsLockScreen
 
         // When
-        fixture.preparer.results.trySend(LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED))
+        fixture.preparer.results.trySend(LaunchReadiness.DataAvailable)
         testScheduler.runCurrent()
         val whenAvailable = store.state.value.showsLockScreen
         store.close()

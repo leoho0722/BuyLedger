@@ -159,9 +159,6 @@ class AppCoordinator(
                 select(AppTab.MORE)
                 more.showSettings()
             }
-
-            // Android 沒有舊版資料要搬移，設定頁不顯示這個入口
-            Destination.MigrationStatus -> Unit
         }
     }
 

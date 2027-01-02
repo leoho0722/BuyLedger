@@ -4,7 +4,6 @@ import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
 import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
 import com.leoho.buyledger.shared.capabilities.LaunchReadinessEmitter
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LocalizedStandardNameCollator
 import com.leoho.buyledger.shared.coremodel.NameCollator
@@ -204,7 +203,7 @@ class SharedEntryPointsTest {
             photoStagingDirectory()
             makeCustomersStore().close()
             makeAISummaryStore(prompt = "摘要", providerId = "anthropic", chosenModel = "model").close()
-            makeSettingsStore(appVersion = "3.0.0 (1)", legacyData = LegacyDataState.IMPORTED).close()
+            makeSettingsStore(appVersion = "3.0.0 (1)").close()
             makeDashboardStore().close()
             makeInsightsStore().close()
             makeFXStore().close()

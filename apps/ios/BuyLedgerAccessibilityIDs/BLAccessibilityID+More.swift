@@ -273,54 +273,12 @@ extension BLAccessibilityID {
         /// App 版本列
         static let versionRow = "settings.versionRow"
 
-        /// 資料遷移狀態列
-        static let dataMigrationRow = "settings.dataMigrationRow"
-
         /// 取得語言選項的識別碼，以語言選項識別值指定
         ///
         /// - Parameter key: 語言選項識別值
         /// - Returns: 對應語言選項的 accessibility identifier
         static func languageOption(_ key: String) -> String {
             option("settings.languageOption", key: key)
-        }
-    }
-
-    /// 資料遷移狀態頁
-    enum MigrationStatus {
-
-        /// 狀態頁的根 accessibility identifier
-        static let root = "migrationStatus.root"
-
-        /// 目前模式的列
-        static let modeRow = "migrationStatus.modeRow"
-
-        /// 資料能不能正常使用，或需要處理的原因
-        static let statusMessage = "migrationStatus.statusMessage"
-
-        /// 匯入完成時間的列
-        static let completionTimeRow = "migrationStatus.completionTimeRow"
-
-        /// 重新檢查按鈕
-        static let recheckButton = "migrationStatus.recheckButton"
-
-        /// 改用共用資料庫的時間的列
-        static let switchTimeRow = "migrationStatus.switchTimeRow"
-
-        /// 舊資料停用時間的列
-        static let retirementTimeRow = "migrationStatus.retirementTimeRow"
-
-        /// 舊資料截止日期的列
-        static let dataThroughRow = "migrationStatus.dataThroughRow"
-
-        /// 移開保留的共用資料庫數量的列
-        static let movedAsideCountRow = "migrationStatus.movedAsideCountRow"
-
-        /// 取得筆數列的識別碼，以紀錄種類指定
-        ///
-        /// - Parameter entity: 紀錄種類的原始字串
-        /// - Returns: 對應筆數列的 accessibility identifier
-        static func countRow(_ entity: String) -> String {
-            row("migrationStatus.countRow", key: entity)
         }
     }
 

@@ -36,46 +36,32 @@ internal val observingKeys: Set<EffectKey> = setOf(
 internal val retryOption: LaunchResolutionOption =
     LaunchResolutionOption("retry", needsConfirmation = false, needsUnlock = false)
 
-/** 從另一份資料還原；要先解鎖 */
-internal val restoreOption: LaunchResolutionOption =
-    LaunchResolutionOption("restoreFromSharedStore", needsConfirmation = false, needsUnlock = true)
+/** 只要先解鎖的處置 */
+internal val unlockOption: LaunchResolutionOption =
+    LaunchResolutionOption("unlockFirst", needsConfirmation = false, needsUnlock = true)
 
-/** 移開帳本保留再繼續；要確認也要解鎖 */
+/** 只要再確認一次的處置 */
+internal val confirmOption: LaunchResolutionOption =
+    LaunchResolutionOption("confirmFirst", needsConfirmation = true, needsUnlock = false)
+
+/** 移開帳本再從空白帳本開始；要確認也要解鎖 */
 internal val moveAsideOption: LaunchResolutionOption =
     LaunchResolutionOption("moveSharedLedgerAside", needsConfirmation = true, needsUnlock = true)
-
-/** 復原打不開的舊版資料；要確認，不必解鎖 */
-internal val recoverOption: LaunchResolutionOption =
-    LaunchResolutionOption("recoverLegacyStore", needsConfirmation = true, needsUnlock = false)
-
-/** 以空白帳本開始；要確認也要解鎖 */
-internal val startEmptyOption: LaunchResolutionOption =
-    LaunchResolutionOption("startEmpty", needsConfirmation = true, needsUnlock = true)
-
-/** 再匯入一次已經退役的舊版資料；要確認也要解鎖 */
-internal val importRetiredOption: LaunchResolutionOption =
-    LaunchResolutionOption("importRetiredStore", needsConfirmation = true, needsUnlock = true)
 
 /**
  * 建立需要使用者處理的啟動結果
  *
  * @param options 可以選擇的處置
  * @param explanation 原因的說明字串
- * @param offersMigrationStatus 是否提供資料遷移狀態頁的入口
- * @param hidesContentWhileLocked 是否要先解鎖才能看到這個畫面
  * @return 上一次處置沒有失敗的結果
  */
 internal fun blocked(
     vararg options: LaunchResolutionOption,
-    explanation: String = "emptyStore",
-    offersMigrationStatus: Boolean = false,
-    hidesContentWhileLocked: Boolean = false,
+    explanation: String = "ledgerDamaged",
 ): LaunchReadiness.NeedsResolution = LaunchReadiness.NeedsResolution(
     resolutions = options.toList(),
     explanation = explanation,
     hasFailedResolution = false,
-    offersMigrationStatus = offersMigrationStatus,
-    hidesContentWhileLocked = hidesContentWhileLocked,
 )
 
 /** App 層級 Store 測試使用的依賴 */

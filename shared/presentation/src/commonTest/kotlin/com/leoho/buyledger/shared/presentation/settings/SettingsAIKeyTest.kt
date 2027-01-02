@@ -9,7 +9,6 @@ import com.leoho.buyledger.shared.capabilities.AIModelSelection
 import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.CredentialStorageFailure
 import com.leoho.buyledger.shared.capabilities.CredentialWriteResult
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
 import com.leoho.buyledger.shared.capabilities.SecretText
 import com.leoho.buyledger.shared.coremodel.NameCollator
@@ -403,7 +402,6 @@ class SettingsAIKeyTest {
                 selection = AIModelSelection(allowsCustomModels = false),
                 userCredentials = userCredentials,
                 appVersion = "3.0.0 (430)",
-                legacyData = LegacyDataState.ABSENT,
             )
         },
         body = body,
@@ -424,7 +422,6 @@ class SettingsAIKeyTest {
         selection = AIModelSelection(allowsCustomModels = false),
         userCredentials = userCredentials,
         appVersion = "3.0.0 (430)",
-        legacyData = LegacyDataState.ABSENT,
     )
 
     /**

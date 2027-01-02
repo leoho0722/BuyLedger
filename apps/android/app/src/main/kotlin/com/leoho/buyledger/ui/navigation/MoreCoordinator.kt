@@ -2,7 +2,6 @@ package com.leoho.buyledger.ui.navigation
 
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.customers.CustomersOutput
-import com.leoho.buyledger.shared.presentation.settings.SettingsOutput
 
 /**
  * 更多分頁的導覽，入口清單之上最多一個工具
@@ -34,20 +33,6 @@ class MoreCoordinator(private val backStack: TabBackStack<AppScreenKey>, private
     fun handle(output: CustomersOutput) {
         when (output) {
             is CustomersOutput.Navigate -> navigate(output.destination)
-        }
-    }
-
-    /**
-     * 處理設定的輸出
-     *
-     * 語言與外觀由平台直接讀設定，不需要轉達；離開設定之後才送達的目的地不開啟
-     *
-     * @param output 設定的 Store 送出的輸出
-     */
-    fun handle(output: SettingsOutput) {
-        when (output) {
-            is SettingsOutput.Navigate ->
-                if (backStack.entries.any { it.key == AppScreenKey.Settings }) navigate(output.destination)
         }
     }
 

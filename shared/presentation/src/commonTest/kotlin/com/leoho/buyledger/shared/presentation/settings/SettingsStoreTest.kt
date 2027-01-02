@@ -14,7 +14,6 @@ import com.leoho.buyledger.shared.capabilities.BackendAIService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.CredentialWriteResult
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
@@ -23,7 +22,6 @@ import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 import com.leoho.buyledger.shared.capabilities.SecretText
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.coremodel.NameCollator
-import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
@@ -125,7 +123,6 @@ class SettingsStoreTest {
             biometryKind = BiometryKind.FACE,
             alert = null,
             appVersion = "3.0.0 (430)",
-            showsMigrationStatusEntry = true,
             aiModelMenu = null,
             isAIModelMenuLoading = true,
             allowsCustomAIModel = false,
@@ -809,49 +806,6 @@ class SettingsStoreTest {
         assertTrue(authenticator.purposes.isEmpty(), "要求了驗證")
     }
 
-    /** 驗證點選資料遷移狀態送出一次前往狀態頁的輸出，狀態不變 */
-    @Test
-    fun send_點選資料遷移狀態_輸出前往狀態頁() = testSettings {
-        // Given / When
-        send(SettingsIntent.MigrationStatusTapped)
-
-        // Then
-        expectOutputs(SettingsOutput.Navigate(Destination.MigrationStatus))
-    }
-
-    // spectra-scenario: shared-presentation-store / A platform without legacy data
-    /** 驗證沒有舊版資料時不會送出資料遷移狀態頁這個目的地 */
-    @Test
-    fun send_沒有舊版資料_不送出資料遷移狀態頁() = testSettings(legacyData = LegacyDataState.ABSENT) {
-        // Given / When
-        send(SettingsIntent.MigrationStatusTapped)
-
-        // Then
-        expectOutputs()
-    }
-
-    // spectra-scenario: shared-presentation-store / A platform without legacy data
-    /** 驗證只有沒有舊版資料時不顯示資料遷移狀態頁的入口，還沒匯入與已經匯入都顯示 */
-    @Test
-    fun makeSettingsStore_舊版資料的每種狀態_只有不存在時沒有入口() = runTest {
-        // 不用 `StoreTester`：受測的是建立 Store 的函式與第一個狀態
-        // Given / When
-        val entries = LegacyDataState.entries.associateWith { legacyData ->
-            val store = openStore(legacyData = legacyData)
-            store.state.value.showsMigrationStatusEntry
-                .also { store.close() }
-        }
-        testScheduler.runCurrent()
-
-        // Then
-        val expected = mapOf(
-            LegacyDataState.ABSENT to false,
-            LegacyDataState.PENDING_IMPORT to true,
-            LegacyDataState.IMPORTED to true,
-        )
-        assertEquals(expected, entries)
-    }
-
     /** 驗證修改後立刻離開時，設定仍會寫入 */
     @Test
     fun close_修改後立刻離開_仍會寫入() = runTest {
@@ -901,7 +855,6 @@ class SettingsStoreTest {
      * 以窮舉的方式測試設定頁的 reducer
      *
      * @param saved 建立前已經保存的設定
-     * @param legacyData 舊版資料的狀態
      * @param allowsCustomModels 是否可以使用選單以外的模型
      * @param runningEffects 測試結束時預期還在執行的副作用
      * @param body 送出意圖並說明結果
@@ -909,7 +862,6 @@ class SettingsStoreTest {
      */
     private fun testSettings(
         saved: Preferences = Preferences.defaults,
-        legacyData: LegacyDataState = LegacyDataState.IMPORTED,
         allowsCustomModels: Boolean = false,
         runningEffects: Set<EffectKey> = emptySet(),
         body: suspend StoreTester<SettingsState, SettingsIntent, SettingsOutput>.() -> Unit,
@@ -928,7 +880,6 @@ class SettingsStoreTest {
                     menus = makeMenus(),
                     selection = AIModelSelection(allowsCustomModels),
                     appVersion = "3.0.0 (430)",
-                    legacyData = legacyData,
                 )
             },
             body = body,
@@ -939,12 +890,10 @@ class SettingsStoreTest {
      * 以正式的建立函式開啟設定頁的 Store
      *
      * @param preferencesRepository 讀寫設定；沒有指定時建立新的
-     * @param legacyData 舊版資料的狀態
      * @return 還沒執行任何副作用的 Store
      */
     private fun TestScope.openStore(
         preferencesRepository: PreferencesRepository = PreferencesRepository(storage, backgroundScope),
-        legacyData: LegacyDataState = LegacyDataState.IMPORTED,
     ): Store<SettingsState, SettingsIntent, SettingsOutput> = makeSettingsStore(
         runtime = makeTestRuntime(),
         preferencesRepository = preferencesRepository,
@@ -955,7 +904,6 @@ class SettingsStoreTest {
         menus = makeMenus(),
         selection = AIModelSelection(allowsCustomModels = false),
         appVersion = "3.0.0 (430)",
-        legacyData = legacyData,
     )
 
     /**

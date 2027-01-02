@@ -50,7 +50,7 @@ struct LedgerLaunchMoveTests {
         let result = try await launch.resolve("moveAside")
 
         // Then
-        #expect(result == .dataAvailable(legacyData: .absent))
+        #expect(result == .dataAvailable)
         #expect(bench.ledger.object.moveTargets == [directoryName])
         #expect(
             records.value == [
@@ -109,7 +109,7 @@ struct LedgerLaunchMoveTests {
         let result = await bench.launch().prepare()
 
         // Then
-        #expect(result == .dataAvailable(legacyData: .absent))
+        #expect(result == .dataAvailable)
         #expect(bench.ledger.object.calls == ["moveAside", "openAndCheck", "cleanUpPhotos"])
         #expect(bench.ledger.object.moveTargets == ["20260101T000000000Z"])
         #expect(
@@ -140,7 +140,7 @@ struct LedgerLaunchMoveTests {
         #expect(blocked.prompt?.explanation == "DAMAGED@true")
         #expect(blocked.prompt?.hasFailedResolution == true)
         #expect(move == makeMove(reasonName: "DAMAGED"))
-        #expect(moved == .dataAvailable(legacyData: .absent))
+        #expect(moved == .dataAvailable)
         #expect(bench.ledger.object.moveTargets == [directoryName, directoryName])
         try bench.remove()
     }
@@ -228,8 +228,8 @@ struct LedgerLaunchMoveTests {
 
         // Then
         #expect(remaining != nil)
-        #expect(second == .dataAvailable(legacyData: .absent))
-        #expect(third == .dataAvailable(legacyData: .absent))
+        #expect(second == .dataAvailable)
+        #expect(third == .dataAvailable)
         #expect(bench.ledger.object.moveTargets == [directoryName])
         #expect(try bench.readRecord().unfinishedMove == nil)
         try bench.remove()
@@ -258,7 +258,7 @@ struct LedgerLaunchMoveTests {
         // Then
         #expect(blocked.prompt?.explanation == "NOT_CREATED@false")
         #expect(blocked.prompt?.hasFailedResolution == true)
-        #expect(result == .dataAvailable(legacyData: .absent))
+        #expect(result == .dataAvailable)
         #expect(bench.ledger.object.moveTargets == [directoryName, directoryName])
         try bench.remove()
     }
@@ -287,7 +287,7 @@ struct LedgerLaunchMoveTests {
         let result = await bench.launch().prepare()
 
         // Then
-        #expect(result == .dataAvailable(legacyData: .absent))
+        #expect(result == .dataAvailable)
         #expect(bench.ledger.object.calls == ["openAndCheck", "create"])
         try bench.remove()
     }
@@ -318,7 +318,7 @@ struct LedgerLaunchMoveTests {
         let relaunched = await bench.launch().prepare()
 
         // Then
-        #expect(started == .dataAvailable(legacyData: .absent))
+        #expect(started == .dataAvailable)
         #expect(
             record == LaunchRecord(
                 hasOpenedLedger: true,
@@ -326,7 +326,7 @@ struct LedgerLaunchMoveTests {
                 legacyFiles: .kept
             )
         )
-        #expect(relaunched == .dataAvailable(legacyData: .absent))
+        #expect(relaunched == .dataAvailable)
         #expect(bench.ledger.object.moveTargets.isEmpty)
         #expect(try bench.itemNames() == ["BuyLedger-launch.json"])
         try bench.remove()
@@ -378,7 +378,7 @@ struct LedgerLaunchMoveTests {
 
         // Then
         #expect(blocked.prompt?.explanation == "NOT_CREATED@false")
-        #expect(relaunched == .dataAvailable(legacyData: .absent))
+        #expect(relaunched == .dataAvailable)
         try bench.remove()
     }
 

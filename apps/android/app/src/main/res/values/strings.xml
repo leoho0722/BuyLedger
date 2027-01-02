@@ -11,8 +11,6 @@
     <!-- 啟動準備 -->
     <string name="launch_preparing_label_title">正在更新資料</string>
     <string name="launch_preparing_message_keep_open">請讓 App 保持開啟直到完成。</string>
-    <string name="relaunch_title">請重新開啟 App</string>
-    <string name="relaunch_message">關閉 App 再開啟，才能繼續使用。</string>
 
     <!-- 資料庫不能使用 -->
     <string name="launch_block_label_newer_version_required">需要較新版本的 App</string>

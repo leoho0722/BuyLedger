@@ -5,7 +5,6 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.R
 import com.leoho.buyledger.session.ScenePhaseReporter
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.presentation.session.LaunchPhase
 import com.leoho.buyledger.shared.presentation.session.SessionScenePhase
 import com.leoho.buyledger.testing.ScreenDriver
@@ -40,11 +39,11 @@ class AppLaunchTest {
     }
 
     // spectra-scenario: android-app / First launch on a new device
-    /** 驗證第一次啟動時建立空的帳本，沒有舊版資料，並顯示總覽 */
+    /** 驗證第一次啟動時建立空的帳本並顯示總覽 */
     @Test
     fun launch_新安裝_建立空的帳本並顯示總覽() {
         // Given
-        val process = installation.start(overrides = { withMockPlatform() })
+        installation.start(overrides = { withMockPlatform() })
 
         // When
         val screen = launch()
@@ -52,7 +51,6 @@ class AppLaunchTest {
         // Then
         screen.waitForText(R.string.dashboard_overview_title_overview)
         assertTrue(installation.paths.databaseFile.exists(), "沒有建立資料庫檔案")
-        assertEquals(LegacyDataState.ABSENT, process.dependencies.session.state.value.legacyData)
     }
 
     // spectra-scenario: android-app / Rotating during the launch

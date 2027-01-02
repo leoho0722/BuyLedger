@@ -67,21 +67,6 @@ class AppCoordinatorTest {
         }
     }
 
-    // spectra-scenario: android-app / No migration entry on Android
-    /** 驗證 Android 沒有資料搬移的畫面，要求開啟時不切換分頁也不開啟畫面 */
-    @Test
-    fun navigate_資料搬移的狀態_不做事() = runTest {
-        // Given
-        val coordinator = makeCoordinator()
-        val snapshot = coordinator.navigation.snapshot()
-
-        // When
-        coordinator.navigate(Destination.MigrationStatus)
-
-        // Then
-        assertEquals(snapshot, coordinator.navigation.snapshot())
-    }
-
     // spectra-scenario: android-app / Process restoration
     /** 驗證還原的分頁與詳情在帳本開啟之前就保留，開啟之後仍是同一層 */
     @Test
@@ -176,7 +161,7 @@ class AppCoordinatorTest {
         coordinator.navigate(Destination.OrderDetail("A"))
 
         // When
-        session.phase = LaunchPhase.RelaunchRequired
+        session.phase = LaunchPhase.Preparing(isUpdatingData = false)
         settle(Duration.ZERO)
 
         // Then
@@ -394,7 +379,7 @@ class AppCoordinatorTest {
         const val ANDROID = "android"
 
         /** 導覽規則的數量 */
-        const val NAVIGATION_RULE_COUNT = 39
+        const val NAVIGATION_RULE_COUNT = 38
 
         /** 根畫面的數量，不含沒有 Store 的更多分頁 */
         const val ROOT_STORE_COUNT = 4

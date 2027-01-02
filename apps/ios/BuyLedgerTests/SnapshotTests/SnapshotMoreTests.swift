@@ -265,8 +265,6 @@ private extension SnapshotMoreTests {
         MoreCoordinator(
             factories: .previewValue,
             appVersion: "1.0",
-            legacyData: { .imported },
-            makeMigrationStatusModel: { MigrationStatusModel(fixed: MigrationStatusViewState()) },
             navigate: { _ in }
         )
     }
@@ -283,10 +281,6 @@ private extension SnapshotMoreTests {
     ) -> some View {
         NavigationStack {
             SettingsView(host: SettingsStoreFactory.Handle(fixed: viewState).host, send: { _ in })
-                // 沒有登記目的地時，資料遷移狀態頁的入口會顯示成不能使用
-                .navigationDestination(for: SettingsView.Route.self) { _ in
-                    EmptyView()
-                }
         }
         .environment(\.locale, AppLanguage.traditionalChinese.locale)
         .frame(width: 393, height: height)

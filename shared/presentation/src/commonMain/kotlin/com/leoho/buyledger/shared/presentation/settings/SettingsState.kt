@@ -17,7 +17,6 @@ import com.leoho.buyledger.shared.capabilities.provider
  * @property biometryKind 建立設定頁當時裝置支援的生物辨識種類
  * @property alert 要顯示的說明；沒有時為 `null`
  * @property appVersion 平台提供的 App 版本與建置號
- * @property showsMigrationStatusEntry 是否顯示資料遷移狀態頁的入口
  * @property aiModelMenu 上次收到的 AI 模型選單；從未收到時為 `null`，畫面讀 [aiModel] 與 [aiModelOptions]
  * @property isAIModelMenuLoading 是否正在取得選單，畫面讀 [aiModelOptions]
  * @property allowsCustomAIModel 是否可以自行輸入選單以外的模型
@@ -32,7 +31,6 @@ public data class SettingsState internal constructor(
     val biometryKind: BiometryKind,
     val alert: SettingsAlert?,
     val appVersion: String,
-    val showsMigrationStatusEntry: Boolean,
     internal val aiModelMenu: AIModelMenu?,
     internal val isAIModelMenuLoading: Boolean,
     val allowsCustomAIModel: Boolean,
@@ -49,7 +47,6 @@ public data class SettingsState internal constructor(
      * @param biometryKind 裝置支援的生物辨識種類
      * @param alert 要顯示的說明；沒有時為 `null`
      * @param appVersion App 版本與建置號
-     * @param showsMigrationStatusEntry 是否顯示資料遷移狀態頁的入口
      * @param aiModelMenu 上次收到的 AI 模型選單；從未收到時為 `null`
      * @param isAIModelMenuLoading 是否正在取得選單
      * @param allowsCustomAIModel 是否可以自行輸入選單以外的模型
@@ -62,7 +59,6 @@ public data class SettingsState internal constructor(
         biometryKind: BiometryKind,
         alert: SettingsAlert?,
         appVersion: String,
-        showsMigrationStatusEntry: Boolean,
         aiModelMenu: AIModelMenu?,
         isAIModelMenuLoading: Boolean,
         allowsCustomAIModel: Boolean,
@@ -74,7 +70,6 @@ public data class SettingsState internal constructor(
         biometryKind,
         alert,
         appVersion,
-        showsMigrationStatusEntry,
         aiModelMenu,
         isAIModelMenuLoading,
         allowsCustomAIModel,

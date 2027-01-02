@@ -3,7 +3,6 @@
 package com.leoho.buyledger.shared.presentation.session
 
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
@@ -22,7 +21,7 @@ class AppSessionLateFailureTest {
     private val fixture = AppSessionFixture()
 
     /** 資料可用的啟動結果 */
-    private val available = LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED)
+    private val available = LaunchReadiness.DataAvailable
 
     /** 驗證訂閱到的失敗次數記在狀態裡 */
     @Test

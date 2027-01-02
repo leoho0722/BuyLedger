@@ -52,12 +52,6 @@ public sealed interface AppSessionIntent {
     /** 使用者關閉確認訊息 */
     public data object ConfirmationCancelled : AppSessionIntent
 
-    /** 使用者要開啟資料遷移狀態頁 */
-    public data object MigrationStatusRequested : AppSessionIntent
-
-    /** 使用者關閉資料遷移狀態頁 */
-    public data object MigrationStatusClosed : AppSessionIntent
-
     /**
      * 使用者看過寫入沒有儲存的通知
      *

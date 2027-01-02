@@ -89,9 +89,6 @@ public sealed interface SettingsIntent {
 
     /** 使用者關閉說明 */
     public data object AlertDismissed : SettingsIntent
-
-    /** 使用者點選資料遷移狀態頁的入口 */
-    public data object MigrationStatusTapped : SettingsIntent
 }
 
 /** 開始訂閱保存的設定並讀取幣別清單，Store 建立後立刻送出一次 */

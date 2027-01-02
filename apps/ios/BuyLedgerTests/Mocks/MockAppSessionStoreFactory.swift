@@ -75,12 +75,6 @@ extension MockAppSessionStoreFactory {
         /// 關閉確認視窗
         case confirmationCancelled
 
-        /// 打開資料遷移狀態頁
-        case migrationStatusRequested
-
-        /// 關閉資料遷移狀態頁
-        case migrationStatusClosed
-
         /// 看過寫入沒有儲存的通知
         ///
         /// - Parameter shownCount: 顯示通知時的失敗總數
@@ -119,12 +113,6 @@ extension MockAppSessionStoreFactory.Intent {
 
         case .confirmationCancelled:
             self = .confirmationCancelled
-
-        case .migrationStatusRequested:
-            self = .migrationStatusRequested
-
-        case .migrationStatusClosed:
-            self = .migrationStatusClosed
 
         case .lateFailureNoticeDismissed(let dismissed):
             self = .lateFailureNoticeDismissed(shownCount: dismissed.value.shownCount)

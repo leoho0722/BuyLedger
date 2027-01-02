@@ -45,7 +45,7 @@ struct ServiceOwnershipScanTests {
     }
 
     // spectra-scenario: app-layer-boundaries / A second database-backed service in a feature fails the scan / database-backed services per feature after this change
-    /// 驗證正式原始碼中各功能的資料庫服務與規格「database-backed services per feature after this change」的對照表完全相同
+    /// 驗證正式原始碼中各功能的資料庫服務與規格「database-backed services per feature after this change」的對照表完全相同：帳本只由共用模組讀寫，所以沒有任何功能有資料庫服務
     ///
     /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
     /// - Note: 共用服務 (Core 與 App 組合根) 不屬任何功能，不列入對照表
@@ -61,7 +61,7 @@ struct ServiceOwnershipScanTests {
         let databaseServices = result.services.filter { $0.isDatabaseBacked && $0.owner != nil }
         let featureServices = Dictionary(grouping: databaseServices) { $0.owner ?? "" }
             .mapValues { $0.map(\.typeName).sorted() }
-        #expect(featureServices == ["App": ["PersistenceRecoveryService"]])
+        #expect(featureServices.isEmpty)
     }
 
     /// 驗證沒有檔案或適用的服務宣告時，掃描丟出 `noServiceDeclarations`，不得視為通過

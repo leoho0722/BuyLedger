@@ -6,7 +6,6 @@ import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -29,7 +28,7 @@ class AppSessionLockTest {
         // 不用 `StoreTester`：受測的是建立 Store 的函式與第一個狀態
         // Given
         fixture.saveProtection(true)
-        fixture.preparer.current = LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED)
+        fixture.preparer.current = LaunchReadiness.DataAvailable
 
         // When
         val store = fixture.openStore(this)
@@ -66,8 +65,8 @@ class AppSessionLockTest {
         val result = CompletableDeferred<AuthenticationResult>()
         fixture.authenticator.respond = { result.await() }
         send(Started)
-        deliver(fixture, LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED)) {
-            copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.IMPORTED)
+        deliver(fixture, LaunchReadiness.DataAvailable) {
+            copy(phase = LaunchPhase.DataAvailable)
         }
         activate(fixture) {
             assertTrue(showsLockScreen)

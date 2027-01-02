@@ -69,7 +69,6 @@ struct SettingsViewStateTests {
             biometryKind: .FACE,
             alert: nil,
             appVersion: "1.7.0 (312)",
-            showsMigrationStatusEntry: false,
             aiModelMenu: menu,
             isAIModelMenuLoading: false,
             allowsCustomAIModel: true,
@@ -114,8 +113,7 @@ struct SettingsViewStateTests {
                 isTelemetryAllowed: true,
                 biometryKind: .faceID,
                 alert: nil,
-                appVersion: "1.7.0 (312)",
-                showsMigrationStatusEntry: false
+                appVersion: "1.7.0 (312)"
             )
         )
     }
@@ -604,7 +602,6 @@ private extension SettingsViewStateTests {
             biometryKind: biometryKind,
             alert: alert,
             appVersion: "1.0",
-            showsMigrationStatusEntry: true,
             aiModelMenu: nil,
             isAIModelMenuLoading: isAIModelMenuLoading,
             allowsCustomAIModel: false,

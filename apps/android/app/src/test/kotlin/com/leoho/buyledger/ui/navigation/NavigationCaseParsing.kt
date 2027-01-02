@@ -153,7 +153,6 @@ internal fun parseDestination(text: String): Destination {
         "campaignDetail" -> Destination.CampaignDetail(parts[1])
         "campaignForm" -> Destination.CampaignForm(parseCampaignId(parts[1]))
         "settings" -> Destination.Settings
-        "migrationStatus" -> Destination.MigrationStatus
         else -> error("沒有這個目的地：$text")
     }
 }

@@ -60,14 +60,6 @@ private fun PreparingScreenScreenshot() {
     PreparingScreenPreview()
 }
 
-/** 要重新啟動 */
-@PreviewTest
-@ScreenScreenshots
-@Composable
-private fun RelaunchRequiredScreenScreenshot() {
-    RelaunchRequiredScreenPreview()
-}
-
 /** 偏好設定恢復成預設值之後的說明 */
 @PreviewTest
 @ScreenScreenshots

@@ -61,9 +61,6 @@ struct SettingsViewState: SharedViewState, Sendable {
 
     /// App 版本與建置號顯示文字
     var appVersion: String
-
-    /// 是否顯示資料遷移狀態頁的入口
-    var showsMigrationStatusEntry: Bool
 }
 
 // MARK: - Init
@@ -116,8 +113,7 @@ extension SettingsViewState {
             isTelemetryAllowed: TelemetryConsent(preferences.telemetryConsent).isAllowed,
             biometryKind: biometryKind,
             alert: state.alert.map { Alert($0) },
-            appVersion: state.appVersion,
-            showsMigrationStatusEntry: state.showsMigrationStatusEntry
+            appVersion: state.appVersion
         )
     }
 }
@@ -456,8 +452,7 @@ extension SettingsViewState {
             isTelemetryAllowed: snapshot.telemetryConsent.isAllowed,
             biometryKind: .unavailable,
             alert: nil,
-            appVersion: "1.0",
-            showsMigrationStatusEntry: true
+            appVersion: "1.0"
         )
     }
 

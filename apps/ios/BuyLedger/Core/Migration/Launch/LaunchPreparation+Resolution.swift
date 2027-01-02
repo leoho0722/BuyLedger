@@ -25,7 +25,6 @@ extension LaunchPreparation {
     ) async -> Outcome {
         switch resolution {
         case .retry, .recoverLegacyStore:
-            // SwiftData 的檔案由 `MigrationLaunchPreparer` 直接搬移，之後要重新啟動；送到這裡時只再判斷一次
             await run(allowing: resolution.allowances)
 
         case .continueWithLocalData:

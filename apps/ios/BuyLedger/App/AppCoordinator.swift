@@ -59,21 +59,6 @@ final class AppCoordinator {
     private(set) lazy var more = MoreCoordinator(
         factories: dependencies.factories.more,
         appVersion: dependencies.appVersion,
-        legacyData: { [session = dependencies.session] in
-            session.viewState.legacyData
-        },
-        makeMigrationStatusModel: {
-            // 沒有舊資料時設定頁不顯示入口，所以這裡不執行任何工作
-            MigrationStatusModel(
-                viewState: MigrationStatusViewState(openedFrom: nil),
-                migrationService: MigrationService(
-                    prepare: { AsyncStream { $0.finish() } },
-                    send: { _ in },
-                    statuses: { AsyncStream { $0.finish() } },
-                    waitUntilIdle: {}
-                )
-            )
-        },
         navigate: { [weak self] in self?.navigate(to: $0) }
     )
 
@@ -288,11 +273,7 @@ extension AppCoordinator {
 
         case .settings:
             select(.more)
-            more.showSettings()
-
-        case .migrationStatus:
-            select(.more)
-            more.showMigrationStatus()
+            more.open(.settings)
         }
     }
 

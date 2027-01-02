@@ -134,13 +134,12 @@
     | `SystemSettingsOpener` | 同步，不等待結果 | 開啟 App 的系統設定頁 |
     | `LedgerCalendarSource` | 同步 | 目前的時區與一週的第一天 |
     | `AppEnvironmentEvents` | `suspend` 加 `emit` | 回到前景、時區與日期改變 |
-    | `AppLaunchPreparer` | 同步取得初值，通知用 `suspend` 加 `emit` | 開啟資料庫、資料遷移與執行使用者選的處置 |
+    | `AppLaunchPreparer` | 同步取得初值，通知用 `suspend` 加 `emit` | 開啟資料庫與執行使用者選的處置 |
 
 - **主內容能不能顯示由 `AppSessionStore` 依 `LaunchReadiness` 決定，平台只回報結果與執行處置**：平台自己判斷時，App 鎖定與啟動準備的先後兩個平台各寫一份。
-  - `DataAvailable` 之前不建立其他 Store：帳本可能還在匯入或搬移。
+  - `DataAvailable` 之前不建立其他 Store：帳本可能還沒開啟。之後收到的結果都不採用，否則開著的畫面會失去帳本。
   - 主內容可以顯示之後，更新幣別清單由它要求，平台不另外觸發；更新失敗不影響主內容。
   - 處置帶著使用者做選擇時的 `explanation`，原因已經改變時不執行：否則針對舊原因選的處置 (例如移開資料庫) 會用在新的狀態。
-- **有沒有舊版資料以 `LegacyDataState` 交給畫面**，沒有舊版資料的平台回報 `ABSENT`：畫面不依平台名稱決定要不要提供資料遷移的入口。
 - **Store 呼叫會等待的能力時用 `…OrFailure`、`…OrEmpty` 或轉成串流的擴充函式**，不直接呼叫介面的成員：平台丟出的錯誤要先轉成失敗結果。匯率與幣別清單轉成 `NetworkFailure.Unclassified`，不借用 `Api` 的代碼，否則畫面會把不存在的代碼顯示給使用者。
 - **平台能力只經 `IosPlatformBindings` 與 `AndroidPlatformBindings` 交給共用模組**，兩者的分組相同，新的能力兩邊都加：每個能力是一個沒有預設值的參數，少給一個就不能編譯。
 - **能力介面不用 `Store` 後綴**，它留給 `:presentation` 的畫面；例外是 `:data` 的 `PhotoStore`。

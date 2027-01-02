@@ -31,10 +31,7 @@ extension SettingsStoreFactory {
     init(environment: KotlinReference<SharedEnvironment>) {
         self.init(
             make: { request in
-                let store = environment.object.makeSettingsStore(
-                    appVersion: request.appVersion,
-                    legacyData: request.legacyData.sharedState
-                )
+                let store = environment.object.makeSettingsStore(appVersion: request.appVersion)
                 return SharedStoreHandle(source: Source(store))
             }
         )
@@ -56,9 +53,8 @@ private extension SettingsStoreFactory.Source {
             },
             makeViewState: { SettingsViewState($0, reader: reader) },
             send: { store.send(intent: $0) },
-            takeOutputs: {
-                store.takeOutputs().map { SettingsViewOutput($0) }
-            },
+            // 共用模組的設定頁沒有輸出
+            takeOutputs: { [] },
             close: { store.close() }
         )
     }
@@ -73,30 +69,27 @@ extension SettingsStoreFactory {
 
         /// 設定頁要呈現的 App 版本
         let appVersion: String
-
-        /// 裝置上舊資料的狀態，沒有舊資料時不顯示資料遷移狀態頁的入口
-        let legacyData: LegacyDataState
     }
 
-    /// 設定頁的 handle 型別
+    /// 設定頁的 handle 型別，這一頁沒有交給父層的輸出
     typealias Handle = SharedStoreHandle<
         SettingsViewState,
         any SharedPresentation.settings.SettingsIntent,
-        SettingsViewOutput
+        Never
     >
 
     /// 設定頁的宿主型別
     typealias Host = SharedStoreHost<
         SettingsViewState,
         any SharedPresentation.settings.SettingsIntent,
-        SettingsViewOutput
+        Never
     >
 
     /// 設定頁宿主的 Store 入口型別
     typealias Source = SharedStoreSource<
         SettingsViewState,
         any SharedPresentation.settings.SettingsIntent,
-        SettingsViewOutput
+        Never
     >
 
     /// `make` 的函式型別
@@ -119,7 +112,6 @@ extension SettingsStoreFactory {
             make: { request in
                 var viewState = SettingsViewState.sample
                 viewState.appVersion = request.appVersion
-                viewState.showsMigrationStatusEntry = request.legacyData != .absent
                 return Handle(fixed: viewState)
             }
         )

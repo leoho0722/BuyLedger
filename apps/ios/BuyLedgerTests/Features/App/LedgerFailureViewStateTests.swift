@@ -107,14 +107,11 @@ struct LedgerFailureViewStateTests {
             details: SharedCapabilities.LaunchReadiness.NeedsResolution(
                 resolutions: [makeOption("retry"), makeOption("unknown")],
                 explanation: "不是說明",
-                hasFailedResolution: false,
-                offersMigrationStatus: false,
-                hidesContentWhileLocked: false
+                hasFailedResolution: false
             ),
             confirmation: nil,
             hasFailedUnlock: false,
-            resolvingCode: nil,
-            isMigrationStatusPresented: false
+            resolvingCode: nil
         )
 
         // When
@@ -304,8 +301,7 @@ private extension LedgerFailureViewStateTests {
             details: details,
             confirmation: confirmationCode.map(makeOption),
             hasFailedUnlock: hasFailedUnlock,
-            resolvingCode: resolvingCode,
-            isMigrationStatusPresented: false
+            resolvingCode: resolvingCode
         )
     }
 

@@ -4,7 +4,6 @@ package com.leoho.buyledger.shared.presentation.session
 
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
-import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
@@ -12,7 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** 測試 App 層級 Store 的啟動處置：確認、執行、失敗與資料遷移狀態頁 */
+/** 測試 App 層級 Store 的啟動處置：確認、執行與失敗 */
 class AppSessionResolutionTest {
 
     /** 受測 Store 的依賴 */
@@ -31,7 +30,7 @@ class AppSessionResolutionTest {
 
         // Then
         finishResolving(fixture)
-        assertEquals(listOf("retry" to "emptyStore"), fixture.preparer.resolutions)
+        assertEquals(listOf("retry" to "ledgerDamaged"), fixture.preparer.resolutions)
     }
 
     /** 驗證鎖定時不需解鎖的處置直接執行，不要求驗證 */
@@ -89,36 +88,36 @@ class AppSessionResolutionTest {
     @Test
     fun send_選擇需要確認的處置_只顯示確認訊息() = fixture.test {
         // Given
-        startBlocked(fixture, blocked(recoverOption))
+        startBlocked(fixture, blocked(confirmOption))
 
         // When
-        send(AppSessionIntent.ResolutionSelected(recoverOption.code)) {
-            prompting { copy(confirmation = recoverOption) }
+        send(AppSessionIntent.ResolutionSelected(confirmOption.code)) {
+            prompting { copy(confirmation = confirmOption) }
         }
 
         // Then
         assertEquals(emptyList(), fixture.preparer.resolutions)
     }
 
-    /** 驗證同意確認後執行，平台回報要重新啟動 */
+    /** 驗證同意確認後只執行一次，做完顯示主內容 */
     @Test
-    fun send_同意確認_執行後等重新啟動() = fixture.test {
+    fun send_同意確認_執行一次後顯示主內容() = fixture.test {
         // Given
-        fixture.preparer.whileResolving = { fixture.preparer.report(LaunchReadiness.RelaunchRequired) }
-        startBlocked(fixture, blocked(recoverOption))
-        send(AppSessionIntent.ResolutionSelected(recoverOption.code)) {
-            prompting { copy(confirmation = recoverOption) }
+        fixture.preparer.whileResolving = { fixture.preparer.report(LaunchReadiness.DataAvailable) }
+        startBlocked(fixture, blocked(confirmOption))
+        send(AppSessionIntent.ResolutionSelected(confirmOption.code)) {
+            prompting { copy(confirmation = confirmOption) }
         }
 
         // When
         send(AppSessionIntent.ResolutionConfirmed) {
-            prompting { copy(confirmation = null, resolvingCode = recoverOption.code) }
+            prompting { copy(confirmation = null, resolvingCode = confirmOption.code) }
         }
 
         // Then
-        receive(ReadinessReceived(LaunchReadiness.RelaunchRequired)) { copy(phase = LaunchPhase.RelaunchRequired) }
-        receive(ReadinessReceived(LaunchReadiness.RelaunchRequired))
-        assertEquals(listOf("recoverLegacyStore" to "emptyStore"), fixture.preparer.resolutions)
+        receive(ReadinessReceived(LaunchReadiness.DataAvailable)) { copy(phase = LaunchPhase.DataAvailable) }
+        receive(ReadinessReceived(LaunchReadiness.DataAvailable))
+        assertEquals(listOf("confirmFirst" to "ledgerDamaged"), fixture.preparer.resolutions)
     }
 
     /** 驗證處置改變了原因時直接換成新的原因，不會先回到執行前的內容 */
@@ -170,9 +169,9 @@ class AppSessionResolutionTest {
     @Test
     fun send_關閉確認訊息_停在處置畫面且不執行() = fixture.test {
         // Given
-        startBlocked(fixture, blocked(recoverOption))
-        send(AppSessionIntent.ResolutionSelected(recoverOption.code)) {
-            prompting { copy(confirmation = recoverOption) }
+        startBlocked(fixture, blocked(confirmOption))
+        send(AppSessionIntent.ResolutionSelected(confirmOption.code)) {
+            prompting { copy(confirmation = confirmOption) }
         }
 
         // When
@@ -189,14 +188,14 @@ class AppSessionResolutionTest {
     fun send_平台執行丟出錯誤_停在處置畫面並標記失敗() = fixture.test {
         // Given
         fixture.preparer.whileResolving = { error("error") }
-        startBlocked(fixture, blocked(recoverOption))
-        send(AppSessionIntent.ResolutionSelected(recoverOption.code)) {
-            prompting { copy(confirmation = recoverOption) }
+        startBlocked(fixture, blocked(confirmOption))
+        send(AppSessionIntent.ResolutionSelected(confirmOption.code)) {
+            prompting { copy(confirmation = confirmOption) }
         }
 
         // When
         send(AppSessionIntent.ResolutionConfirmed) {
-            prompting { copy(confirmation = null, resolvingCode = recoverOption.code) }
+            prompting { copy(confirmation = null, resolvingCode = confirmOption.code) }
         }
 
         // Then
@@ -219,7 +218,7 @@ class AppSessionResolutionTest {
         testScheduler.runCurrent()
 
         // Then
-        assertEquals(listOf("retry" to "emptyStore"), fixture.preparer.resolutions)
+        assertEquals(listOf("retry" to "ledgerDamaged"), fixture.preparer.resolutions)
     }
 
     /** 驗證鎖定時要解鎖的處置在驗證失敗時不執行，畫面維持並提示 */
@@ -235,14 +234,14 @@ class AppSessionResolutionTest {
 
         // When
         send(AppSessionIntent.ResolutionConfirmed) {
-            copy(pendingUnlock = PendingUnlock.Resolution("moveSharedLedgerAside", "emptyStore"))
+            copy(pendingResolution = PendingResolution("moveSharedLedgerAside", "ledgerDamaged"))
                 .whileAuthenticating()
                 .prompting { copy(confirmation = null) }
         }
 
         // Then
         receive(UnlockFinished(AuthenticationResult.FAILURE)) {
-            copy(pendingUnlock = null).rejected().prompting { copy(hasFailedUnlock = true) }
+            copy(pendingResolution = null).rejected().prompting { copy(hasFailedUnlock = true) }
         }
         assertEquals(emptyList(), fixture.preparer.resolutions)
     }
@@ -252,17 +251,17 @@ class AppSessionResolutionTest {
     fun send_鎖定時取消驗證_不執行並提示() = fixture.test(isProtected = true) {
         // Given
         fixture.authenticator.respond = { AuthenticationResult.CANCELLED }
-        startBlocked(fixture, blocked(restoreOption))
+        startBlocked(fixture, blocked(unlockOption))
 
         // When
-        send(AppSessionIntent.ResolutionSelected(restoreOption.code)) {
-            copy(pendingUnlock = PendingUnlock.Resolution("restoreFromSharedStore", "emptyStore"))
+        send(AppSessionIntent.ResolutionSelected(unlockOption.code)) {
+            copy(pendingResolution = PendingResolution("unlockFirst", "ledgerDamaged"))
                 .whileAuthenticating()
         }
 
         // Then
         receive(UnlockFinished(AuthenticationResult.CANCELLED)) {
-            copy(pendingUnlock = null).rejected().prompting { copy(hasFailedUnlock = true) }
+            copy(pendingResolution = null).rejected().prompting { copy(hasFailedUnlock = true) }
         }
         assertEquals(emptyList(), fixture.preparer.resolutions)
     }
@@ -273,17 +272,17 @@ class AppSessionResolutionTest {
     fun send_鎖定時裝置沒有螢幕鎖定_不執行並記下原因() = fixture.test(isProtected = true) {
         // Given
         fixture.authenticator.canAuthenticate = false
-        startBlocked(fixture, blocked(retryOption, restoreOption))
+        startBlocked(fixture, blocked(retryOption, unlockOption))
 
         // When
-        send(AppSessionIntent.ResolutionSelected(restoreOption.code)) {
-            copy(pendingUnlock = PendingUnlock.Resolution("restoreFromSharedStore", "emptyStore"))
+        send(AppSessionIntent.ResolutionSelected(unlockOption.code)) {
+            copy(pendingResolution = PendingResolution("unlockFirst", "ledgerDamaged"))
                 .whileAuthenticating()
         }
 
         // Then
         receive(UnlockFinished(AuthenticationResult.UNAVAILABLE)) {
-            copy(pendingUnlock = null)
+            copy(pendingResolution = null)
                 .rejected(isScreenLockMissing = true)
                 .prompting { copy(hasFailedUnlock = true) }
         }
@@ -293,15 +292,14 @@ class AppSessionResolutionTest {
             prompting { copy(hasFailedUnlock = false, resolvingCode = retryOption.code) }
         }
         finishResolving(fixture)
-        assertEquals(listOf("retry" to "emptyStore"), fixture.preparer.resolutions)
+        assertEquals(listOf("retry" to "ledgerDamaged"), fixture.preparer.resolutions)
     }
 
     /** 驗證解鎖成功後執行記住的處置一次，之後顯示主內容 */
     @Test
     fun send_鎖定時解鎖成功_執行一次後顯示主內容() = fixture.test(isProtected = true) {
         // Given
-        val available = LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED)
-        fixture.preparer.whileResolving = { fixture.preparer.report(available) }
+        fixture.preparer.whileResolving = { fixture.preparer.report(LaunchReadiness.DataAvailable) }
         startBlocked(fixture, blocked(moveAsideOption))
         send(AppSessionIntent.ResolutionSelected(moveAsideOption.code)) {
             prompting { copy(confirmation = moveAsideOption) }
@@ -309,33 +307,33 @@ class AppSessionResolutionTest {
 
         // When
         send(AppSessionIntent.ResolutionConfirmed) {
-            copy(pendingUnlock = PendingUnlock.Resolution("moveSharedLedgerAside", "emptyStore"))
+            copy(pendingResolution = PendingResolution("moveSharedLedgerAside", "ledgerDamaged"))
                 .whileAuthenticating()
                 .prompting { copy(confirmation = null) }
         }
 
         // Then
         receive(UnlockFinished(AuthenticationResult.SUCCESS)) {
-            copy(pendingUnlock = null).unlocked().prompting { copy(resolvingCode = moveAsideOption.code) }
+            copy(pendingResolution = null).unlocked().prompting { copy(resolvingCode = moveAsideOption.code) }
         }
-        receive(ReadinessReceived(available)) {
-            copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.IMPORTED)
+        receive(ReadinessReceived(LaunchReadiness.DataAvailable)) {
+            copy(phase = LaunchPhase.DataAvailable)
         }
-        receive(ReadinessReceived(available))
-        assertEquals(listOf("moveSharedLedgerAside" to "emptyStore"), fixture.preparer.resolutions)
+        receive(ReadinessReceived(LaunchReadiness.DataAvailable))
+        assertEquals(listOf("moveSharedLedgerAside" to "ledgerDamaged"), fixture.preparer.resolutions)
     }
 
     /** 驗證已經解鎖時要解鎖的處置直接執行，不再驗證 */
     @Test
     fun send_已經解鎖時選擇要解鎖的處置_直接執行() = fixture.test(isProtected = true) {
         // Given
-        startBlocked(fixture, blocked(restoreOption))
+        startBlocked(fixture, blocked(unlockOption))
         activate(fixture) { whileAuthenticating() }
         receive(UnlockFinished(AuthenticationResult.SUCCESS)) { unlocked() }
 
         // When
-        send(AppSessionIntent.ResolutionSelected(restoreOption.code)) {
-            prompting { copy(resolvingCode = restoreOption.code) }
+        send(AppSessionIntent.ResolutionSelected(unlockOption.code)) {
+            prompting { copy(resolvingCode = unlockOption.code) }
         }
 
         // Then
@@ -349,18 +347,18 @@ class AppSessionResolutionTest {
         // Given
         val result = CompletableDeferred<AuthenticationResult>()
         fixture.authenticator.respond = { result.await() }
-        startBlocked(fixture, blocked(restoreOption))
+        startBlocked(fixture, blocked(unlockOption))
         activate(fixture) { whileAuthenticating() }
 
         // When
-        send(AppSessionIntent.ResolutionSelected(restoreOption.code)) {
-            copy(pendingUnlock = PendingUnlock.Resolution("restoreFromSharedStore", "emptyStore"))
+        send(AppSessionIntent.ResolutionSelected(unlockOption.code)) {
+            copy(pendingResolution = PendingResolution("unlockFirst", "ledgerDamaged"))
         }
         result.complete(AuthenticationResult.SUCCESS)
 
         // Then
         receive(UnlockFinished(AuthenticationResult.SUCCESS)) {
-            copy(pendingUnlock = null).unlocked().prompting { copy(resolvingCode = restoreOption.code) }
+            copy(pendingResolution = null).unlocked().prompting { copy(resolvingCode = unlockOption.code) }
         }
         finishResolving(fixture)
         assertEquals(1, fixture.authenticator.purposes.size)
@@ -372,19 +370,19 @@ class AppSessionResolutionTest {
         // Given
         val result = CompletableDeferred<AuthenticationResult>()
         fixture.authenticator.respond = { result.await() }
-        startBlocked(fixture, blocked(restoreOption))
-        send(AppSessionIntent.ResolutionSelected(restoreOption.code)) {
-            copy(pendingUnlock = PendingUnlock.Resolution("restoreFromSharedStore", "emptyStore"))
+        startBlocked(fixture, blocked(unlockOption))
+        send(AppSessionIntent.ResolutionSelected(unlockOption.code)) {
+            copy(pendingResolution = PendingResolution("unlockFirst", "ledgerDamaged"))
                 .whileAuthenticating()
         }
-        val changed = blocked(restoreOption, explanation = "changed")
+        val changed = blocked(unlockOption, explanation = "changed")
         deliver(fixture, changed) { copy(phase = LaunchPhase.NeedsResolution(changed)) }
 
         // When
         result.complete(AuthenticationResult.SUCCESS)
 
         // Then
-        receive(UnlockFinished(AuthenticationResult.SUCCESS)) { copy(pendingUnlock = null).unlocked() }
+        receive(UnlockFinished(AuthenticationResult.SUCCESS)) { copy(pendingResolution = null).unlocked() }
         assertEquals(emptyList(), fixture.preparer.resolutions)
     }
 
@@ -393,13 +391,13 @@ class AppSessionResolutionTest {
     fun send_沒通過後自動驗證成功_清掉提示且不執行() = fixture.test(isProtected = true) {
         // Given
         fixture.authenticator.respond = { AuthenticationResult.FAILURE }
-        startBlocked(fixture, blocked(restoreOption))
-        send(AppSessionIntent.ResolutionSelected(restoreOption.code)) {
-            copy(pendingUnlock = PendingUnlock.Resolution("restoreFromSharedStore", "emptyStore"))
+        startBlocked(fixture, blocked(unlockOption))
+        send(AppSessionIntent.ResolutionSelected(unlockOption.code)) {
+            copy(pendingResolution = PendingResolution("unlockFirst", "ledgerDamaged"))
                 .whileAuthenticating()
         }
         receive(UnlockFinished(AuthenticationResult.FAILURE)) {
-            copy(pendingUnlock = null).rejected().prompting { copy(hasFailedUnlock = true) }
+            copy(pendingResolution = null).rejected().prompting { copy(hasFailedUnlock = true) }
         }
 
         // When
@@ -418,13 +416,13 @@ class AppSessionResolutionTest {
     fun send_沒通過後再次選擇_清掉提示() = fixture.test(isProtected = true) {
         // Given
         fixture.authenticator.respond = { AuthenticationResult.FAILURE }
-        startBlocked(fixture, blocked(restoreOption, retryOption))
-        send(AppSessionIntent.ResolutionSelected(restoreOption.code)) {
-            copy(pendingUnlock = PendingUnlock.Resolution("restoreFromSharedStore", "emptyStore"))
+        startBlocked(fixture, blocked(unlockOption, retryOption))
+        send(AppSessionIntent.ResolutionSelected(unlockOption.code)) {
+            copy(pendingResolution = PendingResolution("unlockFirst", "ledgerDamaged"))
                 .whileAuthenticating()
         }
         receive(UnlockFinished(AuthenticationResult.FAILURE)) {
-            copy(pendingUnlock = null).rejected().prompting { copy(hasFailedUnlock = true) }
+            copy(pendingResolution = null).rejected().prompting { copy(hasFailedUnlock = true) }
         }
 
         // When
@@ -434,55 +432,6 @@ class AppSessionResolutionTest {
 
         // Then
         finishResolving(fixture)
-    }
-
-    /** 驗證鎖定時資料遷移狀態頁要解鎖成功後才開啟 */
-    @Test
-    fun send_鎖定時開啟狀態頁_解鎖成功後開啟() = fixture.test(isProtected = true) {
-        // Given
-        startBlocked(fixture, blocked(retryOption, offersMigrationStatus = true))
-
-        // When
-        send(AppSessionIntent.MigrationStatusRequested) {
-            copy(pendingUnlock = PendingUnlock.MigrationStatus).whileAuthenticating()
-        }
-
-        // Then
-        receive(UnlockFinished(AuthenticationResult.SUCCESS)) {
-            copy(pendingUnlock = null).unlocked().prompting { copy(isMigrationStatusPresented = true) }
-        }
-        send(AppSessionIntent.MigrationStatusClosed) { prompting { copy(isMigrationStatusPresented = false) } }
-    }
-
-    /** 驗證鎖定時驗證失敗不開啟資料遷移狀態頁 */
-    @Test
-    fun send_開啟狀態頁時驗證失敗_不開啟並提示() = fixture.test(isProtected = true) {
-        // Given
-        fixture.authenticator.respond = { AuthenticationResult.FAILURE }
-        startBlocked(fixture, blocked(retryOption, offersMigrationStatus = true))
-
-        // When
-        send(AppSessionIntent.MigrationStatusRequested) {
-            copy(pendingUnlock = PendingUnlock.MigrationStatus).whileAuthenticating()
-        }
-
-        // Then
-        receive(UnlockFinished(AuthenticationResult.FAILURE)) {
-            copy(pendingUnlock = null).rejected().prompting { copy(hasFailedUnlock = true) }
-        }
-    }
-
-    /** 驗證進入背景時關閉資料遷移狀態頁 */
-    @Test
-    fun send_狀態頁開著時進入背景_關閉狀態頁() = fixture.test {
-        // Given
-        startBlocked(fixture, blocked(retryOption, offersMigrationStatus = true))
-        send(AppSessionIntent.MigrationStatusRequested) { prompting { copy(isMigrationStatusPresented = true) } }
-
-        // When / Then
-        send(AppSessionIntent.ScenePhaseChanged(SessionScenePhase.BACKGROUND)) {
-            prompting { copy(isMigrationStatusPresented = false) }
-        }
     }
 
     /** 驗證進入背景不關閉處置的確認訊息 */
@@ -496,18 +445,5 @@ class AppSessionResolutionTest {
 
         // When / Then
         send(AppSessionIntent.ScenePhaseChanged(SessionScenePhase.BACKGROUND))
-    }
-
-    /** 驗證沒有資料遷移狀態頁的原因不能開啟它，也不要求解鎖 */
-    @Test
-    fun send_沒有狀態頁入口時要求開啟_不開啟也不驗證() = fixture.test(isProtected = true) {
-        // Given
-        startBlocked(fixture, blocked(retryOption))
-
-        // When
-        send(AppSessionIntent.MigrationStatusRequested)
-
-        // Then
-        assertEquals(emptyList(), fixture.authenticator.purposes)
     }
 }

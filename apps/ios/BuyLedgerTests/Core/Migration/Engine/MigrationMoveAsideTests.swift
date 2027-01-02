@@ -198,7 +198,7 @@ struct MigrationMoveAsideTests {
     }
 
     // spectra-scenario: migration-diagnostics / A move of the shared database did not finish
-    /// 驗證移開做不完時不開始匯入，狀態頁不說成沒有問題，排除原因後的下次啟動做完並切換
+    /// 驗證移開做不完時不開始匯入，排除原因後的下次啟動做完並切換
     ///
     /// - Throws: 建立裝置、讀寫檔案或刪除目錄失敗時丟出錯誤
     @Test
@@ -214,10 +214,7 @@ struct MigrationMoveAsideTests {
         let blockedLaunch = await device.launch(device.makeAssembly())
         _ = await blockedLaunch.perform(.refreshReport)
         let summaryCount = device.summaries.count
-        let statusPage = MigrationStatusViewState(
-            mode: blockedLaunch.status.mode,
-            report: blockedLaunch.status.report
-        )
+        let report = blockedLaunch.status.report
         try await blockedLaunch.terminate()
         try FileManager.default.removeItem(at: device.locations.sharedDatabaseDirectory)
         let launch = await device.launch(device.makeAssembly())
@@ -226,8 +223,7 @@ struct MigrationMoveAsideTests {
         #expect(blockedLaunch.blockReason == .moveAsideUnfinished)
         #expect(blockedLaunch.preparedMode == .needsAttention(.moveAsideUnfinished))
         #expect(summaryCount == 1)
-        #expect(statusPage.report != nil)
-        #expect(statusPage.issuesContent == .unavailable)
+        #expect(report != nil)
         #expect(launch.preparedMode == .sharedPrimary)
         #expect(try device.movedAsideDirectoryNames() == [targetName])
         try await launch.terminate()

@@ -30,8 +30,8 @@ struct LedgerLaunchBridgeTests {
         let second = try await launch(in: directory)
 
         // Then
-        #expect(first == .dataAvailable(legacyData: .absent))
-        #expect(second == .dataAvailable(legacyData: .absent))
+        #expect(first == .dataAvailable)
+        #expect(second == .dataAvailable)
         try directory.remove()
     }
 
@@ -111,7 +111,7 @@ struct LedgerLaunchBridgeTests {
         // Then
         let moved = locations.movedAsideDirectory.appending(path: "20260430T000000000Z")
         let movedPhotos = moved.appending(path: photos.lastPathComponent)
-        #expect(result == .dataAvailable(legacyData: .absent))
+        #expect(result == .dataAvailable)
         #expect(
             try Data(contentsOf: moved.appending(path: url.lastPathComponent))
                 == Data(repeating: 1, count: 8_192)

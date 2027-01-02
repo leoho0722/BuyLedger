@@ -24,7 +24,7 @@ paths:
 - **接共用 Store 的畫面，`.task` 掛在 body 根為單一、非條件容器的 view 上，只送出 `ScreenAppeared` 意圖；Store 沒有這個意圖時不掛**：
     - 不掛在 `Group`、`switch`、`if` 等條件內容上 (body 本身是條件內容的自訂 View 也算)：官方註明 `Group` 的修飾器套用到各成員，載入中與失敗互換時 `.task` 重跑並再次要求讀取；沒有 `Group` 的條件內容官方沒有保證行為，一律比照處理。總覽與分析掛在 `NavigationStack` 這一層，開團清單掛在包住條件內容的單一容器上。
     - 必須比畫面活得久的工作放在共用 Store 的副作用或 `AppSession`，不放在 `.task`：view 消失或身分改變時 SwiftUI 會取消它。
-    - 只該在畫面存在時執行的工作 (例如訂閱資料遷移狀態、讀出要顯示的照片) 可以直接在 `.task` 內等待，畫面消失時一起取消；`await` 之後先檢查 `Task.isCancelled` 再改畫面狀態。同樣不掛在條件內容上。
+    - 只該在畫面存在時執行的工作 (例如讀出要顯示的照片) 可以直接在 `.task` 內等待，畫面消失時一起取消；`await` 之後先檢查 `Task.isCancelled` 再改畫面狀態。同樣不掛在條件內容上。
 - **共用 Store 只在畫面顯示時訂閱狀態與輸出** (`SharedStoreContainerView`)：離開畫面後仍要更新的值要另外訂閱，例如訂單分頁徽章的筆數來自總覽的 Store，由 `RootNavigationLayout` 呼叫 `DashboardCoordinator.observe()`。
 - **從其他分頁開啟新訂單時，由 `AppCoordinator.navigate(to:)` 在同一次更新內先切到 `.orders` 再呈現表單**：`OrdersView` 不在畫面階層時 sheet 不會掛上。
 - **訂單的 sheet 都掛在 `OrdersView` 的分欄層，iPhone／iPad 共用，不移到平台分流後的子 view**：編輯、合併與 AI 摘要綁定 `OrdersCoordinator.sheet`，清單的篩選面板與類別選擇器由清單 Store 的狀態決定 (`orderListSheets`)。掛在並排或單欄的分支內時，版面切換會讓開啟中的 sheet 關閉。
@@ -42,8 +42,6 @@ paths:
 - **每個目的地只有一條抵達路徑**：清單選取與深連結都改 Coordinator 的同一個 `path`，不另存第二份目前項目；`path` 最多一個元素，同一個目的地重開時保留元素 (子狀態與識別值)，不同的目的地直接取代。
     - 還沒有清單的 Store 時不建立詳情與 sheet：這時共用資料庫還不能使用。
     - 「更多」的工具由 `MoreCoordinator.destination(for:)` 各包一個 `NavigationStack`，`MoreView` 以 `.id(route.id)` 讓換工具時重建、重選同一工具時保留；工具 View 本身不自帶 stack。
-    - 設定頁的堆疊綁定路徑：資料遷移狀態頁由 `MoreCoordinator.isMigrationStatusPresented` 決定是否推入，設定頁 Store 的輸出經 `AppCoordinator.navigate(to:)` 推入，返回時清除。
-        - 訂閱設定頁 Store 的 `SharedStoreContainerView` 放在這個堆疊外層：放在根頁裡面時，推入子頁會停止訂閱，設定頁就收不到之後的輸出。
     - **切分頁不清空任何分頁的堆疊**：`AppCoordinator.select(_:)` 更新 `selectedTab`，並告知離開與顯示的分頁，不動任何堆疊；切換分頁一律經過它，切回後回到原目的地；從「更多」堆疊前往其他分頁時也不先清空。離開訂單分頁時只放棄還沒呈現的 sheet；離開訂單與開團分頁時都不再等 sheet 的關閉動畫，離開之後不會回報結束，繼續等會讓其他分頁的通知一直不出現。
 - **筆數隨帳本成長的清單，從讀 Coordinator 的 View 到清單本身，每一層都不以 `Binding` 當欄位**：改傳 `ListSelection` (`coordinator.listSelection`)，在 `List(selection:)` 才組成綁定 (參考 `OrdersView` 到 `OrdersCompactListView`／`OrdersRegularListColumn`，以及 `CampaignView` 到 `CampaignSectionList`)。有這種欄位時，以閉包或 `@Bindable` 建立都一樣，每按一鍵搜尋文字會重算整份清單好幾次；`ResidentTabsPerformanceTests` 量得到，但它不在 CI 執行。
     - **綁定讀取時一律回傳目前的詳情，不可回傳建立 View 時傳入的值**：清單寫入選取之後會立刻讀回，讀到舊的值就取消選取，點了一列而詳情沒有打開。

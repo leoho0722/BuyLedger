@@ -19,9 +19,6 @@ sealed interface RootScreen {
      */
     data class LedgerUnavailable(val phase: LaunchPhase.NeedsResolution) : RootScreen
 
-    /** 要重新開啟 App */
-    data object RelaunchRequired : RootScreen
-
     /** 一般介面，可能被 [MainCover] 蓋住 */
     data object Tabs : RootScreen
 }
@@ -51,7 +48,6 @@ enum class MainCover {
 fun rootScreen(session: AppSessionState): RootScreen = when (val phase = session.phase) {
     is LaunchPhase.Preparing -> if (phase.isUpdatingData) RootScreen.Preparing else RootScreen.Blank
     is LaunchPhase.NeedsResolution -> RootScreen.LedgerUnavailable(phase)
-    LaunchPhase.RelaunchRequired -> RootScreen.RelaunchRequired
     LaunchPhase.DataAvailable -> RootScreen.Tabs
 }
 

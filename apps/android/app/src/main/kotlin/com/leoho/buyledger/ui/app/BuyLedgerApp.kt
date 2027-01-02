@@ -22,7 +22,6 @@ import com.leoho.buyledger.shared.presentation.session.AppSessionIntent
 import com.leoho.buyledger.shared.presentation.session.AppSessionState
 import com.leoho.buyledger.ui.launch.LedgerFailureScreen
 import com.leoho.buyledger.ui.launch.PreparingScreen
-import com.leoho.buyledger.ui.launch.RelaunchRequiredScreen
 import com.leoho.buyledger.ui.launch.SettingsResetNoticeScreen
 import com.leoho.buyledger.ui.launch.TelemetryConsentScreen
 import com.leoho.buyledger.ui.navigation.AppCoordinator
@@ -61,8 +60,6 @@ fun BuyLedgerApp(
                     isScreenLockMissing = session.lock.isScreenLockMissing,
                     onIntent = coordinator::send,
                 )
-
-                RootScreen.RelaunchRequired -> RelaunchRequiredScreen()
 
                 RootScreen.Tabs -> MainContent(session, dependencies, timeZone, coordinator)
             }

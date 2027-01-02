@@ -103,7 +103,7 @@ internal class AppSessionEffects(
                 emit(ReadinessReceived(readiness))
             }
         // 平台在還不能使用資料時就返回，畫面會停住
-        if (last !is LaunchReadiness.DataAvailable && last != LaunchReadiness.RelaunchRequired) {
+        if (last != LaunchReadiness.DataAvailable) {
             reportLoadFailure("LaunchPreparationEnded")
         }
     }

@@ -17,17 +17,7 @@ internal fun AppSessionState.changingScenePhase(scenePhase: SessionScenePhase): 
     SessionScenePhase.INACTIVE -> SessionStep(this)
 
     SessionScenePhase.BACKGROUND ->
-        SessionStep(copy(lock = lock.copy(isLocked = lock.isLocked || lock.isEnabled)).closingPresentedContent())
-}
-
-/**
- * 進入背景時收起開著的內容：狀態頁一律關閉，要先解鎖才能看的畫面連同確認訊息一起關閉
- *
- * @return 沒有開著內容的狀態
- */
-private fun AppSessionState.closingPresentedContent(): AppSessionState {
-    val closed = closingMigrationStatus()
-    return if (closed.showsLockScreen) closed.dismissingConfirmation() else closed
+        SessionStep(copy(lock = lock.copy(isLocked = lock.isLocked || lock.isEnabled)))
 }
 
 /**
@@ -56,14 +46,14 @@ internal fun AppSessionState.authenticating(clearsFailure: Boolean): SessionStep
 /**
  * 解鎖驗證結束
  *
- * 成功時解鎖並執行一次記住的事；沒有通過時丟掉它，在處置畫面提示
+ * 成功時解鎖並執行一次記住的處置；沒有通過時丟掉它，在處置畫面提示
  *
  * @param result 驗證結果
  * @return 新的狀態與要啟動的工作
  */
 internal fun AppSessionState.finishingAuthentication(result: AuthenticationResult): SessionStep {
     val isSuccess = result == AuthenticationResult.SUCCESS
-    val awaited = pendingUnlock
+    val awaited = pendingResolution
     val finished = copy(
         lock = lock.copy(
             isLocked = lock.isLocked && !isSuccess,
@@ -71,7 +61,7 @@ internal fun AppSessionState.finishingAuthentication(result: AuthenticationResul
             hasFailedAuthentication = !isSuccess,
             isScreenLockMissing = result == AuthenticationResult.UNAVAILABLE,
         ),
-        pendingUnlock = null,
+        pendingResolution = null,
     )
     val prompt = phase as? LaunchPhase.NeedsResolution ?: return SessionStep(finished)
     // 之前沒有通過、之後自動驗證成功時，畫面上的提示也要清掉

@@ -4,11 +4,9 @@ paths:
   - "apps/ios/BuyLedger/Core/SharedBridge/**"
   - "apps/ios/BuyLedger/App/Migration/**"
   - "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift"
-  - "apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/**"
   - "apps/ios/BuyLedger/Features/*/Data/*ReadComparison.swift"
   - "apps/ios/BuyLedger/Features/*/Data/Legacy*.swift"
   - "apps/ios/BuyLedger/Features/*/Data/Shared*.swift"
-  - "apps/ios/BuyLedger/Features/App/Presentation/LaunchBlock/**"
   - "apps/ios/BuyLedgerTests/Core/Migration/**"
 ---
 
@@ -39,7 +37,7 @@ paths:
   - 沒有通過完整性檢查、打不開或讀不出內容時，自動移開之前先確認 SwiftData 有訂單，或共用資料庫讀得到而且沒有訂單：它可能是唯一有訂單的一份，移開之後 App 內沒有還原的入口。不能確定時阻擋，由使用者確認後才移開。
 - **SwiftData 打不開時不匯入，也不讀寫替代的 in-memory 容器的內容**：它是空的，當成來源會切換成沒有訂單的帳本。還沒切換時由使用者復原它的檔案，已經切換時不受影響。
 - **`LaunchDecider` 只放純判斷，每個步驟在同一次啟動最多執行一次** (`LaunchConditions.attemptedSteps`)：重複要求同一步，啟動就不會結束。新增阻擋原因時一定要有出口：`LaunchBlockReason.resolutions` 只有較新版本寫入的狀態檔可以是空的。
-  - 會清空資料、改變主要來源，或讓使用者暫時看不到已經在用的資料的動作放在 `LaunchPreparation.resolve(_:from:)`，不放進 `LaunchStep` (搬移 SwiftData 檔案的例外見 `apps/ios/CLAUDE.md`)；它要列在 `needsConfirmation` 與 `needsUnlock`，說明要寫出會保留什麼、接著會使用哪一份資料。
+  - 會清空資料、改變主要來源，或讓使用者暫時看不到已經在用的資料的動作放在 `LaunchPreparation.resolve(_:from:)`，不放進 `LaunchStep`；它要列在 `needsConfirmation` 與 `needsUnlock`，說明要寫出會保留什麼、接著會使用哪一份資料。
   - 使用者選擇不還原共用資料庫的訂單時移開保留，不就地清空；就地清空只用在 SwiftData 有完整的一份、要重新匯入的時候。
   - 選擇動作之後以當時的原因再判斷一次，原因已經改變時不執行 (`MigrationRequest.resolveBlock` 帶著原因)。
 - **`MigrationEngine` 與 `MigrationStateStore` 每個行程只建立一個** (`MigrationOwnershipScanTests` 守門)：引擎有兩個就會同時改同一批檔案，狀態檔有兩份記憶體副本就會互相蓋掉。
@@ -56,7 +54,7 @@ paths:
 - **計算被中斷的匯入時，在開始之前就寫進狀態檔**：匯入讓 App 終止時，之後才寫的次數不會留下，每次啟動都會重做。
 - **測試專用的分支不寫在正式路徑**：略過冷備份只能用 `LegacyStore(debugFileURL: nil)`，這個 init 只存在於 Debug build。
 - **遷移的遠端紀錄只送 `MigrationSummary` 各種摘要的欄位**，不加入名稱、備註、金額、訂單編號與檔案路徑：遙測會離開裝置。
-- **App 記錄的問題代碼一律加進 `MigrationFindingCode`，不直接寫字串，也不改名**：狀態頁的說明由 `MigrationIssueKindTests` 逐一檢查這份清單，寫在別處的代碼沒有測試會失敗，狀態頁只會顯示「其他問題」；代碼保存在共用資料庫，改名後舊的紀錄找不到說明。
+- **App 記錄的問題代碼一律加進 `MigrationFindingCode`，不直接寫字串，也不改名**：代碼保存在共用資料庫，改名後舊的紀錄對不上。
 - **畫面需要的訂單、開團與主檔都經共用 Store 讀寫共用資料庫；SwiftData 只由 `Legacy…Reader` 讀取，而且只有 `<Feature>ReadComparison` 可以建立它們** (`MigrationOwnershipScanTests` 守門)：在別處讀取，看到的是不再更新的資料。
   - 新增或修改讀取操作時，Kotlin repository 與 `<Feature>ReadComparison` 的讀取探針在同一個 PR 補上：切換之前以探針確認兩邊的查詢結果相同。寫入操作只改 Kotlin repository 與 `repository-scenarios`。
   - `CurrencyMetadataService` 使用共用資料庫的快取：它可以重新下載，不屬於帳本，切換時從 SwiftData 複製一次。
