@@ -70,12 +70,16 @@ final class LedgerLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPrepar
         let problem = lockedState.withLock {
             $0.beginResolving(resolutionCode, for: explanation)
         }
-        guard let problem else {
+        guard let problem,
+              let resolution = SharedData.LaunchResolution.Companion.shared.find(
+                  code: resolutionCode
+              )
+        else {
             return
         }
 
         do {
-            let result = try await procedure.retry(problem)
+            let result = try await procedure.resolve(resolution, for: problem)
             lockedState.withLock { $0.change(to: result) }
         } catch {
             lockedState.withLock { $0.change(to: .unusable(problem)) }

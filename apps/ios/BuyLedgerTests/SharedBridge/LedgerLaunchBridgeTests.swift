@@ -82,6 +82,44 @@ struct LedgerLaunchBridgeTests {
         #expect(SHA256.hash(data: try Data(contentsOf: url)) == digest)
         try directory.remove()
     }
+
+    // spectra-scenario: persistence-failure-recovery / Confirming the move
+    /// 驗證確認移開後，資料庫檔案與照片原封不動留在移開的目錄，之後是空的帳本
+    ///
+    /// - Throws: 呼叫共用物件或存取檔案失敗時丟出錯誤
+    @Test("移開後檔案與照片都不變")
+    func resolve_確認移開_檔案與照片不變() async throws {
+        // Given
+        let directory = try TemporaryLedgerDirectory()
+        _ = try await launch(in: directory)
+        let url = databaseURL(in: directory)
+        try Data(repeating: 1, count: 8_192).write(to: url)
+        let photos = directory.locations.photosDirectory
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        try Data("first".utf8).write(to: photos.appending(path: "1.jpg"))
+        try Data("second".utf8).write(to: photos.appending(path: "2.jpg"))
+        let locations = LaunchFileLocations(rootDirectory: directory.locations.rootDirectory)
+
+        // When
+        let result = try await launch(in: directory, resolving: "moveAside")
+
+        // Then
+        let moved = locations.movedAsideDirectory.appending(path: "20260430T000000000Z")
+        let movedPhotos = moved.appending(path: photos.lastPathComponent)
+        #expect(result == .dataAvailable(legacyData: .absent))
+        #expect(
+            try Data(contentsOf: moved.appending(path: url.lastPathComponent))
+                == Data(repeating: 1, count: 8_192)
+        )
+        #expect(
+            try Data(contentsOf: movedPhotos.appending(path: "1.jpg")) == Data("first".utf8)
+        )
+        #expect(
+            try Data(contentsOf: movedPhotos.appending(path: "2.jpg")) == Data("second".utf8)
+        )
+        #expect(FileManager.default.fileExists(atPath: url.path))
+        try directory.remove()
+    }
 }
 
 // MARK: - Private Method
@@ -90,11 +128,14 @@ private extension LedgerLaunchBridgeTests {
 
     /// 以新的共用物件啟動一次，有結果之後關閉
     ///
-    /// - Parameter directory: 放帳本與啟動紀錄的暫存目錄
+    /// - Parameters:
+    ///   - directory: 放帳本與啟動紀錄的暫存目錄
+    ///   - resolutionCode: 帳本不能使用時選的處置；`nil` 時不處置
     /// - Returns: 帳本可以使用，或需要使用者決定
     /// - Throws: 關閉共用物件失敗時丟出錯誤
     func launch(
-        in directory: TemporaryLedgerDirectory
+        in directory: TemporaryLedgerDirectory,
+        resolving resolutionCode: String? = nil
     ) async throws -> RecordingLaunchReadinessEmitter.Record? {
         let environment = KotlinReference(SharedLedgerTestSupport().makeEnvironment(in: directory))
         let locations = LaunchFileLocations(rootDirectory: directory.locations.rootDirectory)
@@ -103,10 +144,15 @@ private extension LedgerLaunchBridgeTests {
                 ledger: KotlinReference(environment.object.launchLedger()),
                 recordStore: LaunchRecordStore(fileURL: locations.recordFile),
                 legacyFiles: LegacyStoreFiles(rootDirectory: locations.rootDirectory),
+                movedAsideDirectory: locations.movedAsideDirectory,
+                now: { TestEnvironment().fixedNow },
                 reportFailure: { _ in }
             )
         )
-        let result = await launch.prepare()
+        var result = await launch.prepare()
+        if let resolutionCode {
+            result = try await launch.resolve(resolutionCode)
+        }
         try await environment.object.close()
         return result
     }

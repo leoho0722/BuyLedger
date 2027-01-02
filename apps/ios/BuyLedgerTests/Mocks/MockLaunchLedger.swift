@@ -6,17 +6,21 @@
 //
 
 import BuyLedgerSharedData
+import Foundation
 import KotlinRuntime
 
 @testable import BuyLedger
 
-/// 依測試的設定回報結果，並依序記下呼叫的帳本入口
+/// 依測試的設定回報結果，並依序記下呼叫的帳本入口；移開時真的建立目標目錄
 final class MockLaunchLedger: KotlinBase, SharedData.LaunchLedger {
 
     // MARK: - Properties
 
     /// 設定與記下的呼叫
     private let state: LockedValue<State>
+
+    /// 是否只有空的資料庫檔案，開啟的結果仍是沒有帳本
+    private let hasEmptyDatabaseFile: Bool
 
     /// 每次呼叫的當下以函式名稱執行，用來確認之前已經做好的事，或讓呼叫停在途中
     private let onCall: OnCall
@@ -28,13 +32,20 @@ final class MockLaunchLedger: KotlinBase, SharedData.LaunchLedger {
     /// - Parameters:
     ///   - openResult: 開啟並檢查既有帳本的結果；建立成功之後一律可以使用
     ///   - createResult: 建立空帳本的結果
+    ///   - moveResults: 每次移開依序回報的結果；用完之後都是已經移開
+    ///   - hasEmptyDatabaseFile: 沒有帳本時是否留有空的資料庫檔案
     ///   - onCall: 每次呼叫的當下執行的工作
     init(
         openResult: Result = .usable,
         createResult: Result = .usable,
+        moveResults: [MoveResult] = [],
+        hasEmptyDatabaseFile: Bool = false,
         onCall: @escaping OnCall = { _ in }
     ) {
-        state = LockedValue(State(openResult: openResult, createResult: createResult))
+        state = LockedValue(
+            State(openResult: openResult, createResult: createResult, moveResults: moveResults)
+        )
+        self.hasEmptyDatabaseFile = hasEmptyDatabaseFile
         self.onCall = onCall
         super.init()
     }
@@ -43,9 +54,9 @@ final class MockLaunchLedger: KotlinBase, SharedData.LaunchLedger {
 
     /// 帳本的資料庫檔案在不在；不記下呼叫，因為它不開啟帳本
     ///
-    /// - Returns: 開啟的結果不是沒有帳本時為 `true`
+    /// - Returns: 開啟的結果不是沒有帳本，或設定為只有空的檔案時為 `true`
     func hasDatabaseFile() -> Bool {
-        state.value.openResult != .missing
+        state.value.openResult != .missing || hasEmptyDatabaseFile
     }
 
     /// 記下呼叫
@@ -88,14 +99,32 @@ final class MockLaunchLedger: KotlinBase, SharedData.LaunchLedger {
         return .COMPLETE
     }
 
-    /// 記下呼叫
+    /// 記下呼叫與目標，並依結果改變之後開啟的結果
     ///
     /// - Parameter targetDirectory: 移開後的目錄路徑
-    /// - Returns: 一律已經移開
-    /// - Throws: `onCall` 丟出的錯誤
+    /// - Returns: 設定的下一個移開結果
+    /// - Throws: `onCall` 或建立目標目錄丟出的錯誤
     func moveAside(targetDirectory: String) async throws -> SharedData.MoveLedgerAsideResult {
+        let target = URL(filePath: targetDirectory)
+        state.withValue { $0.moveTargets.append(target.lastPathComponent) }
         try await record("moveAside")
-        return .MOVED
+        let result = state.withValue { state in
+            state.moveResults.isEmpty ? .moved : state.moveResults.removeFirst()
+        }
+        switch result {
+        case .moved:
+            try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+            setOpenResult(.usable)
+            return .MOVED
+
+        case .directoryNotMoved:
+            return .DIRECTORY_NOT_MOVED
+
+        case .databaseNotCreated:
+            try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+            setOpenResult(.missing)
+            return .DATABASE_NOT_CREATED
+        }
     }
 }
 
@@ -123,6 +152,19 @@ extension MockLaunchLedger {
         case failed(reasonName: String, errorType: String? = nil)
     }
 
+    /// 移開帳本的結果
+    enum MoveResult: Sendable {
+
+        /// 已經移開，也建立了空的帳本
+        case moved
+
+        /// 目錄還在原本的位置
+        case directoryNotMoved
+
+        /// 目錄已經移開，但建立不出空的帳本
+        case databaseNotCreated
+    }
+
     /// 設定與記下的呼叫
     private struct State: Sendable {
 
@@ -132,8 +174,14 @@ extension MockLaunchLedger {
         /// 建立空帳本的結果
         var createResult: Result
 
+        /// 每次移開依序回報的結果
+        var moveResults: [MoveResult]
+
         /// 依序呼叫過的函式名稱
         var calls: [String] = []
+
+        /// 每次移開的目標目錄名稱
+        var moveTargets: [String] = []
     }
 }
 
@@ -144,6 +192,11 @@ extension MockLaunchLedger {
     /// 依序呼叫過的函式名稱
     var calls: [String] {
         state.value.calls
+    }
+
+    /// 每次移開的目標目錄名稱
+    var moveTargets: [String] {
+        state.value.moveTargets
     }
 }
 

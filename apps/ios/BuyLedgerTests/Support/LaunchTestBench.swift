@@ -53,7 +53,31 @@ extension LaunchTestBench {
     ///
     /// - Returns: 這次啟動的啟動準備與收到的結果
     func launch() -> Launch {
-        Launch(procedure: makeProcedure())
+        Launch(procedure: makeProcedure(ledger: ledger))
+    }
+
+    /// 啟動一次，帳本停在指定的步驟時 App 就結束
+    ///
+    /// - Parameters:
+    ///   - call: 停住的步驟
+    ///   - openResult: 開啟帳本的結果
+    /// - Returns: 一次中途結束的啟動；取消它代表 App 結束
+    func launchStopping(
+        at call: String,
+        openResult: MockLaunchLedger.Result = .usable
+    ) -> StoppedLaunch {
+        let hasReached = Signal()
+        let ledger = MockLaunchLedger(openResult: openResult) { name in
+            guard name == call else {
+                return
+            }
+            hasReached.send()
+            try await Signal().sleepUntilCancelled()
+        }
+        return StoppedLaunch(
+            launch: Launch(procedure: makeProcedure(ledger: KotlinReference(ledger))),
+            hasReached: hasReached
+        )
     }
 
     /// 在根目錄建立一個檔案
@@ -113,6 +137,26 @@ extension LaunchTestBench {
 
 extension LaunchTestBench {
 
+    /// 停在某個步驟就結束的一次啟動
+    struct StoppedLaunch {
+
+        /// 這次啟動
+        let launch: Launch
+
+        /// 已經停在指定的步驟
+        let hasReached: Signal
+
+        /// 開始準備，停在指定的步驟時結束
+        func run() async {
+            let preparation = Task {
+                try await launch.preparer.object.prepare(emitter: launch.emitter.object)
+            }
+            await hasReached.wait()
+            preparation.cancel()
+            _ = await preparation.result
+        }
+    }
+
     /// App 的一次啟動
     struct Launch {
 
@@ -167,8 +211,9 @@ private extension LaunchTestBench {
 
     /// 以暫存目錄與替身建立開啟帳本的步驟
     ///
+    /// - Parameter ledger: 帳本的替身
     /// - Returns: 每次都重新讀取啟動紀錄的步驟
-    func makeProcedure() -> LedgerLaunchProcedure {
+    func makeProcedure(ledger: KotlinReference<MockLaunchLedger>) -> LedgerLaunchProcedure {
         LedgerLaunchProcedure(
             ledger: KotlinReference(ledger.object),
             recordStore: LaunchRecordStore(
@@ -182,6 +227,8 @@ private extension LaunchTestBench {
                 logWarning: { [log] in log.append($0) }
             ),
             legacyFiles: LegacyStoreFiles(rootDirectory: locations.rootDirectory),
+            movedAsideDirectory: locations.movedAsideDirectory,
+            now: { TestEnvironment().fixedNow },
             reportFailure: { [log] in log.append($0) }
         )
     }
