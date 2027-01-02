@@ -1,0 +1,65 @@
+本 change 從 `feat/remove-swiftdata` 進行，只有在 3.0.0 (432) 的改動合併進 `features/kmp-3.0.0`、使用者在手機確認 432，而且使用者明確要求開工之後才開始。完成後出 3.0.0 (433)。
+
+**分工**：主對話實作。規劃與實作都由未參與的審查者審查，等級 `xhigh` (會刪除使用者的檔案，也改資料庫版本)；另派 `fable-arch-reviewer` 審查架構，因為刪除模組、改共用模組的介面與啟動時的狀態歸屬。
+
+**提交與 PR**：一個 PR，每個 task 至少一個提交，每個提交都能建置。合併、上傳 TestFlight 與安裝都要先取得使用者同意。
+
+**平行組**：沒有。`[after:]` 後面的括號是理由。2 到 6 的 task 依序改同一批啟動、共用介面與測試支援檔案，同一時間也只能跑一組測試。7.1 與 7.2 改的檔案不重疊，由主對話依序進行。
+
+**task 數超過 15 的理由**：資料庫升級、啟動準備、刪除舊檔案、移除舊程式要分別以測試證明；審查、合併、備份、安裝與確認各有使用者同意或手機上的關卡，不能合併成一項。
+
+## 1. 開工前確認
+
+- [ ] 1.1 確認前提成立並更新規格差異：432 已合併而且使用者確認過，`15-android-feature-screens` 已封存，`features/kmp-3.0.0` 已併入本分支；本 change 每一條 MODIFIED 需求都以當時的 `openspec/specs/` 全文為底，不會把 432 或 `15` 的改動寫回舊文字。驗證：逐條比對差異只剩本 change 的修改，`spectra validate remove-swiftdata` 通過
+- [ ] 1.2 [after: 1.1] (以 432 合併後的程式為準) 列出舊啟動判斷的每個測試情況，標明「仍適用，由哪個新測試涵蓋」或「隨 SwiftData 移除」，寫進 `decisions.md`，避免換掉啟動流程時漏掉現有保護。驗證：`BuyLedgerTests/Core/Migration/Launch` 的每個測試都在表中，仍適用的都指到 3.1 至 3.3 的測試
+
+## 2. 升級失敗的回報
+
+- [ ] 2.1 [after: 1.2] (先確定要保留的行為) 依「升級失敗與檔案毀損分開回報」，`openExisting` 在舊版本升級失敗而檔案沒有毀損時回報 `NOT_UPGRADED`，檔案維持原本的版本與內容；毀損仍回報 `DAMAGED`；Android 遇到它時只提供再試一次 (「One handle owns the database connection and can be closed and reopened」)。驗證：以測試用的連線模擬空間不足、升級語法失敗與毀損，先確認測試失敗，再以 `./gradlew :data:allTests` 與 Android 單元測試通過
+
+## 3. iOS 啟動準備
+
+- [ ] 3.1 [after: 2.1] (需要新的失敗原因) 依「iOS 啟動準備改成小型的 Swift 實作」與「有舊檔案而沒有帳本時，不當成第一次安裝」，新增 `Core/Launch/` 的啟動準備：開啟或升級、檢查、清理照片後才回報可以使用；有舊檔案而沒有帳本時擋住，不建立也不刪除任何檔案 (「The iOS launch opens, upgrades and checks the ledger before the normal interface」)。驗證：單元測試涵蓋該需求的每個情況
+- [ ] 3.2 [after: 3.1] (接在同一個型別) 依「帳本打不開時的移開改用新的目錄與紀錄檔」，完成每個原因的處置、三次中斷的保護、確認後移開，以及中斷後接著做；紀錄不含個人內容 (「A ledger is moved aside only after confirmation and is kept」「A ledger that cannot be used is recorded without personal content」)。驗證：單元測試逐列涵蓋 design 的處置表，並模擬每一步中斷，照片與資料庫檔的雜湊不變
+- [ ] 3.3 [after: 3.2] (要判斷有沒有移開的帳本) 依「依固定清單刪除舊檔案」，帳本可用、有訂單而且沒有移開的帳本時，在背景刪除清單上的檔案 (「Files of the removed SwiftData store are deleted after the ledger is confirmed usable」)。驗證：在暫存目錄測試清單每一項都刪除、每個條件不成立時一個都不刪、清單以外與名稱相近的檔案不刪、某一項刪除失敗時其他照樣刪除
+
+## 4. 移除 SwiftData 與資料遷移頁
+
+- [ ] 4.1 [after: 3.3] (新的啟動準備完成後才能換掉舊的) App 與 UI 測試模式改用新的啟動準備，舊的啟動判斷不再被呼叫；阻擋畫面呈現新的原因 (「A ledger that cannot be used blocks the normal interface」「Total data-layer failure is surfaced at launch rather than silently absorbed」)。驗證：App 組裝與 Store 的測試通過，模擬器啟動後看得到既有的訂單
+- [ ] 4.2 [after: 4.1] (舊的啟動還在時不能刪除它的畫面) 依「移除資料遷移頁與遷移用的阻擋畫面」，設定頁沒有「資料遷移」，`LegacyDataState`、`offersMigrationStatus`、`showsMigrationStatusEntry` 與對應的中英文文字、識別碼、快照與測試移除 (「The platform coordinators own navigation and launch presentation」「Resident shared stores exist only while the ledger is ready」「One setting controls both locking and authentication」)。驗證：Store、畫面狀態與文字目錄測試通過；檢查阻擋畫面快照在中英文、深淺色與大字級下的內容
+- [ ] 4.3 [after: 4.2] (資料遷移頁使用這些型別) 依「在 3.0.0 一併移除 SwiftData，不留匯入路徑」，刪除 `Core/Persistence`、`Core/Migration`、`App/Migration`、各 Feature 的 `Legacy…Reader`／`Shared…Reader`／`…ReadComparison`、`SwiftDataCurrencyCache`、遷移摘要紀錄與對應的測試 (「Persistence storage failures use a shared typed error」「Domain persistence errors preserve semantic failures」「Persistence boundaries use complete typed throws contracts」「Order collection reads exclude photo bytes」)。驗證：iOS 建置與受影響的單元測試通過，Swift 原始碼沒有 `import SwiftData`
+- [ ] 4.4 [after: 4.3] (Swift 端不再呼叫才能刪除) 刪除 `:migration` 模組與 `:bridge` 為它提供的入口，模組層級與可使用生命週期操作的名單同步更新 (「Shared Kotlin code is a standalone Gradle build under shared」「Swift reaches the dependency container only through non-generic entry functions」「Long-lived shared work ends through an explicit call」)。驗證：`./gradlew :bridge:allTests`、建置設定的測試與 iOS 建置通過，匯出的 Swift API 清單沒有遷移用的型別
+- [ ] 4.5 [after: 4.4] (共用介面都已經改變) Android 配合新的 `LaunchReadiness`，升級失敗時畫面說明帳本沒有毀損 (「A corrupted ledger database is never deleted automatically」「Both platforms start the shared modules from one module list」「Android keeps the ledger in app-private storage」)。驗證：Android 單元測試與啟動畫面的截圖比對通過
+- [ ] 4.6 [after: 4.3] (守門規則跟著刪除的型別改) 守門測試掃描全部 Swift 原始碼，出現 `import SwiftData` 就失敗，其他掃描拿掉 SwiftData 的例外；`ci.yml` 不再提到已刪除的測試 (「Features reach storage and the network only through services」「A feature-owned service is used only by its feature」「Swift code receives its dependencies through initializers」)。驗證：守門測試通過，並以刻意違規的案例確認會失敗
+
+## 5. 帳本資料庫第 2 版
+
+- [ ] 5.1 [after: 4.4] (`:migration` 使用 checksum 與遷移狀態) 依「種子以帳本有沒有內容判斷是否寫過」與「移除資料集 checksum，保留寫入種子用的資料型別」，`LedgerSeeder` 不再讀寫遷移狀態，已有任何紀錄的帳本不改變；`LedgerDataset` 與 `DatasetEntity` 搬出 `checksum` 套件，checksum 的計算、固定資料與 parity 主題刪除。驗證：`:debug-support` 測試涵蓋第一次寫入、重新啟動保留修改與空的組合；`./gradlew :data:allTests :debug-support:allTests` 通過
+- [ ] 5.2 [after: 5.1] (種子還在使用時不能刪除資料表) 依「帳本資料庫升到第 2 版，移除兩張遷移用的表」，新增 `1.sqm` 與 `2.db`，刪除遷移狀態的讀寫程式，`1.db` 不變 (「Schema version 2 removes the migration tables and keeps the ledger」)。驗證：以含訂單、主檔、開團、提醒、照片與幣別快取的第 1 版資料庫升級，逐表比對內容相同；`./gradlew :data:check` 通過，`1.db` 的雜湊沒有改變
+- [ ] 5.3 [after: 5.2] (要對應最後的資料表與寫入入口) 確認共用帳本的其他需求仍成立，並為讀不懂的列舉值補上回報失敗的測試：「The shared database represents every ledger record without loss」「Orders reference reference data by name」「Order photos are stored once per content hash」「Every change of the ledger content advances one change sequence」「Every ledger write passes through one ledger writer」「Writes declare create or update intent, and create never overwrites」「Concurrent writes to the same entity are serialized through one database」「Every order carries a payment receipt status」。驗證：每一條需求都指得出現有或新增的測試，`:data` 測試通過
+
+## 6. UI 測試
+
+- [ ] 6.1 [after: 4.2, 5.2] (要操作最後的畫面與資料庫) 依「UI 測試改用空的種子組合代表第一次安裝」，移除 `-BLUITestMigration`，第一次安裝與帳本毀損的測試改走新的路徑 (「UI test mode activation」「Deterministic data seeding by profile」「Test isolation between launches」「UI test launches isolate the files of the ledger」「UI test seeds are written to the shared database」)。驗證：`LaunchRecoveryUITests`、`TelemetryConsentUITests` 與 `AppLockLoadFailureUITests` 在 iPhone 模擬器通過，而且確認真的有執行
+
+## 7. 規則與文件
+
+- [ ] 7.1 [after: 6.1] (文件要描述最後的做法) 規則與文件只描述現在的做法：刪除 `.claude/rules/ios-data-migration.md` 與 `swiftdata-schema-migration` skill，改寫 iOS、Android、`shared/`、根目錄的 `CLAUDE.md` 與 `README.md`、`.claude/rules/` 其他檔案與 `openspec/config.yaml`；`shared/README.md` 的「修改資料表」不再寫 iOS 還沒有區分升級失敗。驗證：依 design 的驗收搜尋，舊名稱只出現在舊檔案清單、它的測試與說明
+- [ ] 7.2 [after: 6.1] (工具要等使用者都移除) 刪除 `legacy-store-audit.sh` 與它的測試，備份檢查的步驟改成只核對共用資料庫與照片 (「A device backup precedes every build that changes the data flow」「Every rollback target build stays installable」)。驗證：照著步驟以一份模擬器的帳本做一次，能回報訂單數與缺少的照片數
+
+## 8. 驗收與審查
+
+- [ ] 8.1 [after: 4.5, 4.6, 5.3, 7.1, 7.2] (改動全部完成) 從 432 升級的實測：在模擬器以 432 建立有訂單、照片與主檔的帳本，放入清單上的全部舊檔案，再安裝本分支的版本，帳本內容相同、舊檔案都不見、第二次啟動正常；帳本毀損、升級失敗與只有舊檔案三種情況也各做一次；Android 模擬器以第 1 版的帳本升級一次。驗證：記錄每種情況升級前後的筆數、檔案清單與畫面
+- [ ] 8.2 [after: 8.1] (實測通過才跑完整測試) 完整測試通過一次：`cd shared && ./gradlew check`、iOS 單元測試、Android 單元測試與 lint。驗證：全部成功，測試數量寫進 `decisions.md`
+- [ ] 8.3 [after: 8.2] (審查已提交的版本) 獨立審查完整差異並修正必修項目：依「用一個 change 與一個 PR，提交分成可以單獨審查的步驟」分段審查，另做架構審查。驗證：審查者、每項發現與取捨寫進 `decisions.md`，複查沒有必修項目
+
+## 9. 發版與手機確認
+
+- [ ] 9.1 [after: 8.3] (審查通過才開 PR) 開 PR 到 `features/kmp-3.0.0`，版號改為 433，等最新提交的 CI 全部通過後請使用者決定是否合併。驗證：PR 已合併，合併前的提交 CI 全部成功
+- [ ] 9.2 [after: 9.1] (備份要包含最近的紀錄；TestFlight 可能自動更新，所以排在上傳之前) 使用者確認手機上這個 App 的 TestFlight 自動更新已關閉，做 Finder 備份，並在「更多 > 設定 > 資料遷移」確認移開的帳本是 0 份；核對備份裡的共用資料庫能唯讀開啟、訂單數不是 0、照片都在。驗證：結果寫進 `decisions.md`，不記錄路徑、裝置識別碼與帳本內容；移開份數不是 0 時停下來由使用者決定
+- [ ] 9.3 [after: 9.2] (沒有備份不上傳) 使用者同意後，從合併後的提交建立 3.0.0 (433) 並上傳 TestFlight。驗證：build 處理完成，標籤 `ios-v3.0.0-b433` 在該提交
+- [ ] 9.4 [after: 9.3] (安裝要用這個 build；和備份不是同一天時先重做 9.2) 使用者在手機安裝 433，確認訂單數、幾筆有照片的訂單、主檔與開團和安裝前相同，設定裡沒有「資料遷移」，新增、修改、刪除一筆測試訂單正常，關閉後重新開啟一次也正常。驗證：使用者回覆確認
+
+## 10. 收尾
+
+- [ ] 10.1 [after: 9.4] (手機確認後規格才算定案) 依「舊規格中仍有效的兩項規則搬到新的位置」封存：五份整份移除的規格不再存在，`persistence-failure-recovery`、`persistence-error-contract`、`shared-ledger-database`、`kmp-migration-governance`、`android-backup-and-transfer` 與 `ui-test-launch-harness` 的 Purpose 改成現在的內容，封存的 PR 合併。驗證：`spectra validate --specs` 通過，現行規格沒有指向已移除規格的連結
