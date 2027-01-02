@@ -174,7 +174,7 @@ extension SettingsScreen {
     ) throws(UITestError) {
         let versionRow = element(BLAccessibilityID.Settings.versionRow)
         try app.scrollToHittable(versionRow, within: rootElement, file: file, line: line)
-        // 資料遷移入口在版本列下面，再捲一次才會載入
+        // 版本列下面還有列，再捲一次才會載入
         rootElement.swipeUp()
     }
 

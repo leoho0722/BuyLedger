@@ -69,9 +69,7 @@ final class TelemetryConsentUITests: BLUITestCase {
     /// - Throws: 同意頁沒有出現、無法選擇或導覽失敗時丟出測試錯誤
     func testLaunch_第一次安裝_選擇之後從空白帳本開始而且沒有資料遷移入口() throws {
         // Given
-        let app = try launch(
-            LaunchOptions(showsTelemetryConsent: true, migration: .newInstallation)
-        )
+        let app = try launch(LaunchOptions(seed: .empty, showsTelemetryConsent: true))
         let consentScreen = TelemetryConsentScreen(app: app)
         try requireCondition(consentScreen.waitUntilReady(), in: app, "第一次安裝沒有顯示同意頁")
 
@@ -84,7 +82,7 @@ final class TelemetryConsentUITests: BLUITestCase {
 
         // Then
         XCTAssertTrue(isOrderListEmpty, "第一次安裝應從空白帳本開始")
-        XCTAssertFalse(hasMigrationEntry, "沒有舊資料的裝置不應看到資料遷移的入口")
+        XCTAssertFalse(hasMigrationEntry, "設定不應有資料遷移的入口")
     }
 
     // spectra-scenario: telemetry-transparency / The policy is opened before answering

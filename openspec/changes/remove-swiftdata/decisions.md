@@ -311,3 +311,11 @@
 - 只描述舊阻擋流程、已經沒有對應情境的標註刪除，測試本身保留。
 - 指向 Android 畫面規格而找不到情境的標註不在這次處理：那些規格屬於還沒有封存的 `15-android-feature-screens`。
 - 驗證：`:data` 在 Android host 全部通過，改到的四個測試類別在 iOS 模擬器 27 個通過。
+
+### 6.1 UI 測試不再使用遷移參數
+
+- `LaunchOptions` 移除 `migration` 與 `-BLUITestMigration`；第一次安裝的測試改用 `empty` 種子，它不建立資料庫，走正式的第一次啟動流程。
+- `LaunchBlockScreen` 只留實際使用的「改用新的帳本」：「以空白帳本開始」、重試按鈕與文字清單都沒有測試使用。帳本遺失的流程由啟動準備的單元測試涵蓋，並在 8.1 以模擬器實測。
+- 驗證 (iPhone 17、27.2)：`LaunchRecoveryUITests`、`TelemetryConsentUITests` 與 `AppLockLoadFailureUITests` 共 9 個測試實際執行並通過，其中包含帳本毀損後移開、重新啟動仍是空的帳本。
+- 4.2 時第一次安裝的測試曾在設定頁捲動逾時一次：這次連同上面共執行 4 次都通過，沒有再出現，原因仍不明。
+- 從「更多」開啟設定頁時，測試紀錄出現「Invalid frame dimension」的警告，不影響結果。這個 change 沒有改設定頁的版面，8.1 以 432 的版本確認是不是原本就有。

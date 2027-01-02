@@ -42,7 +42,7 @@
 
 ## 6. UI 測試
 
-- [ ] 6.1 [after: 5.2] (要操作最後的畫面與資料庫) UI 測試與 `LaunchOptions` 移除遷移參數，第一次安裝與帳本毀損的測試走新的路徑 (「Deterministic data seeding by profile」「Test isolation between launches」「UI test launches isolate the files of the ledger」「UI test seeds are written to the shared database」)。驗證：`LaunchRecoveryUITests`、`TelemetryConsentUITests` 與 `AppLockLoadFailureUITests` 在 iPhone 模擬器通過，而且確認真的有執行；帳本毀損後移開，再重新啟動仍是空的帳本
+- [x] 6.1 [after: 5.2] (要操作最後的畫面與資料庫) UI 測試與 `LaunchOptions` 移除遷移參數，第一次安裝與帳本毀損的測試走新的路徑 (「Deterministic data seeding by profile」「Test isolation between launches」「UI test launches isolate the files of the ledger」「UI test seeds are written to the shared database」)。驗證：`LaunchRecoveryUITests`、`TelemetryConsentUITests` 與 `AppLockLoadFailureUITests` 在 iPhone 模擬器通過，而且確認真的有執行；帳本毀損後移開，再重新啟動仍是空的帳本
 
 ## 7. 規則與文件
 

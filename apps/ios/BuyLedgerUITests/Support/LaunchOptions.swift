@@ -83,11 +83,6 @@ struct LaunchOptions {
 
     /// 訂單或匯率讀取失敗前等待的秒數
     var readDelaySeconds: Int = 8
-
-    /// 啟動時的資料遷移從哪一種狀況開始，`nil` 代表不經過遷移，種子直接寫進共用資料庫
-    ///
-    /// - Note: 只有要驗證匯入、切換或第一次安裝的測試才指定
-    var migration: Migration?
 }
 
 // MARK: - Nested Types
@@ -97,7 +92,7 @@ extension LaunchOptions {
     /// 種子資料組合，`rawValue` 對齊 App 端 `BLUITestSeedProfile`
     enum SeedProfile: String {
 
-        /// 完全空的資料庫
+        /// 不寫入任何資料也不建立資料庫，和第一次安裝走相同的路徑
         case empty
 
         /// 只有主檔 (訂單來源、商品類別、付款方式、對帳狀態)
@@ -231,19 +226,6 @@ extension LaunchOptions {
             }
         }
     }
-
-    /// 啟動時的資料遷移，`rawValue` 對齊 App 端 `BLUITestMigration`
-    enum Migration: String {
-
-        /// 種子寫進 SwiftData，主內容出現之前匯入完成並改以共用資料庫為主
-        case switched
-
-        /// 使用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面
-        case notSwitched
-
-        /// 裝置上沒有任何資料庫與遷移紀錄，和第一次安裝相同；不寫入種子
-        case newInstallation
-    }
 }
 
 // MARK: - Computed Properties
@@ -315,9 +297,6 @@ extension LaunchOptions {
         }
         if shouldKeepViewAnimations {
             arguments.append("-BLUITestKeepViewAnimations")
-        }
-        if let migration {
-            arguments += ["-BLUITestMigration", migration.rawValue]
         }
 
         return arguments

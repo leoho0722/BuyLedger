@@ -18,7 +18,8 @@ final class LaunchRecoveryUITests: BLUITestCase {
 
     // MARK: - Tests
 
-    // spectra-scenario: primary-store-switch / Moving aside after confirmation
+    // spectra-scenario: persistence-failure-recovery / Confirming the move
+    // spectra-scenario: ui-test-launch-harness / A test that needs a damaged ledger
     /// 驗證確認改用新的帳本之後直接進入空白帳本，重新啟動也不再顯示阻擋畫面
     ///
     /// - Throws: 啟動、確認動作或導覽失敗時丟出測試錯誤
@@ -30,7 +31,7 @@ final class LaunchRecoveryUITests: BLUITestCase {
         let visibleTabCount = AppNavigator(app: app).visibleRootTabCount(timeout: 0)
 
         // When
-        try block.confirm(.moveAside, message: "原本的訂單不會出現在新的帳本裡")
+        try block.confirmMoveAside(message: "原本的訂單不會出現在新的帳本裡")
         try OrdersScreen(app: app).open()
         try assertEmptyState(BLAccessibilityID.Orders.listEmptyState, in: app)
         app.terminate()
