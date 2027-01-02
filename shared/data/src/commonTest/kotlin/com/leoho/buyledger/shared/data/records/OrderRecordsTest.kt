@@ -10,6 +10,7 @@ import com.leoho.buyledger.shared.data.failureOrFail
 import com.leoho.buyledger.shared.data.makeFullOrder
 import com.leoho.buyledger.shared.data.makeMemoryLedger
 import com.leoho.buyledger.shared.data.makeOrder
+import com.leoho.buyledger.shared.data.makeOrderRepository
 import com.leoho.buyledger.shared.data.rowCount
 import com.leoho.buyledger.shared.data.tableNames
 import com.leoho.buyledger.shared.data.valueOrFail
@@ -131,6 +132,22 @@ class OrderRecordsTest {
 
         // Then
         assertEquals(PersistenceFailure.DataCorruption("LedgerOrder", "A0002", "chargedAmount"), failure)
+    }
+
+    // spectra-scenario: shared-ledger-database / A stored status that matches no known case
+    /** 驗證收款狀態不是已知的值時，讀取失敗並回報訂單編號與欄位，不改用預設值 */
+    @Test
+    fun fetchAll_收款狀態不是已知的值_回傳帶訂單編號的資料毀損() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        ledger.save(makeOrder("A0001"), makeOrder("A0002"))
+        ledger.execute("UPDATE LedgerOrder SET paymentReceiptStatus = 'legacy-status' WHERE id = 'A0002'")
+
+        // When
+        val failure = makeOrderRepository(ledger.handle).fetchOrders().failureOrFail()
+
+        // Then
+        assertEquals(PersistenceFailure.DataCorruption("LedgerOrder", "A0002", "paymentReceiptStatus"), failure)
     }
 
     /** 驗證清單的值或訂單狀態讀不懂時，讀取失敗並回報資料表、訂單編號與欄位 */

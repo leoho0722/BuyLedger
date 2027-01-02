@@ -49,8 +49,7 @@ class AppSessionLaunchTest {
     }
 
     /** 驗證第一個畫面就知道要處理時，直接顯示處置畫面 */
-    // spectra-scenario: persistence-failure-recovery / Degraded launch shows only the failure screen
-    // spectra-scenario: persistence-failure-recovery / Failure state is decided before first render
+    // spectra-scenario: persistence-failure-recovery / A damaged ledger
     @Test
     fun makeAppSessionStore_第一個結果就要處理_第一個狀態是處置畫面() = runTest {
         // 不用 `StoreTester`：受測的是建立 Store 的函式與第一個狀態
@@ -69,7 +68,6 @@ class AppSessionLaunchTest {
     }
 
     /** 驗證一開始就知道帳本可用時直接顯示主內容，不經過準備畫面 */
-    // spectra-scenario: persistence-failure-recovery / Healthy launch is never blocked
     @Test
     fun makeAppSessionStore_一開始就可用_不經過準備直接可用() = runTest {
         // 不用 `StoreTester`：受測的是建立 Store 的函式與第一個狀態

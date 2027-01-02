@@ -174,7 +174,7 @@ class AndroidLaunchPreparerTest {
         assertEquals(listOf("openAndCheck"), ledger.calls)
     }
 
-    // spectra-scenario: persistence-failure-recovery / Failure is readable in a release build of the Android app
+    // spectra-scenario: persistence-failure-recovery / A failure in a release build of the Android app
     /** 驗證打不開、毀損與建立不出帳本各記一則原因與例外型別 */
     @Test
     fun prepare_帳本不能使用_記下原因與例外型別() = runTest {

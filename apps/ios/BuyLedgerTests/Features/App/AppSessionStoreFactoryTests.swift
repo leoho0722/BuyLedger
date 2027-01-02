@@ -182,7 +182,7 @@ struct AppSessionStoreFactoryTests {
         }
     }
 
-    // spectra-scenario: app-lock / A blocking screen while protection is on
+    // spectra-scenario: app-lock / Moving the ledger aside while protection is on
     /// 驗證鎖定時移開帳本要先確認再解鎖，兩者都通過之後才移開一次
     ///
     /// - Throws: 建立或關閉共用物件失敗時丟出錯誤
@@ -215,7 +215,7 @@ struct AppSessionStoreFactoryTests {
         }
     }
 
-    // spectra-scenario: app-lock / A blocking screen while protection is on
+    // spectra-scenario: app-lock / Moving the ledger aside while protection is on
     /// 驗證鎖定時移開帳本，沒有通過驗證就不執行，並在阻擋畫面說明
     ///
     /// - Parameter result: 驗證的結果

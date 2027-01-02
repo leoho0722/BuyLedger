@@ -135,7 +135,6 @@ struct LedgerFailureViewStateTests {
         #expect(message?.key == example.expectedKey)
     }
 
-    // spectra-scenario: persistence-failure-recovery / The shared database file is missing
     /// 驗證帳本不見時只說明建立空白帳本，其他原因說明原本的檔案會留著
     ///
     /// - Parameter reason: 不能使用的原因

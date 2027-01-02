@@ -53,7 +53,7 @@ class LedgerWriterTest {
         assertEquals(initialSequence + 2, handle.changes.sequence.value)
     }
 
-    // spectra-scenario: primary-store-switch / Two concurrent writes from different callers
+    // spectra-scenario: shared-ledger-database / Two concurrent writes from different callers
     /** 驗證同時送出的寫入依到達的順序執行，前一筆提交之後才開始下一筆 */
     @Test
     fun write_同時送出多筆_依到達的順序一次一筆() = runTest {
@@ -78,7 +78,7 @@ class LedgerWriterTest {
         assertEquals((1..3).flatMap { listOf("write $it", "commit $it") }, events)
     }
 
-    // spectra-scenario: primary-store-switch / One write ends with an unexpected exception
+    // spectra-scenario: shared-ledger-database / One write ends with an unexpected exception
     /** 驗證交易丟出一般例外或取消例外時，資料復原並回報失敗，下一筆照常寫入 */
     @Test
     fun write_交易丟出例外_回報失敗而且下一筆照常寫入() = runTest {
@@ -106,7 +106,7 @@ class LedgerWriterTest {
     }
 
     // spectra-scenario: swift-export-interop / A ledger write is cancelled
-    // spectra-scenario: primary-store-switch / The caller is cancelled
+    // spectra-scenario: shared-ledger-database / The caller is cancelled
     /** 驗證等待途中取消呼叫端時，訂單仍寫入一次，呼叫端收到成功 */
     @Test
     fun write_等待途中取消呼叫端_仍寫入一次並收到結果() = runTest {
@@ -137,7 +137,7 @@ class LedgerWriterTest {
         assertEquals(listOf("A0001"), handle.orderIds())
     }
 
-    // spectra-scenario: primary-store-switch / A write that changes nothing
+    // spectra-scenario: shared-ledger-database / A write that changes nothing
     // spectra-scenario: shared-ledger-database / A write that is rejected
     /** 驗證編號已被使用時收到編號已被使用，變更序號不變 */
     @Test
@@ -158,7 +158,7 @@ class LedgerWriterTest {
         assertEquals(initialSequence, handle.changes.sequence.value)
     }
 
-    // spectra-scenario: primary-store-switch / Writing while the shared database is closed
+    // spectra-scenario: shared-ledger-database / Writing while the shared database is closed
     /** 驗證資料庫關閉之後的寫入回報無法使用 */
     @Test
     fun write_資料庫已關閉_回報無法使用() = runTest {

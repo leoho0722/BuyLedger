@@ -84,7 +84,6 @@ class AppSessionResolutionTest {
 
     // spectra-scenario: honest-state-feedback / Recovery instruction is actionable
     /** 驗證需要確認的處置只顯示確認訊息，什麼都不執行 */
-    // spectra-scenario: persistence-failure-recovery / Activating the action only asks for confirmation
     @Test
     fun send_選擇需要確認的處置_只顯示確認訊息() = fixture.test {
         // Given
@@ -183,7 +182,7 @@ class AppSessionResolutionTest {
     }
 
     /** 驗證平台執行時丟出錯誤，停在處置畫面並顯示上一次失敗 */
-    // spectra-scenario: persistence-failure-recovery / Quarantine failure keeps the blocking state
+    // spectra-scenario: persistence-failure-recovery / The directory could not be moved
     @Test
     fun send_平台執行丟出錯誤_停在處置畫面並標記失敗() = fixture.test {
         // Given
@@ -222,7 +221,7 @@ class AppSessionResolutionTest {
     }
 
     /** 驗證鎖定時要解鎖的處置在驗證失敗時不執行，畫面維持並提示 */
-    // spectra-scenario: app-lock / A blocking screen while protection is on
+    // spectra-scenario: app-lock / Moving the ledger aside while protection is on
     @Test
     fun send_鎖定時驗證失敗_不執行並提示() = fixture.test(isProtected = true) {
         // Given

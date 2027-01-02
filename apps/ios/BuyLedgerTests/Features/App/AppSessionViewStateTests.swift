@@ -49,7 +49,7 @@ struct AppSessionViewStateTests {
         #expect(faults.events.isEmpty)
     }
 
-    // spectra-scenario: app-lock / A blocking screen while protection is on
+    // spectra-scenario: app-lock / Moving the ledger aside while protection is on
     /// 驗證鎖定時只有主內容會被鎖定畫面蓋住，阻擋畫面照常顯示；解鎖按鈕的名稱與失敗說明跟著鎖定狀態
     @Test("鎖定時蓋住主內容，不蓋住阻擋畫面")
     func init_鎖定中_只蓋住主內容() {

@@ -296,7 +296,7 @@ class LedgerFailureFlowTest {
         assertEquals(emptyList(), authenticator.requestedPurposes)
     }
 
-    // spectra-scenario: app-lock / A blocking screen while protection is on
+    // spectra-scenario: app-lock / Moving the ledger aside while protection is on
     /** 驗證 App 鎖定開啟時確認移開要先驗證，取消驗證時帳本留在原本的位置並說明 */
     @Test
     fun confirmMove_App鎖定開啟而且取消驗證_不移開帳本() {

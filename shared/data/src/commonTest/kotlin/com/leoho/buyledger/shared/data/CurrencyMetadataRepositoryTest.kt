@@ -35,6 +35,23 @@ class CurrencyMetadataRepositoryTest {
         assertEquals(Instant.fromEpochMilliseconds(1_001), repository.lastUpdatedAt().valueOrFail())
     }
 
+    // spectra-scenario: shared-ledger-database / Storing currency metadata
+    /** 驗證寫入快取時變更序號不變，讀取帳本的畫面不會因此重新讀取 */
+    @Test
+    fun replaceAll_寫入快取_變更序號不變() = runTest {
+        // Given
+        val handle = makeMemoryLedger().handle
+        val initialSequence = handle.changes.sequence.value
+
+        // When
+        CurrencyMetadataRepository(handle)
+            .replaceAll(codes("USD"), Instant.fromEpochMilliseconds(1))
+            .valueOrFail()
+
+        // Then
+        assertEquals(initialSequence, handle.changes.sequence.value)
+    }
+
     /**
      * 把幣別代碼轉成 [CurrencyCode]
      *
