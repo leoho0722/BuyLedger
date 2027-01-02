@@ -59,8 +59,11 @@ public class CampaignReminderQueue(
                 CampaignReminderOutcome(notice = request.failureNotice)
             }
             when {
-                outcome.notice != null -> holdNotice(outcome.notice, windowId, outcome.failureCode)
-                outcome.change != null -> hold(CampaignReminderResult.Changed(outcome.change), windowId)
+                outcome.notice != null ->
+                    holdNotice(outcome.notice, windowId, request.campaignId, outcome.failureCode)
+
+                outcome.change != null ->
+                    hold(CampaignReminderResult.Changed(request.campaignId, outcome.change), windowId)
             }
         }
     }
@@ -71,7 +74,12 @@ public class CampaignReminderQueue(
      * @param windowId 刪除開團的視窗
      */
     internal fun reportReminderRemovalFailure(windowId: String) {
-        holdNotice(CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED, windowId, failureCode = null)
+        holdNotice(
+            CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED,
+            windowId,
+            campaignId = null,
+            failureCode = null,
+        )
     }
 
     /**
@@ -103,18 +111,20 @@ public class CampaignReminderQueue(
      *
      * @param notice 要告知使用者的事
      * @param windowId 提出要求的視窗
+     * @param campaignId 哪一個開團的提醒；開團已經刪除時為 `null`
      * @param failureCode 資料讀寫失敗的代碼；沒有時為 `null`
      */
     private fun holdNotice(
         notice: CampaignNotice,
         windowId: String,
+        campaignId: String?,
         failureCode: String?,
     ) {
         // 清單建立之前行程就結束時不會再告知，留下紀錄
         if (board.value.windowIds.isEmpty() && !notice.isAccessNotice) {
             report(StoreFaultKind.LATE_COMMIT_FAILED, failureCode ?: notice.name)
         }
-        hold(CampaignReminderResult.NeedsNotice(notice), windowId)
+        hold(CampaignReminderResult.NeedsNotice(campaignId, notice), windowId)
     }
 
     /**
@@ -173,16 +183,18 @@ internal sealed interface CampaignReminderResult {
     /**
      * 有一步失敗，使用者要看過才關閉
      *
+     * @property campaignId 哪一個開團的提醒；開團已經刪除時為 `null`
      * @property notice 要告知使用者的事
      */
-    data class NeedsNotice(val notice: CampaignNotice) : CampaignReminderResult
+    data class NeedsNotice(val campaignId: String?, val notice: CampaignNotice) : CampaignReminderResult
 
     /**
      * 行事曆已改好，短暫提示
      *
+     * @property campaignId 哪一個開團的提醒
      * @property change 完成的改變
      */
-    data class Changed(val change: CampaignReminderChange) : CampaignReminderResult
+    data class Changed(val campaignId: String, val change: CampaignReminderChange) : CampaignReminderResult
 }
 
 /** 是否為沒有取得權限；什麼都沒有寫入，不算寫入失敗 */

@@ -102,7 +102,7 @@
 - **`OrderListState.isFilterResultPending` 是 `true` 時，平台不可以依 `rows` 收合訂單詳情**，等 `OrderListOutput.FiltersChanged` 送出再檢查：這時的列還是舊的內容，會把符合新條件的詳情關掉。整理失敗時它回到 `false`，不會送出通知。
 - **表單在存檔成功的同一個 `Commit` 內直接要求 `CampaignReminderQueue`，不經輸出與平台的 Coordinator**：表單可能在存檔途中關閉，關閉後輸出不會送出，提醒就不會建立。
   - 結果由要求的那個視窗的清單告知一次；那個視窗沒有清單時由其他視窗代收，都沒有時留到下一個清單建立。開團的三個 Store 因此都要帶同一個 `windowId`，帶錯時通知會出現在別的視窗。
-  - 提醒全部做完的結果放在清單的 `reminderFeedback`，不加進 `CampaignNotice`：它的每一種都以要按掉的視窗告知。平台等表單、確認框與通知都關閉才短暫顯示，顯示完再送 `ReminderFeedbackShown`；先送時，被蓋住的那一次使用者看不到。
+  - 提醒全部做完的結果放在清單的 `reminderFeedback`，不加進 `CampaignNotice`：它的每一種都以要按掉的對話框告知。平台等表單、確認框與通知都關閉才短暫顯示，顯示完再送 `ReminderFeedbackShown`；先送時，被蓋住的那一次使用者看不到。開團被刪除或之後的提醒失敗時由 reducer 收回，平台不自己判斷。
 - **建立、重建、移除開團的提醒事件與刪除開團，一律經 `CampaignReminderReconciler` 的 `reconcile` 與 `deleteCampaign`**：它們在整個 App 共用的 `CampaignReminderQueue` 內依開團逐一執行；繞過時兩個視窗會各建一個事件，而且只有一個事件的識別碼會留下，另一個再也移除不掉。
 - **畫面出現時送 `ScreenAppeared`，由 reducer 決定要不要讀取**：Store 建立時就開始讀取，會發出網路請求的畫面以 `hasAppeared` 略過第一次出現，否則開啟時送出兩次請求；只讀本機資料的畫面不必略過。
 - **輸入欄的文字以狀態為準，焦點與開關鍵盤由平台持有**：reducer 收到每次按鍵的完整文字，讀不懂時狀態不變；不把焦點放進狀態。唯一的例外是輸入中的自填金鑰，它只留在平台的畫面，儲存時才送出一次。

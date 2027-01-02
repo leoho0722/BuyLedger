@@ -841,7 +841,7 @@ class CampaignListStoreTest {
 
         // When / Then
         send(CampaignDeletionFailed(campaign.id)) { copy(notice = CampaignNotice.DELETE_FAILED) }
-        send(ReminderNoticeReceived(CampaignNotice.REMINDER_CREATION_FAILED)) {
+        send(ReminderNoticeReceived(campaign.id, CampaignNotice.REMINDER_CREATION_FAILED)) {
             copy(notice = CampaignNotice.REMINDER_CREATION_FAILED)
         }
         send(CampaignDeletionFinished(campaign.id, "A團", isEventRemoved = false)) {
@@ -855,19 +855,19 @@ class CampaignListStoreTest {
     fun send_提醒改好_提示到顯示完而且不取代說明() = testList {
         // Given
         loadLedger(listOf(campaign))
-        send(ReminderNoticeReceived(CampaignNotice.REMINDER_CREATION_FAILED)) {
+        send(ReminderNoticeReceived(campaign.id, CampaignNotice.REMINDER_CREATION_FAILED)) {
             copy(notice = CampaignNotice.REMINDER_CREATION_FAILED)
         }
 
         // When / Then
-        send(ReminderChangeReceived(CampaignReminderChange.UPDATED)) {
+        send(ReminderChangeReceived(campaign.id, CampaignReminderChange.UPDATED)) {
             copy(
                 reminderFeedback = CampaignReminderFeedback(1, CampaignReminderChange.UPDATED),
-                inputs = inputs.copy(reminderFeedbackCount = 1),
+                inputs = inputs.copy(reminderFeedbackCampaignId = campaign.id, reminderFeedbackCount = 1),
             )
         }
         send(CampaignListIntent.NoticeDismissed) { copy(notice = null) }
-        send(ReminderChangeReceived(CampaignReminderChange.UPDATED)) {
+        send(ReminderChangeReceived(campaign.id, CampaignReminderChange.UPDATED)) {
             copy(
                 reminderFeedback = CampaignReminderFeedback(2, CampaignReminderChange.UPDATED),
                 inputs = inputs.copy(reminderFeedbackCount = 2),
@@ -875,6 +875,96 @@ class CampaignListStoreTest {
         }
         send(CampaignListIntent.ReminderFeedbackShown(1))
         send(CampaignListIntent.ReminderFeedbackShown(2)) { copy(reminderFeedback = null) }
+    }
+
+    // spectra-scenario: campaign-calendar-reminder / A confirmation that is no longer true is withdrawn
+    /** 驗證清單確認刪除同一個開團時收回還沒顯示完的成功提示，別的開團的提示留著 */
+    @Test
+    fun send_確認刪除開團_只收回它的成功提示() = testList {
+        // Given
+        edits.removeResult = PersistenceResult.Success(CampaignRemoval("A團", eventIdentifier = null))
+        loadLedger(listOf(campaign))
+        send(ReminderChangeReceived("CMP-OTHER", CampaignReminderChange.ADDED)) {
+            copy(
+                reminderFeedback = CampaignReminderFeedback(1, CampaignReminderChange.ADDED),
+                inputs = inputs.copy(reminderFeedbackCampaignId = "CMP-OTHER", reminderFeedbackCount = 1),
+            )
+        }
+        requestDeletion()
+
+        // When / Then
+        send(CampaignListIntent.DeleteConfirmed) {
+            copy(deletionCandidate = null, inputs = inputs.copy(deletingIds = setOf(campaign.id)))
+        }
+        receive(CampaignDeletionFinished(campaign.id, "A團", isEventRemoved = true)) {
+            copy(inputs = inputs.copy(deletingIds = emptySet()))
+        }
+        expectOutputs(CampaignListOutput.CampaignDeleted("A團"))
+        send(ReminderChangeReceived(campaign.id, CampaignReminderChange.ADDED)) {
+            copy(
+                reminderFeedback = CampaignReminderFeedback(2, CampaignReminderChange.ADDED),
+                inputs = inputs.copy(reminderFeedbackCampaignId = campaign.id, reminderFeedbackCount = 2),
+            )
+        }
+        requestDeletion()
+        send(CampaignListIntent.DeleteConfirmed) {
+            copy(
+                deletionCandidate = null,
+                reminderFeedback = null,
+                inputs = inputs.copy(deletingIds = setOf(campaign.id)),
+            )
+        }
+        receive(CampaignDeletionFinished(campaign.id, "A團", isEventRemoved = true)) {
+            copy(inputs = inputs.copy(deletingIds = emptySet()))
+        }
+        expectOutputs(CampaignListOutput.CampaignDeleted("A團"))
+    }
+
+    /** 驗證同一個開團之後的提醒失敗時收回之前的成功提示，別的開團失敗時留著 */
+    @Test
+    fun send_之後的提醒失敗_只收回同一個開團的成功提示() = testList {
+        // Given
+        loadLedger(listOf(campaign))
+        send(ReminderChangeReceived(campaign.id, CampaignReminderChange.ADDED)) {
+            copy(
+                reminderFeedback = CampaignReminderFeedback(1, CampaignReminderChange.ADDED),
+                inputs = inputs.copy(reminderFeedbackCampaignId = campaign.id, reminderFeedbackCount = 1),
+            )
+        }
+
+        // When / Then
+        send(ReminderNoticeReceived("CMP-OTHER", CampaignNotice.REMINDER_CREATION_FAILED)) {
+            copy(notice = CampaignNotice.REMINDER_CREATION_FAILED)
+        }
+        send(ReminderNoticeReceived(campaign.id, CampaignNotice.REMINDER_CREATION_FAILED)) {
+            copy(reminderFeedback = null)
+        }
+    }
+
+    // spectra-scenario: campaign-calendar-reminder / A confirmation that is no longer true is withdrawn
+    /** 驗證開團從詳情或其他視窗刪除、帳本不再有它時收回成功提示，只是還沒讀到新開團時留著 */
+    @Test
+    fun reminder_開團從別處刪除_收回成功提示() = runTest {
+        // Given
+        val store = openStore(emptyList())
+        edits.campaigns = listOf(campaign)
+        reminderQueue.request(makeRequest(), TEST_WINDOW)
+        testScheduler.runCurrent()
+
+        // When
+        publishLedger(orderSource, campaignSource, emptyList(), emptyList())
+        testScheduler.runCurrent()
+        val beforeReading = store.state.value.reminderFeedback
+        publishLedger(orderSource, campaignSource, emptyList(), listOf(campaign))
+        testScheduler.runCurrent()
+        val afterReading = store.state.value.reminderFeedback
+        publishLedger(orderSource, campaignSource, emptyList(), emptyList())
+        testScheduler.runCurrent()
+
+        // Then
+        val feedback = CampaignReminderFeedback(1, CampaignReminderChange.ADDED)
+        assertEquals(listOf(feedback, feedback), listOf(beforeReading, afterReading))
+        assertNull(store.state.value.reminderFeedback)
     }
 
     /** 驗證詳情刪除開團後事件沒有移除成功時顯示通知 */
@@ -887,7 +977,7 @@ class CampaignListStoreTest {
         reminderQueue.reportReminderRemovalFailure(TEST_WINDOW)
 
         // Then
-        receive(ReminderNoticeReceived(CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED)) {
+        receive(ReminderNoticeReceived(campaignId = null, CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED)) {
             copy(notice = CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED)
         }
     }

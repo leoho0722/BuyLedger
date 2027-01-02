@@ -149,9 +149,9 @@ internal class CampaignListReducer(
             ),
         )
 
-        is ReminderNoticeReceived -> Next(state.copy(notice = intent.notice))
+        is ReminderNoticeReceived -> Next(withdrawingFeedback(state, intent.campaignId).copy(notice = intent.notice))
 
-        is ReminderChangeReceived -> Next(showingFeedback(state, intent.change))
+        is ReminderChangeReceived -> Next(showingFeedback(state, intent))
 
         is CampaignListIntent.ReminderFeedbackShown -> if (state.reminderFeedback?.sequence == intent.sequence) {
             Next(state.copy(reminderFeedback = null))
@@ -192,16 +192,45 @@ internal class CampaignListReducer(
      * 換上新的一次成功提示
      *
      * @param state 目前的狀態
-     * @param change 完成的改變
+     * @param intent 完成的改變與它的開團
      * @return 序號比上一次多一的提示
      */
-    private fun showingFeedback(state: CampaignListState, change: CampaignReminderChange): CampaignListState {
+    private fun showingFeedback(state: CampaignListState, intent: ReminderChangeReceived): CampaignListState {
         val sequence = state.inputs.reminderFeedbackCount + 1
         return state.copy(
-            reminderFeedback = CampaignReminderFeedback(sequence, change),
-            inputs = state.inputs.copy(reminderFeedbackCount = sequence),
+            reminderFeedback = CampaignReminderFeedback(sequence, intent.change),
+            inputs = state.inputs.copy(
+                reminderFeedbackCampaignId = intent.campaignId,
+                reminderFeedbackCount = sequence,
+            ),
         )
     }
+
+    /**
+     * 收回一個開團還沒顯示完的成功提示；確認框關閉後會再顯示，內容已經不對時要先收回
+     *
+     * @param state 目前的狀態
+     * @param campaignId 已經刪除或提醒沒有改好的開團；`null` 時不收回
+     * @return 提示屬於別的開團時不變
+     */
+    private fun withdrawingFeedback(state: CampaignListState, campaignId: String?): CampaignListState =
+        if (campaignId != null && campaignId == state.inputs.reminderFeedbackCampaignId) {
+            state.copy(reminderFeedback = null)
+        } else {
+            state
+        }
+
+    /**
+     * 剛剛從帳本消失的開團是成功提示的那一個時，它的識別碼；從詳情或其他視窗刪除時也看得出來
+     *
+     * @param state 收到新內容之前的狀態
+     * @param ledger 新的內容
+     * @return 開團還在，或之前就沒有讀到它時為 `null`
+     */
+    private fun deletedFeedbackCampaignId(state: CampaignListState, ledger: CampaignLedger): String? =
+        state.inputs.reminderFeedbackCampaignId?.takeIf { id ->
+            findCampaign(state, id) != null && ledger.campaigns.none { it.id == id }
+        }
 
     /**
      * 讀到開團；第一次讀到時評估自動停止收單，訂單讀取失敗也照常評估
@@ -211,7 +240,8 @@ internal class CampaignListReducer(
      * @return 重新計算清單
      */
     private fun receiveLedger(state: CampaignListState, ledger: CampaignLedger): ListNext {
-        val calculated = recalculate(state.copy(inputs = state.inputs.copy(ledger = ledger)))
+        val current = withdrawingFeedback(state, deletedFeedbackCampaignId(state, ledger))
+        val calculated = recalculate(current.copy(inputs = current.inputs.copy(ledger = ledger)))
         if (state.inputs.ledger != null) return calculated
         return Next(calculated.state, effects = calculated.effects + autoClose())
     }
@@ -373,7 +403,8 @@ internal class CampaignListReducer(
         val candidate = state.deletionCandidate ?: return Next(state)
         val deletingIds = state.inputs.deletingIds + candidate.campaignId
         return Next(
-            state.copy(deletionCandidate = null, inputs = state.inputs.copy(deletingIds = deletingIds)),
+            withdrawingFeedback(state, candidate.campaignId)
+                .copy(deletionCandidate = null, inputs = state.inputs.copy(deletingIds = deletingIds)),
             effects = listOf(removeCampaign(candidate)),
         )
     }
@@ -435,8 +466,8 @@ internal class CampaignListReducer(
         reminderQueue.receiveResults(windowId) { result ->
             emit(
                 when (result) {
-                    is CampaignReminderResult.NeedsNotice -> ReminderNoticeReceived(result.notice)
-                    is CampaignReminderResult.Changed -> ReminderChangeReceived(result.change)
+                    is CampaignReminderResult.NeedsNotice -> ReminderNoticeReceived(result.campaignId, result.notice)
+                    is CampaignReminderResult.Changed -> ReminderChangeReceived(result.campaignId, result.change)
                 },
             )
         }
