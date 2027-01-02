@@ -337,7 +337,7 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 
 ### 操作
 
-寫著「尚未演練」的步驟是依設計寫成的，還沒有實際執行過。其餘的都在測試環境執行過，正式環境只做過第一次的核准與部署，以及部署後以 App 查詢匯率。停用舊的 Key 在兩個環境都還沒有實際做過。
+寫著「尚未演練」的步驟是依設計寫成的，還沒有實際執行過。其餘的都在測試環境執行過，正式環境只做過第一次的核准與部署，以及部署後以 App 查詢匯率、產生 AI 摘要，並確認用量記在正式環境的工作區。停用舊的 Key 在兩個環境都還沒有實際做過。
 
 **同一時間只有一個正式部署在等待核准**：它會擋住較新的部署與回復，所以要部署別的版本時，先拒絕 (Reject) 或取消舊的那一個。沒有處理的核准在 30 天後失敗。
 
@@ -362,7 +362,7 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 先確認還有沒有 App 直接使用這把 Key：
 
 - **改用後端的 App 不含 Key**，後端換成新的之後不受影響。
-- **3.0.0 (427) 與更早的 iOS App 內建同一把 Key**，停用之後立刻失去匯率與幣別清單。這些版本在 TestFlight 已設為過期，停用時不必等它們；之後要重新上傳 2.7.0 時 (見 [`apps/ios/README.md`](../ios/README.md) 的「回退用的 build」)，改填新的 Key。
+- **內建這把 Key 的舊版 iOS App 都已經不存在**，停用時不必等它們。
 
 #### 撤換 ExchangeRate-API Key (尚未演練)
 
@@ -380,7 +380,7 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 
 #### ExchangeRate-API Key 疑似外洩 (尚未演練)
 
-先停用舊的 Key，再依上面的步驟換新，不必等新的通過驗證。期間後端沿用已存的匯率，改用後端的 App 不受影響。內建同一把 Key 的舊版 App 都已過期，不必處理。
+先停用舊的 Key，再依上面的步驟換新，不必等新的通過驗證。期間後端沿用已存的匯率，改用後端的 App 不受影響。內建同一把 Key 的舊版 App 都已經不存在，不必處理。
 
 #### AI 摘要的 token 疑似外洩
 
@@ -480,7 +480,7 @@ aws cloudformation wait stack-delete-complete --region ap-northeast-1 --stack-na
 
 以已安裝的 App 開啟「更多」分頁的「匯率」，確認顯示更新時間。正式環境的實測不帶 token，看不出 App 的請求能不能通過驗證。
 
-第一次產生 AI 摘要之後，在 Anthropic 確認用量記在正式環境的工作區 (尚未確認)。
+第一次產生 AI 摘要之後，在 Anthropic 確認用量記在正式環境的工作區。
 
 ### 常見的失敗
 

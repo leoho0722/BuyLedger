@@ -36,9 +36,11 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 
 本檔只放**跨平台通用規範**；各平台與 shared 模組的技術棧硬規則與隱性 gotcha 一律放該目錄的 `CLAUDE.md`，不在本檔重複。
 
+**改到或審查下列範圍前，先讀 [`docs/SECURITY.md`](docs/SECURITY.md) (安全原則、不能信任的來源與已接受的風險)**：後端與憑證、AI 摘要、帳本保護、照片與備份、送到第三方的資料與同意、CI 與部署、發佈流程。
+
 ## Monorepo 佈局
 
-- **可部署單元放 `apps/<platform>/`，跨平台共享內容放 `shared/`**；`openspec/`、`assets/` 與管轄所有平台的 `.github/` (CI workflow，見 `.github/workflows/ci.yml`) 留在根目錄，不依平台分拆。
+- **可部署單元放 `apps/<platform>/`，跨平台共享內容放 `shared/`**；`openspec/`、`docs/`、`assets/` 與管轄所有平台的 `.github/` (CI workflow，見 `.github/workflows/ci.yml`) 留在根目錄，不依平台分拆。
 - **不留 stub**：新平台動工時才建立目錄；repo 不放空目錄或占位檔，文件與設定中的路徑引用須與實際佈局一致。
 - **新平台動工第一件事是建立該平台目錄的 `CLAUDE.md`**。
 
@@ -153,6 +155,7 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 | 新的硬規則、gotcha、慣例 (踩到的雷、不可違反的限制) | 對應層級的 `CLAUDE.md` 或 `.claude/rules/` (通用 → root；平台或 shared 模組專屬 → 該目錄；只涉特定子目錄 → 規則檔) |
 | 技術棧、外部服務、API key 或環境設定變動 | 平台 `README.md` 的技術棧／開發環境設定 (含 `Config.example.xcconfig` 等範本檔) |
 | 目錄結構、feature 模組、build / test 指令變動 | 平台 `README.md` 的專案結構／Build & Run；跨平台佈局變動另須 root `README.md` |
+| 外部來源、第三方服務、憑證、公開路由或送出的資料變動 | `docs/SECURITY.md` |
 | 讓既有規則或描述失效的行為改變 | 刪除或改寫過時內容：與現況矛盾的文件比缺文件更糟 |
 
 歸屬依受眾分工：`CLAUDE.md` 收 AI 協作硬規則，`README.md` 收人類開發指南。
