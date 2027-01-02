@@ -19,8 +19,8 @@
 
 ## 技術棧 gotcha
 
-- **`SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated`，不改成 `MainActor`**：`MainActor` 會讓 SwiftData `@Model` 與 `@ModelActor` 編不過；需要主執行緒的型別個別標 `@MainActor`。
-- **Apple 原生框架 (SwiftUI、SwiftData、Swift Charts、Xcode 工具鏈) 另查 Xcode 27 MCP 的 `DocumentationSearch`**：與其他文件矛盾時以建置或實測判定，判不出來才列出差異問使用者。
+- **`SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated`，不改成 `MainActor`**：背景執行的程式 (金額計算、讀寫與網路) 會全部改到主執行緒；需要主執行緒的型別個別標 `@MainActor`。
+- **Apple 原生框架 (SwiftUI、Swift Charts、Xcode 工具鏈) 另查 Xcode 27 MCP 的 `DocumentationSearch`**：與其他文件矛盾時以建置或實測判定，判不出來才列出差異問使用者。
 
 ## 建置與開發指令
 
@@ -134,7 +134,7 @@
 ### 錯誤與診斷訊息
 
 - **自訂錯誤型別帶底層失敗的 case 宣告 `underlying: any Error & Sendable`** (`underlying` 與不遵循 `Equatable` 依 kit)：純分類 case (如 `APIError.http(statusCode:)`) 維持原形狀。
-  - 框架錯誤 (SwiftData、Foundation、EventKit、URL loading、`DecodingError`) 一律 `error as NSError` 橋接：typed catch 拿到的是 `any Error`，`as NSError` 是唯一無條件成立且保留 domain、code、userInfo 的轉換。
+  - 框架錯誤 (Foundation、EventKit、URL loading、`DecodingError`) 一律 `error as NSError` 橋接：typed catch 拿到的是 `any Error`，`as NSError` 是唯一無條件成立且保留 domain、code、userInfo 的轉換。
   - App 自己定義的錯誤原樣承載、不橋接 (如 `RecordDecodingError`)：橋接會把結構化欄位壓成字串，呼叫端與測試就無法 pattern-match。
   - App 自己判斷出的狀況不偽造 `NSURLErrorDomain` 等框架 domain，需要可辨識的診斷碼時用自有 domain (如 `com.leoho.BuyLedger.networking`)。
 
@@ -153,27 +153,19 @@
 - **Client 與 Store 只提供技術操作**：`HTTPClient` 負責 HTTP 傳輸，`UserDefaultsStore` 只讀寫偏好值，`AppConfigurationStore` 只讀取並正規化 Info.plist 設定；設定 key 與快照組裝留在 `SettingsService` (和 `shared/` 的 `PreferencesCodec` 讀寫同一份內容，key 與格式要一起改，`preferences-cases` 案例檔比對兩邊)，設定的名稱留在使用端 (後端主機名稱是 `BackendClient.ConfigurationKey.host`)。
   - 只有會失敗的操作才用 typed throws，不為符合型別樣板加 `throws` (如 `UserDefaultsStore`、`AppConfigurationStore`、`SettingsService.load`／`save`)。
 - **Feature 專屬 Service 只被所屬 Feature 引用**：每個畫面的共用 Store 自己讀取需要的帳本內容，不為了資料取用其他 Feature 的 Service。
+  - 由 `BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipScanTests.swift` 掃描 production 程式碼守門；`Core/` 的共用 Service 與 `App/` 組合根 (含 `App/Testing/`) 不受限。
 - **帳本的讀寫由 `shared/` 的 repository 負責，Feature 不新增以資料庫為下層的 Service**：同一筆資料只有一個寫入的地方，同一次交易要同時改主檔與訂單的規則也只寫在那裡。
-  - `Features/<Feature>/Data/Legacy…Reader` 只在匯入前後讀取 SwiftData 供比對，不寫入。
-  - 以上由 `BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipScanTests.swift` 掃描 production 程式碼守門；`Core/` 的共用 Service 與 `App/` 組合根 (含 `App/Testing/`) 不受限。
 
-### SwiftData 容器與範例資料
+### 帳本的資料庫與範例資料
 
-- **Production 的 SwiftData 容器在同一 process 最多建立一個，需要匯入時才建立**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。App 的啟動不再開啟它，也不組裝遷移引擎。
+- **App 與測試都不匯入 SwiftData** (`DependencyConventionScanTests` 守門)：帳本只由共用模組保存，第二份資料庫會和它不一致。
 - **正式 App 不載入範例資料**，首次啟動是真正的空狀態；`SampleLedger().orders`、`FXRateSnapshot.sample` 只用於 Preview 與測試。
-  - Preview 的記憶體 Database 只 seed 一次 `SampleLedger()` 的 `orders` 與 `currencyCodes`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 寫在型別的主檔，以 `#if DEBUG` 包住。
+  - Preview 不開啟資料庫，也不發網路請求；`previewValue` 寫在型別的主檔，以 `#if DEBUG` 包住。
 
 ### 帳本的開啟與移開
 
 - **開啟、建立與移開帳本只由 `LedgerLaunchPreparer` 做**，它只由 `AppLaunchConfigurator.makeLaunchPreparer` 建立一次 (`LaunchOwnershipScanTests` 守門)：使用中的帳本被建立或移開時，會遺失寫入的內容。
-
-### 資料遷移 (SwiftData → 共用資料庫)
-
-- **以哪一個資料庫為主只由遷移狀態檔決定**，不加 App 內的開關或遠端設定：在執行中改變，進行中的寫入會寫到已經不是主要來源的一邊。
-- **切換到共用資料庫之後，不得自動清空、移開或重建它**：它是唯一最新的一份。只有使用者在阻擋畫面選擇並確認之後才移開，檔案仍保留。
-- **退役的 SwiftData 不自動匯入、不刪除**：它只到停止寫回時為止 (狀態檔的 `legacyDataThrough`)，自動匯入會讓舊資料看起來像目前的帳本。要再匯入一次只能由使用者在復原畫面選擇，畫面要寫出資料截止的日期。
-- **每次出 build 之前以之前的 build 演練換回與再升級**，步驟見 `README.md` 的「換回之前的 build」：它們的程式碼不會再改，只在目前的程式碼模擬驗不到讀不讀得懂新的檔案。
-- **對遷移的操作一律以 `MigrationService.send` 交給 `MigrationEngine`**，不直接呼叫匯入、移開共用資料庫或搬移檔案的程式：引擎一次只執行一項請求，同時執行兩項會互相改掉對方正在使用的檔案。其他規則見 `ios-data-migration.md`。
+- **不得自動清空、移開或重建帳本**：它是唯一的一份。只有使用者在帳本失敗畫面選擇並確認之後才移開，檔案仍保留。
 
 ### 時間、地區與識別碼
 

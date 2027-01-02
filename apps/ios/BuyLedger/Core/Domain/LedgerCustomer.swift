@@ -6,7 +6,7 @@
 //
 
 /// 訂單中的客戶資料
-struct LedgerCustomer: Codable, Equatable, Sendable {
+struct LedgerCustomer: Equatable, Sendable {
 
     // MARK: - Properties
 

@@ -397,14 +397,12 @@ private extension OrderEditPhotoImportTests {
     ///
     /// - Parameter environment: 共用物件
     /// - Returns: 遺失照片的雜湊，每筆引用一個
-    /// - Throws: 讀取資料庫或檢查照片失敗時丟出 `SharedLedgerError`
+    /// - Throws: 讀取資料庫或檢查照片失敗時丟出錯誤
     func missingPhotoHashes(
         in environment: KotlinReference<SharedEnvironment>
-    ) async throws(SharedLedgerError) -> [String] {
-        let reader = SharedLedgerReader(
-            inspector: KotlinReference(environment.object.ledgerInspector())
-        )
-        return try await reader.damagedPhotos(in: try await reader.takeSnapshot()).map(\.sha256)
+    ) async throws -> [String] {
+        let reader = SharedLedgerSnapshotReader(environment: environment)
+        return try await reader.missingPhotoHashes(in: try await reader.takeSnapshot())
     }
 }
 

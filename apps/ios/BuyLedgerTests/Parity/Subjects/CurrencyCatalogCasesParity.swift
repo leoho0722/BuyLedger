@@ -345,7 +345,7 @@ private extension CurrencyCatalogCasesParity {
     /// - Throws: 開啟資料庫或執行指令失敗時丟出錯誤
     func execute(_ statement: String, in directory: TemporaryLedgerDirectory) throws {
         try SQLiteTestDatabase(
-            url: directory.locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
+            url: directory.locations.databaseDirectory.appending(path: "BuyLedger-shared.db")
         ).execute(statement)
     }
 }

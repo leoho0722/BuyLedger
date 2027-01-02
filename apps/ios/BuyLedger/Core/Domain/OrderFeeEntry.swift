@@ -8,7 +8,7 @@
 import Foundation
 
 /// 訂單上的一筆費用快照，帶入當下的完整設定，計算時不回頭讀取主檔
-struct OrderFeeEntry: Codable, Equatable, Sendable {
+struct OrderFeeEntry: Equatable, Sendable {
 
     // MARK: - Properties
 

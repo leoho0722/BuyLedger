@@ -50,7 +50,7 @@ struct AppPlatform: Sendable {
     /// 啟動時設定 Firebase 與 App Check
     var firebaseSetupClient: FirebaseSetupClient
 
-    /// 啟用遙測並送出資料遷移的摘要
+    /// 依使用者的同意開關遙測
     var telemetryService: TelemetryService
 
     /// 記錄啟動時的診斷訊息

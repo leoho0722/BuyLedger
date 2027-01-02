@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/10/16.
 //
 
-/// 唯讀掃描原始碼，收集服務宣告並執行服務擁有權的兩條守門規則
+/// 唯讀掃描原始碼，收集服務宣告並執行服務擁有權的守門規則
 struct ServiceOwnershipScanner {
 
     // MARK: - Properties
@@ -41,9 +41,9 @@ struct ServiceOwnershipScanner {
 
 extension ServiceOwnershipScanner {
 
-    /// 收集服務並檢查擁有權與資料庫服務數量
+    /// 收集服務並檢查擁有權
     ///
-    /// - Returns: 服務清單與兩條規則的違規
+    /// - Returns: 服務清單與跨功能引用
     /// - Throws: 沒有適用的服務宣告時丟出 `noServiceDeclarations`
     func scan() throws(ServiceOwnershipModels.ScanError) -> ServiceOwnershipModels.ScanResult {
         let rules = ServiceOwnershipRules(files: sources)
@@ -53,8 +53,7 @@ extension ServiceOwnershipScanner {
         }
         return ServiceOwnershipModels.ScanResult(
             services: services,
-            foreignReferences: rules.foreignReferences(to: services),
-            duplicateDatabaseServices: rules.duplicateDatabaseServices(in: services)
+            foreignReferences: rules.foreignReferences(to: services)
         )
     }
 }

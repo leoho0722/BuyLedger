@@ -10,13 +10,13 @@ import Foundation
 
 @testable import BuyLedger
 
-/// 一個測試自己的暫存目錄，放共用資料庫與其他遷移檔案
+/// 一個測試自己的暫存目錄，放帳本與啟動準備的檔案
 struct TemporaryLedgerDirectory {
 
     // MARK: - Properties
 
-    /// 各遷移檔案在暫存目錄裡的位置
-    let locations: MigrationFileLocations
+    /// 各檔案在暫存目錄裡的位置
+    let locations: LaunchFileLocations
 
     // MARK: - Init
 
@@ -24,7 +24,7 @@ struct TemporaryLedgerDirectory {
     ///
     /// - Throws: 目錄建立失敗時丟出錯誤
     init() throws {
-        locations = MigrationFileLocations(
+        locations = LaunchFileLocations(
             rootDirectory: .temporaryDirectory.appending(path: "ledger-\(UUID().uuidString)")
         )
         try FileManager.default.createDirectory(
@@ -44,7 +44,7 @@ extension TemporaryLedgerDirectory {
     /// - Returns: 傳給 `makeSharedEnvironment` 的設定
     func configuration(clockEpochMillis: Int64? = nil) -> SharedConfiguration {
         SharedConfiguration(
-            databaseDirectory: locations.sharedDatabaseDirectory.path,
+            databaseDirectory: locations.databaseDirectory.path,
             photosDirectory: locations.photosDirectory.path,
             clockEpochMillis: clockEpochMillis,
             allowsCustomAIModels: false

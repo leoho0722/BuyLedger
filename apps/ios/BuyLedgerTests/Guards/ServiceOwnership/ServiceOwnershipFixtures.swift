@@ -21,20 +21,15 @@ extension ServiceOwnershipFixtures {
         [
             serviceSource(
                 path: "Features/Orders/Data/OrderService.swift",
-                typeName: "OrderService",
-                implementation: """
-                static func swiftData(database: any BuyLedgerDatabaseProtocol) -> Self { Self() }
-                """
+                typeName: "OrderService"
             ),
             serviceSource(
                 path: "Features/Lookups/Data/LookupService.swift",
-                typeName: "LookupService",
-                implementation: "init(database: any BuyLedgerDatabaseProtocol) { self.init() }"
+                typeName: "LookupService"
             ),
             serviceSource(
                 path: "Core/Currency/CurrencyMetadataService.swift",
-                typeName: "CurrencyMetadataService",
-                implementation: "init(database: BuyLedgerDatabase) { self.init() }"
+                typeName: "CurrencyMetadataService"
             ),
             serviceSource(
                 path: "Core/Telemetry/TelemetryService.swift",
@@ -48,21 +43,13 @@ extension ServiceOwnershipFixtures {
     /// - Parameters:
     ///   - path: 宣告所在的相對路徑
     ///   - typeName: 服務型別名稱
-    ///   - implementation: 放進服務擴充的正式實作或非程式碼片段
-    /// - Returns: 含型別宣告與正式實作的測試原始碼
-    func serviceSource(
-        path: String,
-        typeName: String,
-        implementation: String = ""
-    ) -> ServiceOwnershipModels.SourceFile {
+    /// - Returns: 含型別宣告的測試原始碼
+    func serviceSource(path: String, typeName: String) -> ServiceOwnershipModels.SourceFile {
         ServiceOwnershipModels.SourceFile(
             path: path,
             contents: """
             struct \(typeName): Sendable {
                 var run: @Sendable () -> Void = {}
-            }
-            extension \(typeName) {
-                \(implementation)
             }
             """
         )

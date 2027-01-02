@@ -55,19 +55,19 @@ extension DependencyConventionFileChecker {
                 violations: featureBoundaryViolations(for: subrules)
             )
 
-        case .sharedContainer:
+        case .swiftData:
             return DependencyFileScanResult(
                 applicableSubrules: [],
-                violations: sharedContainerViolations()
+                violations: swiftDataViolations()
             )
 
-        case .appModelContainer:
+        case .sharedInstance:
             guard file.sourceTree == .production else {
                 return nil
             }
             return DependencyFileScanResult(
                 applicableSubrules: [],
-                violations: appModelContainerViolations()
+                violations: sharedInstanceViolations()
             )
 
         case .systemValue:
@@ -174,31 +174,14 @@ private extension DependencyConventionFileChecker {
         var violations: [DependencyScanViolation] = []
 
         if subrules.contains(.featureOutsideData) {
-            let typePattern = #"\b(?:Preview)?(?:BuyLedgerDatabase|HTTPClient|UserDefaultsStore|AppConfigurationStore)(?:Protocol)?\b"#
+            let typePattern = #"\b(?:Preview)?(?:LaunchLedger|(?:Shared)?CurrencyCache|HTTPClient|UserDefaultsStore|AppConfigurationStore)(?:Protocol)?\b"#
             for match in SwiftSourceMatching().matches(typePattern, in: source) {
                 violations.append(
                     violation(
                         range: match.range,
-                        reason: "Feature 不得直接使用 Database、Client 或 Store"
+                        reason: "Feature 不得直接使用資料庫、Client 或 Store"
                     )
                 )
-            }
-
-            let swiftDataPatterns = [
-                #"\b(?:ModelContext|ModelContainer)\b"#,
-                #"@Environment\s*\(\s*\\\.modelContext\b"#,
-                #"\.modelContainer\s*\("#,
-                #"@Query\b"#,
-            ]
-            for pattern in swiftDataPatterns {
-                for match in SwiftSourceMatching().matches(pattern, in: source) {
-                    violations.append(
-                        violation(
-                            range: match.range,
-                            reason: "Feature 不得直接使用 SwiftData context 或 container"
-                        )
-                    )
-                }
             }
         }
 
@@ -218,34 +201,23 @@ private extension DependencyConventionFileChecker {
         return violations
     }
 
-    /// 找出讀取 `PersistenceContainer.shared` 的位置，以及 App 程式碼中宣告 `shared` 靜態屬性的位置
+    /// 找出匯入 SwiftData 的位置，包含只匯入其中一個型別與 SwiftUI 的附加模組
     ///
-    /// - Returns: 讀取 `PersistenceContainer.shared` 或宣告 `shared` 靜態屬性的違規
-    func sharedContainerViolations() -> [DependencyScanViolation] {
-        let referencePattern = #"\bPersistenceContainer\s*\.\s*shared\b"#
-        var violations = SwiftSourceMatching().matches(referencePattern, in: source).map {
-            violation(range: $0.range, reason: "不得讀取 PersistenceContainer.shared")
+    /// - Returns: 匯入 SwiftData 的違規
+    func swiftDataViolations() -> [DependencyScanViolation] {
+        let pattern = #"\bimport\s+(?:(?:struct|class|enum|protocol|typealias|func|let|var)\s+)?(?:SwiftData|_SwiftData_\w+)\b"#
+        return SwiftSourceMatching().matches(pattern, in: source).map {
+            violation(range: $0.range, reason: "不得匯入 SwiftData，帳本只由共用模組保存")
         }
-
-        guard file.sourceTree == .production else {
-            return violations
-        }
-        let declarationPattern = #"\b(?:(?:nonisolated(?:\([^)]*\))?|private(?:\(set\))?|fileprivate|internal|public|package)\s+)*static\s+(?:(?:nonisolated(?:\([^)]*\))?|private(?:\(set\))?|fileprivate|internal|public|package)\s+)*(?:let|var)\s+shared\b"#
-        for match in SwiftSourceMatching().matches(declarationPattern, in: source) {
-            violations.append(
-                violation(range: match.range, reason: "App 程式碼不得宣告 shared 靜態屬性")
-            )
-        }
-        return violations
     }
 
-    /// 找出 App target 中附掛 SwiftData model container 的呼叫
+    /// 找出 App 程式碼中宣告 `shared` 靜態屬性的位置
     ///
-    /// - Returns: App target 中附掛 model container 的違規
-    func appModelContainerViolations() -> [DependencyScanViolation] {
-        let pattern = #"\.modelContainer\s*\("#
+    /// - Returns: 宣告 `shared` 靜態屬性的違規
+    func sharedInstanceViolations() -> [DependencyScanViolation] {
+        let pattern = #"\b(?:(?:nonisolated(?:\([^)]*\))?|private(?:\(set\))?|fileprivate|internal|public|package)\s+)*static\s+(?:(?:nonisolated(?:\([^)]*\))?|private(?:\(set\))?|fileprivate|internal|public|package)\s+)*(?:let|var)\s+shared\b"#
         return SwiftSourceMatching().matches(pattern, in: source).map {
-            violation(range: $0.range, reason: "App target 不得出現 `.modelContainer(`")
+            violation(range: $0.range, reason: "App 程式碼不得宣告 shared 靜態屬性")
         }
     }
 

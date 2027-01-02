@@ -167,6 +167,6 @@ private extension LedgerLaunchBridgeTests {
     /// - Parameter directory: 放帳本的暫存目錄
     /// - Returns: 檔案的位置
     func databaseURL(in directory: TemporaryLedgerDirectory) -> URL {
-        directory.locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
+        directory.locations.databaseDirectory.appending(path: "BuyLedger-shared.db")
     }
 }

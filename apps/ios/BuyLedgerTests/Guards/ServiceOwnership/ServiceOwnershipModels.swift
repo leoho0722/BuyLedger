@@ -35,12 +35,9 @@ extension ServiceOwnershipModels {
 
         /// 擁有服務的功能名稱，共用服務為 `nil`
         let owner: String?
-
-        /// 是否以資料庫為下層，即宣告檔或同一個服務的擴充檔使用資料庫型別
-        let isDatabaseBacked: Bool
     }
 
-    /// 服務宣告清單與兩條守門規則的結果
+    /// 服務宣告清單與守門規則的結果
     struct ScanResult: Sendable {
 
         /// 收集到的服務宣告，依檔案與型別名稱排序
@@ -48,9 +45,6 @@ extension ServiceOwnershipModels {
 
         /// 跨功能服務引用，依檔案與行號排序
         let foreignReferences: [ReferenceViolation]
-
-        /// 同一功能的重複資料庫服務，依功能名稱排序
-        let duplicateDatabaseServices: [DatabaseViolation]
     }
 
     /// 跨功能服務引用的診斷內容
@@ -66,16 +60,6 @@ extension ServiceOwnershipModels {
         let service: String
     }
 
-    /// 同一功能存在多個資料庫服務的診斷內容
-    struct DatabaseViolation: Equatable, Sendable {
-
-        /// 擁有重複資料庫服務的功能
-        let feature: String
-
-        /// 去重並排序後的服務型別名稱
-        let services: [String]
-    }
-
     /// 引用規則的片段輸入與字面值預期
     struct ReferenceCase: Sendable {
 
@@ -84,16 +68,6 @@ extension ServiceOwnershipModels {
 
         /// 預期的檔案、行號與服務型別名稱
         let expected: [ReferenceViolation]
-    }
-
-    /// 資料庫服務數量規則的片段輸入與字面值預期
-    struct DatabaseCase: Sendable {
-
-        /// 同時掃描的服務宣告檔
-        let files: [SourceFile]
-
-        /// 預期的功能與重複服務名稱
-        let expected: [DatabaseViolation]
     }
 
     /// 沒有可檢查的服務宣告時的掃描錯誤

@@ -75,7 +75,7 @@ extension SharedTestLedger {
         try await createLedger(in: environment)
         if let rejectedInsertTarget {
             try SQLiteTestDatabase(
-                url: directory.locations.sharedDatabaseDirectory
+                url: directory.locations.databaseDirectory
                     .appending(path: "BuyLedger-shared.db")
             ).execute(
                 """

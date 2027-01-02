@@ -146,16 +146,17 @@ extension CurrencyMetadataService {
 
 extension CurrencyMetadataService {
 
-    /// Preview 使用只存在記憶體的資料庫，讀取預先放入、不會過期的範例幣別
+    /// Preview 使用的替身，回傳依代碼排序的範例幣別，不重新抓取也不發出請求
     static var previewValue: Self {
         assert(
             RuntimeEnvironment().allowsPreviewStub,
             "CurrencyMetadataService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(
-            cache: SwiftDataCurrencyCache(database: BuyLedgerDatabase.previewValue),
-            backend: .previewValue,
-            now: { .distantPast }
+            fetchCodes: {
+                SampleLedger().currencyCodes.sorted { $0.rawValue < $1.rawValue }
+            },
+            refreshIfStale: { _ in false }
         )
     }
 }

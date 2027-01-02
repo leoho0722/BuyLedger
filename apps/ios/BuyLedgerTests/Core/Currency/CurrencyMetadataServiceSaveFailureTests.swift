@@ -14,6 +14,7 @@ import Testing
 /// `CurrencyMetadataService` 的單元測試，涵蓋快取寫入失敗
 struct CurrencyMetadataServiceSaveFailureTests {
 
+    // spectra-scenario: persistence-error-contract / A write failure is classified as a save failure
     // spectra-scenario: persistence-error-contract / A cache failure is not classified as an API failure
     // spectra-scenario: persistence-error-contract / A cache failure is not classified as an API failure / Cache save failure
     // spectra-scenario: persistence-error-contract / A combined service exposes its complete error union
@@ -60,13 +61,12 @@ struct CurrencyMetadataServiceSaveFailureTests {
         case .persistence(.storage(.saveFailed(let underlying))):
             actualUnderlying = underlying
 
-        case .persistence(.storage(.fetchFailed)), .persistence(.emptyCodeList), .api,
-                .persistence(.storage(.containerCreationFailed)):
+        case .persistence(.storage(.fetchFailed)), .persistence(.emptyCodeList), .api:
             actualUnderlying = nil
         }
         let underlying = try #require(actualUnderlying as? SharedLedgerError)
         let remainingCodes = try await service.fetchCodes()
-        #expect(!underlying.isOutcomeUnknown)
+        #expect(underlying != .interrupted)
         #expect(httpClient.dataCallCount == 1)
         #expect(remainingCodes == [CurrencyCode(rawValue: "TWD"), .usd])
         try await environment.object.close()
@@ -84,7 +84,7 @@ private extension CurrencyMetadataServiceSaveFailureTests {
     /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
     func rejectCurrencies(in directory: TemporaryLedgerDirectory) throws {
         try SQLiteTestDatabase(
-            url: directory.locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
+            url: directory.locations.databaseDirectory.appending(path: "BuyLedger-shared.db")
         ).execute(
             """
             CREATE TRIGGER rejectCurrencies BEFORE INSERT ON CurrencyMetadata

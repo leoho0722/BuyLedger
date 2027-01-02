@@ -68,7 +68,7 @@ extension DependencyConventionScanner {
         case .featureBoundary:
             requiredSubrules = [.featureOutsideData, .serviceFile]
 
-        case .removedFramework, .sharedContainer, .appModelContainer, .systemValue:
+        case .removedFramework, .swiftData, .sharedInstance, .systemValue:
             requiredSubrules = []
         }
 

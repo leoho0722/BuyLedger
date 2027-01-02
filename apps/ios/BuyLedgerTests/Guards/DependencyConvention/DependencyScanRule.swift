@@ -14,11 +14,11 @@ enum DependencyScanRule: CaseIterable, Sendable {
     /// 限制 Feature 與 Service 的依賴邊界
     case featureBoundary
 
-    /// 禁止讀取 `PersistenceContainer.shared`；App 也不得宣告 `shared` 靜態屬性
-    case sharedContainer
+    /// 禁止 App 與測試匯入 SwiftData
+    case swiftData
 
-    /// 禁止 App target 附掛 SwiftData model container
-    case appModelContainer
+    /// 禁止 App 宣告 `shared` 靜態屬性
+    case sharedInstance
 
     /// 組裝根以外不得讀取系統的時間、曆法、時區、語系、時鐘與隨機識別碼
     case systemValue

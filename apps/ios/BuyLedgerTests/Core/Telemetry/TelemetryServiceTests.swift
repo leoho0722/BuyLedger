@@ -85,23 +85,19 @@ extension TelemetryServiceTests {
 extension TelemetryServiceTests {
 
     // spectra-scenario: telemetry-transparency / Nothing is recorded without consent
-    /// 驗證沒有在收集時，資料遷移的摘要與啟動診斷都不記錄
+    /// 驗證沒有在收集時，不記錄啟動診斷
     ///
     /// - Parameter isEnabled: Crashlytics 目前是否收集
-    @Test("沒有在收集時不記錄摘要與診斷訊息", arguments: [true, false])
+    @Test("沒有在收集時不記錄診斷訊息", arguments: [true, false])
     func record_依收集的開關_決定是否記錄(isEnabled: Bool) {
         // Given
         let client = makeRecordingClient(isCrashCollectionEnabled: isEnabled)
-        let summary = MigrationSummary.switched(
-            MigrationSwitchSummary(failure: nil, recordCounts: [:], duration: 1)
-        )
 
         // When
-        TelemetryService(client: client).recordMigrationSummary(summary)
         CrashDiagnosticsClient(client: client).record("打不開")
 
         // Then
-        let expected = isEnabled ? ["錯誤 BuyLedger.\(summary.groupName)", "訊息 打不開"] : []
+        let expected = isEnabled ? ["訊息 打不開"] : []
         #expect(log.events == expected)
     }
 }
@@ -124,7 +120,6 @@ private extension TelemetryServiceTests {
             deleteUnsentCrashReports: { log.append("刪除當機紀錄") },
             removeStoredCrashSettings: { log.append("刪除保存的開關") },
             removeQueuedRecords: { log.append("刪除佇列") },
-            recordCrashError: { log.append("錯誤 \(($0 as NSError).domain)") },
             logCrashMessage: { log.append("訊息 \($0)") }
         )
     }

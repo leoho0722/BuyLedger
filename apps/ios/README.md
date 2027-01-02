@@ -672,7 +672,6 @@ SwiftData 只到停止寫回時為止 (狀態檔的 `legacyDataThrough`)，之�
 - `AISummaryStorePerformanceTests`：AI 摘要連續收到 500 個片段，記錄宿主把共用狀態對映成畫面值的時間總和，不設門檻。
 - `QuoteTypingPerformanceTests`：在報價頁每 100 毫秒改一次商品定價或目標毛利，量測每按一鍵主執行緒執行的時間。
 - `ResidentTabsPerformanceTests`：在 2,000 筆訂單的訂單分頁改變一筆訂單，比較總覽、開團與分析是否也重算時的處理器時間，以及緊接著輸入搜尋字時主執行緒執行的時間。
-- `SharedLedgerPerformanceTests`：以 1,000 筆訂單與 960 張照片量測第一次啟動的匯入、比對與切換。
 - `SharedStoreHostPerformanceTests`：在 2,000 筆訂單的訂單清單每 100 毫秒輸入一個搜尋字，量測共用 Store 的宿主送出意圖的時間與對映次數，並在 5,000 筆訂單反覆改變訂單時量測記憶體；另外量測開啟客戶頁到第一份內容，以及寫入訂單後更新的時間。結果與門檻見 [`shared/README.md`](../../shared/README.md) 的「畫面與寫入的量測」。
 
 門檻只適用最佳化的建置；Release 不能執行單元測試，所以在 Debug 開啟最佳化：

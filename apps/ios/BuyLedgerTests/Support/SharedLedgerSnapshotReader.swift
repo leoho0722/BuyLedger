@@ -11,7 +11,7 @@ import Foundation
 
 @testable import BuyLedger
 
-/// 測試讀出共用資料庫的快照與 checksum
+/// 測試讀出共用資料庫的快照與遺失的照片
 struct SharedLedgerSnapshotReader {
 
     // MARK: - Properties
@@ -45,14 +45,14 @@ extension SharedLedgerSnapshotReader {
         return KotlinReference(loaded.value.snapshot)
     }
 
-    /// 讀過每張照片的內容後計算共用資料庫的 checksum
+    /// 讀過每張照片的內容，列出遺失或毀損的照片
     ///
     /// - Parameter snapshot: 共用資料庫的快照
-    /// - Returns: checksum，有照片遺失或毀損時為 `nil`
+    /// - Returns: 照片的雜湊，每筆引用一個
     /// - Throws: 沒有檢查完時丟出錯誤
-    func sharedChecksum(
-        of snapshot: KotlinReference<SharedData.LedgerSnapshot>
-    ) async throws -> String? {
+    func missingPhotoHashes(
+        in snapshot: KotlinReference<SharedData.LedgerSnapshot>
+    ) async throws -> [String] {
         let inspector = KotlinReference(environment.object.ledgerInspector())
         let result = try await inspector.object.checkPhotos(
             snapshot: snapshot.object,
@@ -61,10 +61,6 @@ extension SharedLedgerSnapshotReader {
         guard case .checked(let checked) = result.sealedType() else {
             throw TestErrors().makeUnderlyingError(message: "沒有檢查完共用資料庫的照片")
         }
-        let report = try await inspector.object.report(
-            snapshot: snapshot.object,
-            damagedPhotos: checked.value.damagedPhotos
-        )
-        return report.checksum
+        return checked.value.damagedPhotos.map(\.sha256)
     }
 }

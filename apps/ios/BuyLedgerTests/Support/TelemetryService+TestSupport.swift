@@ -19,8 +19,6 @@ extension TelemetryService {
             prepareCollection: UnsetOperation(name: "TelemetryService.prepareCollection")
                 .returningNothing(),
             setCollectionAllowed: UnsetOperation(name: "TelemetryService.setCollectionAllowed")
-                .returningNothing(),
-            recordMigrationSummary: UnsetOperation(name: "TelemetryService.recordMigrationSummary")
                 .returningNothing()
         )
     }

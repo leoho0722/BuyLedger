@@ -8,7 +8,7 @@
 import Foundation
 
 /// 一次團購批次，包含開團、結單與結團狀態
-struct Campaign: Codable, Equatable, Identifiable, Sendable {
+struct Campaign: Equatable, Identifiable, Sendable {
 
     // MARK: - Properties
 

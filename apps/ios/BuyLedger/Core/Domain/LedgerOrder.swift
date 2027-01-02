@@ -8,7 +8,7 @@
 import Foundation
 
 /// 一筆代購訂單，記錄客戶、商品項目、各項成本與收款狀態；訂單的讀寫與總覽、分析、客戶的彙總都以它為單位
-struct LedgerOrder: Codable, Equatable, Identifiable, Sendable {
+struct LedgerOrder: Equatable, Identifiable, Sendable {
 
     // MARK: - Properties
 

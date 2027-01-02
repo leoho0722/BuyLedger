@@ -51,10 +51,10 @@ struct LaunchLedgerBridgeTests {
     func openAndCheck_毀損與打不開_原因不同() async throws {
         try await withLaunchLedger { ledger, directory in
             // Given
-            let databaseURL = directory.locations.sharedDatabaseDirectory
+            let databaseURL = directory.locations.databaseDirectory
                 .appending(path: "BuyLedger-shared.db")
             try FileManager.default.createDirectory(
-                at: directory.locations.sharedDatabaseDirectory,
+                at: directory.locations.databaseDirectory,
                 withIntermediateDirectories: true
             )
             try Data(repeating: 1, count: 8_192).write(to: databaseURL)

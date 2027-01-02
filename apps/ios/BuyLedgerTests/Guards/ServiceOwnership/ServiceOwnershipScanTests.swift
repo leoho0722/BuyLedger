@@ -7,7 +7,7 @@
 
 import Testing
 
-/// 服務擁有權的單元測試，涵蓋專屬服務取用邊界與各功能資料庫服務數量
+/// 服務擁有權的單元測試，涵蓋專屬服務的取用邊界
 struct ServiceOwnershipScanTests {
 
     // spectra-scenario: app-layer-boundaries / Cross-feature work goes through the shared repository
@@ -24,44 +24,6 @@ struct ServiceOwnershipScanTests {
 
         // Then
         #expect(result.foreignReferences.isEmpty, "跨功能服務引用：\(result.foreignReferences)")
-    }
-
-    /// 驗證正式原始碼中每個功能的資料庫操作只由一個服務負責，有重複時列出功能與服務名稱
-    ///
-    /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
-    @Test
-    func scan_正式原始碼_每個功能至多一個資料庫服務() throws {
-        // Given
-        let scanner = ServiceOwnershipScanner(snapshot: try GuardSourceSnapshots.blankedApp.get())
-
-        // When
-        let result = try scanner.scan()
-
-        // Then
-        #expect(
-            result.duplicateDatabaseServices.isEmpty,
-            "資料庫服務重複：\(result.duplicateDatabaseServices)"
-        )
-    }
-
-    // spectra-scenario: app-layer-boundaries / A second database-backed service in a feature fails the scan / database-backed services per feature after this change
-    /// 驗證正式原始碼中各功能的資料庫服務與規格「database-backed services per feature after this change」的對照表完全相同：帳本只由共用模組讀寫，所以沒有任何功能有資料庫服務
-    ///
-    /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
-    /// - Note: 共用服務 (Core 與 App 組合根) 不屬任何功能，不列入對照表
-    @Test
-    func scan_正式原始碼_各功能的資料庫服務符合對照表() throws {
-        // Given
-        let scanner = ServiceOwnershipScanner(snapshot: try GuardSourceSnapshots.blankedApp.get())
-
-        // When
-        let result = try scanner.scan()
-
-        // Then
-        let databaseServices = result.services.filter { $0.isDatabaseBacked && $0.owner != nil }
-        let featureServices = Dictionary(grouping: databaseServices) { $0.owner ?? "" }
-            .mapValues { $0.map(\.typeName).sorted() }
-        #expect(featureServices.isEmpty)
     }
 
     /// 驗證沒有檔案或適用的服務宣告時，掃描丟出 `noServiceDeclarations`，不得視為通過
@@ -112,11 +74,11 @@ struct ServiceOwnershipScanTests {
         #expect(hasNoServiceDeclarations, "應回報沒有服務宣告：\(error)")
     }
 
-    /// 驗證服務的所屬功能由宣告檔的目錄決定，Core 的服務沒有所屬功能，資料庫分類只看服務的檔案是否使用資料庫型別
+    /// 驗證服務的所屬功能由宣告檔的目錄決定，Core 的服務沒有所屬功能
     ///
     /// - Throws: 掃描沒有適用的服務宣告時丟出 `noServiceDeclarations`
     @Test
-    func scan_功能與共用服務宣告_保留目錄擁有者與資料庫分類() throws {
+    func scan_功能與共用服務宣告_保留目錄擁有者() throws {
         // Given
         let files = ServiceOwnershipFixtures().referenceServices()
 
@@ -142,13 +104,6 @@ struct ServiceOwnershipScanTests {
             result.services.filter { $0.owner == nil }.map(\.typeName).sorted() == [
                 "CurrencyMetadataService",
                 "TelemetryService",
-            ]
-        )
-        #expect(
-            result.services.filter(\.isDatabaseBacked).map(\.typeName).sorted() == [
-                "CurrencyMetadataService",
-                "LookupService",
-                "OrderService",
             ]
         )
     }

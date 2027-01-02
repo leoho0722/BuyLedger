@@ -8,7 +8,7 @@
 import Foundation
 
 /// 付款方式與無卡、銀行匯款兩個旗標，避免只憑名稱判斷類型
-struct PaymentMethodInfo: Codable, Equatable, Hashable, Sendable {
+struct PaymentMethodInfo: Equatable, Hashable, Sendable {
 
     // MARK: - Properties
 
@@ -49,15 +49,5 @@ struct PaymentMethodInfo: Codable, Equatable, Hashable, Sendable {
     /// - Parameter name: 付款方式名稱
     init(name: String) {
         self.init(name: name, flags: PaymentMethodFlags())
-    }
-}
-
-// MARK: - Computed Properties
-
-extension PaymentMethodInfo {
-
-    /// 付款方式目前的分類旗標
-    var currentFlags: PaymentMethodFlags {
-        PaymentMethodFlags(isCardless: isCardless, isBankTransfer: isBankTransfer)
     }
 }

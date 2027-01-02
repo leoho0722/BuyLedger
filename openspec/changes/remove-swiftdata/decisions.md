@@ -244,3 +244,25 @@
   - iOS 單元測試在 CI 的範圍內執行 2113 個，第一次有 1 個失敗：英文字串的核對清單還列著三則已刪除的文字。移除後只重跑 `LocalizationCatalogTests` (22 個通過)，沒有再跑一次完整範圍。
   - 設定頁的四張基準圖重錄，逐像素比對後差異只有「資料遷移」那一列；阻擋畫面的基準圖沒有改變並通過。
   - `LaunchRecoveryUITests` 與 `TelemetryConsentUITests` 在 iPhone 17 (27.2) 共 7 個通過：移開毀損的帳本後是空的，重新啟動仍是空的。這次沒有出現 4.2 的捲動逾時。
+
+
+### 4.4 刪除 SwiftData 與匯入程式
+
+- App 與測試都不再匯入 SwiftData：`Core/Persistence`、`Core/Migration`、`App/Migration`、讀取與比對程式、遷移摘要的紀錄，以及只測試它們的檔案全部刪除。
+- 和 design 不同的兩處：
+  - `ResultCodeReporting` 直接刪除，沒有搬到 `Core/SharedBridge/`：讀取代碼的只有遷移的狀態與紀錄，刪除後沒有人使用。共用模組的代碼仍在 `SharedLedgerError.failed(diagnosticCode:)` 裡。
+  - `CurrencyMetadataService.previewValue` 直接回傳排序後的範例幣別，不另外做記憶體內的快取：Preview 只需要這兩個結果，多一個快取型別沒有其他使用者。
+- `PersistenceError` 依規格只剩 `fetchFailed` 與 `saveFailed`。
+- 只有落盤才需要的內容一起移除：訂單、商品、客戶、費用、付款方式與開團的 `Codable`、自訂的商品編碼，以及沒有人使用的排序、時間與旗標方法。`PaymentMethodFlags`、幣別與列舉的 `Codable` 保留，對照檔仍在使用。
+- `PersistedValueShapeTests` 刪除：它守住的是 SwiftData 的落盤格式。幣別代碼的測試移到 `CurrencyCodeTests`；狀態等列舉的字串由寫入共用資料庫再讀回的測試與對照檔涵蓋。
+- `FeeItemInfo`、`OrderSourceInfo`、`CampaignReminderLink` 與 `LookupCatalog` 只剩測試準備與讀回帳本時使用，搬到測試的 `Support/`。
+- 守門測試：
+  - App、單元測試與 UI 測試都不得匯入 SwiftData，包含只匯入一個型別與 SwiftUI 的附加模組。刪除程式之前先執行，如預期失敗並列出現有的檔案；五個違規案例確認每種寫法都會失敗。
+  - Feature 不得直接使用的資料庫型別改成 `LaunchLedger` 與幣別快取。`SharedEnvironment` 不列入：建立共用 Store 時一定要用到它，它也不提供帳本的寫入。
+  - 「每個功能至多一個資料庫服務」依規格刪除，跨功能引用的檢查保留。
+  - 1.2 標為仍適用的兩個掃描在 4.2 已移到 `LaunchOwnershipScanTests`，都還在。
+- 刪除 28 則沒有程式引用的文字；`ci.yml`、測試計畫與文件不再提到 `SharedLedgerPerformanceTests`。
+- `SharedMigration` 命名空間留到 4.5：`SharedImportBridgeTests` 還在測試那些入口。規則檔與 README 裡 SwiftData 的章節依計畫在 7.1 一起改寫。
+- 驗證：
+  - iOS 單元測試在 CI 的範圍內 1653 個全部通過；4.3 是 2113 個，少掉的是只測試已刪除程式的案例 (測試函式刪除 464 個、新增 1 個)。
+  - Android 的 `CrossPlatformTextTest` 13 個通過：刪除 iOS 文字後，兩個平台仍然對得上。

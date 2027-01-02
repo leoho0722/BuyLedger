@@ -118,11 +118,6 @@ extension UnsetOperationTests {
             Call(operation: "TelemetryService.setCollectionAllowed") {
                 $0.telemetryService.setCollectionAllowed(true)
             },
-            Call(operation: "TelemetryService.recordMigrationSummary") {
-                $0.telemetryService.recordMigrationSummary(
-                    .switched(MigrationSwitchSummary(failure: nil, recordCounts: [:], duration: 1))
-                )
-            },
             Call(operation: "CrashDiagnosticsClient.record") {
                 $0.crashDiagnosticsClient.record("訊息")
             },

@@ -25,7 +25,5 @@ struct SharedLedgerErrorTests {
 
         // Then
         #expect(error == .interrupted)
-        #expect(error?.isOutcomeUnknown == true)
-        #expect(error?.resultCode == "interrupted")
     }
 }

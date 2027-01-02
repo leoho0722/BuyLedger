@@ -16,14 +16,24 @@ extension DependencyConventionBoundaryCases {
     var boundaryViolationCases: [DependencyScanViolationCase] {
         [
             DependencyScanViolationCase(
-                name: "Feature 直接使用 Database",
-                source: "init(database: any BuyLedgerDatabaseProtocol) {}",
+                name: "Feature 直接開啟帳本",
+                source: "init(ledger: KotlinReference<any SharedData.LaunchLedger>) {}",
                 relativePath: "Features/Orders/Presentation/Root/OrdersView.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary],
                 expectedLine: 1,
-                expectedReference: "BuyLedgerDatabaseProtocol",
-                expectedReason: "Feature 不得直接使用 Database、Client 或 Store"
+                expectedReference: "LaunchLedger",
+                expectedReason: "Feature 不得直接使用資料庫、Client 或 Store"
+            ),
+            DependencyScanViolationCase(
+                name: "Feature 直接使用幣別快取",
+                source: "let cache: any CurrencyCacheProtocol",
+                relativePath: "Features/Settings/Presentation/Root/SettingsView.swift",
+                sourceTree: .production,
+                rules: [.featureBoundary],
+                expectedLine: 1,
+                expectedReference: "CurrencyCacheProtocol",
+                expectedReason: "Feature 不得直接使用資料庫、Client 或 Store"
             ),
             DependencyScanViolationCase(
                 name: "Feature 直接使用 HTTP client",
@@ -33,7 +43,7 @@ extension DependencyConventionBoundaryCases {
                 rules: [.featureBoundary],
                 expectedLine: 1,
                 expectedReference: "HTTPClient",
-                expectedReason: "Feature 不得直接使用 Database、Client 或 Store"
+                expectedReason: "Feature 不得直接使用資料庫、Client 或 Store"
             ),
             DependencyScanViolationCase(
                 name: "Feature 在 DataSomething 目錄使用 Store",
@@ -43,7 +53,7 @@ extension DependencyConventionBoundaryCases {
                 rules: [.featureBoundary],
                 expectedLine: 1,
                 expectedReference: "UserDefaultsStoreProtocol",
-                expectedReason: "Feature 不得直接使用 Database、Client 或 Store"
+                expectedReason: "Feature 不得直接使用資料庫、Client 或 Store"
             ),
             DependencyScanViolationCase(
                 name: "Feature Views 目錄中的 Data.swift 讀取 App configuration",
@@ -53,17 +63,7 @@ extension DependencyConventionBoundaryCases {
                 rules: [.featureBoundary],
                 expectedLine: 1,
                 expectedReference: "AppConfigurationStore",
-                expectedReason: "Feature 不得直接使用 Database、Client 或 Store"
-            ),
-            DependencyScanViolationCase(
-                name: "Feature 直接使用 SwiftData context",
-                source: "let context: ModelContext",
-                relativePath: "Features/Orders/Presentation/Root/OrdersView.swift",
-                sourceTree: .production,
-                rules: [.featureBoundary],
-                expectedLine: 1,
-                expectedReference: "ModelContext",
-                expectedReason: "Feature 不得直接使用 SwiftData context 或 container"
+                expectedReason: "Feature 不得直接使用資料庫、Client 或 Store"
             ),
             DependencyScanViolationCase(
                 name: "Service 由 init 收到另一個 Service",
@@ -82,7 +82,7 @@ extension DependencyConventionBoundaryCases {
             DependencyScanViolationCase(
                 name: "Service 的擴充檔建立另一個 Service",
                 source: "let service = SettingsService(userDefaultsStore: store)",
-                relativePath: "Features/Orders/Data/OrderService+SwiftData.swift",
+                relativePath: "Features/Orders/Data/OrderService+Live.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary],
                 expectedLine: 1,
@@ -96,11 +96,8 @@ extension DependencyConventionBoundaryCases {
     var boundaryPassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(
-                name: "Feature Data 可使用 Database 與 context",
-                source: """
-                init(database: any BuyLedgerDatabaseProtocol) {}
-                let context: ModelContext
-                """,
+                name: "Feature Data 可使用資料庫",
+                source: "init(cache: any CurrencyCacheProtocol) {}",
                 relativePath: "Features/Orders/Data/OrderService.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary]
@@ -124,9 +121,9 @@ extension DependencyConventionBoundaryCases {
                 rules: [.featureBoundary]
             ),
             DependencyScanPassingCase(
-                name: "組裝根可使用 Database 與所有 Service",
+                name: "組裝根可使用資料庫與所有 Service",
                 source: """
-                let database: any BuyLedgerDatabaseProtocol
+                let cache: any CurrencyCacheProtocol
                 let service: SettingsService
                 """,
                 relativePath: "App/AppLaunchConfigurator.swift",

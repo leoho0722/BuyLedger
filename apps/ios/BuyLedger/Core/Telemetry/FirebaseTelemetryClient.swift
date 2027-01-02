@@ -48,9 +48,6 @@ struct FirebaseTelemetryClient: Sendable {
     /// - Note: 任何時候都可以刪除，SDK 寫入時會重新建立目錄；正在傳送的紀錄攔不回來
     var removeQueuedRecords: @Sendable () -> Void
 
-    /// 記錄一個不影響執行的錯誤
-    var recordCrashError: @Sendable (_ error: any Error) -> Void
-
     /// 記錄一行訊息，隨下一份當機紀錄送出
     var logCrashMessage: @Sendable (_ message: String) -> Void
 }
@@ -75,7 +72,6 @@ extension FirebaseTelemetryClient {
             deleteUnsentCrashReports: { Crashlytics.crashlytics().deleteUnsentReports() },
             removeStoredCrashSettings: { storedFiles.removeCrashSettings() },
             removeQueuedRecords: { storedFiles.removeQueuedRecords() },
-            recordCrashError: { Crashlytics.crashlytics().record(error: $0) },
             logCrashMessage: { Crashlytics.crashlytics().log($0) }
         )
     }

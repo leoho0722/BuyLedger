@@ -204,8 +204,8 @@ private extension DependencyConventionScanTests {
     static var violationCases: [DependencyScanViolationCase] {
         DependencyConventionFrameworkCases().frameworkViolationCases
             + DependencyConventionBoundaryCases().boundaryViolationCases
-            + DependencyConventionContainerCases().sharedContainerViolationCases
-            + DependencyConventionContainerCases().appModelContainerViolationCases
+            + DependencyConventionStorageCases().sharedInstanceViolationCases
+            + DependencyConventionStorageCases().swiftDataViolationCases
             + DependencyConventionSystemValueCases().systemValueViolationCases
     }
 
@@ -213,8 +213,8 @@ private extension DependencyConventionScanTests {
     static var passingCases: [DependencyScanPassingCase] {
         DependencyConventionFrameworkCases().frameworkPassingCases
             + DependencyConventionBoundaryCases().boundaryPassingCases
-            + DependencyConventionContainerCases().sharedContainerPassingCases
-            + DependencyConventionContainerCases().appModelContainerPassingCases
+            + DependencyConventionStorageCases().sharedInstancePassingCases
+            + DependencyConventionStorageCases().swiftDataPassingCases
             + DependencyConventionSystemValueCases().systemValuePassingCases
             + DependencyConventionLexicalCases().lexicalPassingCases
     }

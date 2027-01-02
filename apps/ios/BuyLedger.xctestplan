@@ -34,7 +34,6 @@
         "AISummaryStorePerformanceTests",
         "QuoteTypingPerformanceTests",
         "ResidentTabsPerformanceTests",
-        "SharedLedgerPerformanceTests",
         "SharedStoreHostPerformanceTests"
       ]
     }

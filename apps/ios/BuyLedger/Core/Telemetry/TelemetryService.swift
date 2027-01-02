@@ -5,9 +5,7 @@
 //  Created by Leo Ho on 2026/9/28.
 //
 
-import Foundation
-
-/// 依使用者的同意開關 Firebase 遙測資料的收集，並送出資料遷移的摘要；`init(client:)` 建立正式實作
+/// 依使用者的同意開關 Firebase 遙測資料的收集；`init(client:)` 建立正式實作
 ///
 /// SDK 會保存執行期的開關而且優先於 Info.plist，所以每次啟動都要依使用者的選擇重新套用
 struct TelemetryService: Sendable {
@@ -26,9 +24,6 @@ struct TelemetryService: Sendable {
 
     /// 開關 Analytics、Crashlytics 與 Performance 的資料收集，立即生效；關閉時刪除還沒傳出的紀錄
     var setCollectionAllowed: SetCollectionAllowed
-
-    /// 記錄一件資料遷移工作的摘要；使用者沒有同意時不記錄
-    var recordMigrationSummary: RecordMigrationSummary
 }
 
 // MARK: - Init
@@ -58,19 +53,6 @@ extension TelemetryService {
                 client.deleteUsageRecords()
                 client.deleteUnsentCrashReports()
                 client.removeQueuedRecords()
-            },
-            recordMigrationSummary: { summary in
-                guard client.isCrashCollectionEnabled() else {
-                    return
-                }
-
-                // Crashlytics 依 domain 與 code 分組，不同的工作與結果分開顯示
-                let error = NSError(
-                    domain: "BuyLedger.\(summary.groupName)",
-                    code: 0,
-                    userInfo: summary.telemetryValues
-                )
-                client.recordCrashError(error)
             }
         )
     }
@@ -92,11 +74,6 @@ extension TelemetryService {
     ///
     /// - Parameter isAllowed: 使用者是否同意收集
     typealias SetCollectionAllowed = @Sendable (_ isAllowed: Bool) -> Void
-
-    /// `recordMigrationSummary` 的函式型別
-    ///
-    /// - Parameter summary: 不含個人內容的摘要
-    typealias RecordMigrationSummary = @Sendable (_ summary: MigrationSummary) -> Void
 }
 
 // MARK: - Computed Properties
@@ -114,8 +91,7 @@ extension TelemetryService {
         return Self(
             discardStoredRecords: {},
             prepareCollection: { _ in },
-            setCollectionAllowed: { _ in },
-            recordMigrationSummary: { _ in }
+            setCollectionAllowed: { _ in }
         )
     }
 }

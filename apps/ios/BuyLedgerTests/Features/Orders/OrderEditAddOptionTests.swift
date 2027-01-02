@@ -64,7 +64,7 @@ struct OrderEditAddOptionTests {
             #expect(states.map { $0.visiblePath(localRoute: nil) } == [[], [], []])
             #expect(states.allSatisfy { $0.addOption == nil })
             #expect(catalog.categories == ["美妝"])
-            #expect(catalog.orderSourceNames == ["IG"])
+            #expect(catalog.orderSourceInfos.map(\.name) == ["IG"])
             #expect(catalog.reconciliationStatuses == ["待對帳"])
             #expect(handle.close().isEmpty)
         }

@@ -27,20 +27,20 @@ extension DependencyConventionLexicalCases {
                 source: ##"""
                 /// import ComposableArchitecture
                 /* 外層註解
-                   /* 巢狀註解 ModelContainer */
-                   PersistenceContainer.shared */ // Date()
+                   /* 巢狀註解 static let shared */
+                   import SwiftData */ // Date()
                 let example = "import Dependencies"
                 let rawExample = #"Calendar.current"#
                 let interpolated = "內容 \(String(describing: "import ComposableArchitecture"))"
-                let rawInterpolated = #"內容 \#(String(describing: "BuyLedgerDatabaseProtocol"))"#
+                let rawInterpolated = #"內容 \#(String(describing: "any CurrencyCacheProtocol"))"#
                 let documentation = """
                 import ComposableArchitecture
-                ModelContext PersistenceContainer.shared
+                import SwiftData
                 static let shared = 1
                 """
                 let rawDocumentation = #"""
                 import Dependencies
-                ModelContainer UUID()
+                LaunchLedger UUID()
                 """#
                 """##,
                 relativePath: "Features/Orders/Presentation/Root/OrdersView.swift",

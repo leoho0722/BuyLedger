@@ -27,32 +27,6 @@ struct SharedCurrencyCache: Sendable {
     }
 }
 
-// MARK: - Internal Method
-
-extension SharedCurrencyCache {
-
-    /// 切換主要來源之前複製另一份快取，之後離線時仍有幣別清單
-    ///
-    /// 另一份是空的，或這裡的比較新時不複製；中斷後重做的結果相同
-    ///
-    /// - Parameter other: 要複製的快取
-    /// - Throws: 讀取或寫入任何一份失敗時丟出原本的錯誤
-    func copy(from other: any CurrencyCacheProtocol) async throws(PersistenceError) {
-        let source = try await other.fetch()
-        guard !source.codes.isEmpty, let sourceUpdatedAt = source.updatedAt else {
-            return
-        }
-
-        let current = try await fetch()
-        if let updatedAt = current.updatedAt,
-           EpochMilliseconds(updatedAt) >= EpochMilliseconds(sourceUpdatedAt) {
-            return
-        }
-
-        try await replaceAll(source.codes, updatedAt: sourceUpdatedAt)
-    }
-}
-
 // MARK: - CurrencyCacheProtocol
 
 extension SharedCurrencyCache: CurrencyCacheProtocol {

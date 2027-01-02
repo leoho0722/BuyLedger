@@ -28,7 +28,6 @@ struct ServiceOwnershipScanReferenceCasesTests {
 
         // Then
         #expect(result.foreignReferences == testCase.expected)
-        #expect(result.duplicateDatabaseServices == [])
     }
 }
 
@@ -103,7 +102,7 @@ private extension ServiceOwnershipScanReferenceCasesTests {
             ServiceOwnershipModels.ReferenceCase(
                 file: ServiceOwnershipModels.SourceFile(
                     path: "Features/Campaigns/Factory.swift",
-                    contents: "let service = OrderService.swiftData(database: database)"
+                    contents: "let service = OrderService.live(client: client)"
                 ),
                 expected: [
                     ServiceOwnershipModels.ReferenceViolation(
