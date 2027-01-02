@@ -54,6 +54,7 @@ struct BackendHostConfigurationTests {
                 "FirebaseAppCheckTokenAutoRefreshEnabled",
                 "FirebaseCrashlyticsCollectionEnabled",
                 "GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED",
+                "ITSAppUsesNonExemptEncryption",
                 "firebase_performance_collection_enabled",
             ]
         )

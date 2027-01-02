@@ -366,6 +366,7 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 - 腳本確認供應商的 Key 沒有進入 App，不通過就停止；訊息只寫設定的名稱，不寫值：
   - **打包前**：`Config.xcconfig` 只有 `BACKEND_HOST` 這個設定，其他名稱一律拒絕 (打包的 log 會寫出全部設定的值)；Release 的建置設定沒有以前的兩把 Key；Release 的 `BACKEND_HOST` 不是範本的假主機名稱，也和 Debug 的不同。
   - **打包後、上傳前**：App 的 `Info.plist` 沒有這兩個設定，主機名稱和建置設定相同；App 的檔案沒有 Anthropic 憑證開頭的文字；`archive.log` 沒有這兩個設定的名稱，也沒有 Anthropic 憑證開頭的文字。這時不通過，要連同 archive 與 log 一起刪除。
+- `Info.plist` 以 `ITSAppUsesNonExemptEncryption` 預先回答出口合規，上傳後不必再回答問卷。值是 `NO`：App 只使用標準加密演算法 (系統提供的，以及 Firebase 等套件內含的)，而且不在法國上架，依 [Apple 的說明](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption)不需要上傳文件。加入自行設計的加密演算法，或要在法國上架時，先重新確認這個值。
 - 修改腳本後執行 `apps/ios/scripts/upload-testflight-tests.sh`：它在暫存的 repo 以假的 `xcodebuild` 測試分支、設定、產物與 build 號的檢查，不會打包或上傳。
 - 上傳成功後腳本印出 tag 名稱 `ios-v<版號>-b<build>`，在同一個提交標上並推送。
 - 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag>`；除了 build 號還有其他差異時腳本會拒絕。只續期「[回退用的 build](#回退用的-build)」列出的版本；表內的版本都不能使用時，才以同樣的步驟重新上傳 3.0.0 (428) 或 2.7.0 (425)。2.6.0 以下不可以再上傳，裝回後新增的資料之後會被共用資料庫的內容取代。
