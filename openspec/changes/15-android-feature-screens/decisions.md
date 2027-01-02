@@ -807,6 +807,7 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 | App 啟動時間的紀錄 | 有 | 沒有 | 同意之後才手動初始化 Firebase，SDK 量不到啟動的起點 |
 | 執行速度開始收集的時間 | 同意當下 | 使用中才同意時，下次啟動 | 同意之前的網路請求可能還在 SDK 的佇列 |
 | 當機紀錄的種類 | 當機 | 當機，另外包含 App 沒有回應 (ANR)；Android 17 以上還有記憶體不足而被系統結束 | SDK 在兩個平台自動收集的內容不同。Android 的記憶體快照不產生也不上傳 |
+| 啟動時帳本的完整性檢查做不完 | 和檢查出損壞相同，進入復原畫面 | 說明這次打不開，可以再試一次 | 遷移前就有的處理，iOS 沒有分辨這兩種結果；檢查做不完很少發生 |
 | 提醒的事件 (D12) | 全天事件 | 負的提示時間無效時改成定時事件，否則相同 | 官方文件沒有說明是否支援 |
 | 字型沒有的貨幣符號 (W17) | 系統字型有新的里亞爾符號 | 舊版 Android 顯示代碼，例如「SAR 1,234」 | 字型沒有時會畫出方框 |
 | 只有 iOS 有的畫面 | 資料遷移狀態、舊資料的處理、iPad 雙欄 | 沒有 | Android 沒有舊資料，第一版不做雙欄 |
@@ -1602,3 +1603,14 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 - **決定** (主對話代選)：在這個 change 的 delta 改寫「Saving an order waits for its photos and explains a missing photo」，只有已經沒有訂單引用、檔案也不在的照片才擋住儲存。替代做法是直接改現行規格；沒有採用，因為需求的修改要經過 change。
 - **情境名稱不變**：測試的 `spectra-scenario` 註解在 `shared/`，屬於 iOS 的建置輸入，凍結期間改了就要重出 build；原本的名稱仍然符合內容。
 - **留給之後修改 `shared-ledger-database` 的 change** (不影響行為)：移開資料庫時複製遷移紀錄只適用 iOS；清空帳本也提供給 opt in 的 debug 支援模組；照片大小不符時也會標記為遺失。
+
+## 文件核對、全部測試與整體審查 (7.1 至 7.3，2027-01-02)
+
+- **文件** (7.1)：逐一確認 `apps/android/`、`shared/`、`apps/backend/` 的 README 與 `CLAUDE.md`，以及 `.claude/rules/ios-integrations.md` 提到的型別、指令與設定在程式中都存在，內容相符。`apps/android/README.md` 補上登記 debug token 的指令會留在 shell 歷史紀錄。
+- **測試** (7.2)：全部裝置測試見「測試結果 (2027-01-01)」；之後到 431 的 tag，再到這次核對，Android、共用模組與 iOS 的程式都沒有改動，所以不重跑。單元測試、lint、截圖比對與 iOS snapshot 由 CI 在同一份程式執行並通過。
+  - iOS UI 測試補跑 `CampaignEditUITests`、`CampaignEditDateRowUITests`、`CampaignDetailUITests` 與 `OrderEditCreateUITests`：開團與訂單表單的程式在上次執行之後經過改名與型別調整 (PR #87、#90)。在 iPhone 17 (iOS 27.2) 模擬器執行 22 項，全部通過 (依序為 6、2、8、6 項)。執行期間有一次「Invalid frame dimension」警告，是數字鍵盤既有的訊息，和之前的處理相同，不修。
+- **審查** (7.3)：`15` 的完整差異在併入前已經過程式與架構審查，之後的每個 PR 也各自審查。這次由沒有參與實作的 `opus-xhigh-reviewer` 以 `/spectra-audit` 檢查凍結前到現在的差異，範圍是憑證、加密與 log：沒有必修；建議 1 項，就是上面的 shell 歷史紀錄，已採用。沒有在實機驗證。審查的子程序讀了兩個公開網頁 (ktlint 的版本頁與 Maven Central 的 POM)，沒有送出專案的資料。
+
+### 7.4 要給使用者確認的差異
+
+2026-12-27 之後新增到「和 iOS 不同的地方」的項目：App 啟動時間的紀錄、執行速度開始收集的時間、當機紀錄的種類、解鎖方式的名稱、完整性檢查做不完時的處理，以及共用 Store 的修改讓 iOS 產生的三處細微改變。
