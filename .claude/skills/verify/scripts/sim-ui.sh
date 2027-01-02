@@ -1,5 +1,5 @@
 #!/bin/bash
-# 在模擬器上操作 BuyLedger 並留下證據；用法見 usage 或同目錄上一層的 SKILL.md。
+# 在模擬器上操作 BuyLedger 並留下證據；用法見 usage 或上一層目錄的 ios.md。
 #
 # 環境變數：
 #   BL_SIM  模擬器識別碼 (必填)

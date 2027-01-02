@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.leoho.buyledger.verify">
+
+    <uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36" />
+
+    <application android:hasCode="true" />
+
+    <!-- 對象是自己，執行時才不會重新啟動 BuyLedger -->
+    <instrumentation
+        android:name=".ScreenReader"
+        android:targetPackage="com.leoho.buyledger.verify" />
+</manifest>
