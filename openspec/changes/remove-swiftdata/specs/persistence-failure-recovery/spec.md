@@ -2,9 +2,9 @@
 
 ### Requirement: The iOS launch opens, upgrades and checks the ledger before the normal interface
 
-On launch, the iOS app SHALL finish an interrupted move of the ledger, SHALL open the existing shared database and upgrade it to the schema version of the app, and SHALL run a quick integrity check before the normal interface appears. A database with an older schema version SHALL pass a quick integrity check before it is upgraded. After the check has passed, it SHALL clean up photo files that no order uses. The app SHALL create an empty ledger only when the database is reported as missing none of the files listed in "Files of the removed SwiftData store are deleted after the ledger is confirmed usable" exists, and the launch record does not show that a ledger was opened before. When the database is missing and such a file exists, the record shows that a ledger was opened before, or the record cannot be read, the app SHALL treat the ledger as lost, SHALL NOT create a database and SHALL NOT delete any file.
+On launch, the iOS app SHALL finish an interrupted move of the ledger, SHALL open the existing shared database and upgrade it to the schema version of the app, and SHALL run a quick integrity check before the normal interface appears. A database with an older schema version SHALL pass a quick integrity check before it is upgraded. After the check has passed, it SHALL clean up photo files that no order uses. The app SHALL create an empty ledger only when the database is reported as missing, none of the files listed in "Files of the removed SwiftData store are deleted after the ledger is confirmed usable" exists, and the launch record does not show that a ledger was opened before. When the database is missing and such a file exists, the record shows that a ledger was opened before, or the record cannot be read, the app SHALL treat the ledger as lost, SHALL NOT create a database and SHALL NOT delete any file.
 
-The app SHALL keep a launch record outside the ledger directory. The record SHALL contain only an unfinished move, the number of launches in a row that ended while the ledger was being opened, whether a ledger was opened before, and the state of the files of the removed SwiftData store. Changing one of these values SHALL keep the others. When the record cannot be read, the app SHALL decide from the files on the device, SHALL start counting again, and SHALL write a new record that keeps the files of the removed SwiftData store.
+The app SHALL keep a launch record outside the ledger directory. The record SHALL contain only an unfinished move, the number of launches in a row that ended while the ledger was being opened, whether a ledger was opened before, and the state of the files of the removed SwiftData store. Changing one of these values SHALL keep the others. When the record cannot be read, the app SHALL decide from the files on the device, SHALL start counting again, and SHALL write a new record that keeps the files of the removed SwiftData store and shows that a ledger was opened before.
 
 #### Scenario: Launching with a ledger of the previous version
 
@@ -41,6 +41,12 @@ The app SHALL keep a launch record outside the ledger directory. The record SHAL
 - **GIVEN** no file of an earlier version, no shared database, and a photo file in the photo directory
 - **WHEN** the app launches
 - **THEN** the blocking screen states that the ledger lost its content, no database is created, and the photo file is unchanged
+
+#### Scenario: The launch record cannot be read and the ledger is missing
+
+- **GIVEN** a launch record that is not valid, no file of an earlier version, and no ledger directory
+- **WHEN** the app launches twice and the user chooses no action
+- **THEN** the blocking screen states both times that the ledger is missing, and no database is created
 
 #### Scenario: The launch record cannot be read
 
