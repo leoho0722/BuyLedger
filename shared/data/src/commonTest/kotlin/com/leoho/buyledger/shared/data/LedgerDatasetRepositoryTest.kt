@@ -13,10 +13,6 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
 import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
-import com.leoho.buyledger.shared.data.checksum.DatasetEntity
-import com.leoho.buyledger.shared.data.checksum.LedgerDataset
-import com.leoho.buyledger.shared.data.checksum.makeReport
-import com.leoho.buyledger.shared.data.checksum.readDataset
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,7 +64,7 @@ class LedgerDatasetRepositoryTest {
         assertEquals(importedSequence, handle.changes.sequence.value)
     }
 
-    /** 驗證每一種紀錄都寫入，筆數可以數出來，讀回的內容算出的 checksum 與原本的相同 */
+    /** 驗證每一種紀錄都寫入，筆數可以數出來，讀回的每一筆和原本的相同 */
     @Test
     fun insertAll_每一種紀錄_全部寫入並可以數出筆數() = runTest {
         // Given
@@ -82,7 +78,7 @@ class LedgerDatasetRepositoryTest {
         assertEquals(InsertDatasetResult.Inserted, result)
         assertEquals(counts, repository.countRecords().valueOrFail())
         val stored = ledger.handle.read { it.readDataset() }.valueOrFail()
-        assertEquals(makeReport(dataset).checksum, makeReport(stored).checksum)
+        assertEquals(dataset.lines().map { it.text }, stored.lines().map { it.text })
     }
 
     /** 驗證提醒以外的任何一種紀錄有重複的一筆時，指出重複那一筆的位置，而且全部都不寫入；提醒沒有唯一鍵，可以重複 */

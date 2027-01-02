@@ -5,15 +5,13 @@ import com.leoho.buyledger.shared.coremodel.PhotoRef
 import com.leoho.buyledger.shared.data.CreateDatabaseResult
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.InsertDatasetResult
+import com.leoho.buyledger.shared.data.LedgerDataset
 import com.leoho.buyledger.shared.data.LedgerDatasetRepository
 import com.leoho.buyledger.shared.data.LedgerLifecycleApi
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
-import com.leoho.buyledger.shared.data.MigrationMetaKey
-import com.leoho.buyledger.shared.data.MigrationStateRepository
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
-import com.leoho.buyledger.shared.data.checksum.LedgerDataset
 import com.leoho.buyledger.shared.data.photo.PhotoStore
 import kotlinx.io.IOException
 import kotlinx.io.buffered
@@ -28,7 +26,7 @@ import kotlin.time.Clock
  *
  * @property handle 共用資料庫的連線；還沒有開啟時由它開啟或建立
  * @property location 共用資料庫與照片的位置
- * @property clock 推導種子日期與記錄時間使用的時鐘
+ * @property clock 推導種子日期使用的時鐘
  */
 @OptIn(LedgerLifecycleApi::class)
 public class LedgerSeeder(
@@ -37,26 +35,23 @@ public class LedgerSeeder(
     private val clock: Clock,
 ) {
 
-    /** 遷移狀態的讀寫 */
-    private val state = MigrationStateRepository(handle)
+    /** 整份帳本的寫入與筆數 */
+    private val dataset = LedgerDatasetRepository(handle)
 
     /**
-     * 寫入 [profile] 的內容，並標記為已經匯入、已經以共用資料庫為主
+     * 寫入 [profile] 的內容
      *
-     * 已經放過種子的資料庫保留原本的內容，App 重新啟動時才不會蓋掉測試做過的修改
+     * 已經有任何帳本紀錄的資料庫保留原本的內容，App 重新啟動時才不會蓋掉測試做過的修改
      *
      * @param profile 種子的組合
      * @return 寫入的結果
      */
     public suspend fun seed(profile: SeedProfile): SeedResult {
         prepareDatabase()?.let { return it }
-        when (val importedAt = state.value(MigrationMetaKey.IMPORT_COMPLETED_AT)) {
-            is PersistenceResult.Failure -> return SeedResult.Failed("讀取遷移狀態失敗：${importedAt.failure}")
-            is PersistenceResult.Success -> if (importedAt.value != null) return SeedResult.AlreadySeeded
+        when (val counts = dataset.countRecords()) {
+            is PersistenceResult.Failure -> return SeedResult.Failed("讀取筆數失敗：${counts.failure}")
+            is PersistenceResult.Success -> if (counts.value.total > 0) return SeedResult.AlreadySeeded
         }
-        // 上一次在標記之前中斷時，資料庫裡有寫到一半的種子
-        val cleared = state.clearLedgerTables()
-        if (cleared is PersistenceResult.Failure) return SeedResult.Failed("清空帳本失敗：${cleared.failure}")
 
         val seed = makeLedgerSeed(profile, clock.now())
         val orders = seed.orders.map { order ->
@@ -65,7 +60,7 @@ public class LedgerSeeder(
                 is PersistenceResult.Success -> adoption.value
             }
         }
-        val inserted = LedgerDatasetRepository(handle).insertAll(
+        val inserted = dataset.insertAll(
             LedgerDataset(
                 categories = seed.lookups.categories,
                 paymentMethods = seed.lookups.paymentMethods,
@@ -79,7 +74,7 @@ public class LedgerSeeder(
         )
         return when (inserted) {
             is InsertDatasetResult.Failed -> SeedResult.Failed("寫入種子失敗：${inserted.position}，${inserted.failure}")
-            InsertDatasetResult.Inserted -> markAsSwitched()
+            InsertDatasetResult.Inserted -> SeedResult.Seeded
         }
     }
 
@@ -126,26 +121,6 @@ public class LedgerSeeder(
         }
         return PersistenceResult.Success(order.copy(photos = photos))
     }
-
-    /**
-     * 標記為已經匯入、已經以共用資料庫為主，啟動時才不會再做這兩件事
-     *
-     * @return 寫入的結果
-     */
-    private suspend fun markAsSwitched(): SeedResult {
-        val now = clock.now().toEpochMilliseconds().toString()
-        val marked = state.update(
-            mapOf(
-                MigrationMetaKey.IMPORT_COMPLETED_AT to now,
-                MigrationMetaKey.IMPORT_LAST_OUTCOME to "completed",
-                MigrationMetaKey.PRIMARY_SWITCHED_AT to now,
-            ),
-        )
-        return when (marked) {
-            is PersistenceResult.Failure -> SeedResult.Failed("標記為已切換失敗：${marked.failure}")
-            is PersistenceResult.Success -> SeedResult.Seeded
-        }
-    }
 }
 
 /** 寫入種子的結果 */
@@ -154,7 +129,7 @@ public sealed interface SeedResult {
     /** 已寫入種子 */
     public data object Seeded : SeedResult
 
-    /** 資料庫已經放過種子，沒有改變任何內容 */
+    /** 資料庫已經有帳本紀錄，沒有改變任何內容 */
     public data object AlreadySeeded : SeedResult
 
     /**

@@ -393,16 +393,23 @@ private extension OrderEditPhotoImportTests {
         )
     }
 
-    /// 列出訂單引用而遺失或毀損的照片
+    /// 重新開啟訂單 `A0001` 的表單，列出遺失或內容不符的照片
     ///
     /// - Parameter environment: 共用物件
-    /// - Returns: 遺失照片的雜湊，每筆引用一個
-    /// - Throws: 讀取資料庫或檢查照片失敗時丟出錯誤
+    /// - Returns: 遺失照片的雜湊，依表單的順序
+    /// - Throws: 表單沒有內容時由 `#require` 丟出錯誤
     func missingPhotoHashes(
         in environment: KotlinReference<SharedEnvironment>
     ) async throws -> [String] {
-        let reader = SharedLedgerSnapshotReader(environment: environment)
-        return try await reader.missingPhotoHashes(in: try await reader.takeSnapshot())
+        let ledger = OrderEditTestLedger(environment: environment)
+        let handle = await ledger.openForm(existingOrder)
+        let photos = try #require(handle.host.viewState.editor?.photos.photos)
+        let missingHashes = photos.map(\.reference.sha256).filter { hash in
+            let content = try? Data(contentsOf: ledger.photosDirectory.appending(path: hash))
+            return content?.sha256 != hash
+        }
+        #expect(handle.close().isEmpty)
+        return missingHashes
     }
 }
 

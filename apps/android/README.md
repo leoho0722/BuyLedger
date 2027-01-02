@@ -100,7 +100,7 @@ cd apps/android
 | JVM 單元測試 (`app/src/test/`) | 不需要系統的程式：顯示格式、導覽規則、備份與啟動的判斷，以及原始碼與字串資源的掃描 | `:app:testDebugUnitTest` | 不需要 |
 | 截圖比對 (`app/src/screenshotTest/`) | 每個畫面的 Preview 在淺色與深色下和參考圖相同 | `:app:validateDebugScreenshotTest` | 不需要 |
 | 裝置測試 (`app/src/androidTest/`、`optimized-test/`) | 需要系統的行為 (名稱排序、照片解碼、行事曆、生物辨識)、畫面與導覽；`:optimized-test` 從外面操作縮減過的 App | `:app:connectedDebugAndroidTest`、`:optimized-test:connectedOptimizedAndroidTest` | API 36 與最新版各一台 |
-| 共用資料層 (`shared/data/`) | 以 Android 的資料庫驅動與系統內建的 SQLite 執行寫入、checksum 與照片檔案的測試 | 在 `shared/` 執行 `:data:connectedAndroidDeviceTest` | API 36 與最新版各一台 |
+| 共用資料層 (`shared/data/`) | 以 Android 的資料庫驅動與系統內建的 SQLite 執行寫入與照片檔案的測試 | 在 `shared/` 執行 `:data:connectedAndroidDeviceTest` | API 36 與最新版各一台 |
 
 - 模擬器選手機的尺寸：螢幕最小寬度 600 dp 以上時，系統會忽略 App 要求的方向，旋轉的測試因此失敗。
 - 需要模擬器的任務會在每一台連接的裝置上各跑一次。兩個版本都要跑：系統的行為與內建的 SQLite 版本可能不同。

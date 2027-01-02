@@ -212,23 +212,6 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
         access(PersistenceFailure::SaveFailed) { block(it.database, it.photos) }
 
     /**
-     * 取得目前連線的照片目錄，放開鎖之後在 [dispatcher] 上執行 [block]；[block] 丟出的例外轉成失敗
-     *
-     * [block] 執行期間其他操作照常進行，可能刪除或換掉照片檔，也可能關閉連線
-     *
-     * @param T [block] 回傳值的型別
-     * @param block 讀取照片目錄的工作
-     * @return [block] 的回傳值，或失敗原因
-     */
-    internal suspend fun <T> readPhotoDirectory(block: suspend (PhotoDirectory) -> T): PersistenceResult<T> {
-        val directory = when (val result = access(PersistenceFailure::FetchFailed) { it.photos.directory }) {
-            is PersistenceResult.Success -> result.value
-            is PersistenceResult.Failure -> return result
-        }
-        return withContext(dispatcher) { catchingFailure(PersistenceFailure::FetchFailed) { block(directory) } }
-    }
-
-    /**
      * 取得獨占權後，以目前的連線執行 [block]
      *
      * @param T [block] 回傳值的型別

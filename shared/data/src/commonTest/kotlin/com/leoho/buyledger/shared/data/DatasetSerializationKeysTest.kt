@@ -1,4 +1,4 @@
-package com.leoho.buyledger.shared.data.checksum
+package com.leoho.buyledger.shared.data
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
@@ -9,17 +9,12 @@ import com.leoho.buyledger.shared.coremodel.FeeItemValue
 import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
 import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
-import com.leoho.buyledger.shared.data.makeCampaign
-import com.leoho.buyledger.shared.data.makeFeeItem
-import com.leoho.buyledger.shared.data.makeFullOrder
-import com.leoho.buyledger.shared.data.makeMemoryLedger
-import com.leoho.buyledger.shared.data.tableNames
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 
-/** 資料表新增了欄位卻沒有寫進資料集時，兩個資料庫的 checksum 會在內容不同時仍然相同 */
+/** 資料表新增了欄位卻沒有寫進資料集時，`repository-scenarios` 看不出那個欄位寫錯 */
 class DatasetSerializationKeysTest {
 
     /** 每張資料表的欄位在資料集的來源；一對多的資料表是清單的一個元素 */
@@ -59,11 +54,11 @@ class DatasetSerializationKeysTest {
 
     /** 不寫進資料集的欄位與理由 */
     private val excludedColumns = mapOf(
-        "OrderItem.id" to "SwiftData 沒有保存，兩邊的值本來就不同",
+        "OrderItem.id" to "錄製案例時的來源沒有保存，期望值裡沒有",
         "OrderPhoto.byteCount" to "由照片的內容決定，雜湊相同時大小就相同",
     ) + childTables.flatMap { (table, columns) -> columns.map { "$table.$it" to "表達屬於哪一筆與順序，寫成巢狀的清單" } }
 
-    // spectra-scenario: ledger-dataset-checksum / An attribute is added to the order record
+    // spectra-scenario: shared-ledger-database / A stored attribute is missing from the snapshot
     /** 驗證每張資料表的欄位，都寫進資料集或列在排除清單 */
     @Test
     fun lines_每張資料表的欄位_都寫進資料集或列在排除清單() = runTest {

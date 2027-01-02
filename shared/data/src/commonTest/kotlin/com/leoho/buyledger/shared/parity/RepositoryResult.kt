@@ -9,14 +9,14 @@ import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.coremodel.compareCodePoints
 import com.leoho.buyledger.shared.data.FeeItemWriteOutcome
+import com.leoho.buyledger.shared.data.LedgerDataset
 import com.leoho.buyledger.shared.data.LookupRenameOutcome
 import com.leoho.buyledger.shared.data.OrderCreationOutcome
 import com.leoho.buyledger.shared.data.OrderMergeOutcome
 import com.leoho.buyledger.shared.data.OrderSourceWriteOutcome
 import com.leoho.buyledger.shared.data.OrderUpdateOutcome
 import com.leoho.buyledger.shared.data.PaymentMethodEditResult
-import com.leoho.buyledger.shared.data.checksum.LedgerDataset
-import com.leoho.buyledger.shared.data.checksum.lines
+import com.leoho.buyledger.shared.data.lines
 import com.leoho.buyledger.shared.domain.FeeItemRejection
 import com.leoho.buyledger.shared.domain.FeeItemViolation
 import com.leoho.buyledger.shared.domain.OrderSourceConfigurationViolation

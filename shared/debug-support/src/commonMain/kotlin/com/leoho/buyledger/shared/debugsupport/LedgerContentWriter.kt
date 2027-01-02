@@ -9,6 +9,7 @@ import com.leoho.buyledger.shared.data.CampaignSaveOutcome
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.FeeItemWriteOutcome
 import com.leoho.buyledger.shared.data.InsertDatasetResult
+import com.leoho.buyledger.shared.data.LedgerDataset
 import com.leoho.buyledger.shared.data.LedgerDatasetRepository
 import com.leoho.buyledger.shared.data.LedgerLifecycleApi
 import com.leoho.buyledger.shared.data.LookupRepository
@@ -27,7 +28,6 @@ import com.leoho.buyledger.shared.data.RawPaymentMethod
 import com.leoho.buyledger.shared.data.RawReminderLink
 import com.leoho.buyledger.shared.data.ReminderLinkSaveOutcome
 import com.leoho.buyledger.shared.data.SeenOrder
-import com.leoho.buyledger.shared.data.checksum.LedgerDataset
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import com.leoho.buyledger.shared.data.toCampaign
 import com.leoho.buyledger.shared.data.toCampaignReminderLink

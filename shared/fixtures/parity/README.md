@@ -70,7 +70,7 @@
   - `removeCampaign`：`name` 是要移除的開團。
   - `applyPaymentMethodFlags`：依 `paymentMethodFlags` 正規化折抵、補款與對帳狀態。
 - **`repository-scenarios`**：先把 `dataset` 寫入空的資料庫，再依序執行 `operations`；鍵是操作的名稱，和 Kotlin 的 repository 函式相同。`results` 是每個操作的回傳內容，`snapshot` 是全部操作之後的整份帳本。
-  - 訂單、開團、主檔與提醒以帳本序列化的一行表示，格式同 [`../dataset/`](../dataset/README.md)；`results` 的訂單不含照片。
+  - 訂單、開團、主檔與提醒以一行 JSON 表示，沒有多餘的空白，也不含換行；欄位的順序與數值、時間的寫法固定，由 `:data` 測試的 `DatasetSerialization.kt` 產生。`snapshot` 依種類分組 (商品類別、付款方式、訂單來源、對帳狀態、費用項目、開團、提醒、訂單)，同一種依名稱或編號的 code point 排序。`results` 的訂單不含照片。
   - 訂單清單與開團保留回傳的順序；連帶更新的訂單與提醒的順序沒有意義，依編號排序後記錄。
   - 不放只差 Unicode 寫法的名稱，也不放寫入時被拒絕的開團與提醒 (基底過期、名稱重複、開團不存在)，由 Kotlin 的單元測試驗證。
 - **`fee-entry-editing`**：依 `action` 對費用做一次操作，用不到的欄位為 `null`。`combine` 把 `mergedEntry` 併入 `entry`，兩筆的金額以 `bases` 的國外刷卡支付金額與收款金額計算；`replaceWithPercentage` 以 `percentage` (4.56 代表 4.56%) 換掉 `entry` 的數值，不夾限；`clampToValidRange` 把 `entry` 夾在有效範圍，這三種的結果是 `entry`。`roundAmount` 把 `amount` 依 `rounding` 取整，結果是 `amount`。

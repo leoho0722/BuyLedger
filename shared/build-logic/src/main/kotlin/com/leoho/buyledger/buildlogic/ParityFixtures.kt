@@ -172,7 +172,6 @@ internal class ParityFixtures(
                 ),
                 ":data" to ModuleFixtures(
                     verified = listOf(
-                        FixtureFile("dataset", "dataset-checksum", isSubjectClass = true),
                         FixtureFile("parity", "repository-scenarios", caseCount = 49, isSubjectClass = true),
                     ),
                     read = parity("order-mutation"),

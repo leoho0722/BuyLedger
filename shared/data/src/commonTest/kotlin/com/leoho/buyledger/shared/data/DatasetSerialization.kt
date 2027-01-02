@@ -1,4 +1,4 @@
-package com.leoho.buyledger.shared.data.checksum
+package com.leoho.buyledger.shared.data
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.coremodel.Campaign
@@ -13,14 +13,17 @@ import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.coremodel.StoredValueEnum
 import com.leoho.buyledger.shared.coremodel.compareCodePoints
-import com.leoho.buyledger.shared.data.sha256
+import com.leoho.buyledger.shared.data.records.CampaignRecords
+import com.leoho.buyledger.shared.data.records.LookupRecords
+import com.leoho.buyledger.shared.data.records.OrderRecords
+import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 import kotlin.time.Instant
 
 /**
  * 資料集的一行，也就是一筆紀錄
  *
  * @property entity 紀錄種類
- * @property key 見 [RecordHash.key]
+ * @property key 訂單與開團是編號，主檔是名稱，行事曆提醒是 `<開團編號>/<事件識別碼>`
  * @property fields 依固定順序的欄位
  */
 internal class DatasetLine(
@@ -37,20 +40,32 @@ internal class DatasetLine(
 /**
  * 一筆紀錄或其中一個內嵌值的欄位，依序寫出
  *
- * 欄位的名稱、順序與值的寫法和 Swift 的實作共用 `shared/fixtures/dataset/` 的對照檔，兩邊要一起改
+ * 欄位的名稱、順序與值的寫法固定，`repository-scenarios` 的期望值以它記錄
  *
  * @property fields 欄位名稱與值，依寫出的順序
  */
-internal class DatasetFields(vararg val fields: Pair<String, Any?>) {
+internal class DatasetFields(vararg val fields: Pair<String, Any?>)
 
-    /**
-     * 逐欄位計算雜湊
-     *
-     * @return 每個欄位的名稱，與它的值那一段 JSON 的 SHA-256，依寫出的順序
-     */
-    fun hashes(): List<Pair<String, String>> = fields.map { (name, value) ->
-        name to sha256(buildString { appendJson(value) }.encodeToByteArray())
-    }
+/**
+ * 讀取資料庫的全部紀錄
+ *
+ * @return 帳本的全部紀錄，訂單帶有照片的雜湊與大小
+ * @throws PersistenceFailureException 有讀不懂的欄位時
+ */
+internal fun LedgerDatabase.readDataset(): LedgerDataset {
+    val lookups = LookupRecords(this)
+    val campaigns = CampaignRecords(this)
+    val orders = OrderRecords(this)
+    return LedgerDataset(
+        categories = lookups.fetchCategories(),
+        paymentMethods = lookups.fetchPaymentMethods(),
+        orderSources = lookups.fetchOrderSources(),
+        reconciliationStatuses = lookups.fetchReconciliationStatuses(),
+        feeItems = lookups.fetchFeeItems(),
+        campaigns = campaigns.fetchAll(),
+        reminderLinks = campaigns.fetchReminderLinks(),
+        orders = orders.fetchAll().map { it.copy(photos = orders.fetchPhotos(it.id)) },
+    )
 }
 
 /**
@@ -204,7 +219,7 @@ private fun LedgerOrder.datasetFields() = DatasetFields(
 /**
  * 商品項目寫進資料集的欄位
  *
- * 不含識別碼：SwiftData 沒有保存它，兩邊的值本來就不同
+ * 不含識別碼：錄製案例時的來源沒有保存它
  *
  * @return 名稱、數量與單價
  */
@@ -286,7 +301,7 @@ private fun <T> StringBuilder.appendJoined(
 /**
  * 把 [text] 寫成 JSON 字串接在後面
  *
- * 只跳脫引號、反斜線與 U+0000 到 U+001F，其餘照原樣；函式庫的預設寫法不同，兩個平台會不一致
+ * 只跳脫引號、反斜線與 U+0000 到 U+001F，其餘照原樣；函式庫的預設寫法和案例檔不同
  *
  * @param text 要寫出的內容
  */

@@ -172,13 +172,13 @@ class ParityFixturesTest {
     @Test
     fun violations_其他目錄有未登記的檔案_列出路徑() {
         // Given
-        val withDataset = files + "dataset/dataset-checksum.json"
+        val withOther = files + "other/order-list.json"
 
         // When
-        val violations = ParityFixtures(assignment).violations(withDataset)
+        val violations = ParityFixtures(assignment).violations(withOther)
 
         // Then
-        assertEquals(listOf("dataset/dataset-checksum.json 沒有驗證的模組"), violations)
+        assertEquals(listOf("other/order-list.json 沒有驗證的模組"), violations)
     }
 
     /** 驗證不在第二層的對照檔也會列出，不會因為位置不同就略過 */
@@ -198,14 +198,14 @@ class ParityFixturesTest {
     @Test
     fun violations_檔案搬到另一個目錄_只列出原本與新的路徑() {
         // Given
-        val moved = files - "parity/order-summary.json" + "dataset/order-summary.json"
+        val moved = files - "parity/order-summary.json" + "other/order-summary.json"
 
         // When
         val violations = ParityFixtures(assignment).violations(moved)
 
         // Then
         val expected = listOf(
-            "dataset/order-summary.json 沒有驗證的模組",
+            "other/order-summary.json 沒有驗證的模組",
             "parity/order-summary.json 列在對應表，但沒有這個檔案",
         )
         assertEquals(expected, violations)
@@ -300,15 +300,15 @@ class ParityFixturesTest {
     @Test
     fun violations_兩個目錄有相同的主題_列出兩個路徑() {
         // Given
-        val duplicated = files + "dataset/order-summary.json"
-        val withDataset = assignment +
-            (":data" to ModuleFixtures(verified = listOf(FixtureFile("dataset", "order-summary"))))
+        val duplicated = files + "other/order-summary.json"
+        val withOther = assignment +
+            (":data" to ModuleFixtures(verified = listOf(FixtureFile("other", "order-summary"))))
 
         // When
-        val violations = ParityFixtures(withDataset).violations(duplicated)
+        val violations = ParityFixtures(withOther).violations(duplicated)
 
         // Then
-        val expected = listOf("order-summary.json 在多個目錄同名：dataset/order-summary.json、parity/order-summary.json")
+        val expected = listOf("order-summary.json 在多個目錄同名：other/order-summary.json、parity/order-summary.json")
         assertEquals(expected, violations)
     }
 

@@ -63,7 +63,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.bridge {
         public func close() async throws -> Swift.Void
         public func currencyCache() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.CurrencyCache
         public func launchLedger() -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.LaunchLedger
-        public func ledgerInspector() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerInspector
         public func makeAISummaryStore(prompt: Swift.String, providerId: Swift.String, chosenModel: Swift.String?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AISummaryStore
         public func makeAppSessionStore(preparer: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppLaunchPreparer) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.session.AppSessionStore
         public func makeCampaignDetailStore(windowId: Swift.String, campaignId: Swift.String, isShowingUnpaidOnly: Swift.Bool) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailStore
@@ -1123,18 +1122,6 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_Launc
     public static var shared: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LaunchLedgerResult_Usable { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LaunchLedgerResult_SealedType
 }
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Failed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshotResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__LedgerSnapshotResult {
-    public var failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure { get }
-    public init(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure)
-    public func copy(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Failed
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshotResult_SealedType
-}
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Loaded: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshotResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__LedgerSnapshotResult {
-    public var snapshot: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshot { get }
-    public init(snapshot: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshot)
-    public func copy(snapshot: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshot) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Loaded
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshotResult_SealedType
-}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Completed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerWriteResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__LedgerWriteResult {
     public static var shared: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Completed { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerWriteResult_SealedType
@@ -1144,18 +1131,6 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_Ledge
     public init(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure)
     public func copy(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Failed
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerWriteResult_SealedType
-}
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Checked: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.PhotoCheckResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__PhotoCheckResult {
-    public var damagedPhotos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawPhotoReference] { get }
-    public init(damagedPhotos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawPhotoReference])
-    public func copy(damagedPhotos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawPhotoReference]) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Checked
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.PhotoCheckResult_SealedType
-}
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Failed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.PhotoCheckResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__PhotoCheckResult {
-    public var failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure { get }
-    public init(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure)
-    public func copy(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Failed
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.PhotoCheckResult_SealedType
 }
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_CurrencyCacheReadResult_Failed_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_CurrencyCacheReadResult_Failed
@@ -1172,23 +1147,11 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LaunchLedg
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LaunchLedgerResult_Usable_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LaunchLedgerResult_Usable
 }
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Failed_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Failed
-}
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Loaded_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Loaded
-}
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Completed_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Completed
 }
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Failed_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Failed
-}
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Checked_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Checked
-}
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Failed_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Failed
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.CurrencyCacheReadResult where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.data.__CurrencyCacheReadResult {
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.CurrencyCacheReadResult_SealedType
@@ -1218,15 +1181,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.LaunchLedgerRes
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LaunchLedgerResult_Missing_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LaunchLedgerResult_Missing_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LaunchLedgerResult_Usable_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LaunchLedgerResult_Usable_SealedType
 }
-extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshotResult where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.data.__LedgerSnapshotResult {
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshotResult_SealedType
-}
-extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshotResult {
-    public typealias Failed = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Failed
-    public typealias Loaded = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Loaded
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Failed_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Failed_SealedType
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Loaded_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Loaded_SealedType
-}
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerWriteResult where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.data.__LedgerWriteResult {
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerWriteResult_SealedType
 }
@@ -1236,40 +1190,11 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerWriteResu
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Completed_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Completed_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Failed_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Failed_SealedType
 }
-extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.PhotoCheckResult where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.data.__PhotoCheckResult {
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.PhotoCheckResult_SealedType
-}
-extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.PhotoCheckResult {
-    public typealias Checked = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Checked
-    public typealias Failed = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Failed
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Checked_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Checked_SealedType
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Failed_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Failed_SealedType
-}
-extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.checksum {
-    public enum PhotoCheck: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
-        case SIZE
-        case CONTENT
-        public var description: Swift.String { get }
-        public var rawValue: Swift.Int32 { get }
-        public init?(_ description: Swift.String)
-        public init?(rawValue: Swift.Int32)
-    }
-}
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
     public enum CurrencyCacheReadResult_SealedType: KotlinRuntimeSupport.SealedType {
         case failed(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_CurrencyCacheReadResult_Failed_SealedType)
         case loaded(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_CurrencyCacheReadResult_Loaded_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.data.CurrencyCacheReadResult { get }
-    }
-    public enum IntegrityCheckResult: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
-        case PASSED
-        case DAMAGED
-        case NOT_COMPLETED
-        case DATABASE_UNAVAILABLE
-        public var description: Swift.String { get }
-        public var rawValue: Swift.Int32 { get }
-        public init?(_ description: Swift.String)
-        public init?(rawValue: Swift.Int32)
     }
     public enum LaunchFailureReason: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
         case UNREADABLE
@@ -1322,11 +1247,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
         public init?(_ description: Swift.String)
         public init?(rawValue: Swift.Int32)
     }
-    public enum LedgerSnapshotResult_SealedType: KotlinRuntimeSupport.SealedType {
-        case failed(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Failed_SealedType)
-        case loaded(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Loaded_SealedType)
-        public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshotResult { get }
-    }
     public enum LedgerWriteResult_SealedType: KotlinRuntimeSupport.SealedType {
         case completed(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Completed_SealedType)
         case failed(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerWriteResult_Failed_SealedType)
@@ -1340,11 +1260,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
         public var rawValue: Swift.Int32 { get }
         public init?(_ description: Swift.String)
         public init?(rawValue: Swift.Int32)
-    }
-    public enum PhotoCheckResult_SealedType: KotlinRuntimeSupport.SealedType {
-        case checked(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Checked_SealedType)
-        case failed(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_PhotoCheckResult_Failed_SealedType)
-        public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.data.PhotoCheckResult { get }
     }
     public protocol CurrencyCacheReadResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data._CurrencyCacheReadResult {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.CurrencyCacheReadResult_SealedType
@@ -1360,14 +1275,8 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
     public protocol LaunchLedgerResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data._LaunchLedgerResult {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LaunchLedgerResult_SealedType
     }
-    public protocol LedgerSnapshotResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data._LedgerSnapshotResult {
-        func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshotResult_SealedType
-    }
     public protocol LedgerWriteResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data._LedgerWriteResult {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerWriteResult_SealedType
-    }
-    public protocol PhotoCheckResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data._PhotoCheckResult {
-        func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.PhotoCheckResult_SealedType
     }
     public protocol _CurrencyCacheReadResult {
     }
@@ -1375,11 +1284,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
     }
     public protocol _LaunchLedgerResult {
     }
-    public protocol _LedgerSnapshotResult {
-    }
     public protocol _LedgerWriteResult {
-    }
-    public protocol _PhotoCheckResult {
     }
     public protocol __CurrencyCacheReadResult: KotlinRuntimeSupport._KotlinBridgeable {
     }
@@ -1387,11 +1292,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
     }
     public protocol __LaunchLedgerResult: KotlinRuntimeSupport._KotlinBridgeable {
     }
-    public protocol __LedgerSnapshotResult: KotlinRuntimeSupport._KotlinBridgeable {
-    }
     public protocol __LedgerWriteResult: KotlinRuntimeSupport._KotlinBridgeable {
-    }
-    public protocol __PhotoCheckResult: KotlinRuntimeSupport._KotlinBridgeable {
     }
     public final class CurrencyCache: KotlinRuntime.KotlinBase {
         public func fetch() async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.CurrencyCacheReadResult
@@ -1420,64 +1321,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
         public var reference: Swift.String { get }
         public init(entity: Swift.String, reference: Swift.String, field: Swift.String, diagnosticCode: Swift.String)
         public func copy(entity: Swift.String, reference: Swift.String, field: Swift.String, diagnosticCode: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure
-    }
-    public final class LedgerInspector: KotlinRuntime.KotlinBase {
-        public func checkIntegrity() async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.IntegrityCheckResult
-        public func checkPhotos(snapshot: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshot, check: ExportedKotlinPackages.com.leoho.buyledger.shared.data.checksum.PhotoCheck) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.PhotoCheckResult
-        public func report(snapshot: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshot, damagedPhotos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawPhotoReference]) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawDatasetReport
-        public func takeSnapshot() async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshotResult
-    }
-    public final class LedgerSnapshot: KotlinRuntime.KotlinBase {
-        public var orderCount: Swift.Int32 { get }
-        public func fieldHashes(entity: Swift.String, key: Swift.String) -> [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawRecordFields]
-    }
-    public final class RawCurrencyTotal: KotlinRuntime.KotlinBase {
-        public var chargedAmount: Swift.String { get }
-        public var currency: Swift.String { get }
-        public var itemCost: Swift.String { get }
-        public var orderCount: Swift.Int32 { get }
-        public init(currency: Swift.String, orderCount: Swift.Int32, chargedAmount: Swift.String, itemCost: Swift.String)
-        public func copy(currency: Swift.String, orderCount: Swift.Int32, chargedAmount: Swift.String, itemCost: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawCurrencyTotal
-    }
-    public final class RawDatasetReport: KotlinRuntime.KotlinBase {
-        public var checksum: Swift.String? { get }
-        public var controlTotals: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawCurrencyTotal] { get }
-        public var damagedPhotos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawPhotoReference] { get }
-        public var entities: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawEntityChecksum] { get }
-        public var records: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawRecordHash] { get }
-        public init(checksum: Swift.String?, entities: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawEntityChecksum], records: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawRecordHash], controlTotals: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawCurrencyTotal], damagedPhotos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawPhotoReference])
-        public func copy(checksum: Swift.String?, entities: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawEntityChecksum], records: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawRecordHash], controlTotals: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawCurrencyTotal], damagedPhotos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawPhotoReference]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawDatasetReport
-    }
-    public final class RawEntityChecksum: KotlinRuntime.KotlinBase {
-        public var checksum: Swift.String? { get }
-        public var entity: Swift.String { get }
-        public var recordCount: Swift.Int32 { get }
-        public init(entity: Swift.String, recordCount: Swift.Int32, checksum: Swift.String?)
-        public func copy(entity: Swift.String, recordCount: Swift.Int32, checksum: Swift.String?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawEntityChecksum
-    }
-    public final class RawFieldHash: KotlinRuntime.KotlinBase {
-        public var name: Swift.String { get }
-        public var sha256: Swift.String { get }
-        public init(name: Swift.String, sha256: Swift.String)
-        public func copy(name: Swift.String, sha256: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFieldHash
-    }
-    public final class RawPhotoReference: KotlinRuntime.KotlinBase {
-        public var orderId: Swift.String { get }
-        public var sha256: Swift.String { get }
-        public init(orderId: Swift.String, sha256: Swift.String)
-        public func copy(orderId: Swift.String, sha256: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawPhotoReference
-    }
-    public final class RawRecordFields: KotlinRuntime.KotlinBase {
-        public var fields: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFieldHash] { get }
-        public init(fields: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFieldHash])
-        public func copy(fields: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFieldHash]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawRecordFields
-    }
-    public final class RawRecordHash: KotlinRuntime.KotlinBase {
-        public var entity: Swift.String { get }
-        public var key: Swift.String { get }
-        public var sha256: Swift.String { get }
-        public init(entity: Swift.String, key: Swift.String, sha256: Swift.String)
-        public func copy(entity: Swift.String, key: Swift.String, sha256: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawRecordHash
     }
 }
 

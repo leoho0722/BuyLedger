@@ -2,17 +2,17 @@
 
 package com.leoho.buyledger.shared.debugsupport
 
+import com.leoho.buyledger.shared.coremodel.LocalizedStandardNameCollator
+import com.leoho.buyledger.shared.data.CampaignRepository
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.LedgerDatasetRepository
 import com.leoho.buyledger.shared.data.LedgerRecordCounts
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
-import com.leoho.buyledger.shared.data.MigrationMetaKey
-import com.leoho.buyledger.shared.data.MigrationStateRepository
+import com.leoho.buyledger.shared.data.LookupRepository
 import com.leoho.buyledger.shared.data.NativeDriverFactory
+import com.leoho.buyledger.shared.data.OrderRepository
 import com.leoho.buyledger.shared.data.PersistenceResult
-import com.leoho.buyledger.shared.data.checksum.DatasetChecksum
-import com.leoho.buyledger.shared.data.checksum.DatasetReport
-import com.leoho.buyledger.shared.data.checksum.PhotoCheck
+import com.leoho.buyledger.shared.data.makeLedgerWriter
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -23,7 +23,6 @@ import platform.Foundation.NSFileManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
@@ -32,9 +31,10 @@ import kotlin.uuid.Uuid
 /** 把種子寫進共用資料庫的測試 */
 class LedgerSeederTest {
 
-    /** 驗證還沒有資料庫時建立它、寫入種子，並標記為已切換 */
+    // spectra-scenario: ui-test-launch-harness / A default UI test launch
+    /** 驗證還沒有資料庫時建立它並寫入種子 */
     @Test
-    fun seed_還沒有資料庫_寫入種子並標記為已切換() = runTest {
+    fun seed_還沒有資料庫_建立並寫入種子() = runTest {
         withTestLedger {
             // When
             val result = seeder.seed(SeedProfile.MINIMAL_ORDERS)
@@ -42,21 +42,12 @@ class LedgerSeederTest {
             // Then
             assertEquals(SeedResult.Seeded, result)
             assertEquals(LedgerRecordCounts(4, 6, 4, 3, 4, 0, 0, 3), counts())
-            val now = "1777563000000"
-            assertEquals(
-                mapOf(
-                    MigrationMetaKey.IMPORT_COMPLETED_AT to now,
-                    MigrationMetaKey.IMPORT_LAST_OUTCOME to "completed",
-                    MigrationMetaKey.PRIMARY_SWITCHED_AT to now,
-                ),
-                state.values().valueOrFail(),
-            )
         }
     }
 
-    /** 驗證沒有資料的組合也標記為已切換，啟動時才不會再匯入 */
+    /** 驗證沒有資料的組合只建立資料庫，沒有任何紀錄 */
     @Test
-    fun seed_空的組合_沒有紀錄但標記為已切換() = runTest {
+    fun seed_空的組合_沒有紀錄() = runTest {
         withTestLedger {
             // When
             val result = seeder.seed(SeedProfile.EMPTY)
@@ -64,65 +55,71 @@ class LedgerSeederTest {
             // Then
             assertEquals(SeedResult.Seeded, result)
             assertEquals(LedgerRecordCounts(0, 0, 0, 0, 0, 0, 0, 0), counts())
-            assertNotNull(state.value(MigrationMetaKey.PRIMARY_SWITCHED_AT).valueOrFail())
         }
     }
 
     /** 驗證已經放過種子的資料庫不會改變，App 重新啟動時才保留測試做過的修改 */
     @Test
-    fun seed_已經放過種子_保留原本的內容() = runTest {
+    fun seed_已經放過種子_保留測試做過的修改() = runTest {
         withTestLedger {
             // Given
             seeder.seed(SeedProfile.MINIMAL_ORDERS)
-            val seeded = report()
+            val removedId = content().orders.first().id
+            orders.removeOrder(removedId).valueOrFail()
+            val edited = content()
 
             // When
             val result = seeder.seed(SeedProfile.FULL_ORDERS)
 
             // Then
             assertEquals(SeedResult.AlreadySeeded, result)
-            assertEquals(seeded, report())
+            assertEquals(2, edited.orders.size)
+            assertEquals(edited, content())
         }
     }
 
-    /** 驗證上一次在標記之前中斷時，清掉寫到一半的種子再寫入 */
+    /** 驗證只剩一種紀錄時也視為放過種子，不會再寫入 */
     @Test
-    fun seed_上一次沒有寫完_只留下這一次的種子() = runTest {
+    fun seed_只有一個商品類別_保留原本的內容() = runTest {
         withTestLedger {
             // Given
-            seeder.seed(SeedProfile.FULL_ORDERS)
-            state.update(mapOf(MigrationMetaKey.IMPORT_COMPLETED_AT to null)).valueOrFail()
+            seeder.seed(SeedProfile.EMPTY)
+            assertEquals(ContentWriteResult.Written, writer.putCategory("精品"))
 
             // When
-            val result = seeder.seed(SeedProfile.PAYMENT_METHOD_CORRECTION)
+            val result = seeder.seed(SeedProfile.FULL_ORDERS)
 
             // Then
-            assertEquals(SeedResult.Seeded, result)
-            assertEquals(1, counts().orders)
+            assertEquals(SeedResult.AlreadySeeded, result)
+            assertEquals(LedgerRecordCounts(1, 0, 0, 0, 0, 0, 0, 0), counts())
         }
     }
 
-    /** 驗證照片寫進照片目錄，內容和訂單引用的雜湊相符，暫存目錄也清空 */
+    /** 驗證照片寫進照片目錄，訂單引用的每一張都讀得到，暫存目錄也清空 */
     @Test
-    fun seed_有照片的組合_照片檔都在而且內容相符() = runTest {
+    fun seed_有照片的組合_照片檔都在() = runTest {
         withTestLedger {
             // When
             val result = seeder.seed(SeedProfile.PHOTOS)
 
             // Then
             assertEquals(SeedResult.Seeded, result)
-            val report = report()
-            assertNotNull(report.checksum)
-            assertEquals(emptyList(), report.corruptedPhotos)
+            val referencedPaths = content()
+                .orders
+                .flatMap { orders.fetchPhotoFiles(it.id).valueOrFail() }
+                .map { it.path }
+                .toSet()
             val photos = SystemFileSystem
                 .list(Path(location.photosDirectory))
                 .filter { SystemFileSystem.metadataOrNull(it)?.isRegularFile == true }
+                .map { it.toString() }
             assertEquals(5, photos.size)
+            assertEquals(photos.toSet(), referencedPaths)
             assertEquals(emptyList(), SystemFileSystem.list(Path(location.photoStagingDirectory)).toList())
         }
     }
 
-    /** 驗證每個種子組合都寫得進資料庫 */
+    /** 驗證每個種子組合都寫得進資料庫，也讀得回來 */
     @Test
     fun seed_每個組合_都寫入成功() = runTest {
         for (profile in SeedProfile.entries) {
@@ -132,7 +129,7 @@ class LedgerSeederTest {
 
                 // Then
                 assertEquals(SeedResult.Seeded, result, "$profile")
-                assertNotNull(report().checksum, "$profile")
+                assertEquals(counts().orders, content().orders.size, "$profile")
             }
         }
     }
@@ -155,8 +152,20 @@ private class SeederTestLedger {
     /** 測試用的共用資料庫連線 */
     private val handle = DatabaseHandle(NativeDriverFactory(), clock, Dispatchers.Default)
 
-    /** 使用 [handle] 的遷移狀態讀寫 */
-    val state = MigrationStateRepository(handle)
+    /** 三個 repository 共用的寫入器 */
+    private val ledgerWriter = makeLedgerWriter(handle, Dispatchers.Default)
+
+    /** 開團的 repository */
+    private val campaigns = CampaignRepository(handle, ledgerWriter)
+
+    /** 主檔的 repository */
+    private val lookups = LookupRepository(handle, ledgerWriter, LocalizedStandardNameCollator())
+
+    /** 訂單的 repository，用來模擬測試做過的修改與讀取照片 */
+    val orders = OrderRepository(handle, ledgerWriter)
+
+    /** 在種子之外寫入內容 */
+    val writer = makeContentWriter(handle, orders, campaigns, lookups)
 
     /** 被測試的 [LedgerSeeder] */
     val seeder = LedgerSeeder(handle, location, clock)
@@ -169,11 +178,12 @@ private class SeederTestLedger {
     suspend fun counts(): LedgerRecordCounts = LedgerDatasetRepository(handle).countRecords().valueOrFail()
 
     /**
-     * 計算含照片內容的 checksum；讀不到時測試失敗
+     * 讀取照片以外的全部內容；讀不到時測試失敗
      *
-     * @return 目前內容的報告
+     * @return 帳本目前的內容
      */
-    suspend fun report(): DatasetReport = DatasetChecksum(handle).compute(PhotoCheck.CONTENT).valueOrFail()
+    suspend fun content(): LedgerContent =
+        assertIs<ContentReadResult.Loaded>(makeContentReader(orders, campaigns, lookups).read()).content
 
     /** 關閉資料庫並刪除暫存目錄 */
     suspend fun delete() {

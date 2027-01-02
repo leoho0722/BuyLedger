@@ -70,7 +70,6 @@ class SharedEntryPointsTest {
         appSharedEnvironment().run {
             launchLedger()
             currencyCache()
-            ledgerInspector()
             photoStagingDirectory()
             close()
         }
@@ -165,7 +164,6 @@ class SharedEntryPointsTest {
             clock()
             launchLedger()
             currencyCache()
-            ledgerInspector()
             photoNormalizationSpec()
             photoStagingDirectory()
             makeCustomersStore().close()

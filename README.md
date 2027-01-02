@@ -47,7 +47,6 @@ BuyLedger (repo)/
 │   ├── domain/                           # 財務公式、統計、訂單值的變換與主檔規則
 │   ├── capabilities/                     # 平台能力介面、偏好設定規則、AI 供應商目錄、憑證與模型選單的使用規則
 │   ├── data/                             # 共用帳本資料庫、照片檔案與 repository
-│   ├── migration/                        # 把 iOS 的 SwiftData 資料匯入共用帳本，以及清空或移開帳本
 │   ├── presentation/                     # 畫面的 Store (狀態、意圖、輸出與 reducer)
 │   ├── network/                          # Android 向後端取得的內容：網址、回應的解碼與解開加密的金鑰
 │   ├── bridge/                           # 依賴組裝與 Swift 入口，Swift 只看得到這裡公開的內容
@@ -56,7 +55,7 @@ BuyLedger (repo)/
 │   ├── build-logic/                      # 各模組共用的建置設定與檢查
 │   ├── backend-contract/                 # App 與後端的契約：路由、錯誤代碼與兩邊測試共用的 JSON 樣本
 │   ├── parity-support/                   # 讀取與比對對照資料的測試程式，編進各模組的測試
-│   └── fixtures/                         # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum，platform/ 是平台能力，說明見 shared/README.md
+│   └── fixtures/                         # 兩個平台的對照資料：parity/ 是公式與寫入結果，platform/ 是平台能力，說明見 shared/README.md
 ├── openspec/                             # Spectra 規格與變更提案
 └── assets/                               # README 圖片等共用素材
 ```

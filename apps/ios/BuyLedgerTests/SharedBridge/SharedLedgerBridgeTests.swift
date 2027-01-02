@@ -83,52 +83,6 @@ struct SharedLedgerBridgeTests {
         try directory.remove()
     }
 
-    /// 驗證快照不受之後的寫入影響，照片檔不見時指出訂單
-    ///
-    /// - Throws: 呼叫共用物件或存取檔案失敗時丟出錯誤
-    @Test
-    func ledgerInspector_照片檔不見_指出訂單() async throws {
-        try await SharedTestLedger().withEnvironment { environment in
-            // Given
-            let photoReader = KotlinReference(
-                makeLedgerPhotoReader(environment: environment.object)
-            )
-            let inspector = KotlinReference(environment.object.ledgerInspector())
-            try await putOrder(.fixture(id: "A1"), photos: [Data([1, 2, 3])], in: environment)
-            guard case .loaded(let loaded) = try await inspector.object.takeSnapshot().sealedType(),
-                  case .loaded(let photos) = try await photoReader.object
-                      .readPhotoPaths(orderId: "A1")
-                      .sealedType() else {
-                Issue.record("讀不到剛寫入的訂單")
-                return
-            }
-            let snapshot = loaded.value.snapshot
-            let storedPhotoPath = try #require(photos.value.paths.first)
-            try await putOrder(.fixture(id: "A2"), photos: [], in: environment)
-
-            // When
-            let intact = try await inspector.object.checkPhotos(snapshot: snapshot, check: .CONTENT)
-            try FileManager.default.removeItem(atPath: storedPhotoPath)
-            let damaged = try await inspector.object.checkPhotos(snapshot: snapshot, check: .SIZE)
-            let report = try await inspector.object.report(snapshot: snapshot, damagedPhotos: [])
-            let integrity = try await inspector.object.checkIntegrity()
-
-            // Then
-            guard case .checked(let intactCheck) = intact.sealedType(),
-                  case .checked(let damagedCheck) = damaged.sealedType() else {
-                Issue.record("有一個操作的結果不是預期的種類")
-                return
-            }
-            #expect(intactCheck.value.damagedPhotos.isEmpty)
-            #expect(damagedCheck.value.damagedPhotos.map(\.orderId) == ["A1"])
-            #expect(snapshot.orderCount == 1)
-            #expect(!snapshot.fieldHashes(entity: "order", key: "A1").isEmpty)
-            #expect(report.checksum != nil)
-            #expect(report.records.map(\.key) == ["A1"])
-            #expect(integrity == .PASSED)
-        }
-    }
-
     /// 驗證幣別清單的快取可以由 Swift 取代並讀回
     ///
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
@@ -153,38 +107,6 @@ struct SharedLedgerBridgeTests {
             }
             #expect(loaded.value.codes == ["JPY", "USD"])
             #expect(loaded.value.updatedAtEpochMillis == 1_001)
-        }
-    }
-}
-
-// MARK: - Private Method
-
-private extension SharedLedgerBridgeTests {
-
-    /// 放進一筆訂單與它的照片
-    ///
-    /// - Parameters:
-    ///   - order: 共用模組的訂單，不含照片
-    ///   - photos: 依顯示順序的照片內容
-    ///   - environment: 資料庫已經開啟的共用物件
-    /// - Throws: 寫不出照片暫存檔，或內容沒有寫入時丟出錯誤
-    func putOrder(
-        _ order: SharedData.RawOrder,
-        photos: [Data],
-        in environment: KotlinReference<SharedEnvironment>
-    ) async throws {
-        let directoryURL = URL(filePath: environment.object.photoStagingDirectory())
-        let stagedPhotoPaths = try photos.map { photo in
-            let fileURL = directoryURL.appending(path: UUID().uuidString)
-            try photo.write(to: fileURL)
-            return fileURL.path
-        }
-        let orderInput = KotlinReference(order)
-        try await SharedContentTestWriter(environment: environment).write { writer in
-            try await writer.object.putOrder(
-                order: orderInput.object,
-                stagedPhotoPaths: stagedPhotoPaths
-            )
         }
     }
 }

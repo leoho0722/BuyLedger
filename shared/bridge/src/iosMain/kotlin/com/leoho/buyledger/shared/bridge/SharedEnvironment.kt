@@ -4,7 +4,6 @@ import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
 import com.leoho.buyledger.shared.capabilities.PhotoNormalizationSpec
 import com.leoho.buyledger.shared.data.CurrencyCache
 import com.leoho.buyledger.shared.data.LaunchLedger
-import com.leoho.buyledger.shared.data.LedgerInspector
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.aisummary.AISummaryStore
@@ -261,13 +260,6 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * @return 這個環境唯一的 [CurrencyCache]
      */
     public fun currencyCache(): CurrencyCache = koin.get()
-
-    /**
-     * 取得整份帳本的內容與校驗
-     *
-     * @return 這個環境唯一的 [LedgerInspector]
-     */
-    public fun ledgerInspector(): LedgerInspector = koin.get()
 
     /**
      * 等到畫面的 Store 啟動的寫入全部結束；App 進入背景時呼叫

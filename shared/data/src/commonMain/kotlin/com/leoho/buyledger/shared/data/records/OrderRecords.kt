@@ -84,16 +84,6 @@ internal class OrderRecords(database: LedgerDatabase) {
         queries.selectPhotosOf(orderId).executeAsList().map { PhotoRef(it.sha256, it.byteCount) }
 
     /**
-     * 讀取全部訂單的照片紀錄，不檢查照片檔
-     *
-     * @return 照片的雜湊與大小，以訂單編號分組，各組依原本的順序；沒有照片的訂單不在裡面
-     */
-    fun fetchAllPhotos(): Map<String, List<PhotoRef>> = queries
-        .selectPhotos()
-        .executeAsList()
-        .groupBy({ it.orderId }, { PhotoRef(it.sha256, it.byteCount) })
-
-    /**
      * 寫入新的訂單，包含照片
      *
      * 照片只寫入雜湊與大小，不處理照片檔

@@ -1,13 +1,11 @@
 package com.leoho.buyledger.shared.data
 
-import com.leoho.buyledger.shared.data.checksum.DatasetEntity
-import com.leoho.buyledger.shared.data.checksum.LedgerDataset
 import com.leoho.buyledger.shared.data.records.CampaignRecords
 import com.leoho.buyledger.shared.data.records.LookupRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
 
 /**
- * 整份帳本的寫入與筆數，供匯入使用
+ * 整份帳本的寫入與筆數，供測試寫入種子使用
  *
  * @property handle 共用資料庫連線的擁有者
  */
@@ -104,7 +102,13 @@ public data class LedgerRecordCounts(
     val campaigns: Int,
     val reminderLinks: Int,
     val orders: Int,
-)
+) {
+
+    /** 全部紀錄的筆數 */
+    public val total: Int
+        get() = categories + paymentMethods + orderSources + reconciliationStatuses + feeItems + campaigns +
+            reminderLinks + orders
+}
 
 /** [LedgerDatasetRepository.insertAll] 的結果 */
 public sealed interface InsertDatasetResult {

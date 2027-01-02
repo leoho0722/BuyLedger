@@ -69,7 +69,7 @@
   - 帳本能不能當成主要來源，以 `completionMarkerKeys` 列出的完成標記判斷 (匯入完成、裝置上沒有舊資料、使用者選擇從空白開始)，不只看 `importCompletedAt`；三種都沒有時，內容可能只寫了一半。
   - 移開時會帶到新資料庫的鍵，讀不懂時不可回報失敗：新資料庫也會一直讀不出狀態。
 - **還需要能換回之前的 build 時，不新增持久化列舉的 case、欄位或值的格式，也不升資料庫版本**：回退用的 build 讀的是同一個檔案，讀不懂時使用者就換不回去。
-- **改了寫入規則就在同一個 PR 改 `repository-scenarios` 的期望值，改了 checksum 的序列化就重錄 `fixtures/dataset/`**：前者只有 Kotlin 版本，直接改 JSON；後者兩邊都要算，匯入時以它確認 SwiftData 與共用資料庫相同。
+- **改了寫入規則就在同一個 PR 改 `repository-scenarios` 的期望值**：它只有 Kotlin 版本，直接改 JSON，不重錄。
 
 ## 畫面的 Store (`:presentation`)
 

@@ -279,3 +279,15 @@
   - `:bridge:allTests` 與建置設定的測試共 167 個通過，KDoc、排版、分層與 Swift 介面檢查通過；`:data` 只重跑改到的三個測試類別，通過。
   - Android 的 Debug 建置通過。
   - iOS 單元測試在 CI 的範圍內 1641 個全部通過，比 4.4 少的 12 個是遷移與原始帳本入口的測試。
+
+### 5.1 種子改以帳本有沒有內容判斷，移除 checksum
+
+- `LedgerSeeder` 開啟或建立資料庫後先數筆數，八種紀錄有任何一筆就視為已經放過種子，不再寫入；空的組合每次都會重做一次，結果仍是空的帳本。
+- 不再清空寫到一半的種子：整份種子在同一個交易內寫入，中斷時資料庫裡沒有任何紀錄，留下的照片檔由下次啟動的清理處理。
+- `LedgerDataset` 與 `DatasetEntity` 移到 `data` 套件，只供寫入種子使用；序列化搬到測試來源集，`repository-scenarios` 以它記錄期望值，格式的說明移到 `fixtures/parity/README.md`。
+- `LedgerOrder.sq` 的 `selectPhotos` 保留：啟動時檢查照片檔齊不齊仍要使用。
+- `LedgerInspector` 與快照、逐筆雜湊、比對報告一起刪除。iOS 遺失照片的測試改成重新開啟訂單表單，逐張核對照片檔的雜湊，不再經過它。
+- 驗證：
+  - `repository-scenarios.json` 沒有改變，49 個案例在 Android host 與 iOS 模擬器都通過。
+  - `:data` 在 Android host 253 個、iOS 模擬器 262 個通過 (iOS 一次全跑會超過同時開啟的檔案數上限，分組執行)，`:debug-support` 52 個、`:bridge` 76 個通過。
+  - Android 的 Debug 建置與裝置測試的編譯通過；iOS 單元測試在 CI 的範圍內 1640 個全部通過，比 4.5 少的 1 個是 `LedgerInspector` 的測試。
