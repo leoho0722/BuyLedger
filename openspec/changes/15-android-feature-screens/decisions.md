@@ -1608,8 +1608,8 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 ## 文件核對、全部測試與整體審查 (7.1 至 7.3，2027-01-02)
 
 - **文件** (7.1)：逐一確認 `apps/android/`、`shared/`、`apps/backend/` 的 README 與 `CLAUDE.md`，以及 `.claude/rules/ios-integrations.md` 提到的型別、指令與設定在程式中都存在，內容相符；root `README.md` 的專案結構與遷移進度也和現況一致。文件沒有主機名稱、Firebase 識別碼、Key 或 debug token。`apps/android/README.md` 補上登記 debug token 的指令會留在 shell 歷史紀錄，並寫明 token 也能通過正式環境的驗證。
-- **測試** (7.2)：全部裝置測試見「測試結果 (2027-01-01)」；之後到 431 的 tag，再到這次核對，Android、共用模組與 iOS 的正式程式只有 `AppLocale.kt` 的寫法與說明，以及 iOS 的 build 號不同，行為沒有改變，所以不重跑。單元測試、lint、截圖比對與 iOS snapshot 由 CI 在同一份程式執行並通過。
-  - iOS UI 測試補跑 `CampaignEditUITests`、`CampaignEditDateRowUITests`、`CampaignDetailUITests` 與 `OrderEditCreateUITests`：2026-12-28 一起執行之後，開團與訂單表單的程式在 PR #81 至 #87 與 #90 改過最多。`MergeFlowUITests` 與 `PhotoViewerUITests` 在 PR #90 之後已經跑過 (`14` 的 4.5)。`LookupManagementUITests`、`OrderEditDirtyUITests` 與 `OrderEditAddOptionUITests` 測的選項管理與捨棄變更也在這些 PR 改過，在同一台模擬器補跑 31 項，全部通過 (依序為 21、3、7 項)。在 iPhone 17 (iOS 27.2) 模擬器執行 22 項，全部通過 (依序為 6、2、8、6 項)。執行期間有一次「Invalid frame dimension」警告，是數字鍵盤既有的訊息，和之前的處理相同，不修。
+- **測試** (7.2)：全部裝置測試見「測試結果 (2027-01-01)」；之後到 431 的 tag，再到這次核對，Android、共用模組與 iOS 的正式程式只有 `AppLocale.kt` 的寫法與說明，以及 iOS 的 build 號不同，行為沒有改變，所以不重跑。單元測試、lint 與 Android 的截圖比對由 CI 在同一份程式執行並通過。CI 不跑 iOS snapshot，所以在本機執行全部 23 個類別 (iPhone 17，iOS 27.2 模擬器)：165 項中 164 項通過，唯一的失敗是已決定不處理的 issue #19。
+  - iOS UI 測試補跑 `CampaignEditUITests`、`CampaignEditDateRowUITests`、`CampaignDetailUITests` 與 `OrderEditCreateUITests`：2026-12-28 一起執行之後，開團與訂單表單的程式在 PR #81 至 #87 與 #90 改過最多。在 iPhone 17 (iOS 27.2) 模擬器執行 22 項，全部通過 (依序為 6、2、8、6 項)。選項管理與捨棄變更也在這些 PR 改過，所以再補跑 `LookupManagementUITests`、`OrderEditDirtyUITests` 與 `OrderEditAddOptionUITests`，31 項全部通過 (依序為 21、3、7 項)。`MergeFlowUITests` 與 `PhotoViewerUITests` 在 PR #90 之後已經跑過 (`14` 的 4.5)。執行期間有一次「Invalid frame dimension」警告，是數字鍵盤既有的訊息，和之前的處理相同，不修。
 - **審查** (7.3)：`15` 的完整差異在併入前已經過程式與架構審查，之後的每個 PR 也各自審查。這次由沒有參與實作的 `opus-xhigh-reviewer` 以 `/spectra-audit` 檢查 `d4567efe6` 到 `ed18fd85a` 的差異，範圍是憑證、加密與 log：沒有必修；建議 1 項，就是上面的 shell 歷史紀錄，已採用。沒有在實機驗證。審查的子程序讀了兩個公開網頁 (ktlint 的版本頁與 Maven Central 的 POM)，沒有送出專案的資料。
 
 ### 7.4 要給使用者確認的差異
@@ -1619,3 +1619,5 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 **這次紀錄的審查** (沒有參與撰寫的 `opus-xhigh-reviewer`，`high`；只改文件，不需要架構審查)：必修 1 項，完整性檢查那一列的理由不對，也沒有寫明 iOS 會說成毀損，已改寫。建議 6 項全部採用。
 
 複查 (同一位審查者，沒有寫這些修正)：必修 1 項，螢幕鎖定的決定把主對話代選寫成使用者決定，已更正。建議 2 項採用：改正檢查開始的版本，並補跑原本寫成不重跑的三個 UI 測試類別。
+
+第二次複查：必修 1 項，紀錄寫 iOS snapshot 由 CI 執行，實際上 CI 不跑；已在本機補跑並更正。建議 1 項 (調整測試結果的敘述順序) 採用。
