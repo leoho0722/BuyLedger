@@ -141,7 +141,7 @@ class LedgerFailureFlowTest {
         // Then
         screen.waitForText(R.string.launch_block_label_ledger_not_opened)
         val retryTop = topOf(screen.string(R.string.common_action_button_retry))
-        val moveTop = topOf(screen.string(R.string.ledger_failure_move_title))
+        val moveTop = topOf(screen.string(R.string.launch_block_button_confirm_move_aside))
         assertTrue(retryTop < moveTop, "移開排在重試的上方")
     }
 
@@ -205,7 +205,7 @@ class LedgerFailureFlowTest {
         screen.scrollAndClick(screen.string(R.string.launch_block_button_move_aside))
         screen.waitForText(R.string.launch_block_message_confirm_move_aside_then_empty)
         val isMovedBeforeConfirming = installation.paths.movedAsideDirectory.exists()
-        screen.click(screen.string(R.string.ledger_failure_move_confirm_action))
+        screen.click(screen.string(R.string.launch_block_button_confirm_move_aside))
 
         // Then
         assertShowsEmptyLedger(screen)
@@ -540,7 +540,7 @@ class LedgerFailureFlowTest {
     private fun ScreenDriver.confirmMove() {
         scrollAndClick(string(R.string.launch_block_button_move_aside))
         waitForText(R.string.launch_block_message_confirm_move_aside_then_empty)
-        click(string(R.string.ledger_failure_move_confirm_action))
+        click(string(R.string.launch_block_button_confirm_move_aside))
     }
 
     /**

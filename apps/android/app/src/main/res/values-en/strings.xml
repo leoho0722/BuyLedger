@@ -18,18 +18,17 @@
     <string name="launch_block_label_ledger_not_opened">Your Ledger Couldn\'t Be Opened This Time</string>
     <string name="launch_block_message_shared_unreadable">Your ledger and photo files are still on this device. Retry, or reopen the app. If it still won\'t open, free up some storage space and try again.</string>
     <string name="launch_block_label_ledger_needs_attention">Your Ledger Needs Your Attention</string>
-    <string name="launch_block_message_shared_damaged">Some of the ledger\'s contents may be incomplete, so the app hasn\'t opened it. All existing files stay on this device. You can retry, or set this ledger aside and start over.</string>
+    <string name="launch_block_message_shared_damaged">Some of the ledger\'s contents may be incomplete, so the app hasn\'t opened it. All existing files stay on this device. You can retry, or use a new ledger.</string>
     <string name="launch_block_message_newer_state">Your data was written by a newer version of the app, and this version can\'t open it. Install the newer version. The data on this device hasn\'t been changed.</string>
     <string name="ledger_failure_not_created">The new ledger hasn\'t been created yet. Make sure there is enough storage space, then try again.</string>
-    <string name="ledger_failure_move_title">Set Aside and Start with an Empty Ledger</string>
-    <string name="ledger_failure_move_message">The ledger\'s files and photos are renamed and kept, not deleted.</string>
-    <string name="launch_block_button_move_aside">Set the Current Ledger Aside</string>
-    <string name="ledger_failure_move_confirm_title">Set the Current Ledger Aside?</string>
-    <string name="launch_block_message_confirm_move_aside_then_empty">The ledger\'s files and photos are renamed and kept, not deleted. You can then start with an empty ledger.</string>
-    <string name="ledger_failure_move_confirm_action">Set Aside</string>
+    <string name="ledger_failure_move_message">The original files and photos stay on this device and aren\'t deleted.</string>
+    <string name="launch_block_button_move_aside">Stop Using This Ledger and Use a New One</string>
+    <string name="launch_block_label_confirm_move_aside">Use a New Ledger?</string>
+    <string name="launch_block_message_confirm_move_aside_then_empty">The original files and photos stay on this device and aren\'t deleted. But your original orders won\'t appear in the new ledger, and you can\'t bring them back in the app.</string>
+    <string name="launch_block_button_confirm_move_aside">Use a New Ledger</string>
     <string name="ledger_failure_resolution_failed">That didn\'t finish. Make sure there is enough storage space, then try again.</string>
-    <string name="ledger_failure_move_unfinished">The ledger hasn\'t been set aside yet. The app will finish setting it aside the next time it opens. Make sure there is enough storage space, then try again.</string>
-    <string name="ledger_failure_move_unfinished_retry">The ledger hasn\'t been set aside yet. The app will finish setting it aside the next time it opens. To keep using the original ledger, tap Retry.</string>
+    <string name="ledger_failure_move_unfinished">The app hasn\'t switched to a new ledger yet. It will finish the next time it opens. Make sure there is enough storage space, then try again.</string>
+    <string name="ledger_failure_move_unfinished_retry">The app hasn\'t switched to a new ledger yet. It will finish the next time it opens. To keep using the original ledger, tap Retry.</string>
 
     <!-- 帳本可以使用之後、一般介面之前的說明 -->
     <string name="settings_reset_title">Your Settings Were Reset</string>

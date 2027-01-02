@@ -84,12 +84,12 @@ fun LedgerFailureScreen(
     }
     if (phase.confirmation != null) {
         val confirm = BLDialogAction(
-            label = stringResource(R.string.ledger_failure_move_confirm_action),
+            label = stringResource(R.string.launch_block_button_confirm_move_aside),
             isDestructive = true,
             onClick = { execute(AppSessionIntent.ResolutionConfirmed) },
         )
         BLConfirmDialog(
-            title = stringResource(R.string.ledger_failure_move_confirm_title),
+            title = stringResource(R.string.launch_block_label_confirm_move_aside),
             message = stringResource(R.string.launch_block_message_confirm_move_aside_then_empty),
             actions = listOf(confirm),
             cancelLabel = stringResource(R.string.common_action_cancel),
@@ -142,7 +142,7 @@ private fun MoveAsideSection(
     isScreenLockMissing: Boolean,
     onSelect: () -> Unit,
 ) {
-    Section(R.string.ledger_failure_move_title) {
+    Section(R.string.launch_block_button_confirm_move_aside) {
         SectionMessage(R.string.ledger_failure_move_message)
         if (phase.hasFailedUnlock) {
             FailureBanner(

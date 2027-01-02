@@ -93,7 +93,7 @@ struct LaunchBlockTests {
         #expect(message?.key == example.messageKey)
     }
 
-    /// 驗證沒有訂單可以匯入時，移開的按鈕寫明不還原；其他原因寫明移開目前的帳本
+    /// 驗證沒有訂單可以匯入時，移開的按鈕寫明不還原；其他原因寫明改用新的帳本
     ///
     /// - Parameters:
     ///   - reason: 阻擋的原因
@@ -116,6 +116,54 @@ struct LaunchBlockTests {
 
         // Then
         #expect(title.key == titleKey)
+    }
+
+    /// 驗證改用新的帳本時確認視窗有自己的標題與按鈕，其他動作的標題和按鈕相同、執行鍵寫「繼續」
+    ///
+    /// - Parameters:
+    ///   - resolution: 等使用者確認的動作
+    ///   - reason: 阻擋的原因
+    ///   - titleKey: 預期的標題
+    ///   - actionKey: 預期的執行按鈕
+    @Test(
+        "改用新的帳本時確認視窗有自己的標題與按鈕",
+        arguments: [
+            (
+                .moveSharedLedgerAside,
+                .sharedUnavailable(.damaged),
+                "launch.block.label.confirmMoveAside",
+                "launch.block.button.confirmMoveAside"
+            ),
+            (
+                .moveSharedLedgerAside,
+                .legacyStoreEmpty(canRestore: true),
+                "launch.block.button.continueEmpty",
+                "launch.block.button.confirmContinue"
+            ),
+            (
+                .startEmpty,
+                .legacyStoreRetired,
+                "launch.block.button.startEmpty",
+                "launch.block.button.confirmContinue"
+            ),
+        ] as [(LaunchResolution, LaunchBlockReason, String, String)]
+    )
+    func confirmationTitle_各種動作_改用新的帳本時有自己的文字(
+        resolution: LaunchResolution,
+        reason: LaunchBlockReason,
+        titleKey: String,
+        actionKey: String
+    ) {
+        // Given
+        let block = LaunchBlock(reason: reason, legacyStore: .missing)
+
+        // When
+        let title = block.confirmationTitle(for: resolution, locale: locale, timeZone: timeZone)
+        let actionTitle = block.confirmationActionTitle(for: resolution)
+
+        // Then
+        #expect(title.key == titleKey)
+        #expect(actionTitle.key == actionKey)
     }
 
     // spectra-scenario: primary-store-switch / A retired device without a primary shared database

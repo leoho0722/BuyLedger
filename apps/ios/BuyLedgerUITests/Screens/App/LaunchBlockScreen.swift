@@ -46,6 +46,17 @@ extension LaunchBlockScreen {
                 return BLAccessibilityID.LaunchBlock.importRetiredButton
             }
         }
+
+        /// 確認視窗的執行鍵
+        var confirmationLabel: String {
+            switch self {
+            case .moveAside:
+                return "改用新的帳本"
+
+            case .startEmpty, .importRetired:
+                return "繼續"
+            }
+        }
     }
 }
 
@@ -68,7 +79,7 @@ extension LaunchBlockScreen {
 
 extension LaunchBlockScreen {
 
-    /// 按下一個動作，確認視窗的說明符合預期後按「繼續」
+    /// 按下一個動作，確認視窗的說明符合預期後按執行鍵
     ///
     /// - Parameters:
     ///   - action: 要執行的動作
@@ -84,7 +95,7 @@ extension LaunchBlockScreen {
     ) throws(UITestError) {
         try app.buttons[action.identifier].tapAfterWaiting(in: app, file: file, line: line)
         try app.assertAlertMessage(contains: message, file: file, line: line)
-        try app.tapAlertButton(label: "繼續", file: file, line: line)
+        try app.tapAlertButton(label: action.confirmationLabel, file: file, line: line)
     }
 
     /// 等一個動作的按鈕出現，取得按鈕上的文字

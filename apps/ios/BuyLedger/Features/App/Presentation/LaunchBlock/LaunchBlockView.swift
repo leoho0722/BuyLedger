@@ -179,7 +179,7 @@ private extension LaunchBlockView {
         Button(role: resolution.isDestructive ? .destructive : nil) {
             send(AppSessionIntent.ResolutionConfirmed.shared)
         } label: {
-            Text("launch.block.button.confirmContinue")
+            Text(viewState.block.confirmationActionTitle(for: resolution))
         }
 
         Button("common.action.cancel", role: .cancel) {}
@@ -305,7 +305,13 @@ private extension LaunchBlockView {
         guard let resolution = viewState.confirmation else {
             return Text(verbatim: "")
         }
-        return Text(viewState.block.title(of: resolution, locale: locale, timeZone: timeZone))
+        return Text(
+            viewState.block.confirmationTitle(
+                for: resolution,
+                locale: locale,
+                timeZone: timeZone
+            )
+        )
     }
 
     /// 確認視窗的呈現綁定；關閉時送出取消，已經確認時共用 Store 沒有在詢問，不會有影響

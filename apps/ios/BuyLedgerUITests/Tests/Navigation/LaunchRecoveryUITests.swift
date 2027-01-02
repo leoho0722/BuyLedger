@@ -31,7 +31,7 @@ final class LaunchRecoveryUITests: BLUITestCase {
         let visibleTabCount = AppNavigator(app: app).visibleRootTabCount(timeout: 0)
 
         // When
-        try block.confirm(.moveAside, message: "帳本的檔案和照片會改名保留")
+        try block.confirm(.moveAside, message: "但這份帳本裡較新的訂單可能不會出現")
         let importTitle = block.waitForTitle(of: .importRetired)
         try block.confirm(.importRetired, message: "舊資料只到 2026年6月15日為止")
         let orders = try OrdersScreen(app: app).open()
@@ -53,7 +53,7 @@ final class LaunchRecoveryUITests: BLUITestCase {
         try requireCondition(block.waitUntilReady(), in: app, "共用資料庫打不開時沒有顯示阻擋畫面")
 
         // When
-        try block.confirm(.moveAside, message: "帳本的檔案和照片會改名保留")
+        try block.confirm(.moveAside, message: "但這份帳本裡較新的訂單可能不會出現")
         try block.confirm(.startEmpty, message: "帳本會從空白開始")
         try OrdersScreen(app: app).open()
         try assertEmptyState(BLAccessibilityID.Orders.listEmptyState, in: app)

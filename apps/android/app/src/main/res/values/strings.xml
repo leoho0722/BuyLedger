@@ -20,18 +20,17 @@
     <string name="launch_block_label_ledger_not_opened">這次沒能開啟帳本</string>
     <string name="launch_block_message_shared_unreadable">帳本和照片的檔案都還在這台裝置上。請重試，或重新開啟 App。如果還是打不開，請先清出一些儲存空間再試。</string>
     <string name="launch_block_label_ledger_needs_attention">帳本需要你處理</string>
-    <string name="launch_block_message_shared_damaged">帳本的部分內容可能不完整，所以 App 先不開啟它。現有的檔案都會保留在這台裝置上。你可以重試，或移開這份帳本後重新開始。</string>
+    <string name="launch_block_message_shared_damaged">帳本的部分內容可能不完整，所以 App 先不開啟它。現有的檔案都會保留在這台裝置上。你可以重試，或改用新的帳本。</string>
     <string name="launch_block_message_newer_state">資料由較新版本的 App 寫入，這個版本無法開啟。請安裝較新的版本。這台裝置上的資料沒有變更。</string>
     <string name="ledger_failure_not_created">還沒有建立新的帳本。請確認儲存空間足夠，再試一次。</string>
-    <string name="ledger_failure_move_title">移開並以空白帳本開始</string>
-    <string name="ledger_failure_move_message">帳本的檔案和照片會改名保留，不會刪除。</string>
-    <string name="launch_block_button_move_aside">移開目前的帳本</string>
-    <string name="ledger_failure_move_confirm_title">要移開目前的帳本嗎？</string>
-    <string name="launch_block_message_confirm_move_aside_then_empty">帳本的檔案和照片會改名保留，不會刪除。接著可以用空白帳本開始。</string>
-    <string name="ledger_failure_move_confirm_action">移開</string>
+    <string name="ledger_failure_move_message">原本的檔案和照片會留在這台裝置上，不會刪除。</string>
+    <string name="launch_block_button_move_aside">不再使用這份帳本，改用新的帳本</string>
+    <string name="launch_block_label_confirm_move_aside">要改用新的帳本嗎？</string>
+    <string name="launch_block_message_confirm_move_aside_then_empty">原本的檔案和照片會留在這台裝置上，不會刪除。但原本的訂單不會出現在新的帳本裡，也不能在 App 裡搬回來。</string>
+    <string name="launch_block_button_confirm_move_aside">改用新的帳本</string>
     <string name="ledger_failure_resolution_failed">剛才的操作沒有完成。請確認儲存空間足夠，再試一次。</string>
-    <string name="ledger_failure_move_unfinished">帳本還沒有移開，下次開啟 App 會接著移開。請確認儲存空間足夠，再試一次。</string>
-    <string name="ledger_failure_move_unfinished_retry">帳本還沒有移開，下次開啟 App 會接著移開。要繼續使用原本的帳本，請按「重試」。</string>
+    <string name="ledger_failure_move_unfinished">還沒有改用新的帳本，下次開啟 App 會接著處理。請確認儲存空間足夠，再試一次。</string>
+    <string name="ledger_failure_move_unfinished_retry">還沒有改用新的帳本，下次開啟 App 會接著處理。要繼續使用原本的帳本，請按「重試」。</string>
 
     <!-- 帳本可以使用之後、一般介面之前的說明 -->
     <string name="settings_reset_title">設定已恢復成預設值</string>
