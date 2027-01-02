@@ -8,7 +8,7 @@
 
 ### Requirement: The settings screen offers a migration status screen
 
-The settings screen SHALL provide a data migration entry as its last row, leading to a status screen that shows the migration state as one of not started, in progress, completed or needs attention, the record count of each entity in the SwiftData store and in the shared database side by side, the completion time when completed, and the list of recorded issues. The screen SHALL show the shared database counts only after a completed import, and SHALL show a placeholder instead of 0 for a count that is not available. When the migration records should exist but cannot be read, including after an unfinished move of the shared database and when the primary store has no file, the screen SHALL show a placeholder instead of stating that no issue was recorded. The screen SHALL take its content from the migration engine and SHALL NOT open the shared database. Every string on the screen SHALL be localized in Traditional Chinese and English.
+When the legacy data state reported to the shared presentation layer is not absent, the settings screen SHALL provide a data migration entry as its last row, leading to a status screen that shows the migration state as one of not started, in progress, completed or needs attention, the record count of each entity in the SwiftData store and in the shared database at the time of the import side by side, the completion time when completed, the switch time once the shared database became the primary store, the retirement time of the legacy store and the recorded date up to which it holds data, the number of moved-aside shared database directories and the time of each, and the list of recorded issues. The counts of both stores after a completed import SHALL be the counts that the import recorded, because the import completes only when both stores are equal and SwiftData is not opened after the switch. The moved-aside directories SHALL NOT be listed when there are none, and their paths SHALL NOT be shown. The screen SHALL show the shared database counts only after a completed import, and SHALL show a placeholder instead of 0 for a count that is not available. A ledger that was started empty has no import, so the screen SHALL state that no legacy data was imported and SHALL NOT show the counts. The screen SHALL first state whether the data can be used normally; when the state is needs attention it SHALL show the same reason as the blocking screen instead, and while the shared database cannot be read it SHALL NOT state that the data can be used. When the migration records should exist but cannot be read, including after an unfinished move of the shared database, the screen SHALL show a placeholder instead of stating that no issue was recorded. The screen SHALL take its content from the migration engine, SHALL NOT open the SwiftData store, and SHALL open the shared database only through the migration engine. When the legacy data state is absent, the settings screen SHALL NOT show the entry. The screen SHALL NOT show shadow period statistics, the primary store or a rollback path, and SHALL NOT offer a comparison action. Every string on the screen SHALL be localized in Traditional Chinese and English.
 
 #### Scenario: After a completed import
 
@@ -16,15 +16,16 @@ The settings screen SHALL provide a data migration entry as its last row, leadin
 - **WHEN** the user opens the data migration status screen from settings
 - **THEN** the state reads completed, the order count reads 120 for both stores, and the completion time is shown
 
-#### Scenario: Before any import
+#### Scenario: A legacy store waiting for import
 
-- **WHEN** the status screen is opened on a device where no import has started
+- **GIVEN** a legacy store exists and no import has started
+- **WHEN** the status screen is opened
 - **THEN** the state reads not started and the count and time fields show an empty-state text instead of numbers
 
-#### Scenario: The shared database cannot be read
+#### Scenario: The shared database cannot be read before the switch
 
-- **GIVEN** a shared database that cannot be opened
-- **WHEN** the status screen is opened
+- **GIVEN** a legacy store that is waiting for import and a shared database that cannot be opened
+- **WHEN** the status screen is opened from the blocking screen
 - **THEN** the state reads needs attention, the SwiftData counts are shown with a placeholder for the shared database, and the issue list shows a placeholder
 
 #### Scenario: A move of the shared database did not finish
@@ -32,6 +33,24 @@ The settings screen SHALL provide a data migration entry as its last row, leadin
 - **GIVEN** a move of the shared database that stopped after the directory was renamed
 - **WHEN** the status screen is opened
 - **THEN** the issue list shows a placeholder instead of stating that no issue was recorded
+
+#### Scenario: After the retirement
+
+- **GIVEN** a device whose switch and legacy store retirement are recorded
+- **WHEN** the user opens the data migration status screen
+- **THEN** the switch time, the retirement time and the date up to which the legacy store holds data are shown, the counts are those of the import, and no shadow period section, primary store, rollback path or compare-now action appears
+
+#### Scenario: A ledger that was started empty
+
+- **GIVEN** a device whose legacy store is retired and whose ledger was started empty
+- **WHEN** the user opens the data migration status screen
+- **THEN** the state reads completed, the screen states that the ledger was started empty and that no legacy data was imported, and no record counts are shown
+
+#### Scenario: A new installation
+
+- **GIVEN** a device whose legacy data state is absent
+- **WHEN** the user opens the settings screen
+- **THEN** no data migration entry is shown
 
 ---
 ### Requirement: Migration issues are shown without personal content
@@ -47,7 +66,7 @@ Each issue on the status screen SHALL show a localized description of its code, 
 ---
 ### Requirement: The user can start a new check after automatic retries stop
 
-When the state is needs attention, the status screen SHALL offer a re-check action that sends a re-check request to the migration engine. The re-check SHALL reset the consecutive failure count, run the import preconditions and, when they hold, a new import. While a blocking screen is shown, the re-check SHALL instead be the retry defined by `primary-store-switch`, which keeps the counts until it has ended, and the compare action SHALL be disabled. The status screen SHALL show the in-progress state while it runs, SHALL hold no migration rule of its own, and SHALL read its state only from the migration engine.
+When the state is needs attention, the status screen SHALL offer a re-check action that sends a re-check request to the migration engine. While a blocking screen is shown, the re-check SHALL be the retry defined by `primary-store-switch`: it SHALL check the import preconditions and, when they hold, SHALL run one new import although automatic attempts have stopped. It SHALL NOT reset the consecutive failure count: a failed attempt SHALL add to that count, and a completed import SHALL reset it. After the normal interface has appeared, a re-check SHALL only read the content of the status screen again. The status screen SHALL show the in-progress state while it runs, SHALL hold no migration rule of its own, and SHALL read its state only from the migration engine.
 
 #### Scenario: Re-checking after three failures
 
@@ -63,86 +82,6 @@ When the state is needs attention, the status screen SHALL offer a re-check acti
 
 #### Scenario: Re-checking from the blocking screen
 
-- **GIVEN** the blocking screen of a build whose constant selects the shared database, after three failed imports, and the migration status screen opened from it
+- **GIVEN** the blocking screen after three failed imports, and the migration status screen opened from it
 - **WHEN** the user taps the re-check action
-- **THEN** the retry runs once, the failure count is not reset before it has ended, and the compare action is disabled
-
----
-### Requirement: The status screen shows the shadow period
-
-The migration status screen SHALL show, once the shadow period has started, its start date, its length in days, the number of shared writes, comparisons, mismatches and lost queues, the time and result of the last comparison, the time and record counts of the last landing when one happened, the name of the cold backup written before that landing when it removed records, and an action that sends a comparison request to the migration engine. Mismatch issues SHALL be listed with their code, entity, record identifiers and field or operation names only.
-
-#### Scenario: Viewing the shadow period
-
-- **GIVEN** a shadow period that started 15 days ago with 40 comparisons, no mismatch and no lost queue
-- **WHEN** the user opens the migration status screen
-- **THEN** the screen shows the start date, 15 days, 40 comparisons, 0 mismatches and 0 lost queues
-
-#### Scenario: A landing that removed records
-
-- **GIVEN** the last landing removed two records
-- **WHEN** the user opens the migration status screen
-- **THEN** the screen shows two removed records and the name of the cold backup, and the issue list contains their identifiers
-
-#### Scenario: Running a comparison on demand
-
-- **WHEN** the user taps the compare-now action
-- **THEN** a comparison runs and the last comparison time and result update when it finishes
-
-#### Scenario: Tapping compare-now during a comparison
-
-- **GIVEN** a comparison in progress
-- **WHEN** the user taps the compare-now action twice
-- **THEN** at most one more comparison runs after the current one
-
----
-### Requirement: Formula reconciliation compares both formula implementations on the device data
-
-The app SHALL reconcile the financial formulas on the device's own data as long as both implementations exist: for every order in one SwiftData snapshot, the order financial results computed by the Swift formulas SHALL be compared with the results computed by the shared formulas through a diagnostic entry of the shared module that takes and returns canonical decimal strings. The monthly revenue, cost, profit and margin of the dashboard SHALL NOT be reconciled any more, because the shared formulas are their only implementation once the dashboard is backed by the shared store. The reconciliation SHALL run with every daily comparison and on demand from the status screen. A difference SHALL be recorded as a `formulaMismatch` issue with the order identifier and the formula result name, without amounts. The status screen SHALL show the number of reconciliations, the number of mismatches and the time of the last reconciliation.
-
-#### Scenario: Reconciling equal results
-
-- **GIVEN** orders in two currencies, a merged order and an order with a percentage fee
-- **WHEN** the formula reconciliation runs
-- **THEN** every result of every order is equal on both sides, and the mismatch count stays 0
-
-#### Scenario: A formula result differs
-
-- **GIVEN** a shared formula that rounds the profit of order `A0002` differently
-- **WHEN** the formula reconciliation runs
-- **THEN** one `formulaMismatch` issue names `A0002` and the profit result, and contains no amount
-
----
-### Requirement: The status screen shows the primary store and the rollback path
-
-The migration status screen SHALL show which store is primary, the switch time once a switch is recorded, the state of the write-back as active, stopped or unavailable, the time and record counts of the last alignment, the name of the cold backup written before that alignment when it removed records, the identifiers of orders whose photo files could be restored from neither store, and whether a rollback to the 2.7.0 build is currently available, stating that no older build can be used. A rollback SHALL be shown as unavailable when the SwiftData store cannot be opened or the write-back is stopped after a failed alignment, with a localized explanation. When an order has a photo that neither store can provide, the rollback SHALL still be shown as available, with a note that the previous build will ask before it continues without that photo. After an aborted switch, the screen SHALL show SwiftData as the primary store, the needs attention state and the recheck action.
-
-#### Scenario: After a clean switch
-
-- **GIVEN** a switch recorded at 09:30 and no alignment
-- **WHEN** the user opens the migration status screen
-- **THEN** the screen shows the shared database as primary, the switch time 09:30, an active write-back and an available rollback
-
-#### Scenario: An alignment removed a record
-
-- **GIVEN** the last alignment removed one SwiftData order that the shared database did not have
-- **WHEN** the user opens the migration status screen
-- **THEN** the screen shows one removed record and the name of the cold backup, and the issue list contains the order identifier
-
-#### Scenario: A photo is missing from both stores
-
-- **GIVEN** the switch is recorded and neither store can provide a photo of order `A0005`
-- **WHEN** the user opens the migration status screen
-- **THEN** the screen names `A0005`, and the rollback reads available with the note about the missing photo
-
-#### Scenario: An aborted switch
-
-- **GIVEN** a switch that was aborted because the stores still differ
-- **WHEN** the user opens the migration status screen
-- **THEN** the screen shows SwiftData as primary, the needs attention state and the recheck action
-
-#### Scenario: SwiftData cannot be opened after the switch
-
-- **GIVEN** the switch is recorded and the SwiftData store fails to open
-- **WHEN** the user opens the migration status screen
-- **THEN** the write-back reads unavailable and the rollback reads unavailable with its explanation
+- **THEN** the retry runs once and the failure count is not reset before it has ended

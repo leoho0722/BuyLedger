@@ -1541,15 +1541,15 @@ When a unit test exercises code that calls an operation of a test double the tes
 
 #### Scenario: A missing override fails the test
 
-- **GIVEN** code that calls `OrderService.fetchOrders`
-- **WHEN** a test runs that code without setting `fetchOrders`
-- **THEN** the test fails and the failure names `OrderService.fetchOrders`
+- **GIVEN** code that calls `CurrencyMetadataService.fetchCodes`
+- **WHEN** a test runs that code without setting `fetchCodes`
+- **THEN** the test fails and the failure names `CurrencyMetadataService.fetchCodes`
 
 #### Scenario: Setting one operation keeps the others strict
 
-- **GIVEN** a test that sets only `OrderService.saveOrder`
-- **WHEN** the code under test also calls `OrderService.removeOrder`
-- **THEN** the test fails and the failure names `OrderService.removeOrder`
+- **GIVEN** a test that sets only `CurrencyMetadataService.fetchCodes`
+- **WHEN** the code under test also calls `CurrencyMetadataService.refreshIfStale`
+- **THEN** the test fails and the failure names `CurrencyMetadataService.refreshIfStale`
 
 ---
 ### Requirement: The unit test host does not run the app launch flow

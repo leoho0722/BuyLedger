@@ -12,13 +12,13 @@ The persistence layer SHALL expose PersistenceError as an Error and Sendable enu
 
 #### Scenario: A fetch failure is classified as a fetch failure
 
-- **WHEN** a service's database transaction cannot complete a SwiftData fetch
-- **THEN** the service throws PersistenceError.fetchFailed carrying the bridged source error
+- **WHEN** a database transaction cannot complete a SwiftData fetch
+- **THEN** the operation throws PersistenceError.fetchFailed carrying the bridged source error
 
 ##### Example: Fetching an unreadable store
 
 - **GIVEN** the database read reports a fetch failure carrying an underlying error
-- **WHEN** `OrderService.fetchOrders` performs the fetch inside a database read
+- **WHEN** `LegacyOrderReader.fetchOrders` performs the fetch inside a database read
 - **THEN** it throws `PersistenceError.fetchFailed(underlying:)` whose underlying error has the same domain, code, and localized description as the reported error
 
 #### Scenario: A save failure is classified as a save failure
@@ -26,10 +26,10 @@ The persistence layer SHALL expose PersistenceError as an Error and Sendable enu
 - **WHEN** the database cannot complete the save at the end of a write transaction
 - **THEN** the write throws the caller's error type wrapping PersistenceError.saveFailed carrying the bridged source error
 
-##### Example: Saving a campaign that SwiftData rejects
+##### Example: Saving a currency cache that SwiftData rejects
 
 - **GIVEN** SwiftData rejects the save because a relationship exceeds its maximum count
-- **WHEN** `CampaignService.saveCampaign` saves a campaign
+- **WHEN** `SwiftDataCurrencyCache.replaceAll` replaces the cached codes
 - **THEN** it throws `PersistenceError.saveFailed(underlying:)` whose underlying error has the same domain and code as the error SwiftData reported
 
 #### Scenario: A container creation failure is classified as a container failure
@@ -48,335 +48,34 @@ The persistence layer SHALL expose PersistenceError as an Error and Sendable enu
 - **WHEN** a caller inspects a thrown PersistenceError for diagnostics
 - **THEN** the underlying value reports the domain, code, and user info of the failure the framework raised, not a message string reconstructed from it
 
-
-<!-- @trace
-source: service-database-layer-alignment
-updated: 2026-09-30
-code:
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/dashboardViewBaseline.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactView_長內容訂單清單_避免撐寬版面.1.png
-  - apps/ios/BuyLedger/Core/Dependencies/OrderService+Reads.swift
-  - apps/ios/BuyLedgerTests/AppConfigurationStoreTests.swift
-  - apps/ios/BuyLedgerTests/PersistenceRecoveryTests.swift
-  - apps/ios/BuyLedger/Features/Lookups/LookupItemOperations.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/OrderPersistenceError.swift
-  - apps/ios/BuyLedger/Core/Persistence/PersistenceRecoveryError.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestPhotoCache.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditView_一般既有訂單_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/Mocks/MockURLProtocol.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OpenSettingsClient.swift
-  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSettingsStore.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/PhotoService+Dependency.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario+BoundaryCases.swift
-  - apps/ios/BuyLedger/Core/Storage/AppConfigurationStore.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario+TestValueCases.swift
-  - apps/ios/BuyLedger/Features/Settings/Data/SettingsService+Preview.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ReconciliationStatusService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignDateSection.swift
-  - apps/ios/BuyLedger/Resources/Config.example.xcconfig
-  - apps/ios/BuyLedgerTests/HTTPClientTests.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService+Dependency.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestFirstReadGate.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CampaignService+Preview.swift
-  - apps/ios/BuyLedgerTests/PersistenceFailureFeatureTests.swift
-  - apps/ios/BuyLedgerTests/UserDefaultsStoreTests.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestHarness.swift
-  - apps/ios/BuyLedger/Core/Networking/HTTPClientProtocol.swift
-  - apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService+Preview.swift
-  - apps/ios/BuyLedgerTests/Mocks/MockHTTPClient.swift
-  - apps/ios/BuyLedger/Core/Persistence/BuyLedgerDatabaseProtocol.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/persistenceFailureViewBaseline.1.png
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CampaignReminderRepository.swift
-  - apps/ios/BuyLedgerTests/PaymentMethodServiceTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CategoryService+Dependency.swift
-  - apps/ios/BuyLedger/Features/Lookups/LookupManagementFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactView_一般訂單清單_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderDetailView_成本明細內容_符合基準圖.1.png
-  - apps/ios/BuyLedger/Features/AISummary/Data/OllamaChatRequest.swift
-  - apps/ios/BuyLedgerTests/BuyLedgerDatabaseTests.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario+DependencyCases.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+Scanner.swift
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests+PaymentMethodCorrection.swift
-  - apps/ios/BuyLedgerTests/NameLookupPersistenceTests.swift
-  - apps/ios/BuyLedgerTests/OrdersLoadStateTests.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignFeature.swift
-  - apps/ios/BuyLedger/Core/Persistence/PaymentMethodPersistenceError.swift
-  - apps/ios/BuyLedgerTests/AISummaryFeatureTests.swift
-  - apps/ios/BuyLedger/Features/AISummary/AISummaryFeature.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestCurrencyMetadataConfigurationStore.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ReconciliationStatusService+Preview.swift
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests+Failures.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderError.swift
-  - apps/ios/BuyLedgerTests/OrderPersistence+LookupTesting.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestStubs.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/PhotoImportResult.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/quoteView_非零試算輸入_顯示成本與建議售價.1.png
-  - apps/ios/BuyLedger/Core/Dependencies/PaymentMethodService+Dependency.swift
-  - apps/ios/BuyLedgerTests/ReconciliationStatusServiceTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/PhotoService+Preview.swift
-  - apps/ios/BuyLedgerTests/FxFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderService+Preview.swift
-  - apps/ios/BuyLedger/Core/Persistence/PersistenceError.swift
-  - apps/ios/BuyLedger/Core/Dependencies/BiometricAuthClient.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestLoadSource.swift
-  - apps/ios/BuyLedgerTests/BuyLedgerDatabaseTests+Preview.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderSourceService.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/blBarChartThirtyDaysBaseline.1.png
-  - apps/ios/BuyLedger/Core/Dependencies/CurrencyMetadataService+Preview.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersView_寬版多選模式_顯示選取列.1.png
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+TestValueRules.swift
-  - apps/ios/BuyLedgerTests/ResidueProbeModels.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderService.swift
-  - apps/ios/BuyLedger/Core/Dependencies/PhotoClient.swift
-  - apps/ios/BuyLedger/Core/Storage/PreviewAppConfigurationStore.swift
-  - apps/ios/BuyLedger/Features/App/Data/PersistenceRecoveryService.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CampaignRepository.swift
-  - apps/ios/BuyLedger/Core/Dependencies/NameLookupOperations.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CurrencyMetadataServiceError.swift
-  - apps/ios/BuyLedger/Features/Settings/Data/SettingsService+Dependency.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewLongContentBaseline.1.png
-  - apps/ios/BuyLedgerTests/BiometricAuthClientTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderRepository.swift
-  - apps/ios/BuyLedgerTests/BiometricAuthServiceTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/BuyLedgerDatabase+Dependency.swift
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests+Support.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+BatchWrites.swift
-  - apps/ios/README.md
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignGrouping.swift
-  - apps/ios/BuyLedgerTests/AppLockFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/CurrencyMetadataPersistence.swift
-  - apps/ios/BuyLedgerTests/RuntimeEnvironmentTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+RenameNoOps.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/insightsViewBaseline.1.png
-  - apps/ios/BuyLedgerTests/CalendarReminderTests.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+Rules.swift
-  - apps/ios/BuyLedger/Core/Dependencies/PaymentMethodService.swift
-  - apps/ios/BuyLedgerTests/RecordDecodingTests.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario+LexicalCases.swift
-  - apps/ios/BuyLedger.xcodeproj/project.pbxproj
-  - apps/ios/BuyLedger/Features/Settings/Data/SettingsService.swift
-  - apps/ios/BuyLedgerTests/TestContainerCreationLock.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRateClient.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/quoteViewBaseline.1.png
-  - apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift
-  - apps/ios/BuyLedger/Core/Persistence/BuyLedgerDatabase.swift
-  - apps/ios/BuyLedger/Features/App/Data/BiometricAuthService+Preview.swift
-  - apps/ios/BuyLedger/Core/Persistence/CurrencyMetadataPersistenceError.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Merge.swift
-  - apps/ios/BuyLedger/Features/App/Data/BiometricAuthService.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestCurrencyMetadataHTTPClient.swift
-  - apps/ios/BuyLedger/Features/App/PersistenceFailureFeature.swift
-  - apps/ios/BuyLedger/Core/Dependencies/PaymentMethodRepository.swift
-  - apps/ios/BuyLedger/Core/Persistence/NameLookupPersistence.swift
-  - apps/ios/BuyLedger/Features/Settings/SettingsStore.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/quoteViewRateUnavailable.1.png
-  - apps/ios/BuyLedger/Core/Storage/AppConfigurationStoreProtocol.swift
-  - apps/ios/BuyLedgerTests/BuyLedgerDatabaseTests+Quarantine.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Concurrency.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestErrorFactory.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditView_合併訂單情境_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/AISummaryServiceTests+Transport.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Writes.swift
-  - apps/ios/BuyLedger/Core/Persistence/BuyLedgerDatabase+Preview.swift
-  - apps/ios/BuyLedgerTests/CurrencyMetadataServiceTests+Refresh.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignSubgroup.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests.swift
-  - apps/ios/BuyLedgerTests/CampaignReminderServiceTests.swift
-  - apps/ios/BuyLedgerTests/Mocks/MockAppConfigurationStore.swift
-  - apps/ios/BuyLedger/Features/App/AppLockFeature.swift
-  - apps/ios/BuyLedgerTests/CampaignFeatureTests.swift
-  - apps/ios/BuyLedgerTests/CampaignServiceTests+Delete.swift
-  - apps/ios/BuyLedger/App/TelemetryService+Dependency.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CalendarReminderClient.swift
-  - apps/ios/BuyLedger/Core/Networking/OllamaChatResponse.swift
-  - apps/ios/BuyLedgerTests/AISummaryServiceTests.swift
-  - apps/ios/BuyLedgerTests/PaymentMethodPersistenceTests.swift
-  - apps/ios/BuyLedgerTests/PersistenceRecoveryServiceTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersRegularViewMultiSelectBaseline.1.png
-  - apps/ios/BuyLedger/Core/Dependencies/OrderSourceRepository.swift
-  - apps/ios/BuyLedger/Core/Persistence/OrderPersistence.swift
-  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
-  - apps/ios/BuyLedger/Features/Settings/SettingsFeature.swift
-  - apps/ios/BuyLedger/Core/Networking/OllamaChatRequest.swift
-  - apps/ios/BuyLedger/App/TelemetryService.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ReconciliationStatusRepository.swift
-  - apps/ios/BuyLedger/Core/Storage/PreviewUserDefaultsStore.swift
-  - apps/ios/BuyLedgerTests/APIErrorMappingTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Create.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderSourceService+Preview.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewBaseline.1.png
-  - apps/ios/BuyLedger/Core/Persistence/PaymentMethodPersistence.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderMergeFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewMultiSelectBaseline.1.png
-  - apps/ios/BuyLedgerTests/Mocks/MockUserDefaultsStore.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderService+Renames.swift
-  - apps/ios/BuyLedgerTests/OrderSourceServiceTests.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestDependencyOverrides.swift
-  - apps/ios/BuyLedgerTests/TestSuiteIntegrityTests.swift
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests+Forms.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+WriteFailures.swift
-  - apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService+Dependency.swift
-  - apps/ios/BuyLedgerTests/ServiceTestValueStrictnessTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceResidueTests+Support.swift
-  - apps/ios/BuyLedger/Features/App/RootFeature.swift
-  - apps/ios/BuyLedger/Core/Dependencies/PaymentMethodService+Preview.swift
-  - apps/ios/BuyLedger/Core/Networking/OllamaClient.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderService+Writes.swift
-  - apps/ios/BuyLedger/Features/Quote/QuoteRateFeature.swift
-  - apps/ios/BuyLedgerTests/SettingsServiceTests.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+Syntax.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignReminderService+Dependency.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditViewMergeContextBaseline.1.png
-  - apps/ios/BuyLedgerTests/OrderPersistenceTests+LookupRename.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+MergeFailureMapping.swift
-  - apps/ios/BuyLedgerTests/CampaignServiceTests.swift
-  - apps/ios/BuyLedger/App/TelemetryService+Preview.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CategoryService.swift
-  - apps/ios/BuyLedger/Core/Dependencies/TelemetryClient.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/OpenSettingsService.swift
-  - apps/ios/BuyLedgerTests/OrderMergeFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ExchangeRateService+Dependency.swift
-  - apps/ios/BuyLedgerTests/CampaignReminderFailureTests.swift
-  - apps/ios/BuyLedger/Features/App/Data/BiometricAuthService+Dependency.swift
-  - apps/ios/BuyLedgerTests/OrdersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario.swift
-  - apps/ios/BuyLedger/Core/Persistence/CampaignReminderPersistence.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/fxViewRateFailureBaseline.1.png
-  - apps/ios/BuyLedgerTests/OllamaClientTests.swift
-  - apps/ios/BuyLedgerTests/CampaignPersistenceTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/PhotoService.swift
-  - apps/ios/BuyLedgerTests/OrderPersistenceTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+RenameSupport.swift
-  - apps/ios/BuyLedger/Core/Persistence/LookupRecordRenamer.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Reads.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderService+Dependency.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditViewBaseline.1.png
-  - apps/ios/BuyLedger/Core/Environment/RuntimeEnvironment.swift
-  - apps/ios/BuyLedgerTests/QuoteFeatureTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/fxViewBaseline.1.png
-  - apps/ios/BuyLedgerTests/ExchangeRateClientTests.swift
-  - apps/ios/BuyLedgerTests/SchemaMigrationTests.swift
-  - apps/ios/BuyLedger/Features/AISummary/Data/OllamaChatResponse.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/insightsView_一般洞察資料_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/fxView_已載入匯率快照_顯示連線狀態.1.png
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+Lexing.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/OpenSettingsService+Preview.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario+SharedCases.swift
-  - apps/ios/BuyLedgerTests/CategoryServiceTests.swift
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests+Fixtures.swift
-  - apps/ios/BuyLedger/Core/Persistence/CampaignPersistence.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CurrencyMetadataService+Dependency.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/quoteView_沒有可用匯率_顯示錯誤狀態.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/blBarChart_近三十天資料_捲動停在最新日期.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/fxView_匯率載入失敗_顯示錯誤橫幅與重試鍵.1.png
-  - apps/ios/BuyLedger/Core/Dependencies/CampaignService+Dependency.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CurrencyMetadataRepository.swift
-  - apps/ios/BuyLedgerTests/PaymentMethodCorrectionFeatureTests.swift
-  - apps/ios/BuyLedgerTests/PaymentMethodServiceTests+ApplyEdit.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/ios/BuyLedgerTests/Mocks/MockBuyLedgerDatabase.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/persistenceFailureView_持久化錯誤_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactView_多選模式_顯示勾選與工具列.1.png
-  - apps/ios/BuyLedger/Core/Persistence/PersistenceStoreQuarantineClient.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CategoryRepository.swift
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests+AlertTiming.swift
-  - apps/ios/BuyLedgerTests/CampaignServiceTests+DeleteFailure.swift
-  - apps/ios/BuyLedgerTests/CurrencyMetadataServiceTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditViewLongIdentifierBaseline.1.png
-  - apps/ios/BuyLedgerTests/SettingsFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Storage/UserDefaultsStore+Dependency.swift
-  - apps/ios/BuyLedger/Core/Networking/HTTPClient.swift
-  - apps/ios/BuyLedger/Core/Persistence/PersistenceContainer.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService+Preview.swift
-  - apps/ios/BuyLedgerTests/OrderEditFeatureTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+RenameFailures.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderSourceService+Dependency.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CampaignService.swift
-  - apps/ios/BuyLedger/Core/Storage/UserDefaultsStore.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CurrencyMetadataService.swift
-  - apps/ios/BuyLedgerTests/CurrencyMetadataServiceTests+SaveFailure.swift
-  - apps/ios/BuyLedger/Core/Networking/AppConfiguration.swift
-  - apps/ios/BuyLedger/Core/Storage/UserDefaultsStoreProtocol.swift
-  - apps/ios/BuyLedgerTests/ExchangeRateServiceTests.swift
-  - apps/ios/BuyLedgerTests/OrderEditFocusTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceResidueTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/StorageFailureWrapping.swift
-  - apps/ios/BuyLedger/Core/Networking/PreviewHTTPClient.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ExchangeRateService+Preview.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditView_長訂單識別碼_顯示短識別碼.1.png
-  - apps/ios/BuyLedgerTests/OrderPersistenceTests+LookupRenameFailures.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+Matching.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderDetailCostBreakdownBaseline.1.png
-  - apps/ios/BuyLedger/Features/App/Data/PersistenceRecoveryService+Dependency.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Decoding.swift
-  - apps/ios/BuyLedger/Core/Storage/AppConfigurationStore+Dependency.swift
-  - apps/ios/BuyLedger/Features/App/Data/PersistenceRecoveryService+Preview.swift
-  - apps/ios/BuyLedgerTests/AppConfigurationTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Renames.swift
-  - apps/ios/BuyLedgerTests/CampaignServiceTests+SaveFailure.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CategoryService+Preview.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ExchangeRateService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignReminderService+Preview.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ReconciliationStatusService+Dependency.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/dashboardView_一般儀表板資料_符合基準圖.1.png
-  - apps/ios/BuyLedger.xctestplan
-  - apps/ios/BuyLedger/Core/Dependencies/PhotoImportResult.swift
-  - apps/ios/BuyLedger/Features/Lookups/PaymentMethodCorrectionFeature.swift
-  - apps/ios/BuyLedgerTests/BuyLedgerDatabaseTests+WriteFailures.swift
-  - apps/ios/BuyLedgerTests/StorageFailureWrappingTests.swift
-  - apps/ios/BuyLedger/Features/FX/FxFeature.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRateEndpoint.swift
-  - apps/ios/BuyLedgerTests/SettingsStoreTests.swift
-  - apps/ios/BuyLedgerTests/CampaignServiceTests+Decoding.swift
-  - apps/ios/BuyLedger/Core/Networking/HTTPClient+Dependency.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/OpenSettingsService+Dependency.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignReminderService.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderEditFeature.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignReminderLink.swift
-  - apps/ios/BuyLedgerTests/CurrencyMetadataCacheTests.swift
--->
-
 ---
 ### Requirement: Domain persistence errors preserve semantic failures
 
-A feature whose service has semantic failures SHALL name its domain error after the feature. OrderService SHALL throw OrderError with identifierCollision(id:) when createOrder or mergeOrders finds an existing order identifier. Storage failures in the OrderService operations that throw OrderError SHALL use the storage(PersistenceError) case of OrderError, and OrderError SHALL conform to the storage-failure wrapping protocol through that case so that the database write can wrap its own save failure. OrderError SHALL NOT conform to Equatable, and its identifier collision case SHALL keep carrying the identifier that explains the failure.
+A ledger write SHALL report a business rule that rejects it as an outcome of the operation, and SHALL report a storage failure as a failure of the operation, so that a caller never reads one as the other. Both SHALL be returned as values. `OrderRepository.createOrder` and `OrderRepository.mergeOrders` SHALL report an existing order identifier as an identifier collision that names the identifier. An order save that is based on outdated content SHALL report a conflict that carries the current order and its photos, or no order when the order was deleted. A status update SHALL report a conflict that carries the current orders when an order was merged in the meantime, and a merge SHALL report the current content of its sources when a source order changed or was deleted.
 
-In the app, OrderService SHALL read and write only SwiftData: it repeats the writes that the shared database has already committed, and it provides the order read that the data migration compares with the shared database. It SHALL NOT compare a write with the content that the caller read. A write that is based on outdated content is rejected by the shared database before it reaches OrderService, as defined by `shared-ledger-database`. An order save that is based on outdated content SHALL report a conflict that carries the current order and its photos, or no order when the order was deleted. A status update SHALL report a conflict that carries the current orders when an order was merged in the meantime, and a merge SHALL report the current content of its sources when a source order changed or was deleted.
+A storage failure SHALL end the transaction without a stored change, SHALL carry the original error, or the entity, the identifier and the field when a stored value cannot be parsed, and SHALL NOT advance the change sequence. An operation without a business rule that can reject it SHALL return only success or a storage failure.
 
-A service without semantic failures SHALL throw the shared PersistenceError directly rather than a feature-named wrapper. LookupService is such a service: its payment method edit selects the affected orders from storage inside its own transaction, so no caller-supplied order identifier can be missing, and every failure it reports is a storage failure.
+The SwiftData code that remains has no semantic failure of its own: the readers and the currency cache SHALL throw the shared PersistenceError directly rather than a feature-named wrapper.
 
 #### Scenario: Duplicate order creation remains a semantic error
 
-- **GIVEN** an order with identifier order-001 already exists
-- **WHEN** OrderService.createOrder receives another order with identifier order-001
-- **THEN** the service throws OrderError.identifierCollision(id: "order-001")
-- **AND** the existing record is not overwritten
+- **GIVEN** an order with identifier `order-001` already exists
+- **WHEN** `OrderRepository.createOrder` receives another order with identifier `order-001`
+- **THEN** the operation succeeds with the outcome identifier collision for `order-001`
+- **AND** the existing order is not overwritten
 
 #### Scenario: A domain write exposes a mapped storage failure
 
-- **WHEN** a save fails during an OrderService write
-- **THEN** the service throws OrderError with storage(PersistenceError.saveFailed) carrying the bridged source error
-- **AND** the failed transaction's context is discarded without reaching the store
+- **WHEN** the storage fails during an order write
+- **THEN** the operation returns a save failure that carries the original error, and no outcome of a business rule
+- **AND** neither the order nor any photo of that write reaches the store
 
 ##### Example: Order save failure
 
-- **GIVEN** SwiftData rejects saving an order because a relationship exceeds its maximum count
-- **WHEN** `OrderService.createOrder` attempts the save
-- **THEN** it throws `OrderError.storage(.saveFailed(underlying:))` whose underlying error has the same domain and code as the reported error
-- **AND** a later fetch does not return the order
-
-#### Scenario: A payment method edit reports storage failures directly
-
-- **WHEN** a save fails during LookupService.applyPaymentMethodEdit
-- **THEN** the service throws PersistenceError.saveFailed carrying the bridged source error
-- **AND** neither the payment method nor any order from that transaction reaches the store
+- **GIVEN** a stored order with one photo, and an edit with other notes and two staged photos of which one no longer exists
+- **WHEN** `OrderRepository.saveOrderPersistingPhotos` saves the edit
+- **THEN** it returns a save failure
+- **AND** a later fetch returns the order with its original notes and its original photo, and the staged photo that exists is still in the staging directory
 
 #### Scenario: A save conflict remains a semantic error
 
@@ -400,7 +99,7 @@ CurrencyMetadataService SHALL read and write the currency cache of the shared da
 #### Scenario: An empty code list does not clear an existing cache
 
 - **GIVEN** the cache contains TWD and USD and is older than the refresh interval
-- **WHEN** CurrencyMetadataService.refreshIfStale receives an empty code list from the exchange rate API
+- **WHEN** CurrencyMetadataService.refreshIfStale receives an empty code list from the backend
 - **THEN** the service throws CurrencyMetadataServiceError.persistence(.emptyCodeList)
 - **AND** the cache still contains TWD and USD
 
@@ -428,14 +127,14 @@ Every throwing database operation (including the database's store quarantine ope
 
 #### Scenario: A persistence-only service exposes the persistence error type
 
-- **WHEN** a caller invokes an OrderService operation that only performs database transactions
-- **THEN** the operation signature exposes PersistenceError or OrderError
+- **WHEN** a caller invokes a reader operation that only performs database transactions
+- **THEN** the operation signature exposes PersistenceError
 - **AND** the operation does not expose any Error
 
-##### Example: Fetching orders through the service
+##### Example: Fetching orders from SwiftData
 
-- **GIVEN** the database read inside `OrderService.fetchOrders` throws `PersistenceError.fetchFailed(underlying:)`
-- **WHEN** a caller invokes `OrderService.fetchOrders`
+- **GIVEN** the database read inside `LegacyOrderReader.fetchOrders` throws `PersistenceError.fetchFailed(underlying:)`
+- **WHEN** a caller invokes `LegacyOrderReader.fetchOrders`
 - **THEN** its typed signature remains `throws(PersistenceError)`
 
 #### Scenario: A combined service exposes its complete error union
@@ -461,9 +160,6 @@ Every throwing database operation (including the database's store quarantine ope
 - **GIVEN** Foundation reports a permission-denied error while writing a store file
 - **WHEN** the quarantine operation handles the failure
 - **THEN** it throws `PersistenceRecoveryError.fileMoveFailed` with the file name and that bridged error
-
-
-
 
 ---
 ### Requirement: Store quarantine uses a separate typed recovery error
@@ -516,7 +212,7 @@ The database's store quarantine operation SHALL use PersistenceRecoveryError wit
 ---
 ### Requirement: Typed error conversion preserves existing data safety behavior
 
-Typed error conversion SHALL preserve successful persistence behavior, existing semantic error behavior, cache protection, and transaction discard behavior. The conversion SHALL NOT change schema, migration, store location, ordering, upsert semantics, cascade updates, deletion semantics, or seed semantics.
+Typed error conversion SHALL preserve successful persistence behavior, existing semantic error behavior, cache protection, and transaction discard behavior. The conversion SHALL NOT change schema, migration, store location, ordering, replacement semantics, deletion semantics, or seed semantics.
 
 #### Scenario: A failed transactional write leaves no pending mutation
 
@@ -525,12 +221,12 @@ Typed error conversion SHALL preserve successful persistence behavior, existing 
 - **AND** a later fetch does not observe the failed pending mutation
 - **AND** a later write to the same entity does not persist the failed mutation
 
-##### Example: Payment method edit is discarded
+##### Example: Replacing the currency cache is discarded
 
-- **GIVEN** an edit changes a payment method and its orders, then SwiftData rejects the save because a relationship exceeds its maximum count
-- **WHEN** `LookupService.applyPaymentMethodEdit` fails
+- **GIVEN** a stored currency cache with TWD and USD, and a replacement with JPY whose save SwiftData rejects because a relationship exceeds its maximum count
+- **WHEN** `SwiftDataCurrencyCache.replaceAll` fails
 - **THEN** the typed storage error is thrown after the transaction's context is discarded
-- **AND** a later fetch sees the original payment method and orders
+- **AND** a later fetch sees TWD and USD with their original update time
 
 #### Scenario: Successful persistence behavior remains unchanged
 
@@ -538,14 +234,11 @@ Typed error conversion SHALL preserve successful persistence behavior, existing 
 - **THEN** it returns the same values and applies the same data changes as before the error contract change
 - **AND** no schema or migration behavior changes
 
-##### Example: Successful order update
+##### Example: Successful replacement of the currency cache
 
-- **GIVEN** an existing order is updated with valid values
-- **WHEN** `OrderService.saveOrder` succeeds
-- **THEN** a later fetch returns the updated order with the same ordering and schema behavior
-
-
-
+- **GIVEN** a stored currency cache
+- **WHEN** `SwiftDataCurrencyCache.replaceAll` succeeds with other codes and a later update time
+- **THEN** a later fetch returns exactly the new codes and that update time
 
 ---
 ### Requirement: Unparsable stored raw values fail the read
@@ -565,7 +258,7 @@ The thrown error SHALL carry a dedicated record decoding error as its underlying
 ##### Example: Order row with a retired status string
 
 - **GIVEN** an order row with identifier `order-001` stores `"legacy-status"` as its payment receipt status
-- **WHEN** `OrderService.fetchOrders` performs the fetch
+- **WHEN** `LegacyOrderReader.fetchOrders` performs the fetch
 - **THEN** it throws `PersistenceError.fetchFailed` whose underlying decoding error carries record type `"OrderRecord"`, identifier `"order-001"`, field `"paymentReceiptStatus"`, and raw value `"legacy-status"`
 
 #### Scenario: An unknown campaign status fails the read
@@ -589,297 +282,3 @@ The thrown error SHALL carry a dedicated record decoding error as its underlying
 | `"received"` | converts to the received case |
 | `"legacy-status"` | read throws `PersistenceError.fetchFailed` carrying the decoding error |
 | `""` | read throws `PersistenceError.fetchFailed` carrying the decoding error |
-
-<!-- @trace
-source: service-database-layer-alignment
-updated: 2026-09-30
-code:
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/dashboardViewBaseline.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactView_長內容訂單清單_避免撐寬版面.1.png
-  - apps/ios/BuyLedger/Core/Dependencies/OrderService+Reads.swift
-  - apps/ios/BuyLedgerTests/AppConfigurationStoreTests.swift
-  - apps/ios/BuyLedgerTests/PersistenceRecoveryTests.swift
-  - apps/ios/BuyLedger/Features/Lookups/LookupItemOperations.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/OrderPersistenceError.swift
-  - apps/ios/BuyLedger/Core/Persistence/PersistenceRecoveryError.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestPhotoCache.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditView_一般既有訂單_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/Mocks/MockURLProtocol.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OpenSettingsClient.swift
-  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSettingsStore.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/PhotoService+Dependency.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario+BoundaryCases.swift
-  - apps/ios/BuyLedger/Core/Storage/AppConfigurationStore.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario+TestValueCases.swift
-  - apps/ios/BuyLedger/Features/Settings/Data/SettingsService+Preview.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ReconciliationStatusService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignDateSection.swift
-  - apps/ios/BuyLedger/Resources/Config.example.xcconfig
-  - apps/ios/BuyLedgerTests/HTTPClientTests.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService+Dependency.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestFirstReadGate.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CampaignService+Preview.swift
-  - apps/ios/BuyLedgerTests/PersistenceFailureFeatureTests.swift
-  - apps/ios/BuyLedgerTests/UserDefaultsStoreTests.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestHarness.swift
-  - apps/ios/BuyLedger/Core/Networking/HTTPClientProtocol.swift
-  - apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService+Preview.swift
-  - apps/ios/BuyLedgerTests/Mocks/MockHTTPClient.swift
-  - apps/ios/BuyLedger/Core/Persistence/BuyLedgerDatabaseProtocol.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/persistenceFailureViewBaseline.1.png
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CampaignReminderRepository.swift
-  - apps/ios/BuyLedgerTests/PaymentMethodServiceTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CategoryService+Dependency.swift
-  - apps/ios/BuyLedger/Features/Lookups/LookupManagementFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactView_一般訂單清單_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderDetailView_成本明細內容_符合基準圖.1.png
-  - apps/ios/BuyLedger/Features/AISummary/Data/OllamaChatRequest.swift
-  - apps/ios/BuyLedgerTests/BuyLedgerDatabaseTests.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario+DependencyCases.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+Scanner.swift
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests+PaymentMethodCorrection.swift
-  - apps/ios/BuyLedgerTests/NameLookupPersistenceTests.swift
-  - apps/ios/BuyLedgerTests/OrdersLoadStateTests.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignFeature.swift
-  - apps/ios/BuyLedger/Core/Persistence/PaymentMethodPersistenceError.swift
-  - apps/ios/BuyLedgerTests/AISummaryFeatureTests.swift
-  - apps/ios/BuyLedger/Features/AISummary/AISummaryFeature.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestCurrencyMetadataConfigurationStore.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ReconciliationStatusService+Preview.swift
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests+Failures.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderError.swift
-  - apps/ios/BuyLedgerTests/OrderPersistence+LookupTesting.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestStubs.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/PhotoImportResult.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/quoteView_非零試算輸入_顯示成本與建議售價.1.png
-  - apps/ios/BuyLedger/Core/Dependencies/PaymentMethodService+Dependency.swift
-  - apps/ios/BuyLedgerTests/ReconciliationStatusServiceTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/PhotoService+Preview.swift
-  - apps/ios/BuyLedgerTests/FxFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderService+Preview.swift
-  - apps/ios/BuyLedger/Core/Persistence/PersistenceError.swift
-  - apps/ios/BuyLedger/Core/Dependencies/BiometricAuthClient.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestLoadSource.swift
-  - apps/ios/BuyLedgerTests/BuyLedgerDatabaseTests+Preview.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderSourceService.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/blBarChartThirtyDaysBaseline.1.png
-  - apps/ios/BuyLedger/Core/Dependencies/CurrencyMetadataService+Preview.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersView_寬版多選模式_顯示選取列.1.png
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+TestValueRules.swift
-  - apps/ios/BuyLedgerTests/ResidueProbeModels.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderService.swift
-  - apps/ios/BuyLedger/Core/Dependencies/PhotoClient.swift
-  - apps/ios/BuyLedger/Core/Storage/PreviewAppConfigurationStore.swift
-  - apps/ios/BuyLedger/Features/App/Data/PersistenceRecoveryService.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CampaignRepository.swift
-  - apps/ios/BuyLedger/Core/Dependencies/NameLookupOperations.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CurrencyMetadataServiceError.swift
-  - apps/ios/BuyLedger/Features/Settings/Data/SettingsService+Dependency.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewLongContentBaseline.1.png
-  - apps/ios/BuyLedgerTests/BiometricAuthClientTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderRepository.swift
-  - apps/ios/BuyLedgerTests/BiometricAuthServiceTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/BuyLedgerDatabase+Dependency.swift
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests+Support.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+BatchWrites.swift
-  - apps/ios/README.md
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignGrouping.swift
-  - apps/ios/BuyLedgerTests/AppLockFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/CurrencyMetadataPersistence.swift
-  - apps/ios/BuyLedgerTests/RuntimeEnvironmentTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+RenameNoOps.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/insightsViewBaseline.1.png
-  - apps/ios/BuyLedgerTests/CalendarReminderTests.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+Rules.swift
-  - apps/ios/BuyLedger/Core/Dependencies/PaymentMethodService.swift
-  - apps/ios/BuyLedgerTests/RecordDecodingTests.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario+LexicalCases.swift
-  - apps/ios/BuyLedger.xcodeproj/project.pbxproj
-  - apps/ios/BuyLedger/Features/Settings/Data/SettingsService.swift
-  - apps/ios/BuyLedgerTests/TestContainerCreationLock.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRateClient.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/quoteViewBaseline.1.png
-  - apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift
-  - apps/ios/BuyLedger/Core/Persistence/BuyLedgerDatabase.swift
-  - apps/ios/BuyLedger/Features/App/Data/BiometricAuthService+Preview.swift
-  - apps/ios/BuyLedger/Core/Persistence/CurrencyMetadataPersistenceError.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Merge.swift
-  - apps/ios/BuyLedger/Features/App/Data/BiometricAuthService.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestCurrencyMetadataHTTPClient.swift
-  - apps/ios/BuyLedger/Features/App/PersistenceFailureFeature.swift
-  - apps/ios/BuyLedger/Core/Dependencies/PaymentMethodRepository.swift
-  - apps/ios/BuyLedger/Core/Persistence/NameLookupPersistence.swift
-  - apps/ios/BuyLedger/Features/Settings/SettingsStore.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/quoteViewRateUnavailable.1.png
-  - apps/ios/BuyLedger/Core/Storage/AppConfigurationStoreProtocol.swift
-  - apps/ios/BuyLedgerTests/BuyLedgerDatabaseTests+Quarantine.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Concurrency.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestErrorFactory.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditView_合併訂單情境_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/AISummaryServiceTests+Transport.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Writes.swift
-  - apps/ios/BuyLedger/Core/Persistence/BuyLedgerDatabase+Preview.swift
-  - apps/ios/BuyLedgerTests/CurrencyMetadataServiceTests+Refresh.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignSubgroup.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests.swift
-  - apps/ios/BuyLedgerTests/CampaignReminderServiceTests.swift
-  - apps/ios/BuyLedgerTests/Mocks/MockAppConfigurationStore.swift
-  - apps/ios/BuyLedger/Features/App/AppLockFeature.swift
-  - apps/ios/BuyLedgerTests/CampaignFeatureTests.swift
-  - apps/ios/BuyLedgerTests/CampaignServiceTests+Delete.swift
-  - apps/ios/BuyLedger/App/TelemetryService+Dependency.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CalendarReminderClient.swift
-  - apps/ios/BuyLedger/Core/Networking/OllamaChatResponse.swift
-  - apps/ios/BuyLedgerTests/AISummaryServiceTests.swift
-  - apps/ios/BuyLedgerTests/PaymentMethodPersistenceTests.swift
-  - apps/ios/BuyLedgerTests/PersistenceRecoveryServiceTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersRegularViewMultiSelectBaseline.1.png
-  - apps/ios/BuyLedger/Core/Dependencies/OrderSourceRepository.swift
-  - apps/ios/BuyLedger/Core/Persistence/OrderPersistence.swift
-  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
-  - apps/ios/BuyLedger/Features/Settings/SettingsFeature.swift
-  - apps/ios/BuyLedger/Core/Networking/OllamaChatRequest.swift
-  - apps/ios/BuyLedger/App/TelemetryService.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ReconciliationStatusRepository.swift
-  - apps/ios/BuyLedger/Core/Storage/PreviewUserDefaultsStore.swift
-  - apps/ios/BuyLedgerTests/APIErrorMappingTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Create.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderSourceService+Preview.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewBaseline.1.png
-  - apps/ios/BuyLedger/Core/Persistence/PaymentMethodPersistence.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderMergeFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactViewMultiSelectBaseline.1.png
-  - apps/ios/BuyLedgerTests/Mocks/MockUserDefaultsStore.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderService+Renames.swift
-  - apps/ios/BuyLedgerTests/OrderSourceServiceTests.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestDependencyOverrides.swift
-  - apps/ios/BuyLedgerTests/TestSuiteIntegrityTests.swift
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests+Forms.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+WriteFailures.swift
-  - apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService+Dependency.swift
-  - apps/ios/BuyLedgerTests/ServiceTestValueStrictnessTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceResidueTests+Support.swift
-  - apps/ios/BuyLedger/Features/App/RootFeature.swift
-  - apps/ios/BuyLedger/Core/Dependencies/PaymentMethodService+Preview.swift
-  - apps/ios/BuyLedger/Core/Networking/OllamaClient.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderService+Writes.swift
-  - apps/ios/BuyLedger/Features/Quote/QuoteRateFeature.swift
-  - apps/ios/BuyLedgerTests/SettingsServiceTests.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+Syntax.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignReminderService+Dependency.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditViewMergeContextBaseline.1.png
-  - apps/ios/BuyLedgerTests/OrderPersistenceTests+LookupRename.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+MergeFailureMapping.swift
-  - apps/ios/BuyLedgerTests/CampaignServiceTests.swift
-  - apps/ios/BuyLedger/App/TelemetryService+Preview.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CategoryService.swift
-  - apps/ios/BuyLedger/Core/Dependencies/TelemetryClient.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/OpenSettingsService.swift
-  - apps/ios/BuyLedgerTests/OrderMergeFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ExchangeRateService+Dependency.swift
-  - apps/ios/BuyLedgerTests/CampaignReminderFailureTests.swift
-  - apps/ios/BuyLedger/Features/App/Data/BiometricAuthService+Dependency.swift
-  - apps/ios/BuyLedgerTests/OrdersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario.swift
-  - apps/ios/BuyLedger/Core/Persistence/CampaignReminderPersistence.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/fxViewRateFailureBaseline.1.png
-  - apps/ios/BuyLedgerTests/OllamaClientTests.swift
-  - apps/ios/BuyLedgerTests/CampaignPersistenceTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/PhotoService.swift
-  - apps/ios/BuyLedgerTests/OrderPersistenceTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+RenameSupport.swift
-  - apps/ios/BuyLedger/Core/Persistence/LookupRecordRenamer.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Reads.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderService+Dependency.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditViewBaseline.1.png
-  - apps/ios/BuyLedger/Core/Environment/RuntimeEnvironment.swift
-  - apps/ios/BuyLedgerTests/QuoteFeatureTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/fxViewBaseline.1.png
-  - apps/ios/BuyLedgerTests/ExchangeRateClientTests.swift
-  - apps/ios/BuyLedgerTests/SchemaMigrationTests.swift
-  - apps/ios/BuyLedger/Features/AISummary/Data/OllamaChatResponse.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/insightsView_一般洞察資料_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/fxView_已載入匯率快照_顯示連線狀態.1.png
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+Lexing.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/OpenSettingsService+Preview.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanScenario+SharedCases.swift
-  - apps/ios/BuyLedgerTests/CategoryServiceTests.swift
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests+Fixtures.swift
-  - apps/ios/BuyLedger/Core/Persistence/CampaignPersistence.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CurrencyMetadataService+Dependency.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/quoteView_沒有可用匯率_顯示錯誤狀態.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/blBarChart_近三十天資料_捲動停在最新日期.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/fxView_匯率載入失敗_顯示錯誤橫幅與重試鍵.1.png
-  - apps/ios/BuyLedger/Core/Dependencies/CampaignService+Dependency.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CurrencyMetadataRepository.swift
-  - apps/ios/BuyLedgerTests/PaymentMethodCorrectionFeatureTests.swift
-  - apps/ios/BuyLedgerTests/PaymentMethodServiceTests+ApplyEdit.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/ios/BuyLedgerTests/Mocks/MockBuyLedgerDatabase.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/persistenceFailureView_持久化錯誤_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/ordersCompactView_多選模式_顯示勾選與工具列.1.png
-  - apps/ios/BuyLedger/Core/Persistence/PersistenceStoreQuarantineClient.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CategoryRepository.swift
-  - apps/ios/BuyLedgerTests/LookupManagementFeatureTests+AlertTiming.swift
-  - apps/ios/BuyLedgerTests/CampaignServiceTests+DeleteFailure.swift
-  - apps/ios/BuyLedgerTests/CurrencyMetadataServiceTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditViewLongIdentifierBaseline.1.png
-  - apps/ios/BuyLedgerTests/SettingsFeatureTests.swift
-  - apps/ios/BuyLedger/Core/Storage/UserDefaultsStore+Dependency.swift
-  - apps/ios/BuyLedger/Core/Networking/HTTPClient.swift
-  - apps/ios/BuyLedger/Core/Persistence/PersistenceContainer.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService+Preview.swift
-  - apps/ios/BuyLedgerTests/OrderEditFeatureTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+RenameFailures.swift
-  - apps/ios/BuyLedger/Core/Dependencies/OrderSourceService+Dependency.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CampaignService.swift
-  - apps/ios/BuyLedger/Core/Storage/UserDefaultsStore.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CurrencyMetadataService.swift
-  - apps/ios/BuyLedgerTests/CurrencyMetadataServiceTests+SaveFailure.swift
-  - apps/ios/BuyLedger/Core/Networking/AppConfiguration.swift
-  - apps/ios/BuyLedger/Core/Storage/UserDefaultsStoreProtocol.swift
-  - apps/ios/BuyLedgerTests/ExchangeRateServiceTests.swift
-  - apps/ios/BuyLedgerTests/OrderEditFocusTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceResidueTests.swift
-  - apps/ios/BuyLedger/Core/Persistence/StorageFailureWrapping.swift
-  - apps/ios/BuyLedger/Core/Networking/PreviewHTTPClient.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ExchangeRateService+Preview.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderEditView_長訂單識別碼_顯示短識別碼.1.png
-  - apps/ios/BuyLedgerTests/OrderPersistenceTests+LookupRenameFailures.swift
-  - apps/ios/BuyLedgerTests/DependencyConventionScanTests+Matching.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/orderDetailCostBreakdownBaseline.1.png
-  - apps/ios/BuyLedger/Features/App/Data/PersistenceRecoveryService+Dependency.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Decoding.swift
-  - apps/ios/BuyLedger/Core/Storage/AppConfigurationStore+Dependency.swift
-  - apps/ios/BuyLedger/Features/App/Data/PersistenceRecoveryService+Preview.swift
-  - apps/ios/BuyLedgerTests/AppConfigurationTests.swift
-  - apps/ios/BuyLedgerTests/OrderServiceTests+Renames.swift
-  - apps/ios/BuyLedgerTests/CampaignServiceTests+SaveFailure.swift
-  - apps/ios/BuyLedger/Core/Dependencies/CategoryService+Preview.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ExchangeRateService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignReminderService+Preview.swift
-  - apps/ios/BuyLedger/Core/Dependencies/ReconciliationStatusService+Dependency.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests/dashboardView_一般儀表板資料_符合基準圖.1.png
-  - apps/ios/BuyLedger.xctestplan
-  - apps/ios/BuyLedger/Core/Dependencies/PhotoImportResult.swift
-  - apps/ios/BuyLedger/Features/Lookups/PaymentMethodCorrectionFeature.swift
-  - apps/ios/BuyLedgerTests/BuyLedgerDatabaseTests+WriteFailures.swift
-  - apps/ios/BuyLedgerTests/StorageFailureWrappingTests.swift
-  - apps/ios/BuyLedger/Features/FX/FxFeature.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRateEndpoint.swift
-  - apps/ios/BuyLedgerTests/SettingsStoreTests.swift
-  - apps/ios/BuyLedgerTests/CampaignServiceTests+Decoding.swift
-  - apps/ios/BuyLedger/Core/Networking/HTTPClient+Dependency.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/OpenSettingsService+Dependency.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignReminderService.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderEditFeature.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignReminderLink.swift
-  - apps/ios/BuyLedgerTests/CurrencyMetadataCacheTests.swift
--->

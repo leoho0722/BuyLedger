@@ -270,7 +270,7 @@ The shared stores of the resident tabs of a window SHALL be created when the sha
 #### Scenario: Migration requests after the launch
 
 - **GIVEN** a launch whose gate is ready
-- **WHEN** a recheck, a comparison, a second preparation and an action of a blocking screen are requested one after the other
+- **WHEN** a clean-up after the launch, a refresh of the report, a second preparation and an action of a blocking screen are requested one after the other
 - **THEN** the gate stays ready
 
 ---

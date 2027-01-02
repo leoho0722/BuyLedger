@@ -12,7 +12,7 @@ Semantic colors and system palette colors SHALL be obtained through the system c
 
 The palette SHALL be a single set of static semantic color members declared in one design system source file on the shape style type constrained to colors, each named with the `bl` prefix so that it does not collide with the framework's own color members. Call sites SHALL name these members directly wherever a color or a shape style is expected. There SHALL be no palette instance type, no per-view palette accessor, and no parameter that passes a palette from one type to another. A type that aggregates order data for a chart or a list SHALL NOT hold palette colors; it SHALL describe the intended color with a semantic tone that the view converts to a palette color.
 
-The system color APIs SHALL be called from the palette alone. Every other source file SHALL obtain color through the palette or through a design system entry point built on it, so that the palette is the single place where a color of the app design system enters the app. A screen that has adopted LeoKit as defined by `leokit-adoption` is the exception: it SHALL obtain its colors from LeoKit color tokens or from the palette, and SHALL NOT call the system color APIs or construct a color itself. As long as the pinned LeoKit version has no increased-contrast values for its tokens, such a screen SHALL meet the floors of `design-system-color-contrast` in the increased-contrast appearances with the regular token values. Any API that constructs a color from raw components (hexadecimal, RGB, or an explicit color space) SHALL NOT exist outside the palette and the one component that generates hues algorithmically.
+The system color APIs SHALL be called from the palette alone. Every other source file SHALL obtain color through the palette or through a design system entry point built on it, so that the palette is the single place where a color of the app design system enters the app. A screen that has adopted LeoKit as defined by `leokit-adoption` is the exception: it SHALL obtain its colors from LeoKit color tokens or from the palette, and SHALL NOT call the system color APIs or construct a color itself. As long as the pinned LeoKit version has no increased-contrast values for its tokens, such a screen SHALL meet the floors of `design-system-color-contrast` in the increased-contrast appearances with the regular token values. Any API that constructs a color from raw components (hexadecimal, RGB, or an explicit color space) SHALL NOT exist outside the palette.
 
 Named system colors SHALL NOT be used directly in place of their palette counterparts. The sole exceptions are white, black, and clear, which do not resolve per appearance and are not semantic: they express text over a fixed gradient, a scrim, and absence of fill respectively.
 
@@ -75,10 +75,10 @@ Views SHALL NOT declare a dependency on the current appearance in order to obtai
 - **WHEN** the sources are searched for named system colors such as the system accent, green, or orange
 - **THEN** none is found outside white, black, and clear
 
-#### Scenario: Raw color construction does not exist outside its two homes
+#### Scenario: Raw color construction does not exist outside the palette
 
 - **WHEN** the sources are searched for color construction from hexadecimal, RGB, or an explicit color space
-- **THEN** no such construction exists outside the palette and the component that generates avatar hues
+- **THEN** no such construction exists outside the palette
 
 #### Scenario: A screen that has adopted LeoKit
 

@@ -127,116 +127,6 @@ Until the feature branch merges into `main`, every iOS build uploaded to TestFli
 - **WHEN** the submission of the build tagged `ios-v3.0.0-b460` is approved and released
 - **THEN** `ios-v3.0.0` is created on the commit that carries `ios-v3.0.0-b460`
 
-
-<!-- @trace
-source: 01-kmp-migration-baseline
-updated: 2026-12-23
-code:
-  - CLAUDE.md
-  - README.md
-  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
-  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
-  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
-  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
-  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
-  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
-  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
-  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/README.md
-  - apps/ios/scripts/legacy-store-audit.sh
-  - apps/ios/scripts/upload-testflight.sh
-  - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/campaign-auto-close.json
-  - shared/fixtures/parity/campaign-summary.json
-  - shared/fixtures/parity/customer-rows.json
-  - shared/fixtures/parity/dashboard-stats.json
-  - shared/fixtures/parity/decimal-arithmetic.json
-  - shared/fixtures/parity/fee-entry-resolution.json
-  - shared/fixtures/parity/insights-stats.json
-  - shared/fixtures/parity/order-summary.json
-  - shared/fixtures/parity/quote-pricing.json
-  - shared/fixtures/parity/revenue-attribution.json
--->
-
 ---
 ### Requirement: A device backup precedes every build that changes the data flow
 
@@ -535,7 +425,7 @@ The changes of Phase 2 SHALL NOT start their implementation until the gate of th
 - Phase 2 starts after the Phase 1 build has been used without a rollback and the interoperability findings of the Swift Export spike are recorded.
 - Phase 3 starts after the shadow-phase build, on the device that holds the user's records, has completed one full purchasing cycle (open a campaign, take orders, reconcile) that includes adding and replacing an order photo, editing an order, changing the status of an order, merging orders and deleting an order; a comparison that ran after the last of these operations reported that both databases are equal; and every verification run reported zero mismatches or every mismatch has a recorded cause and fix. No minimum number of days applies.
 - Phase 4 starts after the Phase 3 build, on the device that holds the user's records, has been used without a rollback and has completed the purchasing cycle that the gate of Phase 3 describes, including every operation it lists; a comparison that ran after the last of these operations reported that both databases are equal; every verification run reported zero mismatches or every mismatch has a recorded cause and fix; the Swift Export spike findings cover exceptions, cancellation, `suspend` members implemented in Swift, sink callbacks, `StateFlow` export, the transfer of binary content, and the use from Swift of interfaces and types that another shared module than the bridge declares; the formula reconciliation, which computes the device's own data with both the Swift and the Kotlin formulas, has reported zero mismatches; and the LeoKit release that Phase 4 adopts is published with the dark appearance and Dynamic Type support the plan requires. No minimum number of days applies.
-- Phase 6 starts after at least two TestFlight builds spanning at least two weeks since the primary-store switch required no rollback; the build that contains the last Phase 4 change has completed one full purchasing cycle (open a campaign, take orders, reconcile) that includes order photos and an order merge, with every daily comparison during that cycle reporting no mismatch, and no minimum number of days applies to that build; and a device backup was made after the last of these builds was installed.
+- Phase 6 starts after the user has carried out, on the device that holds the user's records and on builds that contain the last Phase 4 change, each of these operations at least once without a rollback: opening a campaign, adding an order with a photo, replacing an order photo, changing the status of an order, reconciling an order, merging orders and deleting an order; a comparison that ran after the last of these operations reported that both databases are equal, and no earlier run on such a build reported a mismatch; and the user has confirmed on that device the build that contains `03-ios-backend-credentials`. The operations MAY use test records, and no minimum number of days or builds applies. This gate does not require a full purchasing cycle (open a campaign, take orders, reconcile); instead, the user SHALL complete one before a build is submitted to the App Store, on a build that contains the Phase 6 change and the changes that the gate of Phase 5 adds to iOS 3.0.0. Before the first build that contains the Phase 6 change is installed on that device, a comparison SHALL report that both databases are equal and a device backup SHALL be made after that comparison.
 - Phase 5 starts after the pull request of the Phase 6 change `13-finalize-ios-3-0-0` has merged into the feature branch, so that the shared interfaces Android binds contain that change, and after the user has confirmed the first build that contains it on the device that holds the user's records. The changes that Phase 5 makes to the shared modules and to the iOS app SHALL ship in the iOS 3.0.0 build: a new build SHALL be made after they merge, and the full purchasing cycle that precedes the submission to the App Store SHALL be completed on that build or on a later one. When a build that is made after that cycle changes how records are written, how amounts are computed or how the database is opened, the developer decides which part of the cycle is repeated on it before the submission. The rest of Phase 5, including the device confirmation and the store release of the Android app, SHALL NOT delay the submission of iOS 3.0.0.
 
 A change whose design depends on an interoperability finding SHALL, in its first task, compare that finding with its design and SHALL be updated through an ingest before implementation when they disagree.
@@ -558,11 +448,19 @@ A change whose design depends on an interoperability finding SHALL, in its first
 - **WHEN** the comparison after the last operation reports that both databases are equal and no run on that build reported a mismatch
 - **THEN** the gate of Phase 4 is recorded as met with the reported statistics, without waiting for more days
 
+#### Scenario: The operations before the write-back stops are carried out in one day
+
+- **GIVEN** the user has confirmed the build that contains `03-ios-backend-credentials`, and has carried out every operation that the gate lists with test records in one day without a rollback
+- **WHEN** the gate of Phase 6 is verified, and the comparison after the last operation reported that both databases are equal
+- **THEN** the gate of Phase 6 is recorded as met with the reported statistics, without waiting for a full purchasing cycle
+- **AND** the first build that contains the Phase 6 change is installed only after a device backup that was made after a comparison reported that both databases are equal
+- **AND** no build is submitted to the App Store until the user has completed a full purchasing cycle on a build that contains the Phase 6 change and the changes that Phase 5 makes to the shared modules and to the iOS app
+
 #### Scenario: The shadow phase finds a problem while a later change is in development
 
 - **GIVEN** `08-primary-store-switch` is being developed on a branch created from the branch of `07-shadow-dual-write`
 - **WHEN** the shadow-phase build records a mismatch whose cause is a defect in `07-shadow-dual-write`
-- **THEN** the fix ships in a new shadow-phase build, it is merged into the branch of `08-primary-store-switch`, and the tests it affects pass on that branch before its pull request merges
+- **THEN** the fix ships in a new shadow-phase build, it is merged into the branch of `08-primary-store-switch`, every copy of a requirement that the fix changes is updated in the delta specs of the later changes including the parked ones, and before the pull request of `08-primary-store-switch` merges, the tests that the fix affects pass on its branch and the rollback rehearsal is repeated with the tag of the new build
 
 #### Scenario: Starting Android before the iOS release change
 
@@ -705,12 +603,18 @@ code:
 ---
 ### Requirement: The upload script enforces where a build comes from
 
-While the migration is in progress, the iOS upload script SHALL refuse to archive when the current branch is not `features/kmp-3.0.0` or its `HEAD` is not the tip of that branch on the remote, and SHALL refuse to archive when any tracked build input, including everything under `shared/`, differs from `HEAD`. When it is asked to renew a rollback target, it SHALL accept any branch, SHALL require the tag of the build to renew, and SHALL refuse to archive unless `HEAD` differs from that tag in the build number of the Xcode project only. Before an upload it SHALL fetch the tags of the remote, SHALL stop when they cannot be fetched, and SHALL refuse a build number that is not greater than the highest build number among all build tags. After a successful upload it SHALL print the tag `ios-v<marketing version>-b<build number>` that is to be created on `HEAD`, instead of warning that the commit carries no version tag.
+The iOS upload script SHALL refuse to archive when the current branch is neither `features/kmp-3.0.0` nor `release/ios-3.0` or its `HEAD` is not the tip of that branch on the remote, and SHALL refuse to archive when any tracked build input, including everything under `shared/`, differs from `HEAD`. When it is asked to renew a rollback target, it SHALL accept any branch, SHALL require the tag of the build to renew, and SHALL refuse to archive unless `HEAD` differs from that tag in the build number of the Xcode project only. Before an upload it SHALL fetch the tags of the remote, SHALL stop when they cannot be fetched, and SHALL refuse a build number that is not greater than the highest build number among all build tags. After a successful upload it SHALL print the tag `ios-v<marketing version>-b<build number>` that is to be created on `HEAD`, instead of warning that the commit carries no version tag. The change that schedules the next iOS version SHALL update the accepted branches together with the rule in "Distributed builds come only from the feature branch".
 
 #### Scenario: Uploading from a phase branch
 
 - **WHEN** the upload script runs while `kmp/phase-2-shadow` is checked out
-- **THEN** it exits with a non-zero status before archiving and names the expected branch
+- **THEN** it exits with a non-zero status before archiving and names the expected branches
+
+#### Scenario: Uploading from main after the merge
+
+- **GIVEN** the feature branch has merged into `main`
+- **WHEN** the upload script runs while `main` is checked out
+- **THEN** it exits with a non-zero status before archiving and names `release/ios-3.0`
 
 #### Scenario: Uncommitted shared code
 
@@ -720,7 +624,7 @@ While the migration is in progress, the iOS upload script SHALL refuse to archiv
 
 #### Scenario: Local commits that have not been merged through a pull request
 
-- **GIVEN** the local `features/kmp-3.0.0` has a commit that the remote branch does not have
+- **GIVEN** the local `release/ios-3.0` has a commit that the remote branch does not have
 - **WHEN** the upload script runs on that branch
 - **THEN** it exits with a non-zero status before archiving and says that the local branch differs from the remote
 
@@ -738,119 +642,9 @@ While the migration is in progress, the iOS upload script SHALL refuse to archiv
 
 #### Scenario: A build number that a renewal already used
 
-- **GIVEN** the tag `ios-v2.7.0-b441` exists and the Xcode project on `features/kmp-3.0.0` has the build number 441
+- **GIVEN** the tag `ios-v2.7.0-b441` exists and the Xcode project on `release/ios-3.0` has the build number 441
 - **WHEN** the upload script runs on that branch
 - **THEN** it exits with a non-zero status before archiving and names 442 as the next build number
-
-
-<!-- @trace
-source: 01-kmp-migration-baseline
-updated: 2026-12-23
-code:
-  - CLAUDE.md
-  - README.md
-  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
-  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
-  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
-  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
-  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
-  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
-  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
-  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/README.md
-  - apps/ios/scripts/legacy-store-audit.sh
-  - apps/ios/scripts/upload-testflight.sh
-  - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/campaign-auto-close.json
-  - shared/fixtures/parity/campaign-summary.json
-  - shared/fixtures/parity/customer-rows.json
-  - shared/fixtures/parity/dashboard-stats.json
-  - shared/fixtures/parity/decimal-arithmetic.json
-  - shared/fixtures/parity/fee-entry-resolution.json
-  - shared/fixtures/parity/insights-stats.json
-  - shared/fixtures/parity/order-summary.json
-  - shared/fixtures/parity/quote-pricing.json
-  - shared/fixtures/parity/revenue-attribution.json
--->
 
 ---
 ### Requirement: Every rollback target build stays installable
