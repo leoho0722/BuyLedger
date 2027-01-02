@@ -41,16 +41,16 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldFailCampaignWrites == false)
     }
 
-    /// 驗證兩種資料庫的遷移檔案都不在正式位置，而且彼此不同
+    /// 驗證兩種資料庫的檔案都不在正式位置，而且彼此不同
     @Test
-    func migrationFileLocations_各資料庫模式_不使用正式位置() {
+    func launchFileLocations_各資料庫模式_不使用正式位置() {
         // Given
         let modes = BLUITestPersistenceMode.allCases.map(\.rawValue)
 
         // When
         let locations = modes.map { mode in
             BLUITestConfiguration(arguments: ["-BLUITest", "-BLUITestPersistence", mode])
-                .migrationFileLocations.rootDirectory
+                .launchFileLocations.rootDirectory
         }
 
         // Then
@@ -155,36 +155,6 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldKeepViewAnimations == false)
     }
 
-    /// 驗證只有 UI 測試而且沒有指定資料遷移時，種子資料直接寫進共用資料庫；一般啟動不寫種子資料
-    ///
-    /// - Parameters:
-    ///   - arguments: App 啟動參數
-    ///   - expected: 預期是否直接寫進共用資料庫
-    @Test(
-        "只有沒有指定資料遷移的 UI 測試直接寫進共用資料庫",
-        arguments: [
-            ([], false),
-            (["-BLUITestMigration", "switched"], false),
-            (["-BLUITest"], true),
-            (["-BLUITest", "-BLUITestMigration", "switched"], false),
-            (["-BLUITest", "-BLUITestMigration", "notSwitched"], false),
-            (["-BLUITest", "-BLUITestMigration", "newInstallation"], false),
-        ] as [([String], Bool)]
-    )
-    func shouldSeedSharedDatabase_各種啟動_只有沒指定遷移的UI測試直接寫入(
-        arguments: [String],
-        expected: Bool
-    ) {
-        // Given
-        let configuration = BLUITestConfiguration(arguments: arguments)
-
-        // When
-        let shouldSeedSharedDatabase = configuration.shouldSeedSharedDatabase
-
-        // Then
-        #expect(shouldSeedSharedDatabase == expected)
-    }
-
     /// 驗證沒有任何啟動參數時，UI 測試停用，其餘設定皆為預設值
     @Test
     func init_空啟動參數_停用測試並保留預設值() {
@@ -214,8 +184,6 @@ struct BLUITestConfigurationTests {
         #expect(configuration.biometricScenario == BLUITestBiometricScenario(result: .success))
         #expect(configuration.persistenceMode == .inMemory)
         #expect(configuration.shouldResetPersistentStore == false)
-        #expect(configuration.migration == nil)
-        #expect(configuration.shouldSeedSharedDatabase == false)
         #expect(configuration.shouldKeepViewAnimations == false)
     }
 
@@ -267,8 +235,9 @@ struct BLUITestConfigurationTests {
             "JPY",
             "-BLUITestMonthlyGoal",
             "80000",
-            "-BLUITestMigration",
-            "notSwitched",
+            "-BLUITestPersistence",
+            "persistent",
+            "-BLUITestDamageSharedDatabase",
             "-BLUITestKeepViewAnimations",
         ]
         let expectedReferenceDate = Date(timeIntervalSince1970: 1_768_465_800)
@@ -289,188 +258,22 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldFailLookupWrites)
         #expect(configuration.defaultCurrencyCode == "JPY")
         #expect(configuration.monthlyProfitGoalTWD == 80_000)
-        #expect(configuration.migration == .notSwitched)
         #expect(configuration.persistenceMode == .persistent)
+        #expect(configuration.shouldDamageSharedDatabase)
         #expect(configuration.shouldKeepViewAnimations)
     }
 
-    /// 驗證只有要匯入與切換的啟動，裝置上才有等著匯入的 SwiftData
-    ///
-    /// - Parameters:
-    ///   - arguments: 接在測試旗標之後的啟動參數
-    ///   - expected: 預期裝置上是否有 SwiftData
-    @Test(
-        "只有要匯入與切換的啟動才有 SwiftData",
-        arguments: [
-            ([], false),
-            (["-BLUITestMigration", "switched"], true),
-            (["-BLUITestMigration", "notSwitched"], true),
-            (["-BLUITestMigration", "newInstallation"], false),
-        ] as [([String], Bool)]
-    )
-    func hasLegacyStore_各種啟動_只有要匯入時才有(arguments: [String], expected: Bool) {
+    /// 驗證資料庫每次重新建立時沒有可以弄壞的檔案，所以忽略旗標
+    @Test("資料庫每次重新建立時忽略弄壞資料庫的旗標")
+    func shouldDamageSharedDatabase_每次重新建立_忽略旗標() {
         // Given
-        let configuration = BLUITestConfiguration(arguments: ["-BLUITest"] + arguments)
-
-        // When
-        let hasLegacyStore = configuration.hasLegacyStore
-
-        // Then
-        #expect(hasLegacyStore == expected)
-    }
-
-    // spectra-scenario: ui-test-launch-harness / A new installation ignores the profile
-    /// 驗證第一次安裝的啟動忽略種子，其他啟動使用指定的種子
-    ///
-    /// - Parameters:
-    ///   - migration: 資料遷移從哪一種狀況開始
-    ///   - expected: 預期的種子資料組合
-    @Test(
-        "第一次安裝的啟動沒有種子",
-        arguments: [
-            ("switched", .minimalOrders),
-            ("notSwitched", .minimalOrders),
-            ("newInstallation", .empty),
-        ] as [(String, BLUITestSeedProfile)]
-    )
-    func seedProfile_各種遷移_第一次安裝忽略種子(migration: String, expected: BLUITestSeedProfile) {
-        // Given
-        let configuration = BLUITestConfiguration(
-            arguments: [
-                "-BLUITest", "-BLUITestSeed", "minimalOrders", "-BLUITestMigration", migration,
-            ]
-        )
-
-        // When
-        let seedProfile = configuration.seedProfile
-
-        // Then
-        #expect(seedProfile == expected)
-    }
-
-    /// 驗證切換要中止時一律使用檔案資料庫，其他啟動照參數指定
-    ///
-    /// - Parameters:
-    ///   - arguments: 接在測試旗標之後的啟動參數
-    ///   - expected: 預期的儲存方式
-    @Test(
-        "切換要中止時一律使用檔案資料庫",
-        arguments: [
-            ([], .inMemory),
-            (["-BLUITestPersistence", "persistent"], .persistent),
-            (["-BLUITestMigration", "switched"], .inMemory),
-            (["-BLUITestMigration", "notSwitched"], .persistent),
-            (["-BLUITestMigration", "newInstallation"], .inMemory),
-            (
-                ["-BLUITestPersistence", "inMemory", "-BLUITestMigration", "notSwitched"],
-                .persistent
-            ),
-        ] as [([String], BLUITestPersistenceMode)]
-    )
-    func persistenceMode_各種啟動_切換要中止時一律是檔案(
-        arguments: [String],
-        expected: BLUITestPersistenceMode
-    ) {
-        // Given
-        let configuration = BLUITestConfiguration(arguments: ["-BLUITest"] + arguments)
-
-        // When
-        let persistenceMode = configuration.persistenceMode
-
-        // Then
-        #expect(persistenceMode == expected)
-    }
-
-    /// 驗證只有使用檔案資料庫並匯入與切換的 UI 測試能讓共用資料庫打不開，其他啟動忽略這個參數
-    ///
-    /// - Parameters:
-    ///   - arguments: App 啟動參數，不含讓共用資料庫打不開的參數
-    ///   - expected: 帶上這個參數時預期是否生效
-    @Test(
-        "只有檔案資料庫並要切換時能讓共用資料庫打不開",
-        arguments: [
-            ([], false),
-            (["-BLUITest"], false),
-            (["-BLUITest", "-BLUITestMigration", "switched"], false),
-            (["-BLUITest", "-BLUITestPersistence", "persistent"], false),
-            (["-BLUITest", "-BLUITestMigration", "notSwitched"], false),
-            (
-                [
-                    "-BLUITest", "-BLUITestPersistence", "persistent",
-                    "-BLUITestMigration", "switched",
-                ],
-                true
-            ),
-        ] as [([String], Bool)]
-    )
-    func shouldDamageSharedDatabase_各種啟動_只在檔案資料庫並切換時生效(
-        arguments: [String],
-        expected: Bool
-    ) {
-        // Given
-        let damagingConfiguration = BLUITestConfiguration(
-            arguments: arguments + ["-BLUITestDamageSharedDatabase"]
-        )
+        let arguments = ["-BLUITest", "-BLUITestDamageSharedDatabase"]
 
         // When
         let configuration = BLUITestConfiguration(arguments: arguments)
 
         // Then
-        #expect(damagingConfiguration.shouldDamageSharedDatabase == expected)
         #expect(!configuration.shouldDamageSharedDatabase)
-    }
-
-    /// 驗證沒有要求重設、切換中止或第一次安裝的重新啟動，才沿用上一次啟動留下的遷移檔案
-    ///
-    /// - Parameters:
-    ///   - arguments: App 啟動參數
-    ///   - isRemoved: 預期是否清除
-    @Test(
-        arguments: [
-            (["-BLUITest"], true),
-            (["-BLUITest", "-BLUITestPersistence", "persistent"], false),
-            (
-                [
-                    "-BLUITest", "-BLUITestPersistence", "persistent",
-                    "-BLUITestResetPersistentStore",
-                ],
-                true
-            ),
-            (
-                [
-                    "-BLUITest", "-BLUITestPersistence", "persistent",
-                    "-BLUITestMigration", "notSwitched",
-                ],
-                true
-            ),
-            (
-                [
-                    "-BLUITest", "-BLUITestPersistence", "persistent",
-                    "-BLUITestMigration", "newInstallation",
-                ],
-                true
-            ),
-            (
-                [
-                    "-BLUITest", "-BLUITestPersistence", "persistent",
-                    "-BLUITestMigration", "switched",
-                ],
-                false
-            ),
-        ] as [([String], Bool)]
-    )
-    func shouldRemoveMigrationFiles_各種啟動_只在沒有要求從頭開始時沿用(
-        arguments: [String],
-        isRemoved: Bool
-    ) {
-        // Given
-        let configuration = BLUITestConfiguration(arguments: arguments)
-
-        // When
-        let shouldRemoveMigrationFiles = configuration.shouldRemoveMigrationFiles
-
-        // Then
-        #expect(shouldRemoveMigrationFiles == isRemoved)
     }
 
     /// 驗證 ISO8601 參考時間含小數秒時，解析結果保留小數秒

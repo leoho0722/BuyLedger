@@ -212,3 +212,19 @@
 - 測試支援建立的空帳本不再有遷移狀態，所以三個匯入程式的測試改成先開始匯入。
 - 仍使用 SwiftData 的測試只剩匯入程式、舊的啟動流程、舊的種子與 `Legacy…Reader` 自己的測試，以及 `LedgerQueryFaultTests` 裡切換的那一個，分別在 4.2 至 4.4 處理。
 - 驗證：`:debug-support` 的讀回測試 (每一種內容、資料庫已關閉) 通過；iOS 單元測試在 CI 的範圍內 2235 個通過、1 個略過，原有的測試都還在，另外新增兩個讀回內容的測試。
+
+### 4.2 App 改用新的啟動準備
+
+- 啟動組裝只剩三步：取得共用物件、建立啟動準備、建立視窗共用的物件。啟動準備等啟動設定執行完才開啟帳本，帳本不能使用的原因才送得到 Crashlytics。
+- 等待的條件由 `LedgerLaunchPreparer` 的必填參數 `waitUntilReady` 傳入，UI 測試的種子也在這時寫入。替代做法是另外包一層啟動準備，沒有採用：會多一個只轉送的型別，取消也要處理兩次。
+- 進入背景時等開啟或移開帳本結束 (`waitUntilIdle`)，等待使用者選擇時不算在工作中。
+- 已經有資料庫檔案時不寫入種子，判斷只看檔案在不在：打不開的帳本與移開後的空帳本都要保留。
+- Swift 種子測試裡仍適用的檢查搬到 `LedgerSeedLookupsTest` 與 `LedgerSeedCategoryFilterTest`；費用項目與訂單來源逐欄比對常數的測試沒有搬，因為它只是把種子再寫一次。
+- 單一組裝入口的掃描移到 `LaunchOwnershipScanTests`，`MigrationOwnershipScanTests` 只留引擎與讀取程式，4.4 一起刪除。
+- `LaunchRecoveryUITests` 與 `DataMigrationStatusUITests` 驗證的是舊的匯入流程，預期會失敗而沒有執行，依規劃在 4.3 與 6.1 刪除或改寫。
+- 驗證：
+  - iOS 單元測試在 CI 的範圍內 2198 個通過、1 個略過；比 4.1 少，因為刪除了舊種子、舊啟動組裝與復原流程的測試。
+  - `RootNavigationLaunchUITests` 與 `TelemetryConsentUITests` 在 iPhone 17 (27.2)：7 個通過、1 個略過 (只適用 iPad)；第一次安裝的測試第一次執行時在設定頁捲動逾時，單獨重跑通過，原因還沒有查明，6.1 改 UI 測試時再確認。
+  - 在模擬器實際操作：弄壞帳本後出現阻擋畫面，重試會說明沒有完成，確認改用新的帳本後是空的，重新啟動仍是空的，原本的檔案在移開的目錄。
+  - 阻擋畫面使用的 25 則文字在 Android 都有同名的資源，`CrossPlatformTextTest` 通過。
+  - VoiceOver 實際讀出的內容無法以 UI 自動化確認，仍未驗證。

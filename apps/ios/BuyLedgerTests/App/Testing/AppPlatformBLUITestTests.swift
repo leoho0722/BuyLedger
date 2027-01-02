@@ -8,7 +8,6 @@
 import BuyLedgerShared
 import BuyLedgerSharedCapabilities
 import Foundation
-import SwiftData
 import Testing
 
 @testable import BuyLedger
@@ -88,75 +87,6 @@ struct AppPlatformBLUITestTests {
 
         // Then
         #expect(sharedConfiguration.allowsCustomAIModels)
-    }
-
-    // spectra-scenario: app-layer-boundaries / A UI test launches with a fixed time
-    /// 驗證經資料遷移的測試資料日期由指定的時間推算，匯入時讀到放好的測試資料
-    ///
-    /// - Throws: 讀取資料庫失敗或沒有準備測試資料庫時丟出錯誤
-    /// - Note: 整個啟動只建立一個容器由 `MigrationOwnershipScanTests` 檢查
-    @Test("測試資料的日期由指定的時間推算")
-    @MainActor
-    func prepareLegacyStoreIfNeeded_指定參考時間_讀到由它推算的測試資料() async throws {
-        // Given
-        let configuration = BLUITestConfiguration(
-            arguments: [
-                "-BLUITest",
-                "-BLUITestNow", "2026-07-18T03:00:00Z",
-                "-BLUITestSeed", "minimalOrders",
-                "-BLUITestMigration", "switched",
-            ]
-        )
-
-        // When
-        let prepared = TestContainerCreationLock().withLock {
-            BLUITestHarness(configuration: configuration).prepareLegacyStoreIfNeeded()
-        }
-        let legacyStore = try #require(prepared)
-        let access = legacyStore.open()
-        let dates = try await legacyStore.read { context throws(PersistenceError) in
-            try context.mapFetch {
-                try $0.fetch(FetchDescriptor<OrderRecord>()).map(\.date).sorted(by: >)
-            }
-        }
-
-        // Then
-        #expect(legacyStore.fileURL == nil)
-        #expect(access == .opened)
-        #expect(
-            dates == [
-                Date(timeIntervalSince1970: 1_784_332_800),
-                Date(timeIntervalSince1970: 1_784_246_400),
-                Date(timeIntervalSince1970: 1_783_728_000),
-            ]
-        )
-    }
-
-    // spectra-scenario: persistence-failure-recovery / A UI test launch does not open the production store
-    // spectra-scenario: ui-test-launch-harness / A default UI test launch
-    /// 驗證沒有指定遷移時裝置上沒有 SwiftData，也不使用正式的檔案；種子由共用資料庫直接寫入
-    ///
-    /// - Throws: 沒有準備測試資料庫時丟出錯誤
-    @Test("沒有指定遷移時裝置上沒有 SwiftData")
-    @MainActor
-    func prepareLegacyStoreIfNeeded_沒有指定遷移_裝置上沒有SwiftData() throws {
-        // Given
-        let configuration = BLUITestConfiguration(
-            arguments: ["-BLUITest", "-BLUITestSeed", "minimalOrders"]
-        )
-
-        // When
-        let legacyStore = try #require(
-            BLUITestHarness(configuration: configuration).prepareLegacyStoreIfNeeded()
-        )
-
-        // Then
-        #expect(legacyStore.access == .missing)
-        #expect(legacyStore.fileURL == configuration.unusedLegacyStoreURL)
-        #expect(
-            legacyStore.fileURL
-                != URL.applicationSupportDirectory.appending(path: "BuyLedger.store")
-        )
     }
 
     /// 驗證識別碼每次啟動都從零開始依序加一

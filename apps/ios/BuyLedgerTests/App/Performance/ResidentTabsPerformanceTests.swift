@@ -342,7 +342,6 @@ private extension ResidentTabsPerformanceTests {
             session: AppSession(
                 storeFactory: .previewValue,
                 scenePhase: .active,
-                migrationService: .previewValue,
                 notifyForeground: {}
             ),
             factories: factories,

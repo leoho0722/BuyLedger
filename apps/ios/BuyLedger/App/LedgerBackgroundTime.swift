@@ -7,7 +7,7 @@
 
 import UIKit
 
-/// App 進入背景時向系統要執行時間，做完畫面啟動的寫入，以及還沒結束的匯入與切換
+/// App 進入背景時向系統要執行時間，做完畫面啟動的寫入，以及還沒結束的開啟或移開帳本
 @MainActor
 final class LedgerBackgroundTime {
 
@@ -16,8 +16,8 @@ final class LedgerBackgroundTime {
     /// 等到畫面啟動的寫入全部結束
     private let waitForCommits: WaitForCommits
 
-    /// 等到資料遷移沒有還沒結束的工作；沒有遷移物件時為 `nil`
-    private let waitUntilIdle: MigrationService.WaitUntilIdle?
+    /// 等到沒有在開啟或移開帳本；途中被系統結束會算成一次開啟中斷
+    private let waitForLaunch: WaitForLaunch
 
     /// 向系統要時間，時間用完時呼叫收到的 closure
     private let beginTask: BeginTask
@@ -37,12 +37,12 @@ final class LedgerBackgroundTime {
     ///
     /// - Parameters:
     ///   - waitForCommits: 等到畫面啟動的寫入全部結束
-    ///   - waitUntilIdle: 等到資料遷移沒有還沒結束的工作；沒有遷移物件時傳 `nil`
+    ///   - waitForLaunch: 等到沒有在開啟或移開帳本
     ///   - beginTask: 向系統要時間，預設使用 `UIApplication`
     ///   - endTask: 告訴系統已經不需要時間，預設使用 `UIApplication`
     init(
         waitForCommits: @escaping WaitForCommits,
-        waitUntilIdle: MigrationService.WaitUntilIdle?,
+        waitForLaunch: @escaping WaitForLaunch,
         beginTask: @escaping BeginTask = { expirationHandler in
             UIApplication.shared.beginBackgroundTask(
                 withName: "LedgerWork",
@@ -52,7 +52,7 @@ final class LedgerBackgroundTime {
         endTask: @escaping EndTask = { UIApplication.shared.endBackgroundTask($0) }
     ) {
         self.waitForCommits = waitForCommits
-        self.waitUntilIdle = waitUntilIdle
+        self.waitForLaunch = waitForLaunch
         self.beginTask = beginTask
         self.endTask = endTask
     }
@@ -64,6 +64,9 @@ extension LedgerBackgroundTime {
 
     /// 等到畫面啟動的寫入全部結束
     typealias WaitForCommits = @Sendable () async -> Void
+
+    /// 等到沒有在開啟或移開帳本
+    typealias WaitForLaunch = @Sendable () async -> Void
 
     /// 向系統要時間
     ///
@@ -105,7 +108,7 @@ extension LedgerBackgroundTime {
             repeat {
                 needsAnotherRound = false
                 await waitForCommits()
-                await waitUntilIdle?()
+                await waitForLaunch()
             } while currentTaskID == taskID && needsAnotherRound
             // 時間用完後又進入背景時，目前的已經是另一段，由它自己歸還
             if currentTaskID == taskID {

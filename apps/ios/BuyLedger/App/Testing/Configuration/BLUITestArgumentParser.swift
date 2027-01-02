@@ -100,52 +100,17 @@ extension BLUITestArgumentParser {
         return scenario
     }
 
-    /// 解析種子資料組合；第一次安裝的裝置上沒有資料，這時忽略種子
+    /// 解析要不要讓共用資料庫打不開；資料庫每次重新建立時沒有可以弄壞的檔案
     ///
-    /// - Parameter migration: 資料遷移從哪一種狀況開始；不經過遷移時為 `nil`
-    /// - Returns: 種子資料組合
-    func parseSeedProfile(for migration: BLUITestMigration?) -> BLUITestSeedProfile {
-        let flag = "-BLUITestSeed"
-        let profile: BLUITestSeedProfile = parseOption(for: flag) ?? .empty
-        guard migration == .newInstallation, profile != .empty else {
-            return profile
-        }
-        warn("\(flag) 的值「\(profile.rawValue)」不能和第一次安裝一起使用，忽略種子")
-        return .empty
-    }
-
-    /// 解析資料庫的儲存方式；切換靠檔案的空間檢查中止，這時不使用記憶體資料庫
-    ///
-    /// - Parameter migration: 資料遷移從哪一種狀況開始；不經過遷移時為 `nil`
-    /// - Returns: 資料庫的儲存方式
-    func parsePersistenceMode(for migration: BLUITestMigration?) -> BLUITestPersistenceMode {
-        let flag = "-BLUITestPersistence"
-        let mode: BLUITestPersistenceMode? = parseOption(for: flag)
-        guard migration == .notSwitched else {
-            return mode ?? .inMemory
-        }
-        if mode == .inMemory {
-            warn("\(flag) 的值「inMemory」不能讓切換中止，改用檔案資料庫")
-        }
-        return .persistent
-    }
-
-    /// 解析要不要讓共用資料庫打不開；沒有上一次啟動留下的檔案，或種子要直接寫進共用資料庫時不能使用
-    ///
-    /// - Parameters:
-    ///   - migration: 資料遷移從哪一種狀況開始；不經過遷移時為 `nil`
-    ///   - persistenceMode: 資料庫的儲存方式
+    /// - Parameter persistenceMode: 資料庫的儲存方式
     /// - Returns: 要讓共用資料庫打不開時為 `true`
-    func shouldDamageSharedDatabase(
-        migration: BLUITestMigration?,
-        persistenceMode: BLUITestPersistenceMode
-    ) -> Bool {
+    func shouldDamageSharedDatabase(persistenceMode: BLUITestPersistenceMode) -> Bool {
         let flag = "-BLUITestDamageSharedDatabase"
         guard arguments.contains(flag) else {
             return false
         }
-        guard migration == .switched, persistenceMode == .persistent else {
-            warn("\(flag) 要和檔案資料庫與「-BLUITestMigration switched」一起使用，忽略此旗標")
+        guard persistenceMode == .persistent else {
+            warn("\(flag) 要和檔案資料庫一起使用，忽略此旗標")
             return false
         }
         return true

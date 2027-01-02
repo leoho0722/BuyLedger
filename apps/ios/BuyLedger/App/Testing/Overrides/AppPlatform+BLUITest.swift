@@ -39,7 +39,7 @@ extension AppPlatform {
             makeUUID: { identifiers.next() },
             clock: production.clock,
             appVersion: production.appVersion,
-            migrationFileLocations: configuration.migrationFileLocations,
+            launchFileLocations: configuration.launchFileLocations,
             userDefaultsStore: production.userDefaultsStore,
             credentialStore: BLUITestCredentialStore(
                 credentials: configuration.hasOwnAIKey

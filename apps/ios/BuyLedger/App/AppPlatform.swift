@@ -32,11 +32,11 @@ struct AppPlatform: Sendable {
     /// 顯示寫入失敗通知之前等待使用的時鐘
     var clock: any Clock<Duration>
 
-    /// 設定頁與遷移紀錄使用的 App 版本文字
+    /// 設定頁顯示的 App 版本文字
     var appVersion: String
 
-    /// 資料遷移、共用資料庫與照片的檔案位置
-    var migrationFileLocations: MigrationFileLocations
+    /// 帳本、照片與啟動準備的檔案位置
+    var launchFileLocations: LaunchFileLocations
 
     /// 偏好的儲存
     var userDefaultsStore: any UserDefaultsStoreProtocol
@@ -106,7 +106,7 @@ extension AppPlatform {
             makeUUID: { UUID() },
             clock: ContinuousClock(),
             appVersion: Bundle.main.appVersion,
-            migrationFileLocations: MigrationFileLocations(
+            launchFileLocations: LaunchFileLocations(
                 rootDirectory: .applicationSupportDirectory
             ),
             userDefaultsStore: userDefaultsStore,
@@ -173,7 +173,7 @@ extension AppPlatform {
             makeUUID: { UUID() },
             clock: ContinuousClock(),
             appVersion: Bundle.main.appVersion,
-            migrationFileLocations: MigrationFileLocations(
+            launchFileLocations: LaunchFileLocations(
                 rootDirectory: .applicationSupportDirectory
             ),
             userDefaultsStore: PreviewUserDefaultsStore(),

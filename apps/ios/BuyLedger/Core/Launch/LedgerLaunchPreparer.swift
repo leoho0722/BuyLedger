@@ -18,6 +18,9 @@ final class LedgerLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPrepar
     /// 開啟帳本與各種處置的步驟
     private let procedure: LedgerLaunchProcedure
 
+    /// 等到可以開始開啟帳本
+    private let waitUntilReady: WaitUntilReady
+
     /// 在背景開始刪除舊版 App 留下的檔案
     private let startCleanup: StartCleanup
 
@@ -30,14 +33,17 @@ final class LedgerLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPrepar
     ///
     /// - Parameters:
     ///   - procedure: 開啟帳本與各種處置的步驟
+    ///   - waitUntilReady: 等到可以開始開啟帳本，這段期間仍在判斷
     ///   - startCleanup: 在背景開始刪除舊版 App 留下的檔案，不等它做完
     init(
         procedure: LedgerLaunchProcedure,
+        waitUntilReady: @escaping WaitUntilReady,
         startCleanup: @escaping StartCleanup = { cleanup in
             Task(priority: .utility) { cleanup() }
         }
     ) {
         self.procedure = procedure
+        self.waitUntilReady = waitUntilReady
         self.startCleanup = startCleanup
         super.init()
     }
@@ -64,6 +70,8 @@ final class LedgerLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPrepar
             lockedState.withLock { $0.detach() }
         }
 
+        await waitUntilReady()
+        try Task.checkCancellation()
         finish(with: try await procedure.start())
         // 之後的結果由 `resolve` 送出，所以接收端要留到帳本可以使用
         for await _ in untilUsable {}
@@ -96,6 +104,13 @@ final class LedgerLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPrepar
         }
     }
 
+    /// 等到沒有在開啟或移開帳本；準備已經取消時立刻返回
+    func waitUntilIdle() async {
+        await withCheckedContinuation { continuation in
+            lockedState.withLock { $0.addIdleWaiter(continuation) }
+        }
+    }
+
     // MARK: - Private Method
 
     /// 送出結果，再視需要開始刪除舊版 App 留下的檔案，主內容才不必等它
@@ -112,6 +127,9 @@ final class LedgerLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPrepar
 // MARK: - Nested Types
 
 extension LedgerLaunchPreparer {
+
+    /// 等到可以開始開啟帳本
+    typealias WaitUntilReady = @Sendable () async -> Void
 
     /// 在背景開始執行清理，不等它做完
     typealias StartCleanup = @Sendable (_ cleanup: @escaping @Sendable () -> Void) -> Void
@@ -133,6 +151,9 @@ private extension LedgerLaunchPreparer {
         /// 帳本可以使用時結束的串流
         private var untilUsable: AsyncStream<Never>.Continuation?
 
+        /// 正在等工作結束的呼叫端
+        private var idleWaiters: [CheckedContinuation<Void, Never>] = []
+
         /// 換成新的接收端，先送出目前的結果
         ///
         /// - Parameters:
@@ -151,6 +172,19 @@ private extension LedgerLaunchPreparer {
         mutating func detach() {
             receiver = nil
             untilUsable = nil
+            resumeIdleWaiters()
+        }
+
+        /// 正在工作時記下呼叫端，結束時才讓它繼續；沒有在工作時立刻繼續
+        ///
+        /// - Parameter waiter: 等工作結束的呼叫端
+        mutating func addIdleWaiter(_ waiter: CheckedContinuation<Void, Never>) {
+            guard receiver != nil, case .preparing = result else {
+                waiter.resume()
+                return
+            }
+
+            idleWaiters.append(waiter)
         }
 
         /// 換成新的結果並送出
@@ -159,6 +193,10 @@ private extension LedgerLaunchPreparer {
         mutating func change(to result: LedgerLaunchResult) {
             self.result = result
             send()
+            if case .preparing = result {
+                return
+            }
+            resumeIdleWaiters()
         }
 
         /// 可以執行處置時換成執行中，同一個處置因此不會執行兩次
@@ -180,6 +218,14 @@ private extension LedgerLaunchPreparer {
 
             change(to: .preparing(isResolving: true))
             return problem
+        }
+
+        /// 讓等工作結束的呼叫端繼續
+        private mutating func resumeIdleWaiters() {
+            for waiter in idleWaiters {
+                waiter.resume()
+            }
+            idleWaiters = []
         }
 
         /// 送出目前的結果

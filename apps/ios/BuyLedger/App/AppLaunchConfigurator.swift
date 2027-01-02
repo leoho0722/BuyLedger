@@ -6,7 +6,9 @@
 //
 
 import BuyLedgerShared
+import BuyLedgerSharedCapabilities
 import Foundation
+import OSLog
 
 /// App 啟動時的組裝步驟，由 App 進入點依序呼叫；正式 App 與 UI 測試走相同的步驟，只有收到的 `AppPlatform` 不同
 struct AppLaunchConfigurator {
@@ -82,9 +84,9 @@ extension AppLaunchConfigurator {
 #else
         let allowsCustomAIModels = false
 #endif
-        let locations = platform.migrationFileLocations
+        let locations = platform.launchFileLocations
         return SharedConfiguration(
-            databaseDirectory: locations.sharedDatabaseDirectory.path,
+            databaseDirectory: locations.databaseDirectory.path,
             photosDirectory: locations.photosDirectory.path,
             clockEpochMillis: platform.fixedTime.map { EpochMilliseconds($0).value },
             allowsCustomAIModels: allowsCustomAIModels
@@ -102,169 +104,89 @@ extension AppLaunchConfigurator {
         return result
     }
 
-    /// 準備切換之前使用的 SwiftData，這時不開啟；帶 UI 測試啟動參數時改用測試準備的資料庫。每個行程只能呼叫一次
+    /// 取得 App 的共用物件，並組成幣別主檔服務放進 `currencyMetadata`，平台功能之後才讀得到；要在建立共用容器之後呼叫
     ///
-    /// - Returns: 這次啟動使用的 SwiftData，需要匯入時才由資料遷移開啟
+    /// - Parameter currencyMetadata: 平台功能取用幣別主檔服務的位置
+    /// - Returns: App 的共用物件
     @MainActor
-    func prepareLegacyStore() -> LegacyStore {
+    func prepareSharedEnvironment(
+        currencyMetadata: DeferredCurrencyMetadata
+    ) -> KotlinReference<SharedEnvironment> {
+        let environment = KotlinReference(appSharedEnvironment())
+        currencyMetadata.provide(
+            platform.makeCurrencyMetadataService(SharedCurrencyCache(environment: environment))
+        )
 #if DEBUG
-        if let legacyStore = harness.prepareLegacyStoreIfNeeded() {
-            return legacyStore
-        }
-        // Preview 匯入已載入範例資料的資料庫
-        if RuntimeEnvironment().isPreview {
-            return LegacyStore(debugFileURL: nil) {
-                LegacyStore.Opening(database: BuyLedgerDatabase.previewValue, isAvailable: true)
-            }
-        }
+        harness.injectLedgerFaultsIfNeeded(into: environment.object)
 #endif
-        return makeLegacyStore(at: platform.migrationFileLocations.legacyStoreURL)
+        return environment
     }
 
-    /// 建立指定位置的 SwiftData，開啟時才建立容器；復原時從 Application Support 目錄搬移檔案
-    ///
-    /// - Parameter storeURL: 資料庫檔案的位置
-    /// - Returns: 還沒有開啟的 SwiftData
-    func makeLegacyStore(at storeURL: URL) -> LegacyStore {
-        let crashDiagnosticsClient = platform.crashDiagnosticsClient
-        return LegacyStore(fileURL: storeURL) {
-            let bootstrap = PersistenceContainer(storeURL: storeURL).makeBootstrap()
-            if case .degraded(let reason) = bootstrap.status {
-                crashDiagnosticsClient.record("SwiftData store could not open: \(reason)")
-            }
-            return LegacyStore.Opening(
-                database: BuyLedgerDatabase(
-                    modelContainer: bootstrap.container,
-                    resolveStoreDirectory: {
-                        try FileManager.default.url(
-                            for: .applicationSupportDirectory,
-                            in: .userDomainMask,
-                            appropriateFor: nil,
-                            create: true
-                        )
-                    }
-                ),
-                isAvailable: bootstrap.status == .healthy
-            )
-        }
-    }
-
-    /// 準備接好資料遷移的共用資料庫；要在建立共用容器與準備 SwiftData 之後呼叫
-    ///
-    /// 同時組成幣別主檔服務並放進 `currencyMetadata`，平台功能之後才讀得到
+    /// 建立開啟帳本的啟動準備；啟動設定執行完才會開啟，帳本不能使用的紀錄才送得出去
     ///
     /// - Parameters:
-    ///   - legacyStore: 切換之前使用的 SwiftData，需要匯入時才開啟
-    ///   - currencyMetadata: 平台功能取用幣別主檔服務的位置
-    ///   - configurationSignal: 啟動設定執行完的訊號，準備等到它才開始
-    /// - Returns: 接好資料遷移的共用資料庫，以及依它組成的操作
+    ///   - environment: App 的共用物件
+    ///   - configurationSignal: 啟動設定執行完的訊號
+    /// - Returns: 還沒有開始的啟動準備
     @MainActor
-    func prepareLaunchLedger(
-        legacyStore: LegacyStore,
-        currencyMetadata: DeferredCurrencyMetadata,
+    func makeLaunchPreparer(
+        environment: KotlinReference<SharedEnvironment>,
         configurationSignal: LaunchConfigurationSignal
-    ) -> LaunchLedger {
-        let environment = appSharedEnvironment()
-        let reference = KotlinReference(environment)
-        var assembly = MigrationAssembly(
-            environment: environment,
-            locations: platform.migrationFileLocations,
-            legacyStore: legacyStore,
-            appVersion: platform.appVersion,
+    ) -> KotlinReference<LedgerLaunchPreparer> {
+        let locations = platform.launchFileLocations
+        let procedure = LedgerLaunchProcedure(
+            ledger: KotlinReference(environment.object.launchLedger()),
+            recordStore: LaunchRecordStore(fileURL: locations.recordFile),
+            legacyFiles: LegacyStoreFiles(rootDirectory: locations.rootDirectory),
+            movedAsideDirectory: locations.movedAsideDirectory,
             now: platform.now,
-            makeUUID: platform.makeUUID,
-            recordSummary: platform.telemetryService.recordMigrationSummary
+            reportFailure: { [record = platform.crashDiagnosticsClient.record] message in
+                AppLogger.persistence.fault("\(message, privacy: .public)")
+                record(message)
+            }
         )
 #if DEBUG
         let harness = self.harness
-        assembly.readAvailableCapacity = harness.availableCapacityReader(
-            replacing: assembly.readAvailableCapacity
-        )
-        assembly.makeStateStore = harness.stateStoreFactory(
-            replacing: assembly.makeStateStore,
-            now: platform.now
-        )
-#endif
-        let runtime = assembly.makeRuntime()
-        var service = runtime.service
-#if DEBUG
-        service = harness.applyMigrationPolicy(to: service, environment: reference)
-#endif
-        service = deferPreparation(of: service) { await configurationSignal.wait() }
-        currencyMetadata.provide(
-            platform.makeCurrencyMetadataService(
-                makeCurrencyCache(environment: reference, legacyStore: legacyStore)
-            )
-        )
-#if DEBUG
-        harness.injectLedgerFaultsIfNeeded(into: environment)
-#endif
-        return LaunchLedger(
-            environment: reference,
-            migrationService: service,
-            initialGate: runtime.initialGate
-        )
-    }
-
-    /// 讓資料遷移等啟動設定執行完才開始準備，其他操作不變
-    ///
-    /// - Parameters:
-    ///   - service: 資料遷移的服務
-    ///   - waitForConfiguration: 等到啟動設定執行完
-    /// - Returns: 可以提早要求準備的服務；等待期間取消時不會開始準備
-    func deferPreparation(
-        of service: MigrationService,
-        until waitForConfiguration: @escaping @Sendable () async -> Void
-    ) -> MigrationService {
-        var deferredService = service
-        deferredService.prepare = {
-            AsyncStream { continuation in
-                let forwarding = Task {
-                    defer { continuation.finish() }
-                    await waitForConfiguration()
-                    guard !Task.isCancelled else {
-                        return
-                    }
-
-                    for await gate in service.prepare() {
-                        continuation.yield(gate)
-                    }
-                }
-                continuation.onTermination = { _ in
-                    forwarding.cancel()
-                }
+        return KotlinReference(
+            LedgerLaunchPreparer(procedure: procedure) {
+                await configurationSignal.wait()
+                await harness.seedLedgerIfNeeded(in: environment)
             }
-        }
-        return deferredService
+        )
+#else
+        return KotlinReference(
+            LedgerLaunchPreparer(procedure: procedure) {
+                await configurationSignal.wait()
+            }
+        )
+#endif
     }
 
-    /// 建立所有視窗共用的物件並要求啟動準備，準備等啟動設定執行完才開始
-    ///
-    /// 要在 `prepareLaunchLedger` 之後呼叫，每個行程只能呼叫一次
+    /// 建立所有視窗共用的物件並要求啟動準備，每個行程只能呼叫一次
     ///
     /// - Parameters:
-    ///   - legacyStore: 切換之前使用的 SwiftData，打不開時由它隔離檔案
-    ///   - ledger: 接好資料遷移的共用資料庫
+    ///   - environment: App 的共用物件
+    ///   - preparer: 開啟帳本的啟動準備
     ///   - notifyForeground: 通知共用模組 App 回到前景
     /// - Returns: 交給每個視窗的 `AppCoordinator` 使用的物件
+    /// - Note: 這時還讀不到場景階段；非使用中不會鎖定也不會要求驗證，第一個畫面出現時才換成實際的階段
     @MainActor
     func makeCoordinatorDependencies(
-        legacyStore: LegacyStore,
-        ledger: LaunchLedger,
+        environment: KotlinReference<SharedEnvironment>,
+        preparer: any SharedCapabilities.AppLaunchPreparer,
         notifyForeground: @escaping () -> Void
     ) -> AppCoordinator.Dependencies {
-        let environment = ledger.environment.object
-        return AppCoordinator.Dependencies(
-            session: makeSession(
-                legacyStore: legacyStore,
-                ledger: ledger,
+        AppCoordinator.Dependencies(
+            session: AppSession(
+                storeFactory: AppSessionStoreFactory(environment: environment, preparer: preparer),
+                scenePhase: .inactive,
                 notifyForeground: notifyForeground
             ),
-            factories: AppStoreFactories(environment: ledger.environment),
+            factories: AppStoreFactories(environment: environment),
             activeWindowTracker: ActiveWindowTracker(),
-            photoService: makePhotoService(environment: environment),
+            photoService: makePhotoService(environment: environment.object),
             photoLoader: OrderPhotoLoader(
-                photosDirectory: platform.migrationFileLocations.photosDirectory
+                photosDirectory: platform.launchFileLocations.photosDirectory
             ),
             appVersion: platform.appVersion,
             clock: platform.clock
@@ -275,7 +197,7 @@ extension AppLaunchConfigurator {
     ///
     /// - Parameters:
     ///   - telemetryConsent: 使用者是否同意收集使用情形、當機與執行速度的紀錄；還沒選擇時不收集
-    ///   - signal: 返回前一定會送出的訊號，資料遷移等到它才開始準備
+    ///   - signal: 返回前一定會送出的訊號，啟動準備等到它才開啟帳本
     /// - Note: 單元測試與 UI 測試模式下直接略過，只送出訊號
     func configure(telemetryConsent: TelemetryConsent, signal: LaunchConfigurationSignal) {
         defer {
@@ -306,56 +228,6 @@ private extension AppLaunchConfigurator {
         BLUITestHarness(configuration: BLUITestConfiguration())
     }
 #endif
-
-    /// 建立啟動、App 鎖定與寫入失敗通知的共用狀態，建立時就要求啟動準備
-    ///
-    /// - Parameters:
-    ///   - legacyStore: 切換之前使用的 SwiftData，打不開時由它隔離檔案
-    ///   - ledger: 接好資料遷移的共用資料庫
-    ///   - notifyForeground: 通知共用模組 App 回到前景
-    /// - Returns: 所有視窗共用的一份
-    /// - Note: 這時還讀不到場景階段；非使用中不會鎖定也不會要求驗證，第一個畫面出現時才換成實際的階段
-    @MainActor
-    func makeSession(
-        legacyStore: LegacyStore,
-        ledger: LaunchLedger,
-        notifyForeground: @escaping () -> Void
-    ) -> AppSession {
-        AppSession(
-            storeFactory: AppSessionStoreFactory(
-                environment: ledger.environment,
-                preparer: MigrationLaunchPreparer(
-                    migrationService: ledger.migrationService,
-                    initialGate: ledger.initialGate,
-                    quarantineStore: PersistenceRecoveryService(database: legacyStore)
-                        .quarantineStore
-                )
-            ),
-            scenePhase: .inactive,
-            migrationService: ledger.migrationService,
-            notifyForeground: notifyForeground
-        )
-    }
-
-    /// 決定幣別快取的位置；Preview 讀取範例資料庫裡不會過期的快取
-    ///
-    /// - Parameters:
-    ///   - environment: App 的共用物件
-    ///   - legacyStore: 切換之前使用的 SwiftData，在 Preview 是範例資料庫
-    /// - Returns: 存放支援幣別清單的快取
-    func makeCurrencyCache(
-        environment: KotlinReference<SharedEnvironment>,
-        legacyStore: LegacyStore
-    ) -> any CurrencyCacheProtocol {
-#if DEBUG
-        if RuntimeEnvironment().isPreview {
-            // 之前的 Preview 已經切換過時，啟動準備不會開啟它
-            legacyStore.open()
-            return SwiftDataCurrencyCache(database: legacyStore)
-        }
-#endif
-        return SharedCurrencyCache(environment: environment)
-    }
 
     /// 建立匯入照片與刪除暫存檔的操作；帶 UI 測試啟動參數時改用不讀系統照片的替身
     ///

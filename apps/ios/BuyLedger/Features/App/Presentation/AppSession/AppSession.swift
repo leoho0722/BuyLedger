@@ -10,8 +10,7 @@ import Observation
 
 /// 行程層級的啟動、App 鎖定、介面語言與寫入失敗通知，由 App 進入點建立一次，所有視窗共用
 ///
-/// 主內容第一次可以出現時要求匯入的收尾，每次啟動只有一次，幣別清單由共用 Store 更新；資料能不能使用改變時直接通知每個視窗，
-/// 不等畫面更新，畫面換掉之前 Store 就已經關閉
+/// 資料能不能使用改變時直接通知每個視窗，不等畫面更新，畫面換掉之前 Store 就已經關閉
 @MainActor
 @Observable
 final class AppSession {
@@ -21,17 +20,11 @@ final class AppSession {
     /// 持有共用 Store 的 handle，直到 App 結束
     private let handle: AppSessionStoreFactory.Handle
 
-    /// 資料遷移的操作
-    private let migrationService: MigrationService
-
     /// 通知共用模組 App 回到前景
     private let notifyForeground: () -> Void
 
     /// 持續把共用 Store 的狀態對映成畫面的值
     private let stateObservation: Task<Void, Never>
-
-    /// 等主內容可以出現之後執行一次的工作
-    private let startupWork: Task<Void, Never>
 
     /// 每個視窗收到資料能不能使用改變時要做的事
     @ObservationIgnored
@@ -44,30 +37,18 @@ final class AppSession {
     /// - Parameters:
     ///   - storeFactory: 建立共用 Store 的工廠
     ///   - scenePhase: 目前的場景階段
-    ///   - migrationService: 資料遷移的操作
     ///   - notifyForeground: 通知共用模組 App 回到前景
     init(
         storeFactory: AppSessionStoreFactory,
         scenePhase: AppScenePhase,
-        migrationService: MigrationService,
         notifyForeground: @escaping () -> Void
     ) {
         let handle = storeFactory.make()
         let host = handle.host
         self.handle = handle
-        self.migrationService = migrationService
         self.notifyForeground = notifyForeground
         stateObservation = Task {
             await host.observe {}
-        }
-        startupWork = Task {
-            let readiness = Observations { @MainActor in
-                host.viewState.phase == .ready
-            }
-            for await isReady in readiness where isReady {
-                migrationService.send(.cleanUpAfterLaunch)
-                return
-            }
         }
         host.onViewStateChange = { [weak self] previous in
             self?.notifyIfDataAvailabilityChanged(from: previous)
@@ -75,10 +56,9 @@ final class AppSession {
         send(AppSessionIntent.ScenePhaseChanged(phase: scenePhase.sharedScenePhase))
     }
 
-    /// 停止訂閱與還沒開始的工作
+    /// 停止訂閱
     deinit {
         stateObservation.cancel()
-        startupWork.cancel()
     }
 }
 
@@ -138,19 +118,6 @@ extension AppSession {
     /// - Parameter window: 登記時使用的識別碼
     func removeWindow(_ window: ObjectIdentifier) {
         dataAvailabilityHandlers[window] = nil
-    }
-
-    /// 建立資料遷移狀態頁的模型，每次打開各用一個
-    ///
-    /// - Parameter blockReason: 從阻擋畫面打開時的阻擋原因，由設定頁打開時為 `nil`
-    /// - Returns: 還沒開始接收狀態的模型
-    func makeMigrationStatusModel(
-        blockReason: LaunchBlockReason? = nil
-    ) -> MigrationStatusModel {
-        MigrationStatusModel(
-            viewState: MigrationStatusViewState(openedFrom: blockReason),
-            migrationService: migrationService
-        )
     }
 }
 

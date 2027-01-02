@@ -19,7 +19,7 @@ struct AppSessionViewState: SharedViewState, Equatable, Sendable {
     /// App 鎖定畫面的內容
     var lock: AppLockViewState
 
-    /// 是否以鎖定畫面蓋住主內容，或要先解鎖才看得到的復原畫面
+    /// 是否以鎖定畫面蓋住主內容
     var showsLockScreen: Bool
 
     /// 目前選用的介面語言
@@ -83,18 +83,13 @@ extension AppSessionViewState {
         /// 正在判斷能不能顯示主內容，通常很快，不顯示任何內容
         case checking
 
-        /// 正在更新資料
+        /// 正在執行使用者選的處置
         case preparing
 
-        /// 不能顯示主內容，由使用者決定
+        /// 帳本不能使用，由使用者決定
         ///
         /// - Parameter viewState: 阻擋畫面的內容
-        case blocked(LaunchBlockViewState)
-
-        /// SwiftData 打不開，要先復原它的檔案再重新啟動
-        ///
-        /// - Parameter viewState: 失敗畫面的內容
-        case legacyStoreUnavailable(PersistenceFailureViewState)
+        case blocked(LedgerFailureViewState)
 
         /// 可以顯示主內容
         case ready
@@ -120,65 +115,21 @@ private extension AppSessionViewState.Phase {
             self = preparing.value.isUpdatingData ? .preparing : .checking
 
         case .needsResolution(let prompt):
-            self.init(
-                prompt: prompt.value,
-                isScreenLockMissing: isScreenLockMissing,
-                reader: reader
+            self = .blocked(
+                LedgerFailureViewState(
+                    prompt.value,
+                    isScreenLockMissing: isScreenLockMissing,
+                    reader: reader
+                )
             )
 
         case .relaunchRequired:
-            self = .legacyStoreUnavailable(PersistenceFailureViewState(phase: .relaunchRequired))
+            // 啟動準備不會要求重新啟動
+            self = .preparing
 
         case .dataAvailable:
             self = .ready
         }
-    }
-
-    /// 由共用模組的處置畫面建立；SwiftData 打不開時使用失敗畫面，其他原因使用阻擋畫面
-    ///
-    /// - Parameters:
-    ///   - prompt: 共用模組的處置畫面
-    ///   - isScreenLockMissing: 上一次驗證時裝置是否沒有設定密碼
-    ///   - reader: 記下讀不懂的欄位
-    @MainActor
-    init(
-        prompt: SharedPresentation.session.LaunchPhase.NeedsResolution,
-        isScreenLockMissing: Bool,
-        reader: SharedFieldReader
-    ) {
-        let details = prompt.details
-        let confirmation = prompt.confirmation.flatMap { LaunchResolution(rawValue: $0.code) }
-        guard let explanation = LaunchExplanation(text: details.explanation) else {
-            reader.reportUnreadable("explanation")
-            self = .blocked(
-                LaunchBlockViewState(
-                    block: LaunchBlock(reason: .stateFileUnreadable(canRebuildFromLedger: false))
-                )
-            )
-            return
-        }
-
-        guard var block = explanation.block else {
-            self = .legacyStoreUnavailable(
-                PersistenceFailureViewState(
-                    recoveryFailureReason: explanation.recoveryFailureReason,
-                    isConfirmingRecovery: confirmation == .recoverLegacyStore
-                )
-            )
-            return
-        }
-
-        block.hasFailedResolution = details.hasFailedResolution
-        self = .blocked(
-            LaunchBlockViewState(
-                block: block,
-                confirmation: confirmation,
-                recoveryFailureReason: explanation.recoveryFailureReason,
-                hasFailedUnlock: prompt.hasFailedUnlock,
-                isScreenLockMissing: prompt.hasFailedUnlock && isScreenLockMissing,
-                isMigrationStatusPresented: prompt.isMigrationStatusPresented
-            )
-        )
     }
 }
 
@@ -191,14 +142,11 @@ extension AppSessionViewState {
         phase == .ready
     }
 
-    /// 是否正在呈現處置的確認視窗或資料遷移狀態頁；主內容可以出現之後固定為 `false`
+    /// 是否正在呈現處置的確認視窗；主內容可以出現之後固定為 `false`
     var isPresentingModal: Bool {
         switch phase {
         case .blocked(let viewState):
-            viewState.isPresentingModal
-
-        case .legacyStoreUnavailable(let viewState):
-            viewState.isConfirmingRecovery
+            viewState.isConfirming
 
         case .checking, .preparing, .ready:
             false

@@ -19,9 +19,6 @@ struct AppCoordinatorTestEnvironment {
     /// App 層級的 Store 替身
     let sessionStore: MockAppSessionStoreFactory
 
-    /// 記下啟動準備與每日比對的遷移操作
-    let migrationService: MockMigrationService
-
     /// 顯示寫入失敗通知之前等待的時鐘
     let clock = ManualClock()
 
@@ -35,14 +32,11 @@ struct AppCoordinatorTestEnvironment {
     /// - Parameter session: 啟動階段、App 鎖定與寫入失敗的內容，預設主內容可以出現
     init(session: AppSessionViewState = .sample) {
         let sessionStore = MockAppSessionStoreFactory(viewState: session)
-        let migrationService = MockMigrationService()
         self.sessionStore = sessionStore
-        self.migrationService = migrationService
         dependencies = AppCoordinator.Dependencies(
             session: AppSession(
                 storeFactory: sessionStore.factory,
                 scenePhase: .inactive,
-                migrationService: migrationService.service,
                 notifyForeground: {}
             ),
             factories: stores.factories,

@@ -302,6 +302,124 @@ struct LedgerLaunchPreparerTests {
         #expect(launch.emitter.object.records.count == 2)
         try bench.remove()
     }
+
+    /// 驗證還不能開始之前只回報還在判斷，不開啟帳本，可以開始之後才開啟
+    ///
+    /// - Throws: 存取檔案失敗時丟出錯誤
+    @Test("可以開始之前不開啟帳本")
+    func prepare_還不能開始_等到可以開始才開啟() async throws {
+        // Given
+        let bench = try LaunchTestBench()
+        let isWaiting = Signal()
+        let canStart = Signal()
+        let launch = bench.launch {
+            isWaiting.send()
+            await canStart.wait()
+        }
+
+        // When
+        async let result = launch.prepare()
+        await isWaiting.wait()
+        let callsBeforeStart = bench.ledger.object.calls
+        canStart.send()
+
+        // Then
+        #expect(await result == .dataAvailable(legacyData: .absent))
+        #expect(callsBeforeStart.isEmpty)
+        #expect(bench.ledger.object.calls == ["openAndCheck", "cleanUpPhotos"])
+        try bench.remove()
+    }
+
+    /// 驗證可以開始之前就取消時，之後也不開啟帳本
+    ///
+    /// - Throws: 存取檔案失敗時丟出錯誤
+    @Test("可以開始之前取消時不開啟帳本")
+    func prepare_可以開始之前取消_不開啟帳本() async throws {
+        // Given
+        let bench = try LaunchTestBench()
+        let isWaiting = Signal()
+        let canStart = Signal()
+        let launch = bench.launch {
+            isWaiting.send()
+            await canStart.wait()
+        }
+        let preparation = Task {
+            try await launch.preparer.object.prepare(emitter: launch.emitter.object)
+        }
+        await isWaiting.wait()
+
+        // When
+        preparation.cancel()
+        canStart.send()
+
+        // Then
+        await #expect(throws: CancellationError.self) { try await preparation.value }
+        #expect(bench.ledger.object.calls.isEmpty)
+        try bench.remove()
+    }
+
+    /// 驗證開啟帳本期間會等到結束，結束之後與開始之前都立刻返回
+    ///
+    /// - Throws: 存取檔案失敗時丟出錯誤
+    @Test("開啟帳本期間等到結束才返回")
+    func waitUntilIdle_開啟期間_等到結束() async throws {
+        // Given
+        let isOpening = Signal()
+        let canFinish = Signal()
+        let bench = try LaunchTestBench(
+            ledger: MockLaunchLedger { name in
+                guard name == "openAndCheck" else {
+                    return
+                }
+                isOpening.send()
+                await canFinish.wait()
+            }
+        )
+        let launch = bench.launch()
+        let events = EventLog()
+        await launch.preparer.object.waitUntilIdle()
+
+        // When
+        async let result = launch.prepare()
+        await isOpening.wait()
+        let waiting = Task {
+            await launch.preparer.object.waitUntilIdle()
+            events.append("已結束")
+        }
+        for _ in 0..<20 {
+            await Task.yield()
+        }
+        let eventsWhileOpening = events.events
+        canFinish.send()
+        await waiting.value
+
+        // Then
+        #expect(await result == .dataAvailable(legacyData: .absent))
+        #expect(eventsWhileOpening.isEmpty)
+        #expect(events.events == ["已結束"])
+        await launch.preparer.object.waitUntilIdle()
+        try bench.remove()
+    }
+
+    /// 驗證開啟途中取消準備時，正在等待的呼叫端也會繼續
+    ///
+    /// - Throws: 存取檔案失敗時丟出錯誤
+    @Test("取消準備時放行等待的呼叫端")
+    func waitUntilIdle_取消準備_放行等待的呼叫端() async throws {
+        // Given
+        let bench = try LaunchTestBench()
+        let stopped = bench.launchStopping(at: "openAndCheck")
+        let running = Task { await stopped.run() }
+        await stopped.hasReached.wait()
+
+        // When
+        await stopped.launch.preparer.object.waitUntilIdle()
+
+        // Then
+        await running.value
+        #expect(stopped.launch.emitter.object.records == [.preparing(isUpdatingData: false)])
+        try bench.remove()
+    }
 }
 
 // MARK: - Nested Types

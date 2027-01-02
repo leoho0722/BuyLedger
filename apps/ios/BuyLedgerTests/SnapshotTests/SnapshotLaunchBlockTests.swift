@@ -162,53 +162,6 @@ struct SnapshotLaunchBlockTests {
         )
     }
 
-    // spectra-scenario: persistence-failure-recovery / Degraded launch shows only the failure screen
-    // spectra-scenario: honest-state-feedback / Volatile fallback is never presented as normal operation
-    // spectra-scenario: honest-state-feedback / Recovery instruction is actionable
-    /// 驗證 SwiftData 要先復原時，根畫面只顯示持久層失敗畫面，不顯示主內容
-    @Test
-    func launchPhaseView_SwiftData打不開_只顯示失敗畫面() {
-        // Given
-        let phase = AppSessionViewState.Phase.legacyStoreUnavailable(PersistenceFailureViewState())
-
-        // When
-        let view = makePhaseView(phase)
-            .frame(width: 393, height: 852)
-
-        // Then
-        assertSnapshot(
-            of: view,
-            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
-        )
-    }
-
-    /// 驗證深色外觀與最大字級時，持久層失敗畫面的說明與按鈕都看得到，畫面符合基準圖
-    ///
-    /// - Note: 復原按鈕的 prominent 樣式在離屏渲染會整張變黑，改於 key window 渲染
-    ///
-    /// - Parameter variant: 要驗證的外觀與字級
-    @Test("持久層失敗畫面的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
-    func launchPhaseView_SwiftData打不開_不同外觀與字級都看得到(variant: SnapshotAppearance) {
-        // Given
-        let phase = AppSessionViewState.Phase.legacyStoreUnavailable(PersistenceFailureViewState())
-
-        // When
-        let view = makePhaseView(phase)
-            .environment(\.colorScheme, variant.colorScheme)
-            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
-            .frame(width: 393, height: variant.height(regular: 852, largest: 2_000))
-
-        // Then
-        assertSnapshot(
-            of: view,
-            as: .image(
-                drawHierarchyInKeyWindow: true,
-                traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
-            ),
-            named: variant.name
-        )
-    }
-
     /// 驗證資料無法開啟時，阻斷畫面顯示說明文字與「改用空白資料庫繼續」按鈕，畫面符合基準圖
     ///
     /// - Note: 復原按鈕的 prominent 玻璃樣式在離屏渲染會整張變黑，改於 key window 渲染
@@ -228,7 +181,7 @@ struct SnapshotLaunchBlockTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
-    /// 驗證主內容出現之前，根畫面只顯示關卡對應的空白、準備中或阻擋畫面
+    /// 驗證主內容出現之前，根畫面只顯示關卡對應的空白或準備中畫面
     ///
     /// - Parameter example: 要拍攝的關卡
     @Test(arguments: GateExample.all)
@@ -298,11 +251,6 @@ extension SnapshotLaunchBlockTests {
         static let all = [
             Self(name: "checking", phase: .checking),
             Self(name: "preparing", phase: .preparing),
-            // 不能顯示主內容
-            Self(
-                name: "blocked",
-                phase: .blocked(LaunchBlockViewState(block: LaunchBlock(reason: .newerState)))
-            ),
         ]
 
         /// 基準圖檔名使用的名稱
@@ -578,9 +526,6 @@ private extension SnapshotLaunchBlockTests {
     func makePhaseView(_ phase: AppSessionViewState.Phase) -> some View {
         LaunchPhaseView(
             phase: phase,
-            makeMigrationStatusModel: { _ in
-                MigrationStatusModel(fixed: MigrationStatusViewState())
-            },
             send: { _ in },
             mainContent: { Color.red }
         )

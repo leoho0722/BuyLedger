@@ -9,16 +9,13 @@ import BuyLedgerSharedPresentation
 import LeoKit
 import SwiftUI
 
-/// 依啟動階段選擇畫面：主內容可以出現之前，顯示空白、準備中、阻擋或資料庫失敗的畫面
+/// 依啟動階段選擇畫面：主內容可以出現之前，顯示空白、準備中或帳本不能使用的畫面
 struct LaunchPhaseView<MainContent: View>: View {
 
     // MARK: - Properties
 
     /// 目前的啟動階段
     let phase: AppSessionViewState.Phase
-
-    /// 建立資料遷移狀態頁的模型，每次打開各用一個
-    let makeMigrationStatusModel: LaunchBlockView.MakeMigrationStatusModel
 
     /// 把使用者的操作交給 App 層級的共用 Store
     let send: @MainActor (_ intent: any SharedPresentation.session.AppSessionIntent) -> Void
@@ -40,14 +37,7 @@ struct LaunchPhaseView<MainContent: View>: View {
             LaunchPreparingView()
 
         case .blocked(let viewState):
-            LaunchBlockView(
-                viewState: viewState,
-                makeMigrationStatusModel: makeMigrationStatusModel,
-                send: send
-            )
-
-        case .legacyStoreUnavailable(let viewState):
-            PersistenceFailureView(viewState: viewState, send: send)
+            LedgerFailureView(viewState: viewState, send: send)
 
         case .ready:
             mainContent()
@@ -62,16 +52,16 @@ struct LaunchPhaseView<MainContent: View>: View {
 #Preview("更新資料中") {
     LaunchPhaseView(
         phase: .preparing,
-        makeMigrationStatusModel: { _ in MigrationStatusModel(fixed: MigrationStatusViewState()) },
         send: { _ in },
         mainContent: { EmptyView() }
     )
 }
 
-#Preview("SwiftData 打不開") {
+#Preview("帳本不能使用") {
     LaunchPhaseView(
-        phase: .legacyStoreUnavailable(PersistenceFailureViewState()),
-        makeMigrationStatusModel: { _ in MigrationStatusModel(fixed: MigrationStatusViewState()) },
+        phase: .blocked(
+            LedgerFailureViewState(reason: .unreadable, actions: [.retry, .moveAside])
+        ),
         send: { _ in },
         mainContent: { EmptyView() }
     )

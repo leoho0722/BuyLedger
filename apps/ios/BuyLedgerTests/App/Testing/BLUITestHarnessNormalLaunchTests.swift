@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerShared
+import BuyLedgerSharedData
 import Foundation
 import Testing
 
@@ -20,24 +21,31 @@ struct BLUITestHarnessNormalLaunchTests {
 
     /// 只有 UI 測試才認得的參數，沒有 `-BLUITest` 時都不生效
     private let configuration = BLUITestConfiguration(
-        arguments: ["-BLUITestSeed", "minimalOrders", "-BLUITestMigration", "switched"]
+        arguments: ["-BLUITestSeed", "minimalOrders"]
     )
 
     // spectra-scenario: ui-test-launch-harness / Normal launch is unaffected
-    /// 驗證一般啟動不改寫使用者設定，也不準備測試的 SwiftData，之後由正式路徑使用磁碟上的檔案
-    @Test("一般啟動不改寫設定，也不準備測試的資料庫")
+    /// 驗證一般啟動不改寫使用者設定，也不寫入種子，帳本維持還沒建立
+    ///
+    /// - Throws: 暫存目錄建立或刪除失敗時丟出錯誤
+    @Test("一般啟動不改寫設定，也不寫入種子")
     @MainActor
-    func prepareLegacyStoreIfNeeded_沒有UI測試參數_由正式路徑準備() {
+    func seedLedgerIfNeeded_沒有UI測試參數_不改寫設定也不寫入() async throws {
         // Given
-        let settingsService = SettingsService.unset
+        let directory = try TemporaryLedgerDirectory()
+        let environment = KotlinReference(
+            SharedLedgerTestSupport().makeEnvironment(in: directory)
+        )
+        let harness = BLUITestHarness(configuration: configuration)
 
         // When
-        let harness = BLUITestHarness(configuration: configuration)
-        harness.prepareEnvironmentIfNeeded(settingsService: settingsService)
-        let legacyStore = harness.prepareLegacyStoreIfNeeded()
+        harness.prepareEnvironmentIfNeeded(settingsService: .unset)
+        await harness.seedLedgerIfNeeded(in: environment)
 
         // Then
-        #expect(legacyStore == nil)
+        #expect(!environment.object.launchLedger().hasDatabaseFile())
+        try await environment.object.close()
+        try directory.remove()
     }
 
     // spectra-scenario: ui-test-launch-harness / Normal launch is unaffected
@@ -51,7 +59,7 @@ struct BLUITestHarnessNormalLaunchTests {
         #expect(platform.fixedTime == nil)
         #expect(platform.fixedTimeZone == nil)
         #expect(platform.openWebPage == nil)
-        #expect(platform.migrationFileLocations.rootDirectory == .applicationSupportDirectory)
+        #expect(platform.launchFileLocations.rootDirectory == .applicationSupportDirectory)
         #expect(platform.userDefaultsStore is UserDefaultsStore)
     }
 

@@ -7,9 +7,9 @@
 
 import Synchronization
 
-/// 啟動設定已經執行完的訊號，資料遷移等到它才開始準備
+/// 啟動設定已經執行完的訊號，啟動準備等到它才開啟帳本
 ///
-/// 遷移一開始就可能回報摘要，要在 Firebase 初始化之後才送得出去；先後由等待這個訊號保證，不靠兩件事發生的時間
+/// 帳本不能使用時要回報原因，在 Firebase 初始化之後才送得出去；先後由等待這個訊號保證，不靠兩件事發生的時間
 final class LaunchConfigurationSignal: Sendable {
 
     // MARK: - Properties

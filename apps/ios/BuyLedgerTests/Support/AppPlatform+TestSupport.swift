@@ -25,7 +25,7 @@ extension AppPlatform {
             makeUUID: UnsetOperation(name: "AppPlatform.makeUUID").returning(UUID(0)),
             clock: ManualClock(),
             appVersion: "1.0 (1)",
-            migrationFileLocations: MigrationFileLocations(
+            launchFileLocations: LaunchFileLocations(
                 rootDirectory: .temporaryDirectory.appending(path: "AppPlatform-unset")
             ),
             userDefaultsStore: UnsetUserDefaultsStore(),

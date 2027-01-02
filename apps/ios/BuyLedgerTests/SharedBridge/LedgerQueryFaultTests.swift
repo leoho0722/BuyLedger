@@ -7,6 +7,7 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedData
+import BuyLedgerSharedDebugSupport
 import BuyLedgerSharedPresentation
 import Foundation
 import KotlinCoroutineSupport
@@ -257,55 +258,33 @@ struct LedgerQueryFaultTests {
     }
 
     // spectra-scenario: ui-test-launch-harness / A failing order read does not block the launch
-    /// 驗證查詢每次都失敗時，匯入、切換與之後的寫入仍然完成，沒有留下問題紀錄
+    /// 驗證查詢每次都失敗時，開啟帳本與之後的寫入仍然完成，只有畫面讀不到
     ///
-    /// - Throws: 建立裝置、寫入訂單、讀取串流、關閉共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test("訂單查詢失敗時仍完成切換與寫入")
-    func injectLedgerQueryFault_每次都失敗_切換與寫入仍然完成() async throws {
-        // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
-        let configuration = BLUITestConfiguration(
-            arguments: [
-                "-BLUITest",
-                "-BLUITestLoadFailure",
-                "orders",
-                "-BLUITestMigration",
-                "switched",
-            ]
-        )
-        let assembly = device.makeAssembly()
-        let environment = KotlinReference(assembly.environment)
-        let harness = BLUITestHarness(configuration: configuration)
-        harness.injectLedgerQueryFaultIfNeeded(into: environment.object)
-        let service = harness.applyMigrationPolicy(
-            to: assembly.makeRuntime().service,
-            environment: environment
-        )
-        let orders = SharedOrderTestAccess(
-            environment: environment,
-            makeUUID: { UUID() }
-        )
+    /// - Throws: 啟動準備、寫入訂單、讀取串流或刪除目錄失敗時丟出錯誤
+    @Test("訂單查詢失敗時仍能開啟帳本與寫入")
+    func injectLedgerQueryFault_每次都失敗_仍能開啟帳本與寫入() async throws {
+        try await SharedTestLedger().withEnvironment { environment in
+            // Given
+            let configuration = BLUITestConfiguration(
+                arguments: ["-BLUITest", "-BLUITestLoadFailure", "orders"]
+            )
+            BLUITestHarness(configuration: configuration)
+                .injectLedgerQueryFaultIfNeeded(into: environment.object)
+            let orders = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
 
-        // When
-        let gate = await service.finishPreparing()
-        let store = environment.object.makeCustomersStore()
-        let outcome = try await waitForOutcome(of: store)
-        try await orders.putOrder(makeOrder(id: "A2"))
-        let status = await service.refreshStatus()
-        store.close()
+            // When
+            let opened = try await environment.object.launchLedger().openAndCheck()
+            let store = environment.object.makeCustomersStore()
+            let outcome = try await waitForOutcome(of: store)
+            try await orders.putOrder(makeOrder(id: "A2"))
+            store.close()
 
-        // Then
-        let report = try #require(status.report)
-        let ledger = try #require(report.ledger.status)
-        #expect(outcome == .failed)
-        #expect(gate == .ready)
-        #expect(status.mode == .sharedPrimary)
-        #expect(device.state?.primaryStore == .shared)
-        #expect(ledger.issues.isEmpty)
-        #expect(ledger.recordCounts[.order] == 2)
-        #expect(report.legacyRecordCounts?[.order] == 1)
-        try await environment.object.close()
-        try device.remove()
+            // Then
+            let content = try await SharedContentTestReader(environment: environment).read()
+            #expect(opened is SharedData.LaunchLedgerResult.Usable)
+            #expect(outcome == .failed)
+            #expect(content.object.orders.map(\.id) == ["A2"])
+        }
     }
 }
 

@@ -7,8 +7,8 @@
 
 import Foundation
 
-/// 啟動準備使用的檔案在 Application Support 的位置；都在帳本的目錄之外，移開帳本時不會一起移走
-struct LaunchFileLocations: Sendable {
+/// 帳本、照片與啟動準備的檔案在 Application Support 的位置
+struct LaunchFileLocations: Equatable, Sendable {
 
     // MARK: - Properties
 
@@ -19,6 +19,16 @@ struct LaunchFileLocations: Sendable {
 // MARK: - Computed Properties
 
 extension LaunchFileLocations {
+
+    /// 帳本的目錄；移開帳本時整個目錄一起改名，其他檔案不放在這裡
+    var databaseDirectory: URL {
+        rootDirectory.appending(path: "BuyLedger-shared", directoryHint: .isDirectory)
+    }
+
+    /// 訂單照片的目錄；在帳本的目錄裡，移開時才會跟著帳本走
+    var photosDirectory: URL {
+        databaseDirectory.appending(path: "OrderPhotos", directoryHint: .isDirectory)
+    }
 
     /// 啟動紀錄；和帳本一起進裝置備份，還原後才是同一個時間點的內容
     var recordFile: URL {

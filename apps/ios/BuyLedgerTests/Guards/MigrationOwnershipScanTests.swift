@@ -17,26 +17,11 @@ struct MigrationOwnershipScanTests {
 
     /// 只能在組裝的位置建立或取用的元件，以及每一次呼叫所在的檔案
     private static let restrictedCalls = [
-        RestrictedCall(name: "AppLaunchConfigurator", paths: ["App/BuyLedgerApp.swift"]),
-        RestrictedCall(name: "makeBootstrap", paths: ["App/AppLaunchConfigurator.swift"]),
-        RestrictedCall(name: "prepareLegacyStore", paths: ["App/BuyLedgerApp.swift"]),
-        RestrictedCall(name: "makeLegacyStore", paths: ["App/AppLaunchConfigurator.swift"]),
-        // Preview 與正式的資料庫各一次，UI 測試的兩種啟動各一次
-        RestrictedCall(
-            name: "LegacyStore",
-            paths: [
-                "App/AppLaunchConfigurator.swift",
-                "App/AppLaunchConfigurator.swift",
-                "App/Testing/BLUITestHarness.swift",
-                "App/Testing/BLUITestHarness.swift",
-            ]
-        ),
-        RestrictedCall(name: "MigrationAssembly", paths: ["App/AppLaunchConfigurator.swift"]),
-        RestrictedCall(name: "appSharedEnvironment", paths: ["App/AppLaunchConfigurator.swift"]),
-        RestrictedCall(name: "makeRuntime", paths: ["App/AppLaunchConfigurator.swift"]),
-        RestrictedCall(name: "prepareLaunchLedger", paths: ["App/BuyLedgerApp.swift"]),
-        RestrictedCall(name: "LedgerBackgroundTime", paths: ["App/BuyLedgerApp.swift"]),
-        RestrictedCall(name: "makeCoordinatorDependencies", paths: ["App/BuyLedgerApp.swift"]),
+        // 正式的啟動不再開啟 SwiftData，也不組裝遷移的元件
+        RestrictedCall(name: "makeBootstrap", paths: []),
+        RestrictedCall(name: "LegacyStore", paths: []),
+        RestrictedCall(name: "MigrationAssembly", paths: []),
+        RestrictedCall(name: "makeRuntime", paths: []),
         RestrictedCall(name: "MigrationEngine", paths: [assemblyPath]),
         RestrictedCall(name: "MigrationStateStore", paths: [assemblyPath]),
         RestrictedCall(name: "makeOperations", paths: [assemblyPath]),
@@ -53,7 +38,6 @@ struct MigrationOwnershipScanTests {
     /// 組裝遷移元件的檔案
     private static let assemblyPath = "App/Migration/MigrationAssembly.swift"
 
-    // spectra-scenario: order-write-integrity / Database instance is reused
     /// 驗證 App 的正式原始碼只在組裝的位置開啟資料庫與建立遷移的元件，次數也相同
     ///
     /// - Parameter restrictedCall: 元件與可以出現的檔案
@@ -64,7 +48,7 @@ struct MigrationOwnershipScanTests {
         let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
-        let paths = try callPaths(of: restrictedCall.name, in: sources)
+        let paths = try restrictedCall.findPaths(in: sources)
 
         // Then
         #expect(paths == restrictedCall.paths)
@@ -80,7 +64,7 @@ struct MigrationOwnershipScanTests {
         let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
-        let paths = Set(try callPaths(of: "recordSwitch", in: sources))
+        let paths = Set(try RestrictedCall(name: "recordSwitch", paths: []).findPaths(in: sources))
 
         // Then
         #expect(
@@ -103,7 +87,7 @@ struct MigrationOwnershipScanTests {
 
         // When
         let paths = try ["LegacyCampaignReader", "LegacyLookupReader", "LegacyOrderReader"]
-            .flatMap { try callPaths(of: $0, in: sources) }
+            .flatMap { try RestrictedCall(name: $0, paths: []).findPaths(in: sources) }
 
         // Then
         #expect(
@@ -157,45 +141,6 @@ struct MigrationOwnershipScanTests {
         #expect(writes.map(writesDatabase) == [true, true, true, true])
         #expect(unrelatedMatches == [false, false])
     }
-
-    /// 驗證同一個檔案呼叫兩次會列出兩次，名稱相近、宣告與只提到型別的寫法不算
-    ///
-    /// - Throws: 規則無法編譯時丟出錯誤
-    @Test
-    func callPaths_合成原始碼_只列出真正的呼叫() throws {
-        // Given
-        let sources = [
-            "A.swift": "let first = Engine(mode: .a)\nlet second = Engine (mode: .b)",
-            "B.swift": "let engine = Engine.init(mode: .a)",
-            "C.swift": "let engine = LegacyEngine(mode: .a)",
-            "D.swift": "final class Engine: Sendable {}\nlet engine: Engine",
-            "E.swift": "let probe = EngineProbe(mode: .a)",
-            "F.swift": "func Engine(mode: Mode) {}\nprivate func  Engine() {}",
-            "G.swift": "let engine = Engine { request in }\nlet other = Engine{ request in }",
-            "H.swift": "extension Engine {}\nstruct Engine {}\nfunc make() -> Engine {}",
-        ]
-
-        // When
-        let paths = try callPaths(of: "Engine", in: sources)
-
-        // Then
-        #expect(paths == ["A.swift", "A.swift", "B.swift", "G.swift", "G.swift"])
-    }
-}
-
-// MARK: - Nested Types
-
-extension MigrationOwnershipScanTests {
-
-    /// 只能在組裝的位置建立或取用的元件
-    struct RestrictedCall: Sendable {
-
-        /// 型別或函式的名稱
-        let name: String
-
-        /// 可以出現的檔案，依路徑排序
-        let paths: [String]
-    }
 }
 
 // MARK: - Private Method
@@ -214,30 +159,5 @@ private extension MigrationOwnershipScanTests {
             (?![A-Za-z0-9_])
             /#
         )
-    }
-
-    /// 呼叫指定型別的建構式或函式的檔案；找不到只寫 `.init(` 而型別標註在別處的建構
-    ///
-    /// - Parameters:
-    ///   - name: 型別或函式的名稱
-    ///   - sources: 以相對路徑為鍵的原始碼
-    /// - Returns: 依路徑排序的檔案，每次呼叫列出一次
-    /// - Throws: 規則無法編譯時丟出錯誤
-    func callPaths(of name: String, in sources: [String: String]) throws -> [String] {
-        // 參數只有一個 closure 時沒有小括號；宣告與回傳型別後面也接大括號，所以要排除
-        let declaration = "(?:func|extension|class|struct|enum|actor)\\s+|->\\s*"
-        let call = try Regex(
-            "(?:^|[^A-Za-z0-9_])(\(declaration))?\(name)(?:\\.init)?\\s*[({]",
-            as: (Substring, Substring?).self
-        )
-        return sources
-            // 先以名稱篩選，不含名稱的檔案不可能有呼叫
-            .filter { $0.value.contains(name) }
-            .flatMap { path, source in
-                source.matches(of: call)
-                    .filter { $0.output.1 == nil }
-                    .map { _ in path }
-            }
-            .sorted()
     }
 }

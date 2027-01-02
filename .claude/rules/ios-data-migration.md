@@ -42,7 +42,7 @@ paths:
   - 會清空資料、改變主要來源，或讓使用者暫時看不到已經在用的資料的動作放在 `LaunchPreparation.resolve(_:from:)`，不放進 `LaunchStep` (搬移 SwiftData 檔案的例外見 `apps/ios/CLAUDE.md`)；它要列在 `needsConfirmation` 與 `needsUnlock`，說明要寫出會保留什麼、接著會使用哪一份資料。
   - 使用者選擇不還原共用資料庫的訂單時移開保留，不就地清空；就地清空只用在 SwiftData 有完整的一份、要重新匯入的時候。
   - 選擇動作之後以當時的原因再判斷一次，原因已經改變時不執行 (`MigrationRequest.resolveBlock` 帶著原因)。
-- **`MigrationEngine`、`MigrationStateStore` 與 `MigrationAssembly` 每個行程只建立一個** (`MigrationOwnershipScanTests` 守門)：引擎有兩個就會同時改同一批檔案，狀態檔有兩份記憶體副本就會互相蓋掉。
+- **`MigrationEngine` 與 `MigrationStateStore` 每個行程只建立一個** (`MigrationOwnershipScanTests` 守門)：引擎有兩個就會同時改同一批檔案，狀態檔有兩份記憶體副本就會互相蓋掉。
 - **遷移狀態檔與序號檔只經 `MigrationStateStore` 的方法更新欄位，不整份覆寫**：檔案內不認得的欄位要保留，換回舊版 App 再升級時才不會少了新版寫入的內容。
   - 2.7.0 仍是回退目標時 `schemaVersion` 維持 1，只能新增欄位，不改既有欄位的名稱與意義：版本較新的狀態檔，2.7.0 會拒絕使用。
   - 檔案存在但讀不出內容時不推斷也不改寫：裡面可能記著共用資料庫是主要來源。

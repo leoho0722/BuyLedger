@@ -35,7 +35,9 @@ struct SharedBridgeTests {
         let referenceMilliseconds: Int64 = 1_700_000_000_000
         let directory = try TemporaryLedgerDirectory()
         var platform = AppPlatform.unset
-        platform.migrationFileLocations = directory.locations
+        platform.launchFileLocations = LaunchFileLocations(
+            rootDirectory: directory.locations.rootDirectory
+        )
         let configurator = AppLaunchConfigurator(platform: platform, mode: .unitTest)
 
         // When

@@ -24,7 +24,7 @@ struct LedgerBackgroundTimeTests {
     func request_還有工作時要兩次_只要一段並在結束後歸還() async {
         // Given
         let idle = Signal()
-        let backgroundTime = makeBackgroundTime(waitUntilIdle: { await idle.wait() })
+        let backgroundTime = makeBackgroundTime(waitForLaunch: { await idle.wait() })
 
         // When
         let waiting = backgroundTime.request()
@@ -48,7 +48,7 @@ struct LedgerBackgroundTimeTests {
         let secondIdle = Signal()
         let idle = LockedValue(firstIdle)
         let hasStartedWaiting = Signal()
-        let backgroundTime = makeBackgroundTime(waitUntilIdle: {
+        let backgroundTime = makeBackgroundTime(waitForLaunch: {
             let currentIdle = idle.value
             hasStartedWaiting.send()
             await currentIdle.wait()
@@ -84,7 +84,7 @@ struct LedgerBackgroundTimeTests {
     func request_系統不給時間_不歸還且可以再要() {
         // Given
         system.isAvailable = false
-        let backgroundTime = makeBackgroundTime(waitUntilIdle: {})
+        let backgroundTime = makeBackgroundTime(waitForLaunch: {})
 
         // When
         backgroundTime.request()
@@ -95,9 +95,9 @@ struct LedgerBackgroundTimeTests {
         #expect(system.endedTaskIDs == [])
     }
 
-    /// 驗證背景時間涵蓋畫面啟動的寫入：寫入還沒結束時不等資料遷移也不歸還
-    @Test("寫入還沒結束時不等資料遷移，也不歸還時間", .timeLimit(.hangLimit))
-    func request_寫入還沒結束_不等遷移也不歸還() async {
+    /// 驗證背景時間涵蓋畫面啟動的寫入：寫入還沒結束時不等帳本開啟也不歸還
+    @Test("寫入還沒結束時不等帳本開啟，也不歸還時間", .timeLimit(.hangLimit))
+    func request_寫入還沒結束_不等開啟也不歸還() async {
         // Given
         let commits = Signal()
         let hasStartedWaiting = Signal()
@@ -109,7 +109,7 @@ struct LedgerBackgroundTimeTests {
                 await commits.wait()
                 log.append("寫入結束")
             },
-            waitUntilIdle: { log.append("等資料遷移") }
+            waitForLaunch: { log.append("等帳本開啟") }
         )
 
         // When
@@ -123,16 +123,16 @@ struct LedgerBackgroundTimeTests {
         // Then
         #expect(eventsWhileCommitting == ["開始等寫入"])
         #expect(endedWhileCommitting == [])
-        #expect(log.events == ["開始等寫入", "寫入結束", "等資料遷移"])
+        #expect(log.events == ["開始等寫入", "寫入結束", "等帳本開啟"])
         #expect(system.endedTaskIDs == [UIBackgroundTaskIdentifier(rawValue: 1)])
     }
 
-    /// 驗證等資料遷移期間回到前景啟動新的寫入，再進入背景時，等這筆寫入結束才歸還
-    @Test("等資料遷移期間啟動新的寫入再進入背景，等它結束才歸還", .timeLimit(.hangLimit))
-    func request_等遷移期間又有新的寫入_再等一輪才歸還() async {
+    /// 驗證等帳本開啟期間回到前景啟動新的寫入，再進入背景時，等這筆寫入結束才歸還
+    @Test("等帳本開啟期間啟動新的寫入再進入背景，等它結束才歸還", .timeLimit(.hangLimit))
+    func request_等開啟期間又有新的寫入_再等一輪才歸還() async {
         // Given
-        let migration = Signal()
-        let hasReachedMigration = Signal()
+        let launch = Signal()
+        let hasReachedLaunch = Signal()
         let newCommit = Signal()
         let hasStartedSecondRound = Signal()
         let roundCount = LockedValue(0)
@@ -148,17 +148,17 @@ struct LedgerBackgroundTimeTests {
                 hasStartedSecondRound.send()
                 await newCommit.wait()
             },
-            waitUntilIdle: {
-                hasReachedMigration.send()
-                await migration.wait()
+            waitForLaunch: {
+                hasReachedLaunch.send()
+                await launch.wait()
             }
         )
         let waiting = backgroundTime.request()
-        await hasReachedMigration.wait()
+        await hasReachedLaunch.wait()
 
         // When
         let repeatedWaiting = backgroundTime.request()
-        migration.send()
+        launch.send()
         await hasStartedSecondRound.wait()
         let endedWhileCommitting = system.endedTaskIDs
         newCommit.send()
@@ -169,32 +169,6 @@ struct LedgerBackgroundTimeTests {
         #expect(endedWhileCommitting == [])
         #expect(roundCount.value == 2)
         #expect(system.beginCount == 1)
-        #expect(system.endedTaskIDs == [UIBackgroundTaskIdentifier(rawValue: 1)])
-    }
-
-    /// 驗證沒有遷移物件時仍等畫面啟動的寫入結束才歸還
-    @Test("沒有遷移物件時仍等寫入結束才歸還", .timeLimit(.hangLimit))
-    func request_沒有遷移物件_寫入結束後才歸還() async {
-        // Given
-        let commits = Signal()
-        let hasStartedWaiting = Signal()
-        let backgroundTime = makeBackgroundTime(
-            waitForCommits: {
-                hasStartedWaiting.send()
-                await commits.wait()
-            },
-            waitUntilIdle: nil
-        )
-
-        // When
-        let waiting = backgroundTime.request()
-        await hasStartedWaiting.wait()
-        let endedWhileCommitting = system.endedTaskIDs
-        commits.send()
-        await waiting?.value
-
-        // Then
-        #expect(endedWhileCommitting == [])
         #expect(system.endedTaskIDs == [UIBackgroundTaskIdentifier(rawValue: 1)])
     }
 }
@@ -253,15 +227,15 @@ private extension LedgerBackgroundTimeTests {
     ///
     /// - Parameters:
     ///   - waitForCommits: 等到畫面啟動的寫入全部結束
-    ///   - waitUntilIdle: 等到資料遷移沒有還沒結束的工作
+    ///   - waitForLaunch: 等到沒有在開啟或移開帳本
     /// - Returns: 受測物件
     func makeBackgroundTime(
         waitForCommits: @escaping LedgerBackgroundTime.WaitForCommits = {},
-        waitUntilIdle: MigrationService.WaitUntilIdle?
+        waitForLaunch: @escaping LedgerBackgroundTime.WaitForLaunch
     ) -> LedgerBackgroundTime {
         LedgerBackgroundTime(
             waitForCommits: waitForCommits,
-            waitUntilIdle: waitUntilIdle,
+            waitForLaunch: waitForLaunch,
             beginTask: { [system] in system.begin($0) },
             endTask: { [system] in system.end($0) }
         )

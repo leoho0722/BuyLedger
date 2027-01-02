@@ -54,9 +54,12 @@ extension LaunchTestBench {
 
     /// 以目前的檔案啟動一次，還沒有開始準備
     ///
+    /// - Parameter waitUntilReady: 等到可以開始開啟帳本，預設立刻開始
     /// - Returns: 這次啟動的啟動準備與收到的結果
-    func launch() -> Launch {
-        Launch(procedure: makeProcedure())
+    func launch(
+        waitUntilReady: @escaping LedgerLaunchPreparer.WaitUntilReady = {}
+    ) -> Launch {
+        Launch(procedure: makeProcedure(), waitUntilReady: waitUntilReady)
     }
 
     /// 以目前的檔案建立開啟帳本的步驟
@@ -178,11 +181,20 @@ extension LaunchTestBench {
 
         /// 建立一次啟動
         ///
-        /// - Parameter procedure: 開啟帳本的步驟
-        init(procedure: LedgerLaunchProcedure) {
+        /// - Parameters:
+        ///   - procedure: 開啟帳本的步驟
+        ///   - waitUntilReady: 等到可以開始開啟帳本，預設立刻開始
+        init(
+            procedure: LedgerLaunchProcedure,
+            waitUntilReady: @escaping LedgerLaunchPreparer.WaitUntilReady = {}
+        ) {
             // 清理在送出結果之後直接執行，測試才不必等背景工作
             preparer = KotlinReference(
-                LedgerLaunchPreparer(procedure: procedure, startCleanup: { $0() })
+                LedgerLaunchPreparer(
+                    procedure: procedure,
+                    waitUntilReady: waitUntilReady,
+                    startCleanup: { $0() }
+                )
             )
         }
 

@@ -91,12 +91,11 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 - **UI 測試以 `-BLUITest` 加一組 `-BLUITest<名稱>` 啟動參數指定資料與情境**，不用 kit 的 `-uiTesting` 加 `launchEnvironment["UITEST_SCENARIO"]`：參數由 `LaunchOptions` 組出、App 端 `BLUITestConfiguration` 解析，沒有 `-BLUITest` 時整套測試掛鉤都不生效。
     - 新增情境時在 `LaunchOptions` 與 `BLUITestConfiguration` 各加對應欄位，不改走環境變數；載入失敗與驗證情境的新值另要列進 App 端型別的 `all`，漏列時 App 只印警告並當成沒有指定。
     - UIKit 本身認得的系統參數只加在 `LaunchOptions`，不經 `BLUITestConfiguration`：驗證輔助字級用 `LaunchOptions.contentSizeCategory`，序列化為 `-UIPreferredContentSizeCategoryName` (參考 `OrdersRegularAccessibilitySizeUITests`)。
-    - 正式啟動與 UI 測試走相同的組裝步驟，只有 `AppPlatform` 不同：固定時間、固定識別碼與外部服務的替身寫在 `AppPlatform(configuration:)`，測試的 container (in-memory 或 persistent) 與啟動掛鉤寫在 `BLUITestHarness`，由 `AppLaunchConfigurator` 呼叫；整套 harness 以 `#if DEBUG` 圈住。
+    - 正式啟動與 UI 測試走相同的組裝步驟，只有 `AppPlatform` 不同：固定時間、固定識別碼與外部服務的替身寫在 `AppPlatform(configuration:)`，檔案的位置由 `BLUITestConfiguration.launchFileLocations` 決定，清除、種子與其他啟動掛鉤寫在 `BLUITestHarness`，由 `AppLaunchConfigurator` 呼叫；整套 harness 以 `#if DEBUG` 圈住。
       - 訂單、開團與主檔的讀取失敗寫在 `BLUITestLedgerQueryFault`，寫入失敗寫在 `BLUITestLedgerWriteFault`；幣別清單與匯率的失敗寫在 `AppPlatform(configuration:)` 的替身，AI 模型選單的失敗寫在 `BackendClient(configuration:credentialRequests:)`。
       - 帳本的失敗要在建立任何 Store 之前以 `injectLedgerFaultsIfNeeded(into:)` 放進共用物件：查詢建立之後不再改變讀取的方式。
-      - `BuyLedgerDatabase` 的 `resolveStoreDirectory` 如實傳入：in-memory 傳 `nil`，persistent 傳回傳 store 所在目錄的 closure，不一律標成 in-memory。
-      - 測試預設把種子資料直接寫進共用資料庫，不開啟 SwiftData (被開啟時 App 直接終止)。只有驗證匯入、切換或復原的測試帶 `-BLUITestMigration switched` (種子先寫進 SwiftData，啟動時匯入並切換)，驗證沒有完成切換時的阻擋畫面帶 `notSwitched`，驗證第一次安裝的正式流程帶 `newInstallation` (沒有種子)。
-      - 驗證共用資料庫不能使用時的畫面，先以檔案資料庫與 `switched` 啟動一次，再以 `LaunchOptions.shouldDamageSharedDatabase` 重新啟動 (參考 `LaunchRecoveryUITests`)。
+      - 種子在開啟帳本之前寫進共用資料庫，已經有資料庫檔案時不寫入：重新啟動時要保留上一次的修改與移開帳本的結果。`empty` 不建立資料庫，和第一次安裝走相同的流程。
+      - 驗證帳本不能使用時的畫面，先以檔案資料庫啟動一次，再以 `LaunchOptions.shouldDamageSharedDatabase` 重新啟動 (參考 `LaunchRecoveryUITests`)。
 - **測試前以 `LaunchOptions` 指定 seed profile 與語言**：模擬器首次啟動是空狀態。
     - UI 測試預設記為不同意收集紀錄，直接進入主內容；要驗證同意頁時指定 `LaunchOptions.showsTelemetryConsent`，重新啟動時沿用上一次的選擇 (參考 `TelemetryConsentUITests`)。
 - **外部相依一律走 test double**：`PhotoService`／`CalendarReminderService`／`ExchangeRateService` 在 UI 測試模式換成不開系統彈窗、不打網路的替身。

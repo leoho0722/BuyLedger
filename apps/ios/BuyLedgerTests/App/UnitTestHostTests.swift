@@ -51,8 +51,8 @@ struct UnitTestHostTests {
         // 任何一個服務操作被呼叫時，替身已經讓測試失敗
     }
 
-    /// 驗證略過啟動設定時仍送出訊號，資料遷移不會一直等待；沒有送出時由時間上限判定失敗
-    @Test("略過啟動設定時仍放行資料遷移", .timeLimit(.hangLimit))
+    /// 驗證略過啟動設定時仍送出訊號，啟動準備不會一直等待；沒有送出時由時間上限判定失敗
+    @Test("略過啟動設定時仍放行啟動準備", .timeLimit(.hangLimit))
     func configure_略過啟動設定_仍送出訊號() async {
         // Given
         let signal = LaunchConfigurationSignal()

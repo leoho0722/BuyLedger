@@ -14,13 +14,13 @@ paths:
 - **根導覽是 `RootNavigationLayout` 的原生 `TabView` + `.tabViewStyle(.sidebarAdaptable)`**：iPad 初始為頂部分頁列，叫出後為側邊欄，品牌 header 只在側邊欄 (`tabViewSidebarHeader`)。
     - 主內容能不能出現由 `LaunchPhaseView` 依啟動階段決定，鎖定畫面、同意頁與語系由 `RootView` 套用，兩者都不決定版面。
     - 還沒選擇要不要收集紀錄時，`RootView` 以 `TelemetryConsentView` 取代主內容，順序在鎖定畫面之後：鎖定時不可看到 App 的其他畫面。
-    - 啟動階段 (`AppSessionViewState.Phase`) 依序是 `.checking` (判斷中，只顯示背景)、`.preparing` (正在更新資料)、`.blocked` (由使用者選擇) 與 `.ready`；還沒切換而 SwiftData 打不開時停在 `.legacyStoreUnavailable`，由使用者復原它的檔案。在 `.ready` 之前完成的工作只有三種：開啟或移開共用資料庫、切換到共用資料庫 (包含需要的匯入與比對)，以及執行使用者選的動作。它們都不能和畫面的讀寫同時進行。
-    - 清理暫時檔案、過期的冷備份與沒有訂單使用的照片，在主內容出現後於背景執行，不加進啟動階段，否則使用者每次啟動都要等到它們結束。遷移的規則見 `ios-data-migration.md`。
+    - 啟動階段 (`AppSessionViewState.Phase`) 依序是 `.checking` (判斷中，只顯示背景)、`.preparing` (正在執行使用者選的處置)、`.blocked` (由使用者選擇) 與 `.ready`。在 `.ready` 之前只開啟、建立或移開帳本，並清理沒有訂單使用的照片：它們都不能和畫面的讀寫同時進行。
+    - 刪除舊版 App 留下的檔案在帳本可以使用之後於背景執行，不加進啟動階段，否則主內容要等它結束。
     - 常駐分頁的共用 Store 在 `.ready` 之後才由 `AppCoordinator.dataAvailabilityChanged()` 建立，不能使用時全部關閉：在那之前建立會讀到還沒準備好的資料庫。新增常駐的 Store 要加進這個方法。
-- **啟動的組裝步驟都在 `AppLaunchConfigurator`，由 `BuyLedgerApp.init` 依序呼叫，順序不可調換**：`init(environment:)` → `prepareUITestEnvironmentIfNeeded()` → `discardRecordsWithoutConsent(telemetryConsent:)` → `startSharedContainer(bindings:)` → `prepareLegacyStore()` → `prepareLaunchLedger(legacyStore:currencyMetadata:configurationSignal:)` → `makeCoordinatorDependencies(legacyStore:ledger:notifyForeground:)`。共用容器建立時就會讀取偏好，UI 測試清除舊資料與寫入設定要早於它，也要早於依保存的選擇刪除使用紀錄 (要盡早執行的理由見 `ios-firebase-privacy.md`)；之後每一步都用到前一步的結果。`prepareLegacyStore` 只備妥開啟的方式，不在這裡開啟 SwiftData。
-    - Firebase 與遙測的初始化在 `AppLaunchConfigurator.configure(telemetryConsent:signal:)`，由 `AppDelegate` 在 `didFinishLaunching` 執行；新增 SDK 的啟動設定加在這裡。資料遷移等它送出 `LaunchConfigurationSignal` 才開始準備，遷移的摘要才送得到 Crashlytics；提早返回的路徑也要送出訊號，否則主內容不會出現。
+- **啟動的組裝步驟都在 `AppLaunchConfigurator`，由 `BuyLedgerApp.init` 依序呼叫，順序不可調換**：`init(environment:)` → `prepareUITestEnvironmentIfNeeded()` → `discardRecordsWithoutConsent(telemetryConsent:)` → `startSharedContainer(bindings:)` → `prepareSharedEnvironment(currencyMetadata:)` → `makeLaunchPreparer(environment:configurationSignal:)` → `makeCoordinatorDependencies(environment:preparer:notifyForeground:)`。共用容器建立時就會讀取偏好，UI 測試清除舊資料與寫入設定要早於它，也要早於依保存的選擇刪除使用紀錄 (要盡早執行的理由見 `ios-firebase-privacy.md`)；之後每一步都用到前一步的結果。這些步驟都不開啟帳本，由啟動準備在背景開啟。
+    - Firebase 與遙測的初始化在 `AppLaunchConfigurator.configure(telemetryConsent:signal:)`，由 `AppDelegate` 在 `didFinishLaunching` 執行；新增 SDK 的啟動設定加在這裡。啟動準備等它送出 `LaunchConfigurationSignal` 才開啟帳本，帳本不能使用的原因才送得到 Crashlytics；提早返回的路徑也要送出訊號，否則主內容不會出現。
     - 單元測試 host 不執行這些步驟，測試以 `makeSharedEnvironment` 建立自己的環境。
-- **每次啟動只做一次的工作 (主內容出現後的清理) 放在 `AppSession`**，不放在視窗或畫面：iPad 可以同時開兩個視窗，根畫面也會重建，放在那裡會重複執行。幣別清單的更新由共用的 `AppSessionStore` 要求，iOS 不另外觸發。
+- **每次啟動只做一次的工作放在 `LedgerLaunchPreparer` 或 `AppSession`**，不放在視窗或畫面：iPad 可以同時開兩個視窗，根畫面也會重建，放在那裡會重複執行。幣別清單的更新由共用的 `AppSessionStore` 要求，iOS 不另外觸發。
 - **接共用 Store 的畫面，`.task` 掛在 body 根為單一、非條件容器的 view 上，只送出 `ScreenAppeared` 意圖；Store 沒有這個意圖時不掛**：
     - 不掛在 `Group`、`switch`、`if` 等條件內容上 (body 本身是條件內容的自訂 View 也算)：官方註明 `Group` 的修飾器套用到各成員，載入中與失敗互換時 `.task` 重跑並再次要求讀取；沒有 `Group` 的條件內容官方沒有保證行為，一律比照處理。總覽與分析掛在 `NavigationStack` 這一層，開團清單掛在包住條件內容的單一容器上。
     - 必須比畫面活得久的工作放在共用 Store 的副作用或 `AppSession`，不放在 `.task`：view 消失或身分改變時 SwiftUI 會取消它。

@@ -29,7 +29,7 @@ struct AppCoordinatorSessionTests {
         arguments: [
             AppSessionViewState.Phase.checking,
             .preparing,
-            .legacyStoreUnavailable(PersistenceFailureViewState(phase: .relaunchRequired)),
+            .blocked(LedgerFailureViewState(reason: .unreadable, actions: [.retry])),
         ]
     )
     func init_資料還不能使用_不建立Store(phase: AppSessionViewState.Phase) {
@@ -176,29 +176,31 @@ struct AppCoordinatorSessionTests {
         #expect(residentStoreCloseCounts(of: readyEnvironment) == [[0, 0], [0, 0], [0, 0], [0, 0]])
     }
 
-    /// 驗證復原資料庫期間開著兩個視窗，兩邊都停在失敗畫面，不建立任何 Store
-    @Test("復原資料庫期間兩個視窗都不建立 Store")
-    func session_兩個視窗時復原資料庫_都停在失敗畫面() async {
+    /// 驗證移開帳本期間開著兩個視窗，兩邊都不建立任何 Store
+    @Test("移開帳本期間兩個視窗都不建立 Store")
+    func session_兩個視窗時移開帳本_都不建立Store() async {
         // Given
         let environment = AppCoordinatorTestEnvironment(
             session: makeSession(
-                phase: .legacyStoreUnavailable(
-                    PersistenceFailureViewState(isConfirmingRecovery: true)
+                phase: .blocked(
+                    LedgerFailureViewState(
+                        reason: .damaged,
+                        actions: [.moveAside],
+                        isConfirming: true
+                    )
                 )
             )
         )
         let windows = [environment.openWindow(), environment.openWindow()]
-        let availabilityBeforeRecovery = windows.map(\.isDataAvailable)
+        let availabilityBeforeMoving = windows.map(\.isDataAvailable)
 
         // When
         await environment.updateSession {
-            $0.phase = .legacyStoreUnavailable(
-                PersistenceFailureViewState(phase: .relaunchRequired)
-            )
+            $0.phase = .preparing
         }
 
         // Then
-        #expect(availabilityBeforeRecovery == [false, false])
+        #expect(availabilityBeforeMoving == [false, false])
         #expect(windows.map(\.isDataAvailable) == [false, false])
         #expect(environment.sessionStore.handles.count == 1)
         #expect(residentStoreCloseCounts(of: environment) == [[], [], [], []])

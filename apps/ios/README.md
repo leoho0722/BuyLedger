@@ -25,11 +25,11 @@ Xcode project 使用 file system synchronized groups，新增或搬移檔案請�
 apps/ios/
 ├── BuyLedger.xcodeproj/          # Xcode 專案；project.xcproj (JSON 格式) 提交、xcuserdata/ 不提交
 ├── BuyLedger/                    # App source root
-│   ├── App/                      # 進入點與組裝：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、AppPlatform (系統時間、曆法、識別碼與系統功能的唯一來源)、AppCoordinator (每個視窗的根 Coordinator)、AppStoreFactories (共用 Store 的工廠，依分頁分組)、LaunchMode (正式啟動或測試)、LaunchLedger (接好資料遷移的共用資料庫與依它組成的操作)、LedgerBackgroundTime (進入背景時把寫入與遷移做完)、PlatformBindingsAssembly (組裝 shared/ 要的平台能力)
+│   ├── App/                      # 進入點與組裝：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、AppPlatform (系統時間、曆法、識別碼與系統功能的唯一來源)、AppCoordinator (每個視窗的根 Coordinator)、AppStoreFactories (共用 Store 的工廠，依分頁分組)、LaunchMode (正式啟動或測試)、LedgerBackgroundTime (進入背景時把寫入與開啟帳本做完)、PlatformBindingsAssembly (組裝 shared/ 要的平台能力)
 │   │   ├── Migration/            # MigrationAssembly (組裝資料遷移引擎)、MigrationRuntime
 │   │   └── Testing/              # UI 測試啟動 harness (#if DEBUG，進入點 BLUITestHarness)
 │   │       ├── Configuration/    # 啟動參數解析 (BLUITestConfiguration 與各參數可用的值)
-│   │       ├── Seed/             # 種子資料組合 (BLUITestSeedProfile) 與各情境資料
+│   │       ├── Seed/             # 種子資料組合 (BLUITestSeedProfile)，內容在 shared/debug-support
 │   │       ├── TestDoubles/      # 後端 (幣別清單、AI 憑證與模型選單)、照片快取等依賴替身，與共用 Store 的讀取失敗、寫入失敗
 │   │       └── Overrides/        # UI 測試使用的 AppPlatform，依啟動設定換上替身
 │   ├── Core/
@@ -319,7 +319,7 @@ mobilebuildmcp simulator test \
   --extra-args -skip-testing:BuyLedgerUITests/LaunchPerformanceTests
 ```
 
-UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>` (模擬載入失敗；訂單、開團與主檔的情境只作用於共用 Store 的查詢，不影響匯入與切換)、`-BLUITestReadDelaySeconds <秒數>` (只在 `ordersDelayed`、`ordersFirstReadOnly` 與 `exchangeRatesDelayed` 帶入，失敗前先等待，預設 8 秒)、`-BLUITestMigration <switched|notSwitched|newInstallation>` (資料遷移從哪一種狀況開始；不帶時種子資料直接寫進共用資料庫並標記為已切換，不開啟 SwiftData。`switched` 把種子資料寫進 SwiftData，顯示第一個畫面之前匯入並改以共用資料庫為主，只用在驗證遷移本身的測試；`notSwitched` 改用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面，用來驗證沒有完成切換時的畫面；`newInstallation` 不寫入種子資料，裝置上沒有任何資料庫與遷移紀錄，用來驗證第一次安裝)、`-BLUITestDamageSharedDatabase` (啟動前讓上一次啟動留下的共用資料庫打不開，用來驗證移開與復原；只能和檔案資料庫及 `-BLUITestMigration switched` 一起使用)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
+UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料；`empty` 不建立資料庫，和第一次安裝相同)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>` (模擬載入失敗；訂單、開團與主檔的情境只作用於共用 Store 的查詢，不影響開啟帳本)、`-BLUITestReadDelaySeconds <秒數>` (只在 `ordersDelayed`、`ordersFirstReadOnly` 與 `exchangeRatesDelayed` 帶入，失敗前先等待，預設 8 秒)、`-BLUITestDamageSharedDatabase` (啟動前讓上一次啟動留下的共用資料庫打不開，用來驗證移開與復原；只能和檔案資料庫一起使用)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
 
 測試模式的設定寫進 App 真正的偏好儲存，測試結束後會留著：改用一般模式開啟同一個安裝時，可能看到英文介面或 App 鎖，在設定頁改回或重新安裝即可。
 
@@ -552,11 +552,11 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 `BuyLedgerApp` 在 `init` 組好整個 App 使用的物件，單元測試 host 不建立它們，也不建立根畫面：
 
 - `AppPlatform`：系統時間、曆法、語系、識別碼與系統功能，正式 App、UI 測試與 Preview 各有一組，之後一律由 `init` 往下傳。
-- `LegacyStore`：SwiftData 的檔案位置與開啟方式，建立時不開啟，需要匯入時才開啟一次；SwiftData container 不經 SwiftUI environment，統一由 `BuyLedgerDatabase` 持有。
-- `LaunchLedger`：接好資料遷移之後的共用資料庫，以及依它組成的操作。
+- `SharedEnvironment`：`shared/` 的共用物件，所有 Store 與帳本操作都由它取得。
+- `LedgerLaunchPreparer`：在背景開啟帳本，把結果交給共用的啟動階段，並執行使用者在阻擋畫面選的處置。
 - `AppSession`：所有視窗共用的啟動階段、App 鎖定、介面語言與寫入失敗通知；建立時就讀出保存的語言，首幀就是正確的語言。
 
-每個視窗的 `RootWindowView` 建立並持有一個 `AppCoordinator`，`RootView` 依它顯示內容；`AppCoordinator` 持有目前分頁與五個分頁的 Coordinator。`LaunchPhaseView` 在持久層失敗或資料遷移不能繼續時以阻擋畫面取代主內容，鎖定時由 `AppLockView` 取代；資料可以使用時 `AppCoordinator` 才建立總覽、訂單、開團與分析的 Store，不能使用時全部關閉。跨分頁的導覽一律由 `AppCoordinator.navigate(to:)` 解讀 `AppDestination`。`AppCoordinator.selectedTab` 驅動原生分頁：
+每個視窗的 `RootWindowView` 建立並持有一個 `AppCoordinator`，`RootView` 依它顯示內容；`AppCoordinator` 持有目前分頁與五個分頁的 Coordinator。`LaunchPhaseView` 在帳本不能使用時以阻擋畫面取代主內容，鎖定時由 `AppLockView` 取代；資料可以使用時 `AppCoordinator` 才建立總覽、訂單、開團與分析的 Store，不能使用時全部關閉。跨分頁的導覽一律由 `AppCoordinator.navigate(to:)` 解讀 `AppDestination`。`AppCoordinator.selectedTab` 驅動原生分頁：
 
 | 呈現 | 元件 | 說明 |
 | --- | --- | --- |

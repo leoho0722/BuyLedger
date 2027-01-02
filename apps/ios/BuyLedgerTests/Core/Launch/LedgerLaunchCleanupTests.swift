@@ -48,9 +48,13 @@ struct LedgerLaunchCleanupTests {
         try bench.writeRecord(LaunchRecord(hasOpenedLedger: true, legacyFiles: .confirmedOnce))
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         let recordCounts = LockedValue<[Int]>([])
-        let preparer = LedgerLaunchPreparer(procedure: bench.makeProcedure()) { _ in
-            recordCounts.withValue { $0.append(emitter.object.records.count) }
-        }
+        let preparer = LedgerLaunchPreparer(
+            procedure: bench.makeProcedure(),
+            waitUntilReady: {},
+            startCleanup: { _ in
+                recordCounts.withValue { $0.append(emitter.object.records.count) }
+            }
+        )
 
         // When
         try await preparer.prepare(emitter: emitter.object)

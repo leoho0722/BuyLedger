@@ -10,7 +10,7 @@
 /// UI 測試資料庫的儲存方式
 enum BLUITestPersistenceMode: String, CaseIterable, Sendable {
 
-    /// 每次啟動建立新的記憶體資料庫
+    /// 每次啟動都在清空的暫存目錄建立新的資料庫
     case inMemory
 
     /// 使用可跨 App 重啟讀取的本機資料庫

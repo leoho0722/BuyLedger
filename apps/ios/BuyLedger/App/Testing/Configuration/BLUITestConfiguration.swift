@@ -71,17 +71,14 @@ struct BLUITestConfiguration: Equatable, Sendable {
     /// UI 測試用的生物辨識情境；預設成功
     let biometricScenario: BLUITestBiometricScenario
 
-    /// UI 測試資料庫的儲存方式；預設為每次啟動重建的記憶體資料庫，切換要中止時一律是檔案
+    /// UI 測試資料庫的儲存方式；預設每次啟動都重新建立
     let persistenceMode: BLUITestPersistenceMode
 
     /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；僅在 `.persistent` 模式有效
     let shouldResetPersistentStore: Bool
 
-    /// 資料遷移從哪一種狀況開始 (`-BLUITestMigration`)；`nil` 代表不經過遷移，種子直接寫進共用資料庫
-    let migration: BLUITestMigration?
-
     /// 啟動前是否讓上一次啟動留下的共用資料庫打不開 (`-BLUITestDamageSharedDatabase`)；
-    /// 只在使用檔案資料庫並匯入與切換時有效
+    /// 僅在 `.persistent` 模式有效
     let shouldDamageSharedDatabase: Bool
 
     /// 是否保留 UIView 動畫 (`-BLUITestKeepViewAnimations`)；未帶時 UI 測試模式會關閉動畫
@@ -95,8 +92,7 @@ struct BLUITestConfiguration: Equatable, Sendable {
     init(arguments: [String]) {
         let parser = BLUITestArgumentParser(arguments: arguments)
         isEnabled = arguments.contains("-BLUITest")
-        migration = parser.parseOption(for: "-BLUITestMigration")
-        seedProfile = parser.parseSeedProfile(for: migration)
+        seedProfile = parser.parseOption(for: "-BLUITestSeed") ?? .empty
         referenceDate = parser.parseReferenceDate()
         language = parser.parseOption(for: "-BLUITestLanguage")
         calendarAccess = parser.parseCalendarAccess()
@@ -116,9 +112,8 @@ struct BLUITestConfiguration: Equatable, Sendable {
         shouldShowTelemetryConsent = arguments.contains("-BLUITestOnboarding")
         shouldShowOpenedAddress = arguments.contains("-BLUITestShowOpenedAddress")
         biometricScenario = parser.parseBiometricScenario()
-        persistenceMode = parser.parsePersistenceMode(for: migration)
+        persistenceMode = parser.parseOption(for: "-BLUITestPersistence") ?? .inMemory
         shouldDamageSharedDatabase = parser.shouldDamageSharedDatabase(
-            migration: migration,
             persistenceMode: persistenceMode
         )
         shouldResetPersistentStore = arguments.contains("-BLUITestResetPersistentStore")
@@ -134,49 +129,6 @@ struct BLUITestConfiguration: Equatable, Sendable {
 // MARK: - Computed Properties
 
 extension BLUITestConfiguration {
-
-    /// 種子是否直接寫進共用資料庫，這時不開啟 SwiftData
-    ///
-    /// - Note: 要經過匯入與切換時，種子寫進 SwiftData，由正式的流程帶進共用資料庫；第一次安裝沒有種子
-    var shouldSeedSharedDatabase: Bool {
-        isEnabled && migration == nil
-    }
-
-    /// 裝置上是否有放好種子的 SwiftData，等著匯入
-    var hasLegacyStore: Bool {
-        switch migration {
-        case .switched, .notSwitched:
-            true
-
-        case .newInstallation, nil:
-            false
-        }
-    }
-
-    /// 啟動前是否清除上一次啟動留下的遷移檔案
-    ///
-    /// - Note: 留著已經切換的紀錄時不會再切換，也就不會中止，也不是第一次安裝
-    var shouldRemoveMigrationFiles: Bool {
-        switch persistenceMode {
-        case .inMemory:
-            true
-
-        case .persistent:
-            shouldResetPersistentStore || migration == .notSwitched
-                || migration == .newInstallation
-        }
-    }
-
-    /// 檔案資料庫的位置，依種子 profile 分開；使用記憶體資料庫時沒有這個檔案
-    var persistentStoreURL: URL {
-        .applicationSupportDirectory
-            .appending(path: "BuyLedgerUITest/\(seedProfile.rawValue).store")
-    }
-
-    /// 裝置上沒有 SwiftData 時它的位置；放在測試自己的遷移目錄，永遠沒有這個檔案
-    var unusedLegacyStoreURL: URL {
-        migrationFileLocations.rootDirectory.appending(path: "BuyLedger.store")
-    }
 
     /// 啟動時的使用者設定：從預設值開始，依啟動參數改變語言、預設幣別、月目標、AI 總結、App 鎖定與收集紀錄的選擇
     var initialSettings: SettingsSnapshot {
@@ -206,18 +158,21 @@ extension BLUITestConfiguration {
         return snapshot
     }
 
-    /// 資料遷移的檔案位置；記憶體資料庫使用暫存目錄，檔案資料庫放在它的旁邊
-    var migrationFileLocations: MigrationFileLocations {
-        let rootDirectory: URL
-        switch persistenceMode {
+    /// 帳本、照片與啟動準備的檔案位置，全部在測試自己的目錄；檔案資料庫依種子組合分開
+    var launchFileLocations: LaunchFileLocations {
+        let rootDirectory: URL = switch persistenceMode {
         case .inMemory:
-            rootDirectory = .temporaryDirectory.appending(path: "BuyLedgerUITestMigration")
+            .temporaryDirectory.appending(path: "BuyLedgerUITest")
 
         case .persistent:
-            rootDirectory = .applicationSupportDirectory
-                .appending(path: "BuyLedgerUITest/\(seedProfile.rawValue)-migration")
+            .applicationSupportDirectory.appending(path: "BuyLedgerUITest/\(seedProfile.rawValue)")
         }
-        return MigrationFileLocations(rootDirectory: rootDirectory)
+        return LaunchFileLocations(rootDirectory: rootDirectory)
+    }
+
+    /// 共用資料庫檔案的位置；上一次啟動沒有留下資料庫時沒有這個檔案
+    var databaseURL: URL {
+        launchFileLocations.databaseDirectory.appending(path: "BuyLedger-shared.db")
     }
 }
 

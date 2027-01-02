@@ -23,7 +23,7 @@ struct BuyLedgerApp: App {
     /// 所有視窗共用的物件，啟動階段與 App 鎖定只有這一份；單元測試執行時不建立，為 `nil`
     private let coordinatorDependencies: AppCoordinator.Dependencies?
 
-    /// 進入背景時做完寫入與資料遷移的工作；單元測試執行時不建立，為 `nil`
+    /// 進入背景時做完寫入與開啟帳本的工作；單元測試執行時不建立，為 `nil`
     private let ledgerBackgroundTime: LedgerBackgroundTime?
 
     /// 畫面固定使用的時區；正式 App 為 `nil`，跟著裝置
@@ -46,7 +46,7 @@ struct BuyLedgerApp: App {
         }
 
         // 順序不可調換：UI 測試清除舊資料與寫入設定早於共用容器，容器建立時就會讀取偏好；
-        // 共用容器與 SwiftData 早於資料遷移，資料遷移早於建立共用的物件，它們都要用到前一步的結果；
+        // 共用容器早於共用物件與啟動準備，它們都要用到前一步的結果；
         // 沒有同意時刪除留下的紀錄要在寫入測試設定之後盡早執行，避免紀錄先送出
         let configurator = AppLaunchConfigurator(environment: environment)
         let platform = configurator.platform
@@ -67,23 +67,24 @@ struct BuyLedgerApp: App {
                 foregroundSignal: foregroundSignal
             ).makeBindings()
         )
-        let legacyStore = configurator.prepareLegacyStore()
-        let ledger = configurator.prepareLaunchLedger(
-            legacyStore: legacyStore,
-            currencyMetadata: currencyMetadata,
+        let sharedEnvironment = configurator.prepareSharedEnvironment(
+            currencyMetadata: currencyMetadata
+        )
+        let preparer = configurator.makeLaunchPreparer(
+            environment: sharedEnvironment,
             configurationSignal: configurationSignal
         )
 
         ledgerBackgroundTime = LedgerBackgroundTime(
             waitForCommits: {
-                try? await ledger.environment.object.waitForCommits()  // 只在取消時拋出，取消後不用再等
+                try? await sharedEnvironment.object.waitForCommits()  // 只在取消時拋出，取消後不用再等
             },
-            waitUntilIdle: ledger.migrationService.waitUntilIdle
+            waitForLaunch: { await preparer.object.waitUntilIdle() }
         )
 
         let coordinatorDependencies = configurator.makeCoordinatorDependencies(
-            legacyStore: legacyStore,
-            ledger: ledger,
+            environment: sharedEnvironment,
+            preparer: preparer.object,
             notifyForeground: foregroundSignal.send
         )
         self.coordinatorDependencies = coordinatorDependencies
@@ -98,7 +99,7 @@ struct BuyLedgerApp: App {
 
     // MARK: - Body
 
-    /// App 的視窗：顯示根畫面，把前景與背景切換轉給 `AppSession`，進入背景時做完寫入與資料遷移的工作
+    /// App 的視窗：顯示根畫面，把前景與背景切換轉給 `AppSession`，進入背景時做完寫入與開啟帳本的工作
     var body: some Scene {
         WindowGroup {
             if let coordinatorDependencies {

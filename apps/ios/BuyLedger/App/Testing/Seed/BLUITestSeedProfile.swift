@@ -59,7 +59,7 @@ enum BLUITestSeedProfile: String, CaseIterable, Equatable, Sendable {
 
 extension BLUITestSeedProfile {
 
-    /// 直接寫進共用資料庫時使用的組合，內容和 SwiftData 的種子相同
+    /// 寫進共用資料庫的組合
     var sharedProfile: SharedDebugSupport.SeedProfile {
         switch self {
         case .empty:

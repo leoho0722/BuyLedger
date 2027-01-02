@@ -20,7 +20,7 @@ struct RootView: View {
 
     // MARK: - Body
 
-    /// 依啟動階段切換畫面，並套用 App 選用的語系；要先解鎖才看得到的復原畫面由鎖定畫面取代
+    /// 依啟動階段切換畫面，並套用 App 選用的語系
     var body: some View {
         ZStack {
             if coordinator.session.viewState.showsLockScreen, !coordinator.isDataAvailable {
@@ -45,9 +45,6 @@ private extension RootView {
     var launchPhase: some View {
         LaunchPhaseView(
             phase: coordinator.session.viewState.phase,
-            makeMigrationStatusModel: { [session = coordinator.session] blockReason in
-                session.makeMigrationStatusModel(blockReason: blockReason)
-            },
             send: coordinator.session.send
         ) {
             mainContent
