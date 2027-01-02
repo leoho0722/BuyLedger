@@ -1220,7 +1220,9 @@ iOS 上看得到的改變：照片讀不出來時，檢視照片的畫面說明�
 - **root `README.md`** (主對話代選)：階段 6 改成「收尾：停止寫回 SwiftData，出 3.0.0 的 build」，合回 `main` 的時機改成 build 在手機上確認之後、不等送審或上架，並寫明各階段的封存狀態。替代做法是在進度表加一欄狀態；沒有採用，因為只剩階段 5 還在進行，而且這一節會隨最後一次封存移除。
 - **`test-mapping.md`**：修正四列找不到對應測試的名稱，不影響統計。
 
-**封存的審查** (沒有參與撰寫的 `opus-xhigh-reviewer`，`high`；只改文件與規格，不需要架構審查)：必修 1 項，`design-system-color-contrast` 的 Purpose 仍描述已移除的需求，已改寫。建議 4 項：另外三份 Purpose 與 `15` 的規格盤點已更新；下面兩項在封存之前就有，不在這個 change 的差異內，留給之後的 change：
+**封存的審查** (沒有參與撰寫的 `opus-xhigh-reviewer`，`high`；只改文件與規格，不需要架構審查)：必修 1 項，`design-system-color-contrast` 的 Purpose 仍描述已移除的需求，已改寫。建議 4 項：另外三份 Purpose 與 `15` 的規格盤點已更新；下面兩項留給之後的 change：
 
-- `order-write-integrity` 的範例表仍用 Swift 的 `CampaignService.renameCampaign` 與丟出 `identifierCollision` 的說法，要改成共用模組的介面，並確認守門測試與 context 規則是否還適用。
-- `legacy-store-import` 的情境「The user edits an order during the import」不會再發生，要改成讀出快照之後內容改變；對應的測試標記在 iOS 測試，要一起改。
+- 不在這個 change 的差異內：`order-write-integrity` 的範例表仍用 Swift 的 `CampaignService.renameCampaign` 與丟出 `identifierCollision` 的說法，要改成共用模組的介面，並確認守門測試與 context 規則是否還適用。
+- 這個 change 停止寫入 SwiftData 之後沒有跟著改：`legacy-store-import` 的情境「The user edits an order during the import」不會再發生，要改成讀出快照之後內容改變；對應的測試標記在 iOS 測試，要一起改。
+
+複查 (同一位審查者，沒有寫這些修正)：沒有必修；建議 1 項，上面兩項的原因原本寫錯，已在封存 `14` 的 PR 更正。

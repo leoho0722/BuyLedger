@@ -436,3 +436,13 @@ Android App 合併之後，經過 ktlint 排版與 PR #80 至 #90 的改名及�
 ## 封存不等合併回 `main` (2027-01-02)
 
 使用者決定：4.8 只等 `13` 封存，不再要求 `main` 有相同的程式。理由、替代做法與規格的調整見 `13` 的 `decisions.md` 同名的段落。
+
+### 封存時的處理 (2027-01-02)
+
+- **Purpose 手動同步**：`leokit-adoption` 與 `monorepo-layout` 依 delta 改寫；`shared-ledger-database` 與 `kmp-migration-governance` 的內容在 `13` 封存後已經相同。
+- **封存順序**：依 4.8 在 `13` 之後封存，分支從 `13` 的封存分支切出，所以 `13` 的封存 PR 要先合併。這個 change 沒有修改 `13` 的需求；改到 `13` 與這個 change 新增需求的是 `15`。
+- root `README.md` 的遷移進度改成只剩 `15` 還在進行。
+
+**封存的審查** (沒有參與撰寫的 `opus-xhigh-reviewer`，`high`；只改文件與規格，不需要架構審查)：必修 2 項。照片遺失時能不能儲存，兩條需求互相矛盾，改在 `15` 的 delta 修正；「封存順序」的理由和事實不符，已改寫。`shared-ledger-database` 的三處文字建議留給之後修改它的 change，見 `15` 的 `decisions.md`「封存 `14` 時發現的規格矛盾」。`kmp-migration-governance` 的 Purpose 沒有提到 Google Play build 的建議不採用：Purpose 只列主要範圍，需求本身已寫明。
+
+複查 (同一位審查者，沒有寫這些修正)：必修 1 項，改寫後的情境以編輯既有訂單為例，但那種情況會先回報衝突；改以合併為例。建議 1 項，`15` 的提案補上這項修改，採用。

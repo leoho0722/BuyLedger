@@ -40,3 +40,25 @@ Tapping a photo thumbnail outside its delete control SHALL present a photo viewe
 
 - **WHEN** the user taps the delete control on a thumbnail
 - **THEN** that photo is removed from the draft and no viewer is presented
+
+### Requirement: Saving an order waits for its photos and explains a missing photo
+
+While picked photos are still being processed, the order edit form SHALL show that they are being added and SHALL NOT save, and saving SHALL become available when every picked batch has finished, including a batch in which every item failed. When the form closes before a batch finishes, the staged files of that batch SHALL be deleted. A stored photo that an order still references SHALL NOT stop the save when its file is missing or damaged, as "A photo whose file is missing is shown as a placeholder" requires. When a save fails because no order references a kept photo any more and its file is gone, the order SHALL NOT be stored, and the form SHALL stay open and SHALL state that the photo cannot be used and has to be removed before saving, instead of a general save failure.
+
+#### Scenario: Saving while photos are being added
+
+- **GIVEN** the user picked two batches of photos and neither has finished
+- **WHEN** the first batch finishes
+- **THEN** the form still cannot be saved, and it can be saved after the second batch finishes, with the photos of both batches
+
+#### Scenario: Cancelling while photos are being added
+
+- **GIVEN** a picked batch is still being processed
+- **WHEN** the user cancels the form and the batch finishes afterwards
+- **THEN** the staged files of the batch are deleted and no order changes
+
+#### Scenario: The file of a kept photo is missing
+
+- **GIVEN** an order edit form that keeps a stored photo which no order references any more and whose file is gone, such as a merge whose source order lost that photo after the form was opened
+- **WHEN** the user saves
+- **THEN** nothing is stored and the form states that a photo cannot be used, and the save succeeds after the user removes that photo
