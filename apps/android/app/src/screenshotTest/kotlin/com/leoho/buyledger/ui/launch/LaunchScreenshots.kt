@@ -28,6 +28,14 @@ private fun LedgerFailureScreenInterruptedScreenshot() {
     LedgerFailureScreenInterruptedPreview()
 }
 
+/** 帳本不見了 */
+@PreviewTest
+@ScreenScreenshots
+@Composable
+private fun LedgerFailureScreenMissingScreenshot() {
+    LedgerFailureScreenMissingPreview()
+}
+
 /** 帳本沒有更新完成 */
 @PreviewTest
 @ScreenScreenshots

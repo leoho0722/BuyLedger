@@ -33,7 +33,7 @@ class LedgerBackupDatabaseTest {
     private val databaseFile = paths.databaseFile
 
     /** 受測的一次備份 */
-    private val operation = LedgerBackupOperation(paths)
+    private val operation = LedgerBackupOperation(paths, openedRecord = File(directory, "ledger-opened"))
 
     /** 清掉上一次中斷時留下的檔案 */
     @BeforeTest

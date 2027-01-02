@@ -1,10 +1,9 @@
 package com.leoho.buyledger.launch
 
+import com.leoho.buyledger.platform.deleteDurably
 import com.leoho.buyledger.platform.replaceContent
-import com.leoho.buyledger.platform.syncParentDirectory
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
 
 /**
  * 保存連續幾次在開啟帳本的途中結束的檔案；開啟之前加一，回報可不可以使用之後刪除
@@ -40,10 +39,5 @@ class LaunchInterruptionCounter(private val file: File) {
      *
      * @return 紀錄已經不在時為 `true`，包括原本就沒有；刪不掉，或刪除沒有寫進儲存裝置時為 `false`
      */
-    fun reset(): Boolean = try {
-        if (Files.deleteIfExists(file.toPath())) file.syncParentDirectory()
-        true
-    } catch (_: IOException) {
-        false
-    }
+    fun reset(): Boolean = file.deleteDurably()
 }

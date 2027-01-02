@@ -42,6 +42,7 @@ class LaunchFailureTest {
             LaunchFailureReason.NEWER_SCHEMA to listOf(LaunchResolution.MOVE_ASIDE),
             LaunchFailureReason.DAMAGED to listOf(LaunchResolution.RETRY, LaunchResolution.MOVE_ASIDE),
             LaunchFailureReason.OPENING_INTERRUPTED to listOf(LaunchResolution.RETRY, LaunchResolution.MOVE_ASIDE),
+            LaunchFailureReason.MISSING to listOf(LaunchResolution.START_EMPTY),
             LaunchFailureReason.NOT_UPGRADED to listOf(LaunchResolution.RETRY),
             LaunchFailureReason.NOT_CREATED to listOf(LaunchResolution.RETRY),
         )
@@ -63,7 +64,7 @@ class LaunchFailureTest {
         // Then
         assertEquals(LaunchResolution.entries.toList(), found)
         assertEquals(
-            listOf("retry" to false, "moveAside" to true),
+            listOf("retry" to false, "moveAside" to true, "startEmpty" to true),
             LaunchResolution.entries.map { it.code to it.startsEmptyLedger },
         )
         assertNull(LaunchResolution.find("other"))

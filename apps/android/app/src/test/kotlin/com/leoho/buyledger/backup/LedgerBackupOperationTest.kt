@@ -21,6 +21,9 @@ class LedgerBackupOperationTest {
     /** 帳本的位置，還沒有任何檔案 */
     private val paths = LedgerPaths(directory)
 
+    /** 開啟過帳本的紀錄，還沒有建立 */
+    private val openedRecord = File(directory, "ledger-opened")
+
     /** 刪除測試建立的檔案 */
     @AfterTest
     fun tearDown() {
@@ -57,6 +60,18 @@ class LedgerBackupOperationTest {
         }
     }
 
+    // spectra-scenario: android-backup-and-transfer / Backing up while the ledger is missing
+    /** 驗證開啟過的帳本連同目錄都不見時中止備份，不取代上一份 */
+    @Test
+    fun backUp_開啟過的帳本不見了_中止備份() {
+        // Given
+        openedRecord.writeText("")
+
+        // When / Then
+        assertAborts()
+    }
+
+    // spectra-scenario: android-backup-and-transfer / Backing up before the first launch
     /** 驗證還沒有帳本，只有空的照片目錄與暫存目錄時照常備份 */
     @Test
     fun backUp_還沒有帳本_照常交出檔案() {
@@ -65,7 +80,7 @@ class LedgerBackupOperationTest {
         var handOverCount = 0
 
         // When
-        LedgerBackupOperation(paths).backUp { handOverCount += 1 }
+        LedgerBackupOperation(paths, openedRecord).backUp { handOverCount += 1 }
 
         // Then
         assertEquals(1, handOverCount)
@@ -75,7 +90,7 @@ class LedgerBackupOperationTest {
     @Test
     fun backUp_交出檔案失敗_丟出原本的錯誤() {
         // Given
-        val operation = LedgerBackupOperation(paths)
+        val operation = LedgerBackupOperation(paths, openedRecord)
         val error = IOException()
 
         // When
@@ -88,7 +103,9 @@ class LedgerBackupOperationTest {
     /** 確認備份中止，沒有交出檔案 */
     private fun assertAborts() {
         var isHandedOver = false
-        assertFailsWith<LedgerBackupAbortedException> { LedgerBackupOperation(paths).backUp { isHandedOver = true } }
+        assertFailsWith<LedgerBackupAbortedException> {
+            LedgerBackupOperation(paths, openedRecord).backUp { isHandedOver = true }
+        }
         assertFalse(isHandedOver)
     }
 }

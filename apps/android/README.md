@@ -204,6 +204,7 @@ apps/android/
 | `files/datastore/telemetry-consent` | 是否同意收集使用紀錄；沒有這個檔案時，開啟 App 會詢問 |
 | `no_backup/ledger-move.txt` | 還沒做完的移開；下次啟動時接著做 |
 | `no_backup/launch-interruptions.txt` | 連續幾次在開啟帳本的途中結束；達到三次就不再自動開啟，回報可不可以使用之後刪除 |
+| `no_backup/ledger-opened` | 開啟過帳本之後建立，只看檔案存不存在；之後帳本不見時顯示遺失，不直接建立空的帳本。使用者確認移開或從空白帳本開始時刪除 |
 
 使用者自填的 AI 摘要金鑰不在 App 的檔案裡，由 Google Play services 的 Block Store 保存；後端發放的短效憑證只放在記憶體，App 結束就消失。
 
@@ -216,7 +217,7 @@ apps/android/
 - **雲端備份**：備份資料庫與偏好設定，而且要有端對端加密；照片與移開的帳本不在內，因為上限是 25 MB；當機紀錄、使用紀錄與還沒送出的紀錄也不在內。還原後照片顯示為遺失。
 - **裝置直傳**：`files/` 的全部檔案都會傳到新裝置，包含照片與移開的帳本。
 - `no_backup/` 的檔案兩種方式都不包含。
-- 備份前先檢查資料庫，毀損、沒有內容，或檔案不見但照片還在時中止，不交出任何檔案，也不更改資料庫。上一份備份還在不在由系統的備份服務決定；測試用的本機傳輸會刪除它。
+- 備份前先檢查資料庫，毀損、沒有內容，或開啟過的帳本不見時中止，不交出任何檔案，也不更改資料庫。上一份備份還在不在由系統的備份服務決定；測試用的本機傳輸會刪除它。
 
 要驗證備份時安裝 Debug 版 (`run-as` 只能讀取可以偵錯的 App)，前後各取出一次帳本來比對。雲端備份使用 Android 官方的 [`test_cloud_backup.sh`](https://developer.android.com/identity/data/testingbackup)；裝置直傳使用下面的指令，模擬器要選有 Google APIs 或 Google Play 的映像。
 

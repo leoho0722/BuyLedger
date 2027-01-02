@@ -22,7 +22,7 @@ class LedgerBackupAgent : BackupAgent() {
     override fun onCreate() {
         super.onCreate()
         val directories = AppDirectories(files = filesDir, noBackup = noBackupFilesDir)
-        operation = LedgerBackupOperation(paths = directories.ledgerPaths)
+        operation = LedgerBackupOperation(directories.ledgerPaths, directories.ledgerOpenedRecord)
     }
 
     /**

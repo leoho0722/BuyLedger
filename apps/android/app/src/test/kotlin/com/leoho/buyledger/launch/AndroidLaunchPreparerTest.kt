@@ -45,6 +45,9 @@ class AndroidLaunchPreparerTest {
     /** 連續幾次在開啟帳本的途中結束 */
     private val interruptionCounter = LaunchInterruptionCounter(interruptionFile)
 
+    /** 這台裝置有沒有開啟過帳本 */
+    private val openedRecord = LedgerOpenedRecord(File(directory, "no_backup/ledger-opened"))
+
     /** 檔案確定毀損 */
     private val damaged = LaunchLedgerResult.Failed(LaunchFailureReason.DAMAGED, errorType = "IOException")
 
@@ -754,6 +757,209 @@ class AndroidLaunchPreparerTest {
 
     // endregion
 
+    // region 帳本遺失
+
+    // spectra-scenario: android-app / The ledger disappears after it was used
+    /** 驗證使用過的帳本不見時，每次啟動都說明遺失，不建立空的帳本 */
+    @Test
+    fun prepare_使用過的帳本不見_每次都顯示遺失() = runTest {
+        // Given
+        prepare(makePreparer(MockLaunchLedger()))
+        val ledger = makeMissingLedger()
+
+        // When
+        val launches = List(2) { prepare(makePreparer(ledger)).last() }
+
+        // Then
+        for (readiness in launches) {
+            assertFailure(readiness, LaunchFailureReason.MISSING, LaunchResolution.START_EMPTY)
+        }
+        assertEquals(listOf("openAndCheck", "openAndCheck"), ledger.calls)
+    }
+
+    /** 驗證第一次建立的途中結束時，下次啟動接著建立，不說成遺失 */
+    @Test
+    fun prepare_第一次建立的途中結束_接著建立() = runTest {
+        // Given
+        prepare(makePreparer(makeMissingLedger(onCall = { if (it == "create") awaitCancellation() })))
+
+        // When
+        val readiness = prepare(makePreparer(makeMissingLedger()))
+
+        // Then
+        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertTrue(openedRecord.exists())
+    }
+
+    // spectra-scenario: android-app / Starting again when no ledger directory exists
+    /** 驗證帳本遺失而使用者確認後建立空的帳本，不記移開的目標，下次啟動開啟同一份帳本 */
+    @Test
+    fun resolve_帳本遺失而從空白開始_下次開啟同一份帳本() = runTest {
+        // Given
+        openedRecord.write()
+        val ledger = makeMissingLedger()
+        val preparer = makePreparer(ledger)
+        val readiness = prepare(preparer)
+
+        // When
+        preparer.resolve(LaunchResolution.START_EMPTY.code, explanation(readiness.last()))
+        runCurrent()
+        val relaunched = prepare(makePreparer(ledger))
+
+        // Then
+        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), relaunched.last())
+        assertEquals(1, ledger.calls.count { it == "create" })
+        assertEquals(emptyList(), ledger.moveTargets)
+        assertNull(moveRecord.read())
+        assertFalse(movedAsideDirectory.exists())
+    }
+
+    // spectra-scenario: android-app / The empty ledger is not created completely after the confirmation
+    /** 驗證確認後建立失敗而只留下空的檔案時，再試一次與重新啟動都直接建立，不再說明遺失 */
+    @Test
+    fun resolve_確認後沒有建立完成_直接接著建立() = runTest {
+        for (resolution in listOf(LaunchResolution.START_EMPTY, LaunchResolution.MOVE_ASIDE)) {
+            for (isRelaunched in listOf(false, true)) {
+                // Given
+                openedRecord.write()
+                val ledger = if (resolution == LaunchResolution.START_EMPTY) {
+                    makeMissingLedger(createResult = notCreated)
+                } else {
+                    MockLaunchLedger(
+                        openResult = damaged,
+                        moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DATABASE_NOT_CREATED)),
+                    )
+                }
+                val preparer = makePreparer(ledger)
+                val readiness = prepare(preparer)
+                preparer.resolve(resolution.code, explanation(readiness.last()))
+                runCurrent()
+                val reason = decodeFailure(readiness.last()).reason
+                ledger.openResult = LaunchLedgerResult.Missing
+                ledger.isDatabaseFilePresent = true
+                ledger.createResult = LaunchLedgerResult.Usable
+
+                // When
+                val result = if (isRelaunched) {
+                    prepare(makePreparer(ledger)).last()
+                } else {
+                    preparer.resolve(LaunchResolution.RETRY.code, explanation(readiness.last()))
+                    runCurrent()
+                    readiness.last()
+                }
+
+                // Then
+                assertEquals(LaunchFailureReason.NOT_CREATED, reason)
+                assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), result)
+                assertEquals("create", ledger.calls.last())
+            }
+        }
+    }
+
+    /** 驗證記下目標之後、記下使用者的同意之前結束時，下次啟動仍直接得到空白帳本 */
+    @Test
+    fun prepare_記下目標而還沒記下同意就結束_直接得到空白帳本() = runTest {
+        // Given
+        openedRecord.write()
+        moveRecord.write(LedgerMove("20261223T000000000Z", LaunchFailureReason.DAMAGED))
+        var isConfirmed = false
+        val ledger = MockLaunchLedger(
+            openResult = damaged,
+            onCall = { if (it == "moveAside") isConfirmed = !openedRecord.exists() },
+        )
+
+        // When
+        val readiness = prepare(makePreparer(ledger))
+
+        // Then
+        assertTrue(isConfirmed)
+        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+    }
+
+    /** 驗證取消移開之後帳本不見時，仍說明遺失而不直接建立 */
+    @Test
+    fun resolve_取消移開之後帳本不見_顯示遺失() = runTest {
+        // Given
+        openedRecord.write()
+        val ledger = MockLaunchLedger(
+            openResult = damaged,
+            moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DIRECTORY_NOT_MOVED)),
+        )
+        val preparer = makePreparer(ledger)
+        val readiness = prepare(preparer)
+        preparer.resolve(LaunchResolution.MOVE_ASIDE.code, explanation(readiness.last()))
+        runCurrent()
+        val isConfirmed = !openedRecord.exists()
+
+        // When
+        preparer.resolve(LaunchResolution.RETRY.code, explanation(readiness.last()))
+        runCurrent()
+        val relaunched = prepare(makePreparer(makeMissingLedger()))
+
+        // Then
+        assertTrue(isConfirmed)
+        assertFailure(relaunched.last(), LaunchFailureReason.MISSING, LaunchResolution.START_EMPTY)
+    }
+
+    /** 驗證記不下使用者的同意時，不移開也不建立，並說明沒有做完 */
+    @Test
+    fun resolve_記不下同意_不移開也不建立() = runTest {
+        val confirmations = listOf(
+            makeMissingLedger() to LaunchResolution.START_EMPTY,
+            MockLaunchLedger(openResult = damaged) to LaunchResolution.MOVE_ASIDE,
+        )
+        for ((ledger, resolution) in confirmations) {
+            // Given
+            openedRecord.write()
+            val preparer = makePreparer(ledger)
+            val readiness = prepare(preparer)
+            setRecordWritable(false)
+
+            // When
+            preparer.resolve(resolution.code, explanation(readiness.last()))
+            runCurrent()
+            setRecordWritable(true)
+
+            // Then
+            assertTrue(assertIs<LaunchReadiness.NeedsResolution>(readiness.last()).hasFailedResolution)
+            assertEquals(listOf("openAndCheck"), ledger.calls)
+        }
+    }
+
+    /** 驗證開啟過的紀錄寫不進去時照常使用帳本 */
+    @Test
+    fun prepare_開啟過的紀錄寫不進去_照常使用() = runTest {
+        // Given
+        setRecordWritable(false)
+
+        // When
+        val readiness = prepare(makePreparer(MockLaunchLedger()))
+
+        // Then
+        assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
+        assertEquals(1, warnings.count { it.startsWith("沒有記下開啟過帳本") })
+    }
+
+    /** 驗證移開的紀錄一直留著而新的帳本後來不見時，說明遺失，不當成還沒建立 */
+    @Test
+    fun prepare_移開已經做完而新的帳本不見_顯示遺失() = runTest {
+        // Given
+        File(movedAsideDirectory, "20261223T000000000Z").mkdirs()
+        moveRecord.write(LedgerMove("20261223T000000000Z", LaunchFailureReason.DAMAGED))
+        openedRecord.write()
+        val ledger = makeMissingLedger()
+
+        // When
+        val readiness = prepare(makePreparer(ledger))
+
+        // Then
+        assertFailure(readiness.last(), LaunchFailureReason.MISSING, LaunchResolution.START_EMPTY)
+        assertEquals(emptyList(), ledger.moveTargets)
+    }
+
+    // endregion
+
     /** 驗證原因已經改變，或處置沒有列出時不執行 */
     @Test
     fun resolve_原因不同或沒有這個處置_不執行() = runTest {
@@ -783,10 +989,28 @@ class AndroidLaunchPreparerTest {
         ledger = ledger,
         moveRecord = moveRecord,
         interruptionCounter = interruptionCounter,
+        openedRecord = openedRecord,
         movedAsideDirectory = movedAsideDirectory,
         clock = clock,
         ioDispatcher = StandardTestDispatcher(testScheduler),
         logWarning = { warnings += it },
+    )
+
+    /**
+     * 建立資料庫檔案不存在的帳本
+     *
+     * @param createResult 建立空帳本的結果
+     * @param onCall 每次呼叫的當下執行
+     * @return 開啟時回報沒有帳本的替身
+     */
+    private fun makeMissingLedger(
+        createResult: LaunchLedgerResult = LaunchLedgerResult.Usable,
+        onCall: suspend (String) -> Unit = {},
+    ) = MockLaunchLedger(
+        openResult = LaunchLedgerResult.Missing,
+        createResult = createResult,
+        isDatabaseFilePresent = false,
+        onCall = onCall,
     )
 
     /**

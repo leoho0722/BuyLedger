@@ -64,6 +64,9 @@ public enum class LaunchFailureReason(vararg resolutions: LaunchResolution) {
     /** 檔案沒有毀損，但沒有更新成這個版本的格式；內容沒有改變，不提供移開，以免移走完好的帳本 */
     NOT_UPGRADED(LaunchResolution.RETRY),
 
+    /** 以前使用過的帳本不見了；沒有帳本可以移開，要使用者同意才建立空的帳本，以免當成第一次使用 */
+    MISSING(LaunchResolution.START_EMPTY),
+
     /** 沒有帳本，也建立不出新的，例如空間不足；沒有帳本可以移開 */
     NOT_CREATED(LaunchResolution.RETRY),
 
@@ -101,6 +104,9 @@ public enum class LaunchResolution(public val code: String, public val startsEmp
 
     /** 把整個帳本移到保留區，從空白帳本開始 */
     MOVE_ASIDE("moveAside", startsEmptyLedger = true),
+
+    /** 沒有帳本可以移開，直接建立空白帳本 */
+    START_EMPTY("startEmpty", startsEmptyLedger = true),
 
     ;
 

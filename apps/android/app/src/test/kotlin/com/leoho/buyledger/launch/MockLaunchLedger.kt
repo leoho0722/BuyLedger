@@ -9,17 +9,17 @@ import java.io.File
 /**
  * 依測試的設定回報結果，並依序記下呼叫的 [LaunchLedger]；移開時真的建立目標目錄
  *
- * @property openResult 開啟並檢查既有帳本的結果，測試可以在途中更換；移開之後是新的帳本，一律可以使用
- * @property createResult 建立空帳本的結果
+ * @property openResult 開啟並檢查既有帳本的結果，測試可以在途中更換；建立或移開成功之後是新的帳本，一律可以使用
+ * @property createResult 建立空帳本的結果，測試可以在途中更換
  * @property moveResults 每次移開依序回報的結果；用完之後都是 [MoveLedgerAsideResult.MOVED]
- * @property isDatabaseFilePresent 原本的位置有沒有資料庫檔案；移開之後依結果改變
+ * @property isDatabaseFilePresent 原本的位置有沒有資料庫檔案；建立或移開之後依結果改變
  * @property onCall 每次呼叫的當下以函式名稱執行，用來確認之前已經做好的事，或讓呼叫停在途中
  */
 class MockLaunchLedger(
     var openResult: LaunchLedgerResult = LaunchLedgerResult.Usable,
-    private val createResult: LaunchLedgerResult = LaunchLedgerResult.Usable,
+    var createResult: LaunchLedgerResult = LaunchLedgerResult.Usable,
     private val moveResults: ArrayDeque<MoveLedgerAsideResult> = ArrayDeque(),
-    private var isDatabaseFilePresent: Boolean = true,
+    var isDatabaseFilePresent: Boolean = true,
     private val onCall: suspend (String) -> Unit = {},
 ) : LaunchLedger {
 
@@ -53,6 +53,10 @@ class MockLaunchLedger(
      */
     override suspend fun create(): LaunchLedgerResult {
         record("create")
+        if (createResult == LaunchLedgerResult.Usable) {
+            isDatabaseFilePresent = true
+            openResult = LaunchLedgerResult.Usable
+        }
         return createResult
     }
 

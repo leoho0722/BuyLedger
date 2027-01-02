@@ -69,8 +69,19 @@ fun LedgerFailureScreen(
         phase.details.resolutions.forEach { option ->
             val selection = AppSessionIntent.ResolutionSelected(option.code)
             when (checkNotNull(LaunchResolution.find(option.code))) {
-                // 還要再確認一次才執行
-                LaunchResolution.MOVE_ASIDE -> MoveAsideSection(
+                // 這兩種還要再確認一次才執行
+                LaunchResolution.MOVE_ASIDE -> Section(R.string.launch_block_button_confirm_move_aside) {
+                    SectionMessage(R.string.ledger_failure_move_message)
+                    EmptyLedgerAction(
+                        labelId = R.string.launch_block_button_move_aside,
+                        phase = phase,
+                        isScreenLockMissing = isScreenLockMissing,
+                        onSelect = { onIntent(selection) },
+                    )
+                }
+
+                LaunchResolution.START_EMPTY -> EmptyLedgerAction(
+                    labelId = R.string.launch_block_button_start_empty,
                     phase = phase,
                     isScreenLockMissing = isScreenLockMissing,
                     onSelect = { onIntent(selection) },
@@ -86,19 +97,47 @@ fun LedgerFailureScreen(
         }
     }
     if (phase.confirmation != null) {
-        val confirm = BLDialogAction(
-            label = stringResource(R.string.launch_block_button_confirm_move_aside),
-            isDestructive = true,
-            onClick = { execute(AppSessionIntent.ResolutionConfirmed) },
-        )
-        BLConfirmDialog(
-            title = stringResource(R.string.launch_block_label_confirm_move_aside),
-            message = stringResource(R.string.launch_block_message_confirm_move_aside_then_empty),
-            actions = listOf(confirm),
-            cancelLabel = stringResource(R.string.common_action_cancel),
+        EmptyLedgerConfirmation(
+            isLedgerMissing = failure.reason == LaunchFailureReason.MISSING,
+            onConfirm = { execute(AppSessionIntent.ResolutionConfirmed) },
             onCancel = { onIntent(AppSessionIntent.ConfirmationCancelled) },
         )
     }
+}
+
+/**
+ * 從空白帳本開始之前的確認；帳本不見時沒有檔案會移開，所以只說明會建立空白帳本
+ *
+ * @param isLedgerMissing 帳本是不是不見了
+ * @param onConfirm 使用者同意
+ * @param onCancel 使用者取消
+ */
+@Composable
+private fun EmptyLedgerConfirmation(
+    isLedgerMissing: Boolean,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val (titleId, messageId, confirmId) = if (isLedgerMissing) {
+        Triple(
+            R.string.launch_block_label_confirm_start_empty_ledger,
+            R.string.launch_block_message_confirm_start_empty_ledger,
+            R.string.launch_block_button_start_empty,
+        )
+    } else {
+        Triple(
+            R.string.launch_block_label_confirm_move_aside,
+            R.string.launch_block_message_confirm_move_aside_then_empty,
+            R.string.launch_block_button_confirm_move_aside,
+        )
+    }
+    BLConfirmDialog(
+        title = stringResource(titleId),
+        message = stringResource(messageId),
+        actions = listOf(BLDialogAction(stringResource(confirmId), isDestructive = true, onClick = onConfirm)),
+        cancelLabel = stringResource(R.string.common_action_cancel),
+        onCancel = onCancel,
+    )
 }
 
 /**
@@ -118,6 +157,9 @@ private fun FailureHeader(reason: LaunchFailureReason) {
         LaunchFailureReason.OPENING_INTERRUPTED ->
             R.string.launch_block_label_opening_interrupted to
                 R.string.launch_block_message_ledger_opening_interrupted
+
+        LaunchFailureReason.MISSING ->
+            R.string.launch_block_label_ledger_missing to R.string.launch_block_message_ledger_missing
 
         LaunchFailureReason.NOT_UPGRADED ->
             R.string.launch_block_label_ledger_not_updated to R.string.launch_block_message_ledger_not_updated
@@ -140,37 +182,36 @@ private fun FailureHeader(reason: LaunchFailureReason) {
 }
 
 /**
- * 把整份帳本移開，再以空白帳本開始
+ * 之後會從空白帳本開始的按鈕，上方說明沒有通過驗證的原因
  *
+ * @param labelId 按鈕的字串資源
  * @param phase 解鎖的結果與正在執行的處置
- * @param isScreenLockMissing 沒有通過驗證是不是因為裝置沒有設定螢幕鎖定，要先設定才能移開
+ * @param isScreenLockMissing 沒有通過驗證是不是因為裝置沒有設定螢幕鎖定，要先設定才能執行
  * @param onSelect 使用者選了這個處置，之後會再確認一次
  */
 @Composable
-private fun MoveAsideSection(
+private fun EmptyLedgerAction(
+    @StringRes labelId: Int,
     phase: LaunchPhase.NeedsResolution,
     isScreenLockMissing: Boolean,
     onSelect: () -> Unit,
 ) {
-    Section(R.string.launch_block_button_confirm_move_aside) {
-        SectionMessage(R.string.ledger_failure_move_message)
-        if (phase.hasFailedUnlock) {
-            FailureBanner(
-                if (isScreenLockMissing) {
-                    R.string.app_lock_message_screen_lock_required
-                } else {
-                    R.string.settings_preference_message_authentication_not_completed
-                },
-            )
-        }
-        LKButton(
-            label = stringResource(R.string.launch_block_button_move_aside),
-            onClick = onSelect,
-            variant = LKButtonVariant.Destructive,
-            enabled = phase.resolvingCode == null,
-            fullWidth = true,
+    if (phase.hasFailedUnlock) {
+        FailureBanner(
+            if (isScreenLockMissing) {
+                R.string.app_lock_message_screen_lock_required
+            } else {
+                R.string.settings_preference_message_authentication_not_completed
+            },
         )
     }
+    LKButton(
+        label = stringResource(labelId),
+        onClick = onSelect,
+        variant = LKButtonVariant.Destructive,
+        enabled = phase.resolvingCode == null,
+        fullWidth = true,
+    )
 }
 
 /**
@@ -298,6 +339,23 @@ internal fun LedgerFailureScreenInterruptedPreview() {
         LedgerFailureScreen(
             phase = makePreviewPhase(
                 failure = LaunchFailure(LaunchFailureReason.OPENING_INTERRUPTED, hasUnfinishedMove = false),
+                hasFailedResolution = false,
+            ),
+            isScreenLockMissing = false,
+            onIntent = {},
+            modifier = Modifier.background(LKTheme.colors.bgCanvas),
+        )
+    }
+}
+
+/** 帳本不見了的預覽 */
+@PreviewLightDark
+@Composable
+internal fun LedgerFailureScreenMissingPreview() {
+    LKTheme {
+        LedgerFailureScreen(
+            phase = makePreviewPhase(
+                failure = LaunchFailure(LaunchFailureReason.MISSING, hasUnfinishedMove = false),
                 hasFailedResolution = false,
             ),
             isScreenLockMissing = false,

@@ -21,6 +21,7 @@ class AppDirectoriesTest {
             directories.settingsResetRecord,
             directories.ledgerMoveRecord,
             directories.launchInterruptionCount,
+            directories.ledgerOpenedRecord,
         ).map { it.invariantSeparatorsPath }
 
         // Then
@@ -31,6 +32,7 @@ class AppDirectoriesTest {
             "/files/datastore/settings-reset",
             "/no_backup/ledger-move.txt",
             "/no_backup/launch-interruptions.txt",
+            "/no_backup/ledger-opened",
         )
         assertEquals(expected, paths)
     }

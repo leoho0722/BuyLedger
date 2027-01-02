@@ -34,6 +34,7 @@ import kotlin.time.Clock
  * @property ledger 對共用資料庫做的事
  * @property moveRecord 還沒做完的移開
  * @property interruptionCounter 連續幾次在開啟帳本的途中結束
+ * @property openedRecord 這台裝置有沒有開啟過帳本
  * @property movedAsideDirectory 放被移開的帳本的目錄，每一份是一個以時間命名的子目錄
  * @property clock 子目錄名稱的時間
  * @property ioDispatcher 讀寫紀錄檔的派送器
@@ -43,6 +44,7 @@ class AndroidLaunchPreparer(
     private val ledger: LaunchLedger,
     private val moveRecord: LedgerMoveRecord,
     private val interruptionCounter: LaunchInterruptionCounter,
+    private val openedRecord: LedgerOpenedRecord,
     private val movedAsideDirectory: File,
     private val clock: Clock,
     private val ioDispatcher: CoroutineDispatcher,
@@ -84,6 +86,7 @@ class AndroidLaunchPreparer(
         readiness.value = LaunchReadiness.Preparing(isUpdatingData = true)
         readiness.value = when (resolutionCode) {
             LaunchResolution.MOVE_ASIDE.code -> moveAside(current)
+            LaunchResolution.START_EMPTY.code -> startEmpty(current)
             else -> retry(current)
         }
     }
@@ -121,9 +124,7 @@ class AndroidLaunchPreparer(
             isMoved(move) -> finishMove(move)
 
             // 之前選的移開還沒有開始，使用者改成再試一次，所以取消移開
-            deleteMoveRecord() -> openLedger()
-
-            else -> current
+            else -> if (cancelMove()) openLedger() else current
         }
         val hasSameReason = result is LaunchReadiness.NeedsResolution &&
             decodeFailure(result).reason == decodeFailure(current).reason
@@ -142,24 +143,53 @@ class AndroidLaunchPreparer(
     }
 
     /**
-     * 開啟並檢查既有的帳本，通過後清理照片；第一次啟動時建立
+     * 開啟並檢查既有的帳本，通過後清理照片；第一次啟動，或使用者同意從空白開始時建立
      *
      * @return 帳本可以使用，或不能使用的原因；不能使用時不建立也不修改任何檔案
      */
     private suspend fun openAndCleanUp(): LaunchReadiness = when (val opened = ledger.openAndCheck()) {
         LaunchLedgerResult.Usable -> {
             ledger.cleanUpPhotos()
-            dataAvailable
+            makeUsable()
         }
 
-        LaunchLedgerResult.Missing -> when (val created = ledger.create()) {
-            LaunchLedgerResult.Usable -> dataAvailable
-            LaunchLedgerResult.Missing -> needsResolution(LaunchFailureReason.NOT_CREATED)
-            is LaunchLedgerResult.Failed -> needsResolution(created.reason, errorType = created.errorType)
-        }
+        LaunchLedgerResult.Missing ->
+            if (hasOpenedBefore()) needsResolution(LaunchFailureReason.MISSING) else createLedger()
 
         is LaunchLedgerResult.Failed -> needsResolution(opened.reason, errorType = opened.errorType)
     }
+
+    /**
+     * 建立空的帳本
+     *
+     * @return 帳本可以使用，或建立不出來
+     */
+    private suspend fun createLedger(): LaunchReadiness = when (val created = ledger.create()) {
+        LaunchLedgerResult.Usable -> makeUsable()
+        LaunchLedgerResult.Missing -> needsResolution(LaunchFailureReason.NOT_CREATED)
+        is LaunchLedgerResult.Failed -> needsResolution(created.reason, errorType = created.errorType)
+    }
+
+    /**
+     * 記下已經開啟過帳本，再回報可以使用；寫不進去時照常使用
+     *
+     * @return 帳本可以使用
+     */
+    private suspend fun makeUsable(): LaunchReadiness {
+        recordOpened()
+        return dataAvailable
+    }
+
+    /**
+     * 帳本不見時，記下使用者同意從空白帳本開始，再建立它
+     *
+     * 不記移開的目標：沒有帳本可以移開，而且紀錄刪不掉時，下次啟動會移走新的帳本
+     *
+     * @param current 使用者做選擇時的結果，記不下來時再回報一次
+     * @return 帳本可以使用，或沒有做完
+     */
+    private suspend fun startEmpty(current: LaunchReadiness.NeedsResolution): LaunchReadiness =
+        if (deleteOpenedRecord()) openLedger() else current.copy(hasFailedResolution = true)
 
     /**
      * 記下目標與原因，再移開帳本；上一次沒有做完時沿用同一個目標
@@ -182,11 +212,14 @@ class AndroidLaunchPreparer(
     /**
      * 移開帳本並建立空的帳本，做完才刪除紀錄；每次都可以重做
      *
+     * 先刪除開啟過帳本的紀錄，之後沒有建立完成時才會接著建立，不說成帳本遺失；刪不掉時不移開
+     *
      * @param move 目標與移開之前的原因
      * @return 帳本可以使用，或沒有做完
      */
-    private suspend fun finishMove(move: LedgerMove): LaunchReadiness =
-        when (ledger.moveAside(directoryOf(move).path)) {
+    private suspend fun finishMove(move: LedgerMove): LaunchReadiness {
+        if (!deleteOpenedRecord()) return makeUnfinishedMove(move)
+        return when (ledger.moveAside(directoryOf(move).path)) {
             MoveLedgerAsideResult.MOVED -> {
                 // 先歸零：紀錄刪除之後才結束的話，新的帳本會被當成一直中斷的那一份
                 resetInterruptions()
@@ -195,12 +228,32 @@ class AndroidLaunchPreparer(
                 openLedger()
             }
 
-            MoveLedgerAsideResult.DIRECTORY_NOT_MOVED ->
-                needsResolution(move.reason, hasFailedResolution = true, hasUnfinishedMove = true)
+            MoveLedgerAsideResult.DIRECTORY_NOT_MOVED -> makeUnfinishedMove(move)
 
             MoveLedgerAsideResult.DATABASE_NOT_CREATED ->
                 needsResolution(LaunchFailureReason.NOT_CREATED, hasFailedResolution = true)
         }
+    }
+
+    /**
+     * 帳本還在原本的位置，下次啟動會接著移開
+     *
+     * @param move 還沒做完的移開
+     * @return 移開之前的原因，標記為沒有做完
+     */
+    private fun makeUnfinishedMove(move: LedgerMove): LaunchReadiness =
+        needsResolution(move.reason, hasFailedResolution = true, hasUnfinishedMove = true)
+
+    /**
+     * 取消還沒開始的移開，同時撤回使用者對空白帳本的同意
+     *
+     * @return 移開的紀錄已經不在時為 `true`；不是的時候不可以開啟帳本，否則下次啟動會移走它
+     */
+    private suspend fun cancelMove(): Boolean {
+        // 先恢復開啟過帳本的紀錄：中途結束時移開仍在，只會接著移開；順序相反則會忘記帳本存在過
+        recordOpened()
+        return deleteMoveRecord()
+    }
 
     /**
      * 尋找還沒做完的移開；其實已經做完，只是紀錄沒有刪掉時，刪除紀錄
@@ -209,7 +262,8 @@ class AndroidLaunchPreparer(
      */
     private suspend fun findUnfinishedMove(): LedgerMove? {
         val move = withContext(ioDispatcher) { moveRecord.read() } ?: return null
-        val isFinished = isMoved(move) && hasDatabaseFile()
+        // 移開之前一定已經刪除開啟過的紀錄，所以它又出現時，新的帳本已經使用過，不可以再建立一次
+        val isFinished = isMoved(move) && (hasDatabaseFile() || hasOpenedBefore())
         if (!isFinished) return move
         resetInterruptions()
         // 刪不掉也不影響開啟：目標與新的帳本都在，之後每次啟動都是同樣的結果，再次移開時會換成新的紀錄
@@ -223,6 +277,33 @@ class AndroidLaunchPreparer(
      * @return 檔案存在時為 `true`
      */
     private suspend fun hasDatabaseFile(): Boolean = withContext(ioDispatcher) { ledger.hasDatabaseFile() }
+
+    /**
+     * 這台裝置有沒有開啟過帳本
+     *
+     * @return 開啟過，而且使用者沒有同意從空白帳本開始時為 `true`
+     */
+    private suspend fun hasOpenedBefore(): Boolean = withContext(ioDispatcher) { openedRecord.exists() }
+
+    /** 記下已經開啟過帳本，失敗時只留下記錄 */
+    private suspend fun recordOpened() = withContext(ioDispatcher) {
+        try {
+            openedRecord.write()
+        } catch (exception: IOException) {
+            logWarning("沒有記下開啟過帳本：${exception::class.java.simpleName}")
+        }
+    }
+
+    /**
+     * 刪除開啟過帳本的紀錄，代表使用者同意建立空的帳本；失敗時記錄下來
+     *
+     * @return 紀錄已經不在時為 `true`
+     */
+    private suspend fun deleteOpenedRecord(): Boolean {
+        val isDeleted = withContext(ioDispatcher) { openedRecord.delete() }
+        if (!isDeleted) logWarning("沒有刪除開啟過帳本的紀錄")
+        return isDeleted
+    }
 
     /**
      * 是不是連續太多次在開啟帳本的途中結束

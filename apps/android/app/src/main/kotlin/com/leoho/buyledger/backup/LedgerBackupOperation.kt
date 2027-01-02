@@ -16,8 +16,9 @@ import java.io.IOException
  * 資料庫只在第一次呼叫時檢查，每次備份都要使用新的物件
  *
  * @property paths 帳本的位置，可以還沒有任何檔案
+ * @property openedRecord 開啟過帳本的紀錄，存在而沒有資料庫檔案時代表帳本不見了
  */
-class LedgerBackupOperation(private val paths: LedgerPaths) {
+class LedgerBackupOperation(private val paths: LedgerPaths, private val openedRecord: File) {
 
     /** 帳本的資料庫檔案 */
     private val databaseFile: File = paths.databaseFile
@@ -55,7 +56,7 @@ class LedgerBackupOperation(private val paths: LedgerPaths) {
      */
     private fun prepareDatabase() {
         if (!databaseFile.exists()) {
-            if (hasLeftovers()) abort(IOException("資料庫檔案不見了"))
+            if (openedRecord.exists() || hasLeftovers()) abort(IOException("資料庫檔案不見了"))
             return
         }
         // SQLite 把空的檔案當成正常的空資料庫，開啟時還會刪除 `-wal`，所以先看大小

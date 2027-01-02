@@ -1422,6 +1422,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
         case DAMAGED
         case OPENING_INTERRUPTED
         case NOT_UPGRADED
+        case MISSING
         case NOT_CREATED
         public final class Companion: KotlinRuntime.KotlinBase {
             public var MAX_INTERRUPTIONS: Swift.Int32 { get }
@@ -1453,6 +1454,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
     public enum LaunchResolution: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
         case RETRY
         case MOVE_ASIDE
+        case START_EMPTY
         public final class Companion: KotlinRuntime.KotlinBase {
             public static var shared: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LaunchResolution.Companion { get }
             public func find(code: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LaunchResolution?

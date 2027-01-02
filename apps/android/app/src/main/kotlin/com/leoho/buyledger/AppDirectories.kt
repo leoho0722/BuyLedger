@@ -38,4 +38,8 @@ data class AppDirectories(val files: File, val noBackup: File) {
     /** 連續幾次在開啟帳本的途中結束；不備份，新裝置上的帳本沒有在那裡中斷過 */
     val launchInterruptionCount: File
         get() = File(noBackup, "launch-interruptions.txt")
+
+    /** 開啟過帳本的紀錄，只看檔案存不存在；不備份，還原到新裝置時才會是第一次使用 */
+    val ledgerOpenedRecord: File
+        get() = File(noBackup, "ledger-opened")
 }

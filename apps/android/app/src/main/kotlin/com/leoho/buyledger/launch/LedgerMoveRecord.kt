@@ -1,11 +1,10 @@
 package com.leoho.buyledger.launch
 
+import com.leoho.buyledger.platform.deleteDurably
 import com.leoho.buyledger.platform.replaceContent
-import com.leoho.buyledger.platform.syncParentDirectory
 import com.leoho.buyledger.shared.data.LaunchFailureReason
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
 
 /**
  * 一次還沒做完的移開
@@ -53,12 +52,7 @@ class LedgerMoveRecord(private val file: File) {
      *
      * @return 紀錄已經不在時為 `true`，包括原本就沒有；刪不掉，或刪除沒有寫進儲存裝置時為 `false`
      */
-    fun delete(): Boolean = try {
-        if (Files.deleteIfExists(file.toPath())) file.syncParentDirectory()
-        true
-    } catch (_: IOException) {
-        false
-    }
+    fun delete(): Boolean = file.deleteDurably()
 
     /** 紀錄的格式 */
     private companion object {
