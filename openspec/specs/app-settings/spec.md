@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the app's persisted preferences (interface language, default order currency, monthly net profit goal, AI summary toggle, provider and model) are read, defaulted, made available at launch, and written. App lock behavior is specified separately in app-lock and is not covered here.
+Defines how the app's persisted preferences (interface language, default order currency, monthly net profit goal, AI summary toggle, provider and model, and the usage data consent) are read, defaulted, made available at launch, and written. App lock behavior is specified separately in app-lock and is not covered here.
 
 ## Requirements
 

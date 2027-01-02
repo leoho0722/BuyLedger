@@ -2,7 +2,7 @@
 
 ## Purpose
 
-定義 iOS App 把 SwiftData V19 的資料匯入共用帳本資料庫的規則：前提檢查、冷備份與它的保留期限、異常處置、以快照為準的完成判定與重跑，以及主要來源標記、單一清空入口與遷移引擎。不涵蓋何時切換與舊 store 的退役 (見 `primary-store-switch`)，也不涵蓋狀態頁與遠端摘要的呈現 (見 `migration-diagnostics`)。
+定義 iOS App 把 SwiftData V19 的資料匯入共用帳本資料庫的規則：前提檢查、冷備份與它的保留期限、異常處置、以快照為準的完成判定與重跑，以及主要來源標記、單一清空入口與遷移引擎。不涵蓋何時切換與舊 store 的退役 (見 `primary-store-switch`)，也不涵蓋狀態頁的呈現 (見 `migration-diagnostics`) 與送出裝置的回報 (見 `telemetry-transparency`)。
 
 ## Requirements
 
