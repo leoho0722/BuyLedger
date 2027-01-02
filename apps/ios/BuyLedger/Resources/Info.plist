@@ -14,7 +14,7 @@
 	<false/>
 	<key>GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED</key>
 	<false/>
-	<!-- 只使用系統與第三方套件的標準加密，而且不在法國上架，不需要上傳出口合規文件 -->
+	<!-- 沒有使用未公開的加密演算法，而且不在法國上架，不需要上傳出口合規文件 -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>
