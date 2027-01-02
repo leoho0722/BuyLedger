@@ -155,6 +155,7 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 | 新的硬規則、gotcha、慣例 (踩到的雷、不可違反的限制) | 對應層級的 `CLAUDE.md` 或 `.claude/rules/` (通用 → root；平台或 shared 模組專屬 → 該目錄；只涉特定子目錄 → 規則檔) |
 | 技術棧、外部服務、API key 或環境設定變動 | 平台 `README.md` 的技術棧／開發環境設定 (含 `Config.example.xcconfig` 等範本檔) |
 | 目錄結構、feature 模組、build / test 指令變動 | 平台 `README.md` 的專案結構／Build & Run；跨平台佈局變動另須 root `README.md` |
+| 外部來源、第三方服務、憑證、公開路由或送出的資料變動 | `docs/SECURITY.md` |
 | 讓既有規則或描述失效的行為改變 | 刪除或改寫過時內容：與現況矛盾的文件比缺文件更糟 |
 
 歸屬依受眾分工：`CLAUDE.md` 收 AI 協作硬規則，`README.md` 收人類開發指南。
