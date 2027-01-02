@@ -28,17 +28,16 @@ extension CampaignReminderFeedback {
     ///
     /// - Parameter feedback: 共用模組的成功提示
     init(_ feedback: SharedPresentation.campaigns.CampaignReminderFeedback) {
-        let change: Change = switch feedback.change {
+        switch feedback.change {
         case .ADDED:
-            .added
+            self.init(sequence: feedback.sequence, change: .added)
 
         case .UPDATED:
-            .updated
+            self.init(sequence: feedback.sequence, change: .updated)
 
         case .REMOVED:
-            .removed
+            self.init(sequence: feedback.sequence, change: .removed)
         }
-        self.init(sequence: feedback.sequence, change: change)
     }
 }
 
@@ -63,6 +62,15 @@ extension CampaignReminderFeedback {
 // MARK: - Computed Properties
 
 extension CampaignReminderFeedback {
+
+    /// 畫面底部短暫顯示的提示
+    var toast: BLToastMessage {
+        BLToastMessage(
+            sequence: sequence,
+            text: message,
+            accessibilityIdentifier: BLAccessibilityID.Campaigns.reminderFeedback
+        )
+    }
 
     /// 提示的文字
     var message: LocalizedStringResource {

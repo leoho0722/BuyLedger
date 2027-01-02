@@ -274,6 +274,15 @@ extension CampaignsCoordinator {
         list.deliverOutputs { receive(.list($0)) }
     }
 
+    /// 提醒的成功提示顯示完了，告知清單的共用 Store
+    ///
+    /// - Parameter sequence: 顯示完的是第幾次提示
+    func reminderFeedbackShown(sequence: Int32) {
+        sendToList(
+            SharedPresentation.campaigns.CampaignListIntent.ReminderFeedbackShown(sequence: sequence)
+        )
+    }
+
     /// 把操作交給詳情的共用 Store；沒有開啟詳情時不動作
     ///
     /// - Parameter intent: 使用者的操作

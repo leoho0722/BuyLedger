@@ -195,8 +195,8 @@ private extension LaunchBlockReasonTests {
     /// - Returns: 補充說明的本地化 key，沒有要補充時為 `nil`
     func expectedHintKey(for reason: LaunchBlockReason) -> String? {
         switch reason {
-        case .newerState, .sharedUnavailable(.notCreated), .sharedUnavailable(.unreadable),
-             .sharedUnavailable(.damaged), .legacyStoreEmpty:
+        case .newerState, .sharedUnavailable(.notCreated), .sharedUnavailable(.damaged),
+             .legacyStoreEmpty:
             nil
 
         case .stateFileUnreadable, .stateFileUnwritable, .insufficientSpace,

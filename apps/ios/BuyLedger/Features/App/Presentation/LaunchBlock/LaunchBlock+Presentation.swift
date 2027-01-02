@@ -43,8 +43,8 @@ extension LaunchBlock {
         case .newerState, .sharedUnavailable(.notCreated), .legacyStoreEmpty:
             nil
 
-        case .sharedUnavailable(.unreadable), .sharedUnavailable(.damaged):
-            // 說明已經寫明檔案都會保留
+        case .sharedUnavailable(.damaged):
+            // 說明已經寫明可以移開，檔案都會保留
             nil
 
         case .stateFileUnreadable, .stateFileUnwritable, .insufficientSpace,

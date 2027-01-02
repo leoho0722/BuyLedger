@@ -92,18 +92,18 @@ extension SharedLedger {
             let result = try await environment.object.ledgerInspector().checkIntegrity()
             if result != .PASSED {
                 AppLogger.persistence.error(
-                    "共用資料庫沒有通過檢查：\(result.description, privacy: .public)"
+                    "共用資料庫的檢查結果不是通過：\(result.description, privacy: .public)"
                 )
             }
-            return switch result {
+            switch result {
             case .PASSED:
-                .intact
+                return .intact
 
             case .DAMAGED:
-                .damaged
+                return .damaged
 
             case .NOT_COMPLETED, .DATABASE_UNAVAILABLE:
-                .notCompleted
+                return .notCompleted
             }
         } catch {
             logFailure(of: "檢查共用資料庫", error)

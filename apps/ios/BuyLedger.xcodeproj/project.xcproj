@@ -162,7 +162,7 @@
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_ENTITLEMENTS": "BuyLedger/Resources/BuyLedger.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "431",
+        "CURRENT_PROJECT_VERSION": "432",
         "DEAD_CODE_STRIPPING": "YES",
         "DEBUG_INFORMATION_FORMAT": "dwarf-with-dsym",
         "DEVELOPMENT_TEAM": "23JEQ2524P",
@@ -229,7 +229,7 @@
       "build-settings": {
         "BUNDLE_LOADER": "$(TEST_HOST)",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "431",
+        "CURRENT_PROJECT_VERSION": "432",
         "DEAD_CODE_STRIPPING": "YES",
         "DEVELOPMENT_TEAM": "23JEQ2524P",
         "GENERATE_INFOPLIST_FILE": "YES",
@@ -264,7 +264,7 @@
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "431",
+        "CURRENT_PROJECT_VERSION": "432",
         "DEAD_CODE_STRIPPING": "YES",
         "DEVELOPMENT_TEAM": "23JEQ2524P",
         "GENERATE_INFOPLIST_FILE": "YES",

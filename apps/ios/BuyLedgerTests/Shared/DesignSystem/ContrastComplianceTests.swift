@@ -54,6 +54,7 @@ struct ContrastComplianceTests {
             ("成功或上升", LKColor.successInk, [LKColor.bgSurface, LKColor.successSubtle, .blSurface]),
             ("錯誤或下降", LKColor.dangerInk, [LKColor.bgSurface, .blSurface]),
             ("警告", LKColor.warningInk, [LKColor.warningSubtle]),
+            ("短暫提示", LKColor.textOnInverse, [LKColor.bgInverse]),
         ]
         let contrast = ColorContrast(appearance: appearance)
 

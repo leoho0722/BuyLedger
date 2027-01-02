@@ -141,7 +141,7 @@ private extension LaunchDecider {
                 return .perform(.checkLedger)
             }
             guard conditions.ledgerIntegrity == .intact else {
-                return blockForUncertainLedger()
+                return blockForUnusableLedger()
             }
             guard status.orderCount == 0 else {
                 return .block(.legacyStoreEmpty(canRestore: status.isFilled))
@@ -325,8 +325,14 @@ private extension LaunchDecider {
     /// 要直接使用的共用資料庫沒有通過檢查：分開說明內容有問題與這次沒有檢查完
     ///
     /// - Returns: 對應原因的阻擋畫面
-    func blockForUncertainLedger() -> LaunchDecision {
-        .block(.sharedUnavailable(conditions.ledgerIntegrity == .damaged ? .damaged : .unreadable))
+    func blockForUnusableLedger() -> LaunchDecision {
+        switch conditions.ledgerIntegrity {
+        case .damaged:
+            .block(.sharedUnavailable(.damaged))
+
+        case .notCompleted, .unchecked, .intact:
+            .block(.sharedUnavailable(.unreadable))
+        }
     }
 
     /// 切換之前發現共用資料庫毀損：還能移開就移開，之後重新匯入
@@ -385,7 +391,7 @@ private extension LaunchDecider {
             return .perform(.checkLedger)
         }
         guard conditions.ledgerIntegrity == .intact else {
-            return blockForUncertainLedger()
+            return blockForUnusableLedger()
         }
         guard status.isFilled else {
             return .block(.sharedUnavailable(.importNotCompleted))

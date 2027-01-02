@@ -65,12 +65,8 @@ private extension CampaignView {
         } detail: {
             detailContent
         }
-        .campaignReminderFeedback(coordinator.reminderFeedback) { feedback in
-            coordinator.sendToList(
-                SharedPresentation.campaigns.CampaignListIntent.ReminderFeedbackShown(
-                    sequence: feedback.sequence
-                )
-            )
+        .blToast(coordinator.reminderFeedback?.toast) { toast in
+            coordinator.reminderFeedbackShown(sequence: toast.sequence)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(BLAccessibilityID.Common.selectedItem(.campaigns))

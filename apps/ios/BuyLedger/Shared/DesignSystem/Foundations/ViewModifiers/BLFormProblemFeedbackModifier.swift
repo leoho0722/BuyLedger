@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
-import Accessibility
 import SwiftUI
 
 /// 表單出現新的原因時捲到那一列，並讓 VoiceOver 朗讀說明
@@ -36,25 +35,10 @@ private struct BLFormProblemFeedbackModifier: ViewModifier {
                         proxy.scrollTo(current.row, anchor: .center)
                     }
                     if current.needsAnnouncement(replacing: previous) {
-                        announce(current.message)
+                        BLScreenReaderAnnouncement(message: current.message).post()
                     }
                 }
         }
-    }
-}
-
-// MARK: - Private Method
-
-private extension BLFormProblemFeedbackModifier {
-
-    /// 讓 VoiceOver 朗讀說明
-    ///
-    /// - Parameter message: 說明文字
-    func announce(_ message: String) {
-        var announcement = AttributedString(message)
-        // 儲存鍵同時恢復可用，預設優先順序的公告可能被它的朗讀打斷
-        announcement.accessibilitySpeechAnnouncementPriority = .high
-        AccessibilityNotification.Announcement(announcement).post()
     }
 }
 
