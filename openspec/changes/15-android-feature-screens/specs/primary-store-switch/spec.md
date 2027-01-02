@@ -2,7 +2,7 @@
 
 ### Requirement: The switch happens only when both stores match
 
-The switch procedure SHALL run only for a legacy store that is waiting for import, before the root screen loads any data and while the preparing screen is shown. Before it starts, the app SHALL run the quick integrity check on an existing shared database; a damaged one SHALL be moved aside and kept so that a new import can fill a new database. When the check does not complete, the app SHALL NOT treat the database as damaged, SHALL NOT move it aside by itself and SHALL NOT start the switch procedure; it SHALL show a blocking screen that offers a retry, which runs the check again, and, when the SwiftData orders can be counted, moving the shared database aside after a confirmation. When the limit of kept copies does not allow that, or the shared database is damaged and has orders while SwiftData has no order or its orders cannot be counted, the app SHALL NOT start the switch procedure and SHALL show the blocking screen defined by "A build from 3.0.0 on never shows the ledger from SwiftData"; for the limit, that screen SHALL state that too many copies are kept, and a retry by the user SHALL move the damaged database aside and switch in the same launch. The app SHALL complete the import if it has not completed and SHALL compare both stores by the dataset checksum, the per-record hashes, the control totals and the read results. When the import cannot start or fails, the app SHALL abort the switch. After every aborted switch the app SHALL show the same blocking screen with the reason. An aborted switch SHALL record a `primarySwitchAborted` issue when the shared database is open; when it is not open, the reason SHALL be shown on the blocking screen and the status screen and sent in the diagnostic summary only.
+The switch procedure SHALL run only for a legacy store that is waiting for import, before the root screen loads any data and while the preparing screen is shown. Before it starts, the app SHALL run the quick integrity check on an existing shared database; a damaged one SHALL be moved aside and kept so that a new import can fill a new database. When the check does not complete, the app SHALL NOT treat the database as damaged, SHALL NOT move it aside by itself and SHALL NOT start the switch procedure; it SHALL show a blocking screen that offers a retry, which runs the check again, and, unless the SwiftData orders cannot be counted, moving the shared database aside after a confirmation. When the limit of kept copies does not allow that, or the shared database is damaged and has orders while SwiftData has no order or its orders cannot be counted, the app SHALL NOT start the switch procedure and SHALL show the blocking screen defined by "A build from 3.0.0 on never shows the ledger from SwiftData"; for the limit, that screen SHALL state that too many copies are kept, and a retry by the user SHALL move the damaged database aside and switch in the same launch. The app SHALL complete the import if it has not completed and SHALL compare both stores by the dataset checksum, the per-record hashes, the control totals and the read results. When the import cannot start or fails, the app SHALL abort the switch. After every aborted switch the app SHALL show the same blocking screen with the reason. An aborted switch SHALL record a `primarySwitchAborted` issue when the shared database is open; when it is not open, the reason SHALL be shown on the blocking screen and the status screen and sent in the diagnostic summary only.
 
 When both stores are equal, the app SHALL copy the cached currency metadata into the shared database unless the shared copy is newer, then write the migration state in one atomic write with the shared database as the primary store, as holding data that has not been landed, with the switch time and with the retirement of the legacy store, whose write-back stop time and data date are the switch time, then record the same switch time, the checksum and the same retirement in one transaction of the migration metadata, and use the shared database as the primary store. No state in which the switch is recorded without the retirement SHALL exist in the migration state file, except on a device without a SwiftData store file, which records no retirement. The switch time SHALL be later than every landing time recorded in the migration state and in the migration metadata, also when the device clock moved backwards. When the migration state can be neither written nor restored to its previous content, the app SHALL show the blocking screen for an unavailable state file, and a retry SHALL continue from the content that the file actually has. When the app launches with a recorded switch whose time is missing from the migration metadata or later than the one there, it SHALL write the recorded time and the recorded retirement to the migration metadata, provided that the shared database has one of the three completion records. When it records a switch and on every launch with a recorded switch, the app SHALL remove the attempt count, the backup name and the stop reason of an unfinished landing.
 
@@ -37,7 +37,7 @@ When SwiftData has no order or its store file does not exist while the shared da
 #### Scenario: The integrity check does not complete
 
 - **GIVEN** a shared database that opens and whose quick integrity check reports an error instead of a result
-- **WHEN** the app launches, either before the switch or with the shared database as the primary store
+- **WHEN** the app launches, before the switch, on a new installation or with the shared database as the primary store
 - **THEN** a blocking screen offers a retry and does not state that the ledger may be incomplete, nothing is moved aside and no switch is recorded, and the retry runs the check again
 
 #### Scenario: A damaged shared database after the retained copies reached their limit
@@ -157,3 +157,65 @@ This requirement applies after an inferred primary store has been inferred again
 - **GIVEN** a device that never held a SwiftData store and whose shared database cannot be opened
 - **WHEN** the user confirms moving the shared database aside
 - **THEN** the app starts with an empty ledger without showing the recovery screen, and the moved-aside directory with its photos is kept
+
+### Requirement: SwiftData is opened only for a pending legacy import
+
+Builds of version 3.0.0 and later SHALL NOT write ledger data to the SwiftData store; the only changes to SwiftData files they SHALL allow are the schema migration that opening the store performs during an import and the move of these files to a recovery directory that the user confirms. The app SHALL decide the launch path before it opens SwiftData, and SHALL open SwiftData at most once per launch. The only exception to that order is the count of the SwiftData orders after the user confirmed continuing although the migration state file cannot be read, as stated in "A launch that cannot read its migration records still has an exit".
+
+On a device that an earlier build switched, that is, one whose migration state records the shared database as the primary store and whose shared database records a time at which both stores were known to be equal, a build without the write-back SHALL record the time the write-back stopped, the retirement of the legacy store and the date up to which the legacy store holds data before the root screen appears. It SHALL do so whenever that record is missing or is older than the recorded switch, the rollback landing or the last time at which both stores were known to be equal, because only a build with the write-back updates that time after the retirement. The recorded retirement SHALL be later than all of these. A device without a SwiftData store file SHALL record no retirement, except that a device whose retirement is already recorded SHALL record it again after a choice on the recovery screen. It SHALL write the three values in one atomic write of the migration state file, SHALL then write the same values in one transaction of the migration metadata of the shared database that also deletes the statistics of the shadow period, and only then SHALL delete the persisted write sequences. When the migration state file cannot be written, the app SHALL show a blocking screen that offers only a retry; when only the migration metadata cannot be written, the app SHALL show the normal interface and SHALL write it at the next launch. The recorded data date SHALL be the write-back stop time when the persisted write intent sequence and the applied sequence are equal, no different result is unresolved and no rollback landing was left unfinished. Otherwise, also when the sequence file is missing, it SHALL be the last time at which both stores were known to be equal, which is the later of the completed import, the last matching comparison or alignment and the compared switch, and the app SHALL record a `legacyStoreBehind` issue with the reason; an issue that is already recorded with the same reason SHALL NOT be recorded again.
+
+When the state file is missing, the app SHALL rebuild it from the migration metadata. On launch without a recorded switch, the app SHALL decide in this order after an unfinished move of the shared database was finished: when a retired legacy store is recorded and no rollback landing was recorded after the retirement, the app SHALL NOT open SwiftData or import, as stated in "A retired legacy store is imported again only at the user's request"; otherwise, when the SwiftData store file does not exist, the device SHALL count as a new installation; otherwise the app SHALL run the switch procedure, which records the retirement of the legacy store together with the switch. On a new installation the app SHALL create the shared database when none exists, SHALL record in it that no legacy data exists, SHALL then record the shared database as the primary store without a retirement, and SHALL NOT open SwiftData, write a cold backup or run an import. When the shared database of such a device already has orders, the app SHALL let the user choose first, as defined by "The switch happens only when both stores match"; when it cannot be created, only a retry SHALL be offered; when it cannot be opened, fails its quick integrity check or cannot complete that check, the blocking screen SHALL offer the actions of "A shared database that cannot be opened blocks the normal interface". The legacy data state reported to the shared presentation layer SHALL be absent, pending import or imported accordingly. The SwiftData schema versions and the read code used by the import SHALL remain until a later change removes SwiftData.
+
+#### Scenario: Writing after the write-back stopped
+
+- **GIVEN** a device whose legacy store is recorded as retired
+- **WHEN** the user creates, edits and removes an order
+- **THEN** no write reaches the SwiftData store, its dataset checksum is the same before and after, and the shared database contains the result
+
+#### Scenario: The legacy store is retired when the write-back stops
+
+- **GIVEN** a device that switched under an earlier build
+- **WHEN** the first build without the write-back launches
+- **THEN** before the root screen appears, the migration state file and the migration metadata both record the write-back stop time, the retirement time and the data date
+
+#### Scenario: The retirement cannot be recorded
+
+- **GIVEN** a device that switched under an earlier build and whose migration state file cannot be written
+- **WHEN** the first build without the write-back launches, writing becomes possible, and the user retries
+- **THEN** the launch shows a blocking screen that offers only a retry and changes no record, and the retry records the retirement and shows the order list
+
+#### Scenario: The write-back was behind when it stopped
+
+- **GIVEN** a switched device whose persisted write intent sequence and applied sequence differ and whose last matching comparison was on 2027-02-27
+- **WHEN** the first build without the write-back launches on 2027-03-01
+- **THEN** the legacy store is recorded as retired and its data date is 2027-02-27
+
+#### Scenario: An outdated retirement is recorded again
+
+- **GIVEN** a device that was retired, ran a build with the write-back again after a new switch, and then launches a build without the write-back
+- **WHEN** the app launches
+- **THEN** the retirement time and the data date are recorded again and are later than the recorded switch
+
+#### Scenario: Upgrading again after a build that writes back
+
+- **GIVEN** a retired device on which a build with the write-back ran 40 days later, aligned both stores, wrote an alignment backup and recorded order B0001
+- **WHEN** a build without the write-back launches
+- **THEN** the write-back stop time, the retirement time and the data date are recorded again, order B0001 is in the order list, and the alignment backup still exists
+
+#### Scenario: A lost state file keeps the retirement
+
+- **GIVEN** a retired device whose migration state file has been deleted
+- **WHEN** the app launches
+- **THEN** the state file is rebuilt from the migration metadata, the legacy store counts as retired, and no import runs
+
+#### Scenario: A new installation
+
+- **GIVEN** no SwiftData store file, no recorded switch and no recorded retirement
+- **WHEN** the app launches for the first time
+- **THEN** no SwiftData store file and no cold backup directory are created, no import runs, the shared database is the primary store, no retirement is recorded, and the legacy data state is absent
+
+#### Scenario: A device restored from a backup made before the switch
+
+- **GIVEN** a V19 SwiftData store file with orders and photos, no recorded switch and no recorded retirement
+- **WHEN** a 3.0.0 build launches
+- **THEN** the import and the switch complete before the root screen appears, the order count and photo count in the shared database equal those in the SwiftData store, and the legacy store is recorded as retired
