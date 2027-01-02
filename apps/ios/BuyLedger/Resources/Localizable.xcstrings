@@ -3555,6 +3555,22 @@
         }
       }
     },
+    "launch.block.label.ledgerNotCreated" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to Create the Ledger"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法建立帳本"
+          }
+        }
+      }
+    },
     "launch.block.label.ledgerNotOpened" : {
       "localizations" : {
         "en" : {
@@ -3711,6 +3727,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "另一份資料的訂單"
+          }
+        }
+      }
+    },
+    "launch.block.message.actionUnfinished" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That didn't finish. Make sure there is enough storage space, then try again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛才的操作沒有完成。請確認儲存空間足夠，再試一次。"
           }
         }
       }
@@ -3983,6 +4015,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這台裝置上找不到先前使用的帳本，所以 App 先不建立新的帳本。你可以從空白帳本開始。"
+          }
+        }
+      }
+    },
+    "launch.block.message.ledgerNotCreated" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The new ledger hasn't been created yet. Make sure there is enough storage space, then try again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有建立新的帳本。請確認儲存空間足夠，再試一次。"
           }
         }
       }
@@ -4275,6 +4323,38 @@
         }
       }
     },
+    "launch.block.message.moveUnfinished" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app hasn't switched to a new ledger yet. It will finish the next time it opens. Make sure there is enough storage space, then try again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有改用新的帳本，下次開啟 App 會接著處理。請確認儲存空間足夠，再試一次。"
+          }
+        }
+      }
+    },
+    "launch.block.message.moveUnfinishedRetry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app hasn't switched to a new ledger yet. It will finish the next time it opens. To keep using the original ledger, tap Retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有改用新的帳本，下次開啟 App 會接著處理。要繼續使用原本的帳本，請按「重試」。"
+          }
+        }
+      }
+    },
     "launch.block.message.newerSchemaHint" : {
       "localizations" : {
         "en" : {
@@ -4335,6 +4415,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料仍保留在這台裝置上。重試會再開啟一次帳本。如果一直中斷，可以改用新的帳本。原本的檔案和照片會留在這台裝置上，不會刪除。"
+          }
+        }
+      }
+    },
+    "launch.block.message.originalFilesKept" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The original files and photos stay on this device and aren't deleted."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原本的檔案和照片會留在這台裝置上，不會刪除。"
           }
         }
       }

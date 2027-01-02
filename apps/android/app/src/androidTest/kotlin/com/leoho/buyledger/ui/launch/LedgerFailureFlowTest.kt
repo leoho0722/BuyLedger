@@ -180,7 +180,7 @@ class LedgerFailureFlowTest {
         startProcess()
         val screen = launch()
         screen.waitForText(R.string.launch_block_label_ledger_not_opened)
-        val message = screen.string(R.string.ledger_failure_resolution_failed)
+        val message = screen.string(R.string.launch_block_message_action_unfinished)
         val isShownBeforeRetrying = screen.isShown(message)
 
         // When
@@ -355,12 +355,12 @@ class LedgerFailureFlowTest {
         assertTrue(movedAsideDirectory.mkdirs() && movedAsideDirectory.setWritable(false), "測試沒有擋下移開")
         startProcess()
         val screen = launch()
-        val unfinishedMessage = screen.string(R.string.ledger_failure_move_unfinished_retry)
+        val unfinishedMessage = screen.string(R.string.launch_block_message_move_unfinished_retry)
         screen.waitForText(unfinishedMessage)
 
         // When
         screen.scrollAndClick(screen.string(R.string.common_action_button_retry))
-        screen.waitForText(R.string.ledger_failure_resolution_failed)
+        screen.waitForText(R.string.launch_block_message_action_unfinished)
 
         // Then
         assertFalse(screen.isShown(unfinishedMessage), "取消移開之後仍說明會接著移開")

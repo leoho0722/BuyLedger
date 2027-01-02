@@ -71,7 +71,7 @@ fun LedgerFailureScreen(
             when (checkNotNull(LaunchResolution.find(option.code))) {
                 // 這兩種還要再確認一次才執行
                 LaunchResolution.MOVE_ASIDE -> Section(R.string.launch_block_button_confirm_move_aside) {
-                    SectionMessage(R.string.ledger_failure_move_message)
+                    SectionMessage(R.string.launch_block_message_original_files_kept)
                     EmptyLedgerAction(
                         labelId = R.string.launch_block_button_move_aside,
                         phase = phase,
@@ -168,7 +168,7 @@ private fun FailureHeader(reason: LaunchFailureReason) {
             R.string.launch_block_label_newer_version_required to R.string.launch_block_message_newer_state
 
         LaunchFailureReason.NOT_CREATED ->
-            R.string.ledger_failure_not_created_title to R.string.ledger_failure_not_created
+            R.string.launch_block_label_ledger_not_created to R.string.launch_block_message_ledger_not_created
     }
     Column(verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing8)) {
         Text(
@@ -227,9 +227,9 @@ private fun EmptyLedgerAction(
 private fun unfinishedMessage(phase: LaunchPhase.NeedsResolution, failure: LaunchFailure): Int {
     val canRetry = phase.details.resolutions.any { it.code == LaunchResolution.RETRY.code }
     return when {
-        !failure.hasUnfinishedMove -> R.string.ledger_failure_resolution_failed
-        canRetry -> R.string.ledger_failure_move_unfinished_retry
-        else -> R.string.ledger_failure_move_unfinished
+        !failure.hasUnfinishedMove -> R.string.launch_block_message_action_unfinished
+        canRetry -> R.string.launch_block_message_move_unfinished_retry
+        else -> R.string.launch_block_message_move_unfinished
     }
 }
 
