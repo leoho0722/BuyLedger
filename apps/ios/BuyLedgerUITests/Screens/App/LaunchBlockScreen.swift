@@ -47,6 +47,20 @@ extension LaunchBlockScreen {
             }
         }
 
+        /// 確認視窗的標題
+        var confirmationTitle: String {
+            switch self {
+            case .moveAside:
+                return "要改用新的帳本嗎？"
+
+            case .startEmpty:
+                return "以空白帳本開始"
+
+            case .importRetired:
+                return "從舊資料重新匯入"
+            }
+        }
+
         /// 確認視窗的執行鍵
         var confirmationLabel: String {
             switch self {
@@ -79,7 +93,7 @@ extension LaunchBlockScreen {
 
 extension LaunchBlockScreen {
 
-    /// 按下一個動作，確認視窗的說明符合預期後按執行鍵
+    /// 按下一個動作，確認視窗的標題與說明符合預期後按執行鍵
     ///
     /// - Parameters:
     ///   - action: 要執行的動作
@@ -94,6 +108,7 @@ extension LaunchBlockScreen {
         line: UInt = #line
     ) throws(UITestError) {
         try app.buttons[action.identifier].tapAfterWaiting(in: app, file: file, line: line)
+        try app.assertAlertMessage(contains: action.confirmationTitle, file: file, line: line)
         try app.assertAlertMessage(contains: message, file: file, line: line)
         try app.tapAlertButton(label: action.confirmationLabel, file: file, line: line)
     }

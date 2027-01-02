@@ -3672,13 +3672,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The other copy's files and photos are renamed and kept, not deleted. The app then imports your current data, which has no orders."
+            "value" : "The other copy's files and photos stay on this device and aren't deleted. But its orders won't appear, and you can't bring them back in the app. The app then imports your current data, which has no orders."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "另一份資料的檔案和照片會改名保留，不會刪除。接著會匯入目前的資料，裡面沒有訂單。"
+            "value" : "另一份資料的檔案和照片會留在這台裝置上，不會刪除。但裡面的訂單不會出現，也不能在 App 裡搬回來。接著會匯入目前的資料，裡面沒有訂單。"
           }
         }
       }
@@ -3720,13 +3720,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The original files and photos stay on this device and aren't deleted. But newer orders in this ledger may not appear, and you can't bring them back in the app. You can then start with an empty ledger or import the older data again."
+            "value" : "The original files and photos stay on this device and aren't deleted. You can then start with an empty ledger or import the older data again. Orders that aren't in the older data won't appear, and you can't bring them back in the app."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原本的檔案和照片會留在這台裝置上，不會刪除。但這份帳本裡較新的訂單可能不會出現，也不能在 App 裡搬回來。接著可以選擇以空白帳本開始，或從舊資料重新匯入。"
+            "value" : "原本的檔案和照片會留在這台裝置上，不會刪除。接著可以選擇以空白帳本開始，或從舊資料重新匯入。舊資料裡沒有的訂單不會出現，也不能在 App 裡搬回來。"
           }
         }
       }
@@ -3752,13 +3752,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The original files and photos stay on this device and aren't deleted. But newer orders in this ledger may not appear, and you can't bring them back in the app. The app then imports the older data on this device."
+            "value" : "The original files and photos stay on this device and aren't deleted. The app then imports the older data on this device. Orders that aren't in the older data won't appear, and you can't bring them back in the app."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原本的檔案和照片會留在這台裝置上，不會刪除。但這份帳本裡較新的訂單可能不會出現，也不能在 App 裡搬回來。接著會匯入這台裝置上的舊資料。"
+            "value" : "原本的檔案和照片會留在這台裝置上，不會刪除。接著會匯入這台裝置上的舊資料。舊資料裡沒有的訂單不會出現，也不能在 App 裡搬回來。"
           }
         }
       }
@@ -3992,13 +3992,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app hasn't finished keeping the original ledger. Make sure there is enough storage space, then retry."
+            "value" : "The app hasn't finished setting up the new ledger. Make sure there is enough storage space, then retry."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 還沒把原本的帳本保留好。請確認儲存空間足夠，再重試。"
+            "value" : "App 還沒準備好新的帳本。請確認儲存空間足夠，再重試。"
           }
         }
       }
@@ -4136,13 +4136,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If it still won't open after you retry, you can use a new ledger. The original files and photos stay on this device and aren't deleted."
+            "value" : "If retrying doesn't help, you can use a new ledger. The original files and photos stay on this device and aren't deleted."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果重試後還是打不開，可以改用新的帳本。原本的檔案和照片會留在這台裝置上，不會刪除。"
+            "value" : "如果重試後仍無法使用，可以改用新的帳本。原本的檔案和照片會留在這台裝置上，不會刪除。"
+          }
+        }
+      }
+    },
+    "launch.block.message.newerSchemaHint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you can't install the newer version, you can use a new ledger. The original files and photos stay on this device and aren't deleted."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果無法安裝較新的版本，可以改用新的帳本。原本的檔案和照片會留在這台裝置上，不會刪除。"
           }
         }
       }

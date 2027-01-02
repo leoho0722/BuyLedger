@@ -327,6 +327,13 @@ extension LaunchBlockTests {
                 messageKey: "launch.block.message.confirmMoveAsideThenImport"
             ),
             Self(
+                testDescription: "開啟時一直中斷而且讀不到 SwiftData 的筆數，移開之後匯入",
+                resolution: .moveSharedLedgerAside,
+                reason: .openingInterrupted(canMoveAside: true),
+                legacyStore: .pending(orderCount: nil),
+                messageKey: "launch.block.message.confirmMoveAsideThenImport"
+            ),
+            Self(
                 testDescription: "SwiftData 沒有訂單，移開之後是空白的帳本",
                 resolution: .moveSharedLedgerAside,
                 reason: .openingInterrupted(canMoveAside: true),

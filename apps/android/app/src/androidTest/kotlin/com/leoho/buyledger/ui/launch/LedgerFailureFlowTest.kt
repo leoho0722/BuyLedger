@@ -539,6 +539,7 @@ class LedgerFailureFlowTest {
      */
     private fun ScreenDriver.confirmMove() {
         scrollAndClick(string(R.string.launch_block_button_move_aside))
+        waitForText(R.string.launch_block_label_confirm_move_aside)
         waitForText(R.string.launch_block_message_confirm_move_aside_then_empty)
         click(string(R.string.launch_block_button_confirm_move_aside))
     }

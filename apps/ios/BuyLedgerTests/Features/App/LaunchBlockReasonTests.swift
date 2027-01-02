@@ -203,6 +203,9 @@ private extension LaunchBlockReasonTests {
              .retirementNotRecorded, .moveAsideUnfinished:
             "launch.block.message.filesKept"
 
+        case .sharedUnavailable(.newerSchema):
+            "launch.block.message.newerSchemaHint"
+
         case .sharedUnavailable:
             "launch.block.message.moveAsideKeepsFiles"
 

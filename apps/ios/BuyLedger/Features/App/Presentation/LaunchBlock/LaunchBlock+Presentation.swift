@@ -51,6 +51,10 @@ extension LaunchBlock {
              .retirementNotRecorded, .moveAsideUnfinished:
             "launch.block.message.filesKept"
 
+        case .sharedUnavailable(.newerSchema):
+            // 同一個版本重試不會成功，不提重試
+            "launch.block.message.newerSchemaHint"
+
         case .sharedUnavailable:
             "launch.block.message.moveAsideKeepsFiles"
 
