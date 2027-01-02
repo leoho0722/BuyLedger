@@ -82,7 +82,7 @@ paths:
 - **任一時刻只呈現一層 modal**：同一個分頁的 sheet 併進 Coordinator 的單一 `sheet`；確認框與通知留在共用 Store 的狀態，由呈現計畫決定這一刻顯示哪一個。
     - 前一張 sheet 還在畫面上時，後來的 sheet 先放進等待的要求，等 `.sheet(item:onDismiss:)` 回報關閉動畫結束才呈現 (`OrdersCoordinator.sheetDidDismiss()`)；確認框與通知同樣等 sheet 完全離開。
         - 切到其他分頁或鎖定時 sheet 不會回報關閉動畫結束：離開分頁時清掉關閉中的標記 (`tabDeselected()`)，畫面重新出現時也要清 (`screenAppeared()`)，否則之後的 sheet、確認框與通知都不會出現，其他分頁也等不到可以顯示寫入失敗通知的時候。
-    - 時序判斷各只有一處：訂單是 `OrdersCoordinator` 與 `OrdersAlertPlan`，開團是 `CampaignAlertPlan`，主檔管理是 `LookupPresentationHost`；先後與等待的條件見各型別的 doc comment。清單與詳情的畫面都不自己呈現，表單自身的捨棄確認保留在表單內。
+    - 時序判斷各只有一處：訂單是 `OrdersCoordinator` 與 `OrdersAlertPlan`，開團是 `CampaignAlertPlan`，主檔管理是 `LookupPresentationHost`；先後與等待的條件見各型別的 doc comment。短暫的成功提示由 Coordinator 依同一份計畫決定何時顯示 (參考 `CampaignsCoordinator.reminderFeedback`)，畫面以 `blToast(_:onShown:)` 呈現，不各自寫計時與朗讀。清單與詳情的畫面都不自己呈現，表單自身的捨棄確認保留在表單內。
     - 延後顯示的寫入失敗通知由根畫面的 `LateFailureNoticeModifier` 呈現，只在使用中的視窗、沒有其他呈現之後才出現。
         - 共用 Store 的 `ViewState.isPresentingModal` 只回報這個畫面自己的 sheet、alert 與確認框，推入的頁面與選單不算；sheet 由別的畫面呈現時回傳 `false`，由呈現它的 Coordinator 回報 (AI 摘要由 `OrdersCoordinator` 回報)。漏報時，寫入失敗通知會在其他呈現之中送出，被系統丟棄後不再顯示。
     - 往下滑關閉 sheet 時，綁定的 setter 請它的 Store 關閉 (`dismissSheet()`)，由輸出移除，不直接設為 `nil`：直接移除會漏掉 Store 關閉時要做的事，例如刪除不會存檔的照片。

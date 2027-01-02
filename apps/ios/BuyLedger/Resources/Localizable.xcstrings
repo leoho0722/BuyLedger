@@ -1133,6 +1133,54 @@
         }
       }
     },
+    "campaigns.reminder.message.added" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order reminder added to Calendar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已將訂購提醒加入行事曆。"
+          }
+        }
+      }
+    },
+    "campaigns.reminder.message.removed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order reminder removed from Calendar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已從行事曆移除訂購提醒。"
+          }
+        }
+      }
+    },
+    "campaigns.reminder.message.updated" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order reminder updated in Calendar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已更新行事曆上的訂購提醒。"
+          }
+        }
+      }
+    },
     "common.action.action.search" : {
       "localizations" : {
         "en" : {
@@ -3251,6 +3299,22 @@
         }
       }
     },
+    "launch.block.button.confirmMoveAside" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a New Ledger"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用新的帳本"
+          }
+        }
+      }
+    },
     "launch.block.button.continueEmpty" : {
       "localizations" : {
         "en" : {
@@ -3320,13 +3384,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set the Current Ledger Aside"
+            "value" : "Stop Using This Ledger and Use a New One"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移開目前的帳本"
+            "value" : "不再使用這份帳本，改用新的帳本"
           }
         }
       }
@@ -3379,6 +3443,22 @@
         }
       }
     },
+    "launch.block.label.confirmMoveAside" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a New Ledger?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要改用新的帳本嗎？"
+          }
+        }
+      }
+    },
     "launch.block.label.currentOrders" : {
       "localizations" : {
         "en" : {
@@ -3423,6 +3503,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存空間不足"
+          }
+        }
+      }
+    },
+    "launch.block.label.ledgerNeedsAttention" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Ledger Needs Your Attention"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帳本需要你處理"
+          }
+        }
+      }
+    },
+    "launch.block.label.ledgerNotOpened" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Ledger Couldn't Be Opened This Time"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這次沒能開啟帳本"
           }
         }
       }
@@ -3560,13 +3672,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The other copy's files and photos are renamed and kept, not deleted. The app then imports your current data, which has no orders."
+            "value" : "The other copy's files and photos stay on this device and aren't deleted. But its orders won't appear, and you can't bring them back in the app. The app then imports your current data, which has no orders."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "另一份資料的檔案和照片會改名保留，不會刪除。接著會匯入目前的資料，裡面沒有訂單。"
+            "value" : "另一份資料的檔案和照片會留在這台裝置上，不會刪除。但裡面的訂單不會出現，也不能在 App 裡搬回來。接著會匯入目前的資料，裡面沒有訂單。"
           }
         }
       }
@@ -3576,13 +3688,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The older data only goes up to %@ and doesn't include later changes. The app backs it up before importing it. The ledger and photos that were set aside are kept, not deleted."
+            "value" : "The older data only goes up to %@ and doesn't include later changes. The app backs it up before importing it. The original ledger and photos are kept, not deleted."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "舊資料只到 %@為止，之後的變更不包含在內。App 會先備份舊資料再匯入。先前移開的帳本和照片都會保留，不會刪除。"
+            "value" : "舊資料只到 %@為止，之後的變更不包含在內。App 會先備份舊資料再匯入。原本的帳本和照片都會保留，不會刪除。"
           }
         }
       }
@@ -3608,13 +3720,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The ledger's files and photos are renamed and kept, not deleted. You can then start with an empty ledger or import the older data again."
+            "value" : "The original files and photos stay on this device and aren't deleted. You can then start with an empty ledger or import the older data again. Orders that aren't in the older data won't appear, and you can't bring them back in the app."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "帳本的檔案和照片會改名保留，不會刪除。接著可以選擇以空白帳本開始，或從舊資料重新匯入。"
+            "value" : "原本的檔案和照片會留在這台裝置上，不會刪除。接著可以選擇以空白帳本開始，或從舊資料重新匯入。舊資料裡沒有的訂單不會出現，也不能在 App 裡搬回來。"
           }
         }
       }
@@ -3624,13 +3736,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The ledger's files and photos are renamed and kept, not deleted. You can then start with an empty ledger."
+            "value" : "The original files and photos stay on this device and aren't deleted. But your original orders won't appear in the new ledger, and you can't bring them back in the app."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "帳本的檔案和照片會改名保留，不會刪除。接著可以用空白帳本開始。"
+            "value" : "原本的檔案和照片會留在這台裝置上，不會刪除。但原本的訂單不會出現在新的帳本裡，也不能在 App 裡搬回來。"
           }
         }
       }
@@ -3640,13 +3752,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The ledger's files and photos are renamed and kept, not deleted. The app then imports the older data on this device, which may not be up to date."
+            "value" : "The original files and photos stay on this device and aren't deleted. The app then imports the older data on this device. Orders that aren't in the older data won't appear, and you can't bring them back in the app."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "帳本的檔案和照片會改名保留，不會刪除。接著會匯入這台裝置上的舊資料，舊資料可能不是最新的。"
+            "value" : "原本的檔案和照片會留在這台裝置上，不會刪除。接著會匯入這台裝置上的舊資料。舊資料裡沒有的訂單不會出現，也不能在 App 裡搬回來。"
           }
         }
       }
@@ -3704,13 +3816,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The ledger starts empty, and the older data isn't imported. The data already on this device and the files that were set aside are kept, not deleted."
+            "value" : "The ledger starts empty, and the older data isn't imported. The data already on this device and the original ledger are kept, not deleted."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "帳本會從空白開始，不會匯入舊資料。這台裝置上現有的資料和先前移開的檔案都會保留，不會刪除。"
+            "value" : "帳本會從空白開始，不會匯入舊資料。這台裝置上現有的資料和原本的帳本都會保留，不會刪除。"
           }
         }
       }
@@ -3880,13 +3992,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app hasn't finished setting the ledger aside. Make sure there is enough storage space, then retry."
+            "value" : "The app hasn't finished setting up the new ledger. Make sure there is enough storage space, then retry."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 還沒把帳本移開保留。請確認儲存空間足夠，再重試。"
+            "value" : "App 還沒準備好新的帳本。請確認儲存空間足夠，再重試。"
           }
         }
       }
@@ -4024,13 +4136,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If retrying doesn't help, you can set the current ledger aside. The original files and photos stay on this device."
+            "value" : "If retrying doesn't help, you can use a new ledger. The original files and photos stay on this device and aren't deleted."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果重試後仍無法使用，可以移開目前的帳本。原本的檔案和照片都會保留在這台裝置上。"
+            "value" : "如果重試後仍無法使用，可以改用新的帳本。原本的檔案和照片會留在這台裝置上，不會刪除。"
+          }
+        }
+      }
+    },
+    "launch.block.message.newerSchemaHint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you can't install the newer version, you can use a new ledger. The original files and photos stay on this device and aren't deleted."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果無法安裝較新的版本，可以改用新的帳本。原本的檔案和照片會留在這台裝置上，不會刪除。"
           }
         }
       }
@@ -4072,13 +4200,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your data is still on this device. Retrying opens the ledger once more. If the app keeps getting interrupted, you can set the current ledger aside. The original files and photos are kept."
+            "value" : "Your data is still on this device. Retrying opens the ledger once more. If the app keeps getting interrupted, you can use a new ledger. The original files and photos stay on this device and aren't deleted."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "資料仍保留在這台裝置上。重試會再開啟一次帳本。如果一直中斷，可以移開目前的帳本，原本的檔案和照片都會保留。"
+            "value" : "資料仍保留在這台裝置上。重試會再開啟一次帳本。如果一直中斷，可以改用新的帳本。原本的檔案和照片會留在這台裝置上，不會刪除。"
           }
         }
       }
@@ -4104,13 +4232,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There is no older data on this device to import. The ledger and photos that were set aside are kept."
+            "value" : "There is no older data on this device to import. The original ledger and photos are kept."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這台裝置上沒有可以匯入的舊資料。先前移開的帳本和照片都會保留。"
+            "value" : "這台裝置上沒有可以匯入的舊資料。原本的帳本和照片都會保留。"
           }
         }
       }
@@ -4120,13 +4248,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The older data only goes up to %@ and doesn't include later changes. The ledger and photos that were set aside are kept."
+            "value" : "The older data only goes up to %@ and doesn't include later changes. The original ledger and photos are kept."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "舊資料只到 %@為止，之後的變更不包含在內。先前移開的帳本和照片都會保留。"
+            "value" : "舊資料只到 %@為止，之後的變更不包含在內。原本的帳本和照片都會保留。"
           }
         }
       }
@@ -4136,13 +4264,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The ledger that holds your latest data is damaged."
+            "value" : "Some of the ledger's contents may be incomplete, so the app hasn't opened it. All existing files stay on this device. You can retry, or use a new ledger."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "存放最新資料的帳本已經毀損。"
+            "value" : "帳本的部分內容可能不完整，所以 App 先不開啟它。現有的檔案都會保留在這台裝置上。你可以重試，或改用新的帳本。"
           }
         }
       }
@@ -4232,13 +4360,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The ledger that holds your latest data can't be read."
+            "value" : "Your ledger and photo files are still on this device. Retry, or reopen the app. If it still won't open, free up some storage space and try again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法讀取存放最新資料的帳本。"
+            "value" : "帳本和照片的檔案都還在這台裝置上。請重試，或重新開啟 App。如果還是打不開，請先清出一些儲存空間再試。"
           }
         }
       }
@@ -10124,13 +10252,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ledgers Set Aside"
+            "value" : "Previous Ledgers Kept"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移開保留的帳本"
+            "value" : "保留的舊帳本"
           }
         }
       }
@@ -10140,13 +10268,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set Aside"
+            "value" : "Kept Since"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移開時間"
+            "value" : "開始保留"
           }
         }
       }

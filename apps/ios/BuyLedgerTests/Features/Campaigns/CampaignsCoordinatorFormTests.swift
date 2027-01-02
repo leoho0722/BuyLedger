@@ -128,6 +128,67 @@ struct CampaignsCoordinatorFormTests {
         #expect(coordinator.isPresentingModal)
     }
 
+    // spectra-scenario: campaign-calendar-reminder / The confirmation waits for the form and the dialogs
+    /// 驗證提醒的成功提示等表單的關閉動畫結束才出現，而且不算佔用畫面
+    @Test("提醒的成功提示等表單的關閉動畫結束才出現")
+    func reminderFeedback_表單開著時提醒已改好_動畫結束後才出現() throws {
+        // Given
+        let feedback = CampaignReminderFeedback(sequence: 1, change: .added)
+        stores.campaignList.initialViewState = .makeSample(reminderFeedback: feedback)
+        let coordinator = makeCoordinator()
+        coordinator.showForm(for: nil)
+        let handle = try #require(stores.campaignEditForm.stores.first).handle
+
+        // When
+        let feedbackWhilePresented = coordinator.reminderFeedback
+        coordinator.receive(.form(.saved, from: handle.id))
+        let feedbackWhileClosing = coordinator.reminderFeedback
+        coordinator.sheetDidDismiss()
+
+        // Then
+        #expect(feedbackWhilePresented == nil)
+        #expect(feedbackWhileClosing == nil)
+        #expect(coordinator.reminderFeedback == feedback)
+        #expect(!coordinator.isPresentingModal)
+    }
+
+    /// 驗證有通知要使用者關閉時，提醒的成功提示先不顯示
+    @Test("有通知時不顯示提醒的成功提示")
+    func reminderFeedback_同時有通知_等通知關閉() {
+        // Given
+        stores.campaignList.initialViewState = .makeSample(
+            notice: .autoCloseFailed,
+            reminderFeedback: CampaignReminderFeedback(sequence: 1, change: .removed)
+        )
+
+        // When
+        let coordinator = makeCoordinator()
+
+        // Then
+        #expect(coordinator.alertPlan.listNotice == .autoCloseFailed)
+        #expect(coordinator.reminderFeedback == nil)
+    }
+
+    // spectra-scenario: campaign-calendar-reminder / A confirmation that is no longer true is withdrawn
+    /// 驗證詳情寫入中先不顯示提醒的成功提示，可能正在刪除這個開團
+    @Test("詳情寫入中不顯示提醒的成功提示")
+    func reminderFeedback_詳情寫入中_先不顯示() {
+        // Given
+        stores.campaignList.initialViewState = .makeSample(
+            reminderFeedback: CampaignReminderFeedback(sequence: 1, change: .added)
+        )
+        stores.campaignDetail.initialViewState = .makeSample(isWriting: true)
+        let coordinator = makeCoordinator()
+        let feedbackOnList = coordinator.reminderFeedback
+
+        // When
+        coordinator.showDetail(of: "C1")
+
+        // Then
+        #expect(feedbackOnList != nil)
+        #expect(coordinator.reminderFeedback == nil)
+    }
+
     /// 驗證離開畫面而沒收到關閉動畫結束時，回來之後補上
     @Test("沒收到關閉動畫結束時，回到畫面後補上")
     func screenAppeared_沒收到關閉動畫結束_不再佔用畫面() throws {

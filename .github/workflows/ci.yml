@@ -365,6 +365,7 @@ jobs:
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotSettingsAIModelTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotSharedTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotTelemetryConsentTests" \
+            --extra-args "-skip-testing:BuyLedgerTests/SnapshotToastTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotToolsTests" \
             --extra-args "-skip-testing:BuyLedgerTests/AISummaryStorePerformanceTests" \
             --extra-args "-skip-testing:BuyLedgerTests/QuoteTypingPerformanceTests" \

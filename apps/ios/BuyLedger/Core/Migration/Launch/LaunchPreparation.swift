@@ -228,7 +228,7 @@ private extension LaunchPreparation {
             }
 
         case .checkLedger:
-            conditions.ledgerIntegrity = await ledger.isIntact() ? .intact : .damaged
+            conditions.ledgerIntegrity = await ledger.checkIntegrity()
 
         case .countLegacyOrders:
             conditions.legacyOrders = await legacyOrderCount().map { .counted($0) } ?? .unreadable

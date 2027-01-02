@@ -30,6 +30,9 @@ struct CampaignListViewState: SharedViewState, Sendable {
 
     /// 要告知使用者的事；沒有時為 `nil`
     let notice: CampaignNotice?
+
+    /// 還沒顯示完的提醒成功提示；沒有時為 `nil`
+    let reminderFeedback: CampaignReminderFeedback?
 }
 
 // MARK: - Init
@@ -55,7 +58,8 @@ extension CampaignListViewState {
             statusFilter: state.statusFilter.map { CampaignStatus($0) },
             grouping: CampaignGrouping(state.grouping),
             deletionCandidateName: state.deletionCandidate?.name,
-            notice: state.notice.map { CampaignNotice($0) }
+            notice: state.notice.map { CampaignNotice($0) },
+            reminderFeedback: state.reminderFeedback.map { CampaignReminderFeedback($0) }
         )
     }
 }
@@ -168,6 +172,7 @@ extension CampaignListViewState {
     ///   - grouping: 日期分組的單位
     ///   - deletionCandidateName: 等待確認刪除的開團名稱
     ///   - notice: 要告知使用者的事
+    ///   - reminderFeedback: 提醒的成功提示
     /// - Returns: 固定內容
     static func makeSample(
         content: Content = .empty,
@@ -175,7 +180,8 @@ extension CampaignListViewState {
         statusFilter: CampaignStatus? = nil,
         grouping: CampaignGrouping = .day,
         deletionCandidateName: String? = nil,
-        notice: CampaignNotice? = nil
+        notice: CampaignNotice? = nil,
+        reminderFeedback: CampaignReminderFeedback? = nil
     ) -> CampaignListViewState {
         CampaignListViewState(
             content: content,
@@ -183,7 +189,8 @@ extension CampaignListViewState {
             statusFilter: statusFilter,
             grouping: grouping,
             deletionCandidateName: deletionCandidateName,
-            notice: notice
+            notice: notice,
+            reminderFeedback: reminderFeedback
         )
     }
 

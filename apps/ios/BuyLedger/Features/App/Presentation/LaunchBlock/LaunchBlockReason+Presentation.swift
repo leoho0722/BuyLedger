@@ -36,6 +36,12 @@ extension LaunchBlockReason {
         case .newerState, .sharedUnavailable(.newerSchema):
             "launch.block.label.newerVersionRequired"
 
+        case .sharedUnavailable(.unreadable):
+            "launch.block.label.ledgerNotOpened"
+
+        case .sharedUnavailable(.damaged):
+            "launch.block.label.ledgerNeedsAttention"
+
         case .stateFileUnreadable, .stateFileUnwritable, .sharedUnavailable,
              .retirementNotRecorded:
             "common.general.label.unableOpenData"

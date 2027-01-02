@@ -45,7 +45,7 @@ struct CampaignView: View {
 
 private extension CampaignView {
 
-    /// 呈現列表與詳情；表單 sheet 掛在容器，確認框與通知只掛在目前最上層的畫面
+    /// 呈現列表與詳情；表單 sheet 與提醒的成功提示掛在容器，確認框與通知只掛在目前最上層的畫面
     ///
     /// - Parameter host: 清單共用 Store 的宿主
     /// - Returns: 分欄畫面
@@ -63,6 +63,9 @@ private extension CampaignView {
             )
         } detail: {
             detailContent
+        }
+        .blToast(coordinator.reminderFeedback?.toast) { toast in
+            coordinator.reminderFeedbackShown(sequence: toast.sequence)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(BLAccessibilityID.Common.selectedItem(.campaigns))

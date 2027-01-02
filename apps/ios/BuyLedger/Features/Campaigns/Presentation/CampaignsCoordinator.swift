@@ -164,6 +164,17 @@ extension CampaignsCoordinator {
             detail: detailHandle?.host.viewState
         )
     }
+
+    /// 這一刻要顯示的提醒成功提示；表單還沒完全離開，或有確認框與通知時為 `nil`，等它們關閉後再顯示
+    ///
+    /// 詳情寫入中也先等：可能正在刪除這個開團，刪除完成時清單會收回提示
+    var reminderFeedback: CampaignReminderFeedback? {
+        let isDetailWriting = detailHandle?.host.viewState.isWriting ?? false
+        guard !isOccupiedBySheet, alertPlan == .empty, !isDetailWriting else {
+            return nil
+        }
+        return list?.host.viewState.reminderFeedback
+    }
 }
 
 // MARK: - Internal Method
@@ -264,6 +275,15 @@ extension CampaignsCoordinator {
         }
         list.host.send(intent)
         list.deliverOutputs { receive(.list($0)) }
+    }
+
+    /// 提醒的成功提示顯示完了，告知清單的共用 Store
+    ///
+    /// - Parameter sequence: 顯示完的是第幾次提示
+    func reminderFeedbackShown(sequence: Int32) {
+        sendToList(
+            SharedPresentation.campaigns.CampaignListIntent.ReminderFeedbackShown(sequence: sequence)
+        )
     }
 
     /// 把操作交給詳情的共用 Store；沒有開啟詳情時不動作

@@ -260,8 +260,8 @@ struct CampaignListViewStateTests {
         #expect(faults.events == [])
     }
 
-    /// 驗證狀態篩選、等待刪除的開團與通知都對映，刪除確認帶入開團名稱
-    @Test("篩選、刪除確認與通知都對映")
+    /// 驗證狀態篩選、等待刪除的開團、通知與提醒的成功提示都對映，刪除確認帶入開團名稱
+    @Test("篩選、刪除確認、通知與成功提示都對映")
     func init_篩選與確認與通知_逐一對映() {
         // Given
         let state = Shared.CampaignListState(
@@ -272,7 +272,8 @@ struct CampaignListViewStateTests {
                 campaignId: "C1",
                 name: "四月韓國團"
             ),
-            notice: .DELETE_FAILED
+            notice: .DELETE_FAILED,
+            reminderFeedback: Shared.CampaignReminderFeedback(sequence: 2, change: .UPDATED)
         )
 
         // When
@@ -289,7 +290,8 @@ struct CampaignListViewStateTests {
                 statusFilter: .ongoing,
                 grouping: .year,
                 deletionCandidateName: "四月韓國團",
-                notice: .deleteFailed
+                notice: .deleteFailed,
+                reminderFeedback: CampaignReminderFeedback(sequence: 2, change: .updated)
             )
         )
         #expect(
@@ -330,7 +332,8 @@ private extension CampaignListViewStateTests {
             statusFilter: nil,
             grouping: grouping,
             deletionCandidate: nil,
-            notice: nil
+            notice: nil,
+            reminderFeedback: nil
         )
     }
 

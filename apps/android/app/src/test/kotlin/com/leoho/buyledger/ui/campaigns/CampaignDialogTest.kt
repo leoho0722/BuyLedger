@@ -9,6 +9,8 @@ import com.leoho.buyledger.shared.presentation.campaigns.CampaignGrouping
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignListContent
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignListState
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignNotice
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderChange
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderFeedback
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -47,22 +49,51 @@ class CampaignDialogTest {
         assertEquals(expected, dialogs)
     }
 
+    // spectra-scenario: campaign-calendar-reminder / The confirmation waits for the form and the dialogs
+    /** 驗證有確認框或通知時，提醒完成的訊息等它關閉才顯示；詳情寫入中也先等 */
+    @Test
+    fun campaignReminderFeedback_有確認框或通知_等它們關閉() {
+        // Given
+        val feedback = CampaignReminderFeedback(sequence = 1, change = CampaignReminderChange.ADDED)
+        val list = makeList(reminderFeedback = feedback)
+        val candidate = CampaignDeletionCandidate(campaignId = "CMP-2", name = "三月日本團")
+
+        // When
+        val shown = listOf(
+            campaignReminderFeedback(makeList(candidate, reminderFeedback = feedback), detail = null),
+            campaignReminderFeedback(
+                makeList(notice = CampaignNotice.AUTO_CLOSE_FAILED, reminderFeedback = feedback),
+                detail = null,
+            ),
+            campaignReminderFeedback(list, makeDetail(notice = CampaignNotice.STATUS_CHANGE_FAILED)),
+            campaignReminderFeedback(list, makeDetail(isWriting = true)),
+            campaignReminderFeedback(list, makeDetail()),
+            campaignReminderFeedback(list, detail = null),
+        )
+
+        // Then
+        assertEquals(listOf(null, null, null, null, feedback, feedback), shown)
+    }
+
     /**
      * 建立清單的狀態，沒有指定的都不顯示
      *
      * @param deletionCandidate 要確認刪除的開團
      * @param notice 要告知使用者的事
+     * @param reminderFeedback 已經完成的提醒變更
      * @return 還沒有內容的清單
      */
     private fun makeList(
         deletionCandidate: CampaignDeletionCandidate? = null,
         notice: CampaignNotice? = null,
+        reminderFeedback: CampaignReminderFeedback? = null,
     ): CampaignListState = CampaignListState(
         content = CampaignListContent.Loading,
         statusFilter = null,
         grouping = CampaignGrouping.DAY,
         deletionCandidate = deletionCandidate,
         notice = notice,
+        reminderFeedback = reminderFeedback,
     )
 
     /**
@@ -70,16 +101,18 @@ class CampaignDialogTest {
      *
      * @param confirmation 要確認的操作
      * @param notice 要告知使用者的事
+     * @param isWriting 是否寫入中
      * @return 還沒有內容的詳情
      */
     private fun makeDetail(
         confirmation: CampaignDetailConfirmation? = null,
         notice: CampaignNotice? = null,
+        isWriting: Boolean = false,
     ): CampaignDetailState = CampaignDetailState(
         content = CampaignDetailContent.Loading,
         isShowingUnpaidOnly = false,
         confirmation = confirmation,
-        isWriting = false,
+        isWriting = isWriting,
         notice = notice,
     )
 }

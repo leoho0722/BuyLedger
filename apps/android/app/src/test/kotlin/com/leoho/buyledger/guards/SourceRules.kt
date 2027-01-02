@@ -275,6 +275,13 @@ internal val sourceRules = importRules + featureRules + listOf(
         allowedFiles = setOf("ui/navigation/OverlaySceneStrategy.kt"),
     ),
     SourceRule(
+        reason = "短暫顯示的訊息經 BLToastState 交給 BLScreen，才會避開分頁列與系統列",
+        pattern = Regex("""\bLKToastHost\b"""),
+        sample = "LKToastHost(hostState)",
+        directory = "ui/",
+        excludedDirectory = "ui/designsystem/",
+    ),
+    SourceRule(
         reason = "LeoKit 0.3.0 的 Plain 按鈕停用時有半透明的黑底，改用 BLPlainButton",
         pattern = Regex("""\bLKButtonVariant\s*\.\s*Plain\b"""),
         sample = "LKButton(label, onClick = onSave, variant = LKButtonVariant.Plain, enabled = canSave)",

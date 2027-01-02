@@ -267,6 +267,8 @@ final class BLUITestConfigurationUITests: BLUITestCase {
         try edit.tapSave()
 
         // Then
+        XCTAssertTrue(detail.hasReminderFeedback(), "提醒加入行事曆後沒有出現成功提示")
+        XCTAssertTrue(detail.waitForReminderFeedbackToDisappear(), "成功提示沒有自己消失")
         try requireCondition(detail.waitUntilReady(), in: app, "儲存開團提醒後詳情頁未回到可用狀態")
         try SystemPromptVerifier(app: app).assertNoSystemPrompt()
     }
