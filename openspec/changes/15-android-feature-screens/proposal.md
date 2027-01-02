@@ -41,7 +41,8 @@ KMP 遷移的 Phase 5 第二段：在 `14` 的基礎上，把 iOS 已經搬到�
 - `app-localization`: Android 的語言以系統的個別 App 語言為唯一來源，第一次開啟跟隨系統
 - `chart-accessibility`: 圖表的摘要與逐點朗讀改成平台中立的寫法
 - `shared-presentation-store`: 提醒這類 App 層級的工作由 Store 直接要求，結果由佇列送回 Store
-- `campaign-calendar-reminder`: 提醒在表單存檔的同一個寫入內要求，結果由要求的視窗顯示一次
+- `campaign-calendar-reminder`: 提醒在表單存檔的同一個寫入內要求，結果由要求的視窗顯示一次；建立、更新與移除成功時以短暫的訊息告知
+- `primary-store-switch`: iOS 啟動時帳本的完整性檢查做不完時不當成毀損，不自動移開，說明和打不開相同
 - `leokit-adoption`: Android 畫面只用 LeoKit tokens，Material 3 元件只在 App 設計系統內；整個檔案的例外只有色盤與圖表尺寸
 - `ci-guardrails`: Android 畫面的截圖參考圖在 CI 比對
 - `api-key-handling`: 自填與發放的 AI 摘要金鑰在 Android 的保存方式；Play build 不含供應商的金鑰
@@ -60,7 +61,7 @@ KMP 遷移的 Phase 5 第二段：在 `14` 的基礎上，把 iOS 已經搬到�
 
 ## Impact
 
-- Affected specs: `android-app`、`android-backup-and-transfer`、`app-lock`、`app-localization`、`chart-accessibility`、`shared-presentation-store`、`campaign-calendar-reminder`、`leokit-adoption`、`ci-guardrails`、`api-key-handling`、`backend-client-access`、`interface-consistency`、`order-photo-attachments`、`sheet-nested-presentation`、`navigation-path-integrity`、`system-component-preference`、`standard-navigation-affordance`、`telemetry-transparency`、`persistence-failure-recovery`、`material-and-bar-treatment`、`keyboard-dismissal-paths`、`motion-preference-adaptation`
+- Affected specs: `android-app`、`android-backup-and-transfer`、`app-lock`、`app-localization`、`chart-accessibility`、`shared-presentation-store`、`campaign-calendar-reminder`、`primary-store-switch`、`leokit-adoption`、`ci-guardrails`、`api-key-handling`、`backend-client-access`、`interface-consistency`、`order-photo-attachments`、`sheet-nested-presentation`、`navigation-path-integrity`、`system-component-preference`、`standard-navigation-affordance`、`telemetry-transparency`、`persistence-failure-recovery`、`material-and-bar-treatment`、`keyboard-dismissal-paths`、`motion-preference-adaptation`
 - Affected code:
   - New: `shared/network/` (`:network` 模組，Android target)、`shared/fixtures/platform/formatting-cases.json`、`shared/fixtures/platform/navigation-cases.json`、`apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/` 下各 feature 的 Compose 畫面、`ui/navigation/` 的 Coordinator、`ui/format/`、`ui/designsystem/` (含圖表、色盤與圖示)、`platform/` 下各平台綁定與照片載入 (Block Store 的憑證儲存、App Check 的 token 來源、LKAIKit 的 `AISummaryGenerator`、`platform/telemetry/` 的收集開關)、`ui/launch/` 的首次使用頁與設定恢復預設的說明、對應的 JVM、instrumented、Compose UI 測試與截圖參考圖
   - Modified: `shared/capabilities/`、`shared/data/` 與 `shared/presentation/` (行事曆提醒、草稿、暫存照片、供預覽與測試使用的建構子)、`shared/bridge/` (Android 的入口與 `:network` 的組裝、`api/BuyLedgerShared.swift-api.txt`)、`apps/ios/` (`SharedCalendarReminderScheduler` 的簽章、開團與訂單的 Coordinator 不再轉送提醒與暫存照片、格式化案例表的錄製測試)、`shared/settings.gradle.kts` (加入 `:network`)、`shared/build-logic/` (登記案例表)、`shared/gradle/libs.versions.toml` (Ktor 與 Tink 的釘選版本)、`apps/android/app/build.gradle.kts` (建置設定、Play build 與 manifest 的檢查、上傳 mapping)、`AndroidManifest.xml` (網路與行事曆權限、生物辨識、移除廣告識別碼的權限並預設不收集)、`res/xml/` 的備份規則、`res/` (字串)、`apps/android/gradle/app.versions.toml` (LKAIKit Android、Block Store、Biometric、Firebase BoM 與 Performance 外掛的釘選版本)；刪除 `platform/unavailable/`；`.github/workflows/ci.yml` (截圖比對)、`apps/android/README.md`、`apps/android/CLAUDE.md`、`apps/backend/README.md`、`shared/README.md`、`shared/CLAUDE.md`、`.claude/rules/ios-integrations.md`、`README.md`
