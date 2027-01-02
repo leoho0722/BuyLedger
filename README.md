@@ -57,7 +57,7 @@ BuyLedger (repo)/
 │   ├── backend-contract/                 # App 與後端的契約：路由、錯誤代碼與兩邊測試共用的 JSON 樣本
 │   ├── parity-support/                   # 讀取與比對對照資料的測試程式，編進各模組的測試
 │   └── fixtures/                         # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum，platform/ 是平台能力，說明見 shared/README.md
-├── docs/                                 # 跨平台文件：SECURITY.md 是安全原則與威脅模型
+├── docs/                                 # 跨平台文件：PRODUCT.md 是產品原則，DESIGN.md 是設計原則，SECURITY.md 是安全原則與威脅模型
 ├── openspec/                             # Spectra 規格與變更提案
 └── assets/                               # README 圖片等共用素材
 ```

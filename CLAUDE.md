@@ -36,6 +36,8 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 
 本檔只放**跨平台通用規範**；各平台與 shared 模組的技術棧硬規則與隱性 gotcha 一律放該目錄的 `CLAUDE.md`，不在本檔重複。
 
+**新增或取捨功能前，先讀 [`docs/PRODUCT.md`](docs/PRODUCT.md)；改到畫面、互動或介面文字前，先讀 [`docs/DESIGN.md`](docs/DESIGN.md)**。
+
 **改到或審查下列範圍前，先讀 [`docs/SECURITY.md`](docs/SECURITY.md) (安全原則、不能信任的來源與已接受的風險)**：後端與憑證、AI 摘要、帳本保護、照片與備份、送到第三方的資料與同意、CI 與部署、發佈流程。
 
 ## Monorepo 佈局
