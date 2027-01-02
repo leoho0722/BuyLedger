@@ -26,9 +26,11 @@ import com.leoho.buyledger.testing.MockPreferences
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
+import com.leoho.buyledger.testing.convertToFirstVersion
 import com.leoho.buyledger.testing.damageDatabasePage
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.overwriteDatabaseHeader
+import com.leoho.buyledger.testing.readLedgerVersion
 import com.leoho.buyledger.testing.sha256
 import com.leoho.buyledger.testing.truncateDatabase
 import com.leoho.buyledger.testing.withMockPlatform
@@ -77,6 +79,37 @@ class LedgerFailureFlowTest {
     @Test
     fun launch_其中一頁毀損_顯示失敗畫面而且檔案不變() {
         assertFailureScreenKeepsDatabase { it.damageDatabasePage("OrderPhoto") }
+    }
+
+    // spectra-scenario: persistence-failure-recovery / A damaged ledger of the previous version
+    /** 驗證第 1 版的帳本有一頁毀損時顯示失敗畫面，不升級，資料庫檔案不變 */
+    @Test
+    fun launch_第1版的帳本有一頁毀損_不升級而且檔案不變() {
+        assertFailureScreenKeepsDatabase {
+            it.convertToFirstVersion()
+            it.damageDatabasePage("OrderPhoto")
+        }
+    }
+
+    // spectra-scenario: persistence-failure-recovery / Launching with a ledger of the previous version
+    /** 驗證第 1 版的帳本在啟動時升到第 2 版，仍顯示原本的客戶 */
+    @Test
+    fun launch_第1版的帳本_升級後顯示原本的帳本() {
+        // Given
+        createLedger()
+        databaseFile.convertToFirstVersion()
+        startProcess()
+
+        // When
+        val screen = launch()
+
+        // Then
+        screen.showCustomers()
+        screen.waitForText(CUSTOMER_NAME)
+        screen.close()
+        this.screen = null
+        installation.stop()
+        assertEquals(2, databaseFile.readLedgerVersion())
     }
 
     // spectra-scenario: android-app / Launching with a corrupted database file

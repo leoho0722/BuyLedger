@@ -53,3 +53,40 @@ internal fun SqlDriver.text(sql: String): String? = executeQuery(
     mapper = { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null) },
     parameters = 0,
 ).value
+
+/**
+ * 用 `pragma_table_info` 查出資料表的欄位
+ *
+ * @param table 資料表名稱，直接拼進 SQL 不做跳脫
+ * @return 欄位名稱，依查詢回傳的順序
+ * @throws IllegalArgumentException 欄位名稱是 `null` 時
+ */
+internal fun SqlDriver.columnNames(table: String): List<String> = executeQuery(
+    identifier = null,
+    sql = "SELECT name FROM pragma_table_info('$table')",
+    mapper = { cursor ->
+        val names = mutableListOf<String>()
+        while (cursor.next().value) names += requireNotNull(cursor.getString(0))
+        QueryResult.Value(names)
+    },
+    parameters = 0,
+).value
+
+/**
+ * 讀出全部資料表的每一列，用來比對兩個資料庫的內容
+ *
+ * @return 以資料表名稱為鍵的資料列，依 `rowid` 排序；每一欄以 `quote()` 寫成文字，型別不同時也看得出來
+ */
+internal fun SqlDriver.tableContents(): Map<String, List<List<String?>>> = tableNames().associateWith { table ->
+    val columns = columnNames(table)
+    executeQuery(
+        identifier = null,
+        sql = "SELECT ${columns.joinToString { "quote(\"$it\")" }} FROM $table ORDER BY rowid",
+        mapper = { cursor ->
+            val rows = mutableListOf<List<String?>>()
+            while (cursor.next().value) rows += columns.indices.map(cursor::getString)
+            QueryResult.Value(rows)
+        },
+        parameters = 0,
+    ).value
+}

@@ -37,7 +37,7 @@
 ## 5. 帳本資料庫第 2 版
 
 - [x] 5.1 [after: 4.5] (`:migration` 使用 checksum 與遷移狀態) 依「種子以帳本有沒有內容判斷是否寫過」與「移除資料集 checksum，保留寫入種子用的資料型別」，`LedgerSeeder` 不再讀寫遷移狀態；checksum 的計算、固定資料與 parity 主題刪除，`repository-scenarios` 需要的序列化與欄位對照搬到測試來源集，`LedgerSeederTest` 改成不靠 checksum 比對內容。驗證：`:debug-support` 測試涵蓋第一次寫入、重新啟動保留修改與空的組合；`repository-scenarios` 的案例檔沒有改變而且全部通過；`./gradlew :data:allTests :debug-support:allTests` 通過
-- [ ] 5.2 [after: 5.1] (種子還在使用時不能刪除資料表) 依「帳本資料庫升到第 2 版，移除兩張遷移用的表」，新增 `1.sqm` 與 `2.db`，刪除遷移狀態的讀寫程式，`1.db` 不變 (「Schema version 2 removes the migration tables and keeps the ledger」)。驗證：以含訂單、主檔、開團、提醒、照片與幣別快取的第 1 版資料庫升級，逐表比對內容相同；iOS 啟動準備與 Android 啟動都以第 1 版檔案測試升級成功與毀損頁不升級；`./gradlew :data:check` 通過，並確認 `AUTOINCREMENT` 留下的 `sqlite_sequence` 不影響快照比對；`1.db` 的雜湊沒有改變
+- [x] 5.2 [after: 5.1] (種子還在使用時不能刪除資料表) 依「帳本資料庫升到第 2 版，移除兩張遷移用的表」，新增 `1.sqm` 與 `2.db`，刪除遷移狀態的讀寫程式，`1.db` 不變 (「Schema version 2 removes the migration tables and keeps the ledger」)。驗證：以含訂單、主檔、開團、提醒、照片與幣別快取的第 1 版資料庫升級，逐表比對內容相同；iOS 啟動準備與 Android 啟動都以第 1 版檔案測試升級成功與毀損頁不升級；`./gradlew :data:check` 通過，並確認 `AUTOINCREMENT` 留下的 `sqlite_sequence` 不影響快照比對；`1.db` 的雜湊沒有改變
 - [ ] 5.3 [after: 5.2] (要對應最後的資料表與寫入入口) 確認共用帳本的其他需求仍成立，並為讀不懂的列舉值補上回報失敗的測試：「The shared database represents every ledger record without loss」「Orders reference reference data by name」「Order photos are stored once per content hash」「Every change of the ledger content advances one change sequence」「Every ledger write passes through one ledger writer」「Writes declare create or update intent, and create never overwrites」「Concurrent writes to the same entity are serialized through one database」「Every order carries a payment receipt status」「Repository writes match the Swift services」。驗證：每一條需求都指得出現有或新增的測試，`:data` 測試通過
 
 ## 6. UI 測試

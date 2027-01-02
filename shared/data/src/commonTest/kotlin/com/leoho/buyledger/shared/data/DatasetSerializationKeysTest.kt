@@ -1,18 +1,8 @@
 package com.leoho.buyledger.shared.data
 
-import app.cash.sqldelight.db.QueryResult
-import app.cash.sqldelight.db.SqlDriver
-import com.ionspin.kotlin.bignum.decimal.BigDecimal
-import com.leoho.buyledger.shared.coremodel.AcceptedPaymentMethod
-import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
-import com.leoho.buyledger.shared.coremodel.FeeItemValue
-import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
-import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
-import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Instant
 
 /** 資料表新增了欄位卻沒有寫進資料集時，`repository-scenarios` 看不出那個欄位寫錯 */
 class DatasetSerializationKeysTest {
@@ -48,8 +38,6 @@ class DatasetSerializationKeysTest {
     /** 不寫進資料集的資料表與理由 */
     private val excludedTables = mapOf(
         "CurrencyMetadata" to "可以重新下載的快取",
-        "MigrationMeta" to "遷移的狀態，不是帳本資料",
-        "MigrationIssue" to "遷移的狀態，不是帳本資料",
     )
 
     /** 不寫進資料集的欄位與理由 */
@@ -91,32 +79,6 @@ class DatasetSerializationKeysTest {
             lines.getValue(DatasetEntity.ORDER_SOURCE).fields.listNames(),
         )
     }
-
-    /**
-     * 建立每種資料表與清單都有資料的資料集
-     *
-     * @return 用來比對欄位名稱的 [LedgerDataset]
-     */
-    private fun makeFullDataset() = LedgerDataset(
-        categories = listOf("Tea"),
-        paymentMethods = listOf(
-            PaymentMethodInfo("Cash", PaymentMethodFlags(isCardless = false, isBankTransfer = false)),
-        ),
-        orderSources = listOf(
-            OrderSourceInfo(
-                name = "Shop",
-                fees = listOf(FeeItemValue("Fee", BigDecimal.ONE)),
-                acceptedPaymentMethods = listOf(
-                    AcceptedPaymentMethod("Cash", listOf(FeeItemValue("Fee", BigDecimal.ONE))),
-                ),
-            ),
-        ),
-        reconciliationStatuses = listOf("Done"),
-        feeItems = listOf(makeFeeItem("Fee")),
-        campaigns = listOf(makeCampaign("C1")),
-        reminderLinks = listOf(CampaignReminderLink("C1", "event", Instant.fromEpochMilliseconds(0))),
-        orders = listOf(makeFullOrder("A1")),
-    )
 
     /**
      * 只取出不是清單的欄位
@@ -161,24 +123,6 @@ class DatasetSerializationKeysTest {
         check(list(listName).first() is String) { "$listName 的元素不是一個值" }
         return setOf(column)
     }
-
-    /**
-     * 用 `pragma_table_info` 查出資料表的欄位
-     *
-     * @param table 資料表名稱，直接拼進 SQL 不做跳脫
-     * @return 欄位名稱，依查詢回傳的順序
-     * @throws IllegalArgumentException 欄位名稱是 `null` 時
-     */
-    private fun SqlDriver.columnNames(table: String): List<String> = executeQuery(
-        identifier = null,
-        sql = "SELECT name FROM pragma_table_info('$table')",
-        mapper = { cursor ->
-            val names = mutableListOf<String>()
-            while (cursor.next().value) names += requireNotNull(cursor.getString(0))
-            QueryResult.Value(names)
-        },
-        parameters = 0,
-    ).value
 
     /** 一對多資料表的設定，[excludedColumns] 會排除它們的上一層與順序欄位 */
     private companion object {

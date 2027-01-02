@@ -2,6 +2,8 @@
 
 package com.leoho.buyledger.shared.data
 
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlSchema
 import com.leoho.buyledger.shared.data.records.LookupRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
@@ -9,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Clock
@@ -23,6 +26,61 @@ class SchemaUpgradeTest {
     @AfterTest
     fun deleteFiles() {
         ledger.delete()
+    }
+
+    // spectra-scenario: shared-ledger-database / Upgrading a filled ledger
+    /** 驗證第 1 版的帳本升級後只少了兩張遷移用的表，其他資料表的每一列與照片檔都相同 */
+    @Test
+    fun openExisting_第1版的帳本_只移除兩張遷移用的表() = runTest {
+        // Given
+        createFirstVersionLedger()
+        val photo = "${ledger.location.photosDirectory}/photo"
+        writeFile(photo, byteArrayOf(1, 2, 3))
+        val original = tableContents(FirstVersionSchema())
+        val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
+
+        // When
+        val result = handle.openExisting(ledger.location)
+
+        // Then
+        assertEquals(OpenDatabaseResult.Opened, result)
+        handle.close()
+        assertEquals(2, fileDriverFactory().readSchemaVersion(ledger.location))
+        assertEquals(emptyList(), original.filterValues { it.isEmpty() }.keys.toList(), "有資料表沒有資料可以比對")
+        assertEquals(original - setOf("MigrationMeta", "MigrationIssue"), tableContents(LedgerDatabase.Schema))
+        assertContentEquals(byteArrayOf(1, 2, 3), readFile(photo))
+    }
+
+    /** 驗證第 1 版的帳本有一頁毀損時回報毀損，而且維持第 1 版 */
+    @Test
+    fun openExisting_第1版的帳本有一頁毀損_不升級() = runTest {
+        // Given
+        createOldLedger(FirstVersionSchema())
+        damageLastPage()
+
+        // When
+        val result = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
+            .openExisting(ledger.location)
+
+        // Then
+        assertEquals(UnreadableReason.DAMAGED, assertIs<OpenDatabaseResult.Unreadable>(result).reason)
+        assertEquals(1, fileDriverFactory().readSchemaVersion(ledger.location))
+    }
+
+    // spectra-scenario: shared-ledger-database / A build that only knows version 1 opens the ledger
+    /** 驗證只認得第 1 版的 App 開啟升級後的帳本時回報版本較新，檔案不變 */
+    @Test
+    fun openExisting_只認得第1版_回報版本較新而且檔案不變() = runTest {
+        // Given
+        createOldLedger()
+        val content = readFile(ledger.location.databasePath)
+
+        // When
+        val result = makeHandle(FirstVersionSchema()).openExisting(ledger.location)
+
+        // Then
+        assertEquals(OpenDatabaseResult.NewerSchema(version = 2), result)
+        assertContentEquals(content, readFile(ledger.location.databasePath))
     }
 
     /** 驗證通過檢查後升級，訂單都還在 */
@@ -68,9 +126,7 @@ class SchemaUpgradeTest {
     fun openExisting_版本較舊而且資料頁毀損_不升級() = runTest {
         // Given：類別的資料在檔案最後，升級與開啟時的查詢都不會讀到
         createOldLedger()
-        val content = readFile(ledger.location.databasePath)
-        content.fill(element = 0x5A, fromIndex = content.size - 4096)
-        writeFile(ledger.location.databasePath, content)
+        damageLastPage()
 
         // When
         val result = makeHandle(NextVersionSchema()).openExisting(ledger.location)
@@ -119,12 +175,16 @@ class SchemaUpgradeTest {
      * @param schema 建立與升級使用的 schema
      * @return 還沒有開啟的連線
      */
-    private fun makeHandle(schema: NextVersionSchema) =
+    private fun makeHandle(schema: SqlSchema<QueryResult.Value<Unit>>) =
         DatabaseHandle(fileDriverFactory(schema), Clock.System, Dispatchers.Default)
 
-    /** 以目前的 schema 建立有兩筆訂單與許多類別的帳本，再關閉 */
-    private suspend fun createOldLedger() {
-        val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
+    /**
+     * 建立有兩筆訂單與許多類別的帳本，再關閉
+     *
+     * @param schema 建立使用的 schema，預設是目前的版本
+     */
+    private suspend fun createOldLedger(schema: SqlSchema<QueryResult.Value<Unit>> = LedgerDatabase.Schema) {
+        val handle = makeHandle(schema)
         handle.create(ledger.location)
         handle
             .write { database ->
@@ -132,6 +192,39 @@ class SchemaUpgradeTest {
                 repeat(500) { LookupRecords(database).insertCategory("Category $it") }
             }.valueOrFail()
         handle.close()
+    }
+
+    /** 建立每一張資料表都有資料的第 1 版帳本，再關閉 */
+    private suspend fun createFirstVersionLedger() {
+        val handle = makeHandle(FirstVersionSchema())
+        handle.create(ledger.location)
+        assertEquals(InsertDatasetResult.Inserted, LedgerDatasetRepository(handle).insertAll(makeFullDataset()))
+        handle.close()
+        val driver = fileDriverFactory(FirstVersionSchema()).open(ledger.location)
+        listOf(
+            "INSERT INTO CurrencyMetadata(code, lastUpdated) VALUES ('USD', 1), ('JPY', 1)",
+            "INSERT INTO MigrationMeta VALUES ('importCompletedAt', '1'), ('primarySwitchedAt', '2')",
+            "INSERT INTO MigrationIssue(createdAt, code, entity, reference, detail) VALUES (1, 'a', 'order', 'A1', '')",
+        ).forEach { driver.execute(identifier = null, sql = it, parameters = 0) }
+        driver.close()
+    }
+
+    /** 覆寫檔案的最後一頁；類別的資料在這裡，升級與開啟時的查詢都不會讀到 */
+    private fun damageLastPage() {
+        val content = readFile(ledger.location.databasePath)
+        content.fill(element = 0x5A, fromIndex = content.size - 4096)
+        writeFile(ledger.location.databasePath, content)
+    }
+
+    /**
+     * 讀出關閉中的帳本每一張資料表的內容
+     *
+     * @param schema 和檔案同版本的 schema，開啟時才不會升級
+     * @return 以資料表名稱為鍵的資料列
+     */
+    private fun tableContents(schema: SqlSchema<QueryResult.Value<Unit>>): Map<String, List<List<String?>>> {
+        val driver = fileDriverFactory(schema).open(ledger.location)
+        return driver.tableContents().also { driver.close() }
     }
 
     /**

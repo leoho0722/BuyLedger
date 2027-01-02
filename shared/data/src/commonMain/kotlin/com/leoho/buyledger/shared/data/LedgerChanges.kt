@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.update
 /**
  * 帳本內容的變更序號：只增加，不說明改了什麼
  *
- * 帳本寫入、資料庫開啟或關閉，以及整份匯入或清空之後各加一。遷移狀態與幣別快取的寫入不加，
- * 因為它們不改變帳本的內容
+ * 帳本寫入、資料庫開啟或關閉，以及寫入整份種子之後各加一。幣別快取的寫入不加，
+ * 因為它不改變帳本的內容
  */
 public class LedgerChanges internal constructor() {
 

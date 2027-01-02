@@ -57,6 +57,41 @@ fun File.truncateDatabase() {
 }
 
 /**
+ * 把帳本改回第 1 版：加上第 1 版才有的兩張表，其他內容不變
+ *
+ * @receiver 沒有連線的資料庫檔案
+ */
+fun File.convertToFirstVersion() {
+    // 和 App 相同的模式，關閉時才不會改變日誌模式
+    val flags = SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING
+    SQLiteDatabase.openDatabase(path, null, flags).use {
+        it.execSQL("CREATE TABLE MigrationMeta (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL)")
+        it.execSQL(
+            """
+            CREATE TABLE MigrationIssue (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                createdAt INTEGER NOT NULL,
+                code TEXT NOT NULL,
+                entity TEXT NOT NULL,
+                reference TEXT NOT NULL,
+                detail TEXT NOT NULL
+            )
+            """,
+        )
+        it.version = 1
+    }
+}
+
+/**
+ * 讀出帳本記錄的版本
+ *
+ * @receiver 沒有連線的資料庫檔案
+ * @return schema 的版本
+ */
+fun File.readLedgerVersion(): Int =
+    SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY).use { it.version }
+
+/**
  * 覆寫一個資料表的第一頁，檔頭不變；讀到這個資料表或做完整性檢查時才會發現
  *
  * @receiver 沒有連線的資料庫檔案

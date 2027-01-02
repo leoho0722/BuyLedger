@@ -21,11 +21,10 @@ internal object LedgerWriteCallers {
         "$PACKAGE_DIRECTORY/OrderRepository.kt",
     )
 
-    /** 不經過 `LedgerWriter` 的內容：整份匯入、遷移狀態、幣別快取與照片檔案 */
+    /** 不經過 `LedgerWriter` 的內容：寫入整份種子、幣別快取與照片檔案 */
     private val separateStores = setOf(
         "$PACKAGE_DIRECTORY/CurrencyMetadataRepository.kt",
         "$PACKAGE_DIRECTORY/LedgerDatasetRepository.kt",
-        "$PACKAGE_DIRECTORY/MigrationStateRepository.kt",
         "$PACKAGE_DIRECTORY/photo/PhotoStore.kt",
     )
 

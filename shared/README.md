@@ -95,9 +95,7 @@ shared/
 | `OrderSource`、`OrderSourceFee`、`OrderSourceAcceptedPaymentMethod`、`OrderSourceAcceptedPaymentMethodFee` | 訂單來源與它的費用、接受的付款方式 |
 | `Campaign`、`CampaignReminder` | 開團與行事曆提醒 |
 | `CurrencyMetadata` | 幣別清單的快取，可以重新下載 |
-| `MigrationMeta`、`MigrationIssue` | 遷移狀態與遷移時發現的資料問題 |
 
-- **`MigrationMeta` 的鍵**列在 `MigrationMetaKey`，每個鍵都標明清空帳本、移開資料庫之後是否保留。
 - **照片**放在呼叫端指定的照片目錄，檔名是內容的 SHA-256，相同的照片只存一份。App 先把新照片寫進暫存目錄，再把路徑交給 repository。
 - **寫入**經 `LedgerWriter` 依到達的順序一次提交一筆，提交後變更序號加一，訂閱中的查詢依它重新讀取。
 

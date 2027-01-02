@@ -291,3 +291,15 @@
   - `repository-scenarios.json` 沒有改變，49 個案例在 Android host 與 iOS 模擬器都通過。
   - `:data` 在 Android host 253 個、iOS 模擬器 262 個通過 (iOS 一次全跑會超過同時開啟的檔案數上限，分組執行)，`:debug-support` 52 個、`:bridge` 76 個通過。
   - Android 的 Debug 建置與裝置測試的編譯通過；iOS 單元測試在 CI 的範圍內 1640 個全部通過，比 4.5 少的 1 個是 `LedgerInspector` 的測試。
+
+### 5.2 帳本資料庫升到第 2 版
+
+- `1.sqm` 只有兩個 `DROP TABLE`；`2.db` 和 `1.db` 的差別只有這兩張表，`1.db` 的 SHA-256 沒有改變。
+- `countRecords` 搬到 `LedgerMaintenance.sq`；遷移狀態的型別、讀寫程式與 `clearLedger` 刪除。
+- 測試以 `FirstVersionSchema` 建立第 1 版的帳本，再由電腦上的測試確認它的結構和已經發出的 `1.db` 相同；每個平台都能建立第 1 版的檔案，不必把快照帶進裝置。
+- 升級後 SQLite 自己的 `sqlite_sequence` 仍在，全新建立的第 2 版沒有它；SQLDelight 的結構比對不看這張表，`verifySqlDelightMigration` 通過。
+- 驗證：
+  - 每一張資料表都有資料的第 1 版帳本升級後，逐表逐列比對相同，照片檔不變；有一頁毀損時不升級，檔案維持第 1 版；只認得第 1 版的程式開啟第 2 版時回報版本較新，檔案不變。
+  - iOS 的啟動準備與 Android 的 App 都以第 1 版的檔案測試升級成功與毀損頁不升級。
+  - `:data` 在 Android host 249 個、iOS 模擬器 257 個、Android API 36 與最新版的模擬器各 254 個通過；`:debug-support` 52 個、`:bridge` 76 個通過。
+  - Android 的帳本失敗流程與啟動測試在兩個版本的模擬器各 22 個通過；iOS 單元測試在 CI 的範圍內 1642 個全部通過。

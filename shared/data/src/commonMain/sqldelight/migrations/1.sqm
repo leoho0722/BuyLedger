@@ -1,0 +1,4 @@
+-- 帳本只存在這個資料庫之後，不再記錄匯入的狀態與發現的問題
+DROP TABLE MigrationMeta;
+
+DROP TABLE MigrationIssue;

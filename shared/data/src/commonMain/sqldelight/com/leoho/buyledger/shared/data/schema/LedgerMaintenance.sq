@@ -1,0 +1,11 @@
+-- 帳本每一種紀錄的筆數
+countRecords:
+SELECT
+    (SELECT count(*) FROM Category) AS categories,
+    (SELECT count(*) FROM PaymentMethod) AS paymentMethods,
+    (SELECT count(*) FROM OrderSource) AS orderSources,
+    (SELECT count(*) FROM ReconciliationStatus) AS reconciliationStatuses,
+    (SELECT count(*) FROM FeeItem) AS feeItems,
+    (SELECT count(*) FROM Campaign) AS campaigns,
+    (SELECT count(*) FROM CampaignReminder) AS reminderLinks,
+    (SELECT count(*) FROM LedgerOrder) AS orders;

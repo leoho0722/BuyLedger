@@ -17,7 +17,7 @@ public class LedgerDatasetRepository(private val handle: DatabaseHandle) {
      * @return 每一種紀錄的筆數
      */
     public suspend fun countRecords(): PersistenceResult<LedgerRecordCounts> = handle.read { database ->
-        database.migrationStateQueries.countRecords().executeAsOne().run {
+        database.ledgerMaintenanceQueries.countRecords().executeAsOne().run {
             LedgerRecordCounts(
                 categories = categories.toInt(),
                 paymentMethods = paymentMethods.toInt(),

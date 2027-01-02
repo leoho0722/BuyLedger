@@ -88,6 +88,72 @@ struct LedgerLaunchBridgeTests {
         try directory.remove()
     }
 
+    // spectra-scenario: persistence-failure-recovery / Launching with a ledger of the previous version
+    /// 驗證第 1 版的帳本在啟動時升到第 2 版，訂單與照片都不變
+    ///
+    /// - Throws: 呼叫共用物件或存取檔案失敗時丟出錯誤
+    @Test("第 1 版的帳本升級後，訂單與照片都不變")
+    func prepare_第1版的帳本_升級後訂單與照片不變() async throws {
+        // Given
+        let directory = try TemporaryLedgerDirectory()
+        let order = LedgerOrder.fixture(id: "A0001", photos: [Data("photo".utf8)])
+        try await makeFirstVersionLedger(with: order, in: directory)
+        let database = SQLiteTestDatabase(url: databaseURL(in: directory))
+
+        // When
+        let result = try await launch(in: directory)
+
+        // Then
+        let environment = KotlinReference(SharedLedgerTestSupport().makeEnvironment(in: directory))
+        let opened = try await environment.object.launchLedger().openAndCheck()
+        let access = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
+        #expect(result == .dataAvailable)
+        #expect(opened is SharedData.LaunchLedgerResult.Usable)
+        #expect(try await access.fetchOrders().map(\.id) == ["A0001"])
+        #expect(try await access.fetchOrderPhotos("A0001") == order.photos)
+        try await environment.object.close()
+        #expect(try database.readInteger("PRAGMA user_version") == 2)
+        #expect(
+            try database.readInteger(
+                "SELECT count(*) FROM sqlite_master WHERE name LIKE 'Migration%'"
+            ) == 0
+        )
+        try directory.remove()
+    }
+
+    // spectra-scenario: persistence-failure-recovery / A damaged ledger of the previous version
+    /// 驗證第 1 版的帳本有一頁毀損時說明毀損，不升級，檔案不變
+    ///
+    /// - Throws: 呼叫共用物件或存取檔案失敗時丟出錯誤
+    @Test("第 1 版的帳本有一頁毀損時不升級，檔案不變")
+    func prepare_第1版的帳本有一頁毀損_不升級而且檔案不變() async throws {
+        // Given
+        let directory = try TemporaryLedgerDirectory()
+        try await makeFirstVersionLedger(with: .fixture(id: "A0001"), in: directory)
+        let url = databaseURL(in: directory)
+        let database = SQLiteTestDatabase(url: url)
+        let pageSize = try database.readInteger("PRAGMA page_size")
+        // 升級與開啟時的查詢都不會讀到這個資料表
+        let page = try database.readInteger(
+            "SELECT rootpage FROM sqlite_master WHERE name = 'OrderPhoto'"
+        )
+        var content = try Data(contentsOf: url)
+        content.replaceSubrange(
+            (page - 1) * pageSize..<page * pageSize,
+            with: Data(repeating: 0x5A, count: pageSize)
+        )
+        try content.write(to: url)
+
+        // When
+        let result = try await launch(in: directory)
+
+        // Then
+        #expect(result?.prompt?.explanation == "DAMAGED@false")
+        #expect(try Data(contentsOf: url) == content)
+        #expect(try database.readInteger("PRAGMA user_version") == 1)
+        try directory.remove()
+    }
+
     // spectra-scenario: persistence-failure-recovery / Confirming the move
     /// 驗證確認移開後，資料庫檔案與照片原封不動留在移開的目錄，之後是空的帳本
     ///
@@ -130,6 +196,24 @@ struct LedgerLaunchBridgeTests {
 // MARK: - Private Method
 
 private extension LedgerLaunchBridgeTests {
+
+    /// 建立有一筆訂單的帳本，再改回第 1 版
+    ///
+    /// - Parameters:
+    ///   - order: 訂單與它的照片
+    ///   - directory: 放帳本的暫存目錄
+    /// - Throws: 建立、寫入或關閉帳本失敗時丟出錯誤
+    func makeFirstVersionLedger(
+        with order: LedgerOrder,
+        in directory: TemporaryLedgerDirectory
+    ) async throws {
+        let environment = KotlinReference(SharedLedgerTestSupport().makeEnvironment(in: directory))
+        try await SharedTestLedger().createLedger(in: environment)
+        try await SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
+            .putOrder(order)
+        try await environment.object.close()
+        try SQLiteTestDatabase(url: databaseURL(in: directory)).convertToFirstVersion()
+    }
 
     /// 以新的共用物件啟動一次，有結果之後關閉
     ///
