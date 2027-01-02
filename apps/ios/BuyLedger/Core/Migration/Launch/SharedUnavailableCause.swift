@@ -14,7 +14,7 @@ enum SharedUnavailableCause: CaseIterable, Codable, Hashable, Sendable {
     /// 由較新版本的 App 寫入
     case newerSchema
 
-    /// 檔案打不開，或讀不出遷移狀態
+    /// 檔案打不開、讀不出遷移狀態，或這次沒有檢查完
     case unreadable
 
     /// 檔案的內容毀損

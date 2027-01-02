@@ -38,6 +38,7 @@ import com.leoho.buyledger.ui.designsystem.BLLoadFailure
 import com.leoho.buyledger.ui.designsystem.BLMenu
 import com.leoho.buyledger.ui.designsystem.BLScreen
 import com.leoho.buyledger.ui.designsystem.BLScreenLeading
+import com.leoho.buyledger.ui.designsystem.BLToastState
 import io.github.leoho0722.leokit.LKTheme
 import io.github.leoho0722.leokit.components.LKMenuItem
 import io.github.leoho0722.leokit.components.LKSpinner
@@ -54,6 +55,7 @@ import java.time.ZoneOffset
  * @param onIntent 送出畫面的意圖
  * @param onBack 回到開團清單
  * @param modifier 外部傳入的 modifier
+ * @param toast 底部短暫顯示的訊息
  */
 @Composable
 fun CampaignDetailScreen(
@@ -62,6 +64,7 @@ fun CampaignDetailScreen(
     onIntent: (CampaignDetailIntent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    toast: BLToastState? = null,
 ) {
     val content = state.content
     BLScreen(
@@ -71,6 +74,7 @@ fun CampaignDetailScreen(
         actions = {
             if (content is CampaignDetailContent.Loaded) MoreMenu(content, state.isWriting, onIntent)
         },
+        toast = toast,
     ) { padding ->
         when (content) {
             // 開團已經不存在時也停在這裡，等 Store 要求關閉

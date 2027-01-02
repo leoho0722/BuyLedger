@@ -2232,6 +2232,12 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentati
     public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListIntent_SealedType
 }
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderFeedbackShown: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListIntent, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignListIntent {
+    public var sequence: Swift.Int32 { get }
+    public init(sequence: Swift.Int32)
+    public func copy(sequence: Swift.Int32) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderFeedbackShown
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListIntent_SealedType
+}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListIntent, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignListIntent {
     public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListIntent_SealedType
@@ -4338,6 +4344,9 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_ca
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped
 }
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderFeedbackShown_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderFeedbackShown
+}
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested
 }
@@ -5652,6 +5661,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
     public typealias GroupingSelected = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_GroupingSelected
     public typealias NoticeDismissed = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_NoticeDismissed
     public typealias OpenSettingsTapped = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped
+    public typealias ReminderFeedbackShown = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderFeedbackShown
     public typealias RetryRequested = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested
     public typealias ScreenAppeared = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ScreenAppeared
     public typealias StatusFilterSelected = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_StatusFilterSelected
@@ -5665,6 +5675,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_GroupingSelected_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_GroupingSelected_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_NoticeDismissed_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_NoticeDismissed_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderFeedbackShown_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderFeedbackShown_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ScreenAppeared_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ScreenAppeared_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_StatusFilterSelected_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_StatusFilterSelected_SealedType
@@ -6843,6 +6854,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
         case groupingSelected(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_GroupingSelected_SealedType)
         case noticeDismissed(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_NoticeDismissed_SealedType)
         case openSettingsTapped(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped_SealedType)
+        case reminderFeedbackShown(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderFeedbackShown_SealedType)
         case retryRequested(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested_SealedType)
         case screenAppeared(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ScreenAppeared_SealedType)
         case statusFilterSelected(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_StatusFilterSelected_SealedType)
@@ -6873,6 +6885,15 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
         case REMINDER_EVENT_REMOVAL_FAILED
         case OLD_REMINDER_REMOVAL_FAILED
         case REMINDER_REMOVAL_AFTER_DELETE_FAILED
+        public var description: Swift.String { get }
+        public var rawValue: Swift.Int32 { get }
+        public init?(_ description: Swift.String)
+        public init?(rawValue: Swift.Int32)
+    }
+    public enum CampaignReminderChange: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
+        case ADDED
+        case UPDATED
+        case REMOVED
         public var description: Swift.String { get }
         public var rawValue: Swift.Int32 { get }
         public init?(_ description: Swift.String)
@@ -7045,8 +7066,9 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
         public var deletionCandidate: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDeletionCandidate? { get }
         public var grouping: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignGrouping { get }
         public var notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignNotice? { get }
+        public var reminderFeedback: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderFeedback? { get }
         public var statusFilter: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.CampaignStatus? { get }
-        public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListContent, statusFilter: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.CampaignStatus?, grouping: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignGrouping, deletionCandidate: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDeletionCandidate?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignNotice?)
+        public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListContent, statusFilter: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.CampaignStatus?, grouping: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignGrouping, deletionCandidate: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDeletionCandidate?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignNotice?, reminderFeedback: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderFeedback?)
     }
     public final class CampaignListStore: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
@@ -7064,6 +7086,12 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
         public var receiptStatus: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus { get }
         public init(orderId: Swift.String, displayId: Swift.String, itemSummary: Swift.String?, chargedAmount: Swift.String, receiptStatus: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus)
         public func copy(orderId: Swift.String, displayId: Swift.String, itemSummary: Swift.String?, chargedAmount: Swift.String, receiptStatus: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignOrderItem
+    }
+    public final class CampaignReminderFeedback: KotlinRuntime.KotlinBase {
+        public var change: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderChange { get }
+        public var sequence: Swift.Int32 { get }
+        public init(sequence: Swift.Int32, change: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderChange)
+        public func copy(sequence: Swift.Int32, change: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderChange) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderFeedback
     }
     public final class CampaignSection: KotlinRuntime.KotlinBase {
         public var subgroups: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignSubgroup] { get }

@@ -102,6 +102,7 @@ internal class CampaignListReducer(
         grouping = CampaignGrouping.DAY,
         deletionCandidate = null,
         notice = null,
+        reminderFeedback = null,
         inputs = CampaignListInputs(),
     )
 
@@ -150,6 +151,16 @@ internal class CampaignListReducer(
 
         is ReminderNoticeReceived -> Next(state.copy(notice = intent.notice))
 
+        is ReminderFeedbackWithdrawn -> Next(withdrawingFeedback(state, intent.campaignId))
+
+        is ReminderChangeReceived -> Next(showingFeedback(state, intent))
+
+        is CampaignListIntent.ReminderFeedbackShown -> if (state.reminderFeedback?.sequence == intent.sequence) {
+            Next(state.copy(reminderFeedback = null))
+        } else {
+            Next(state)
+        }
+
         CampaignListIntent.ScreenAppeared -> refresh(state, isCatchUpRunning = state.inputs.tab.isCatchingUp)
 
         CampaignListIntent.RetryRequested -> refresh(state, isCatchUpRunning = false)
@@ -178,6 +189,38 @@ internal class CampaignListReducer(
 
         CampaignListIntent.OpenSettingsTapped -> Next(state.copy(notice = null), effects = listOf(openSettings()))
     }
+
+    /**
+     * 換上新的一次成功提示
+     *
+     * @param state 目前的狀態
+     * @param intent 完成的改變與它的開團
+     * @return 序號比上一次多一的提示
+     */
+    private fun showingFeedback(state: CampaignListState, intent: ReminderChangeReceived): CampaignListState {
+        val sequence = state.inputs.reminderFeedbackCount + 1
+        return state.copy(
+            reminderFeedback = CampaignReminderFeedback(sequence, intent.change),
+            inputs = state.inputs.copy(
+                reminderFeedbackCampaignId = intent.campaignId,
+                reminderFeedbackCount = sequence,
+            ),
+        )
+    }
+
+    /**
+     * 收回一個開團還沒顯示完的成功提示；確認框關閉後會再顯示，內容已經不對時要先收回
+     *
+     * @param state 目前的狀態
+     * @param campaignId 已經刪除或提醒有更新結果的開團
+     * @return 提示屬於別的開團時不變
+     */
+    private fun withdrawingFeedback(state: CampaignListState, campaignId: String): CampaignListState =
+        if (campaignId == state.inputs.reminderFeedbackCampaignId) {
+            state.copy(reminderFeedback = null)
+        } else {
+            state
+        }
 
     /**
      * 讀到開團；第一次讀到時評估自動停止收單，訂單讀取失敗也照常評估
@@ -349,7 +392,8 @@ internal class CampaignListReducer(
         val candidate = state.deletionCandidate ?: return Next(state)
         val deletingIds = state.inputs.deletingIds + candidate.campaignId
         return Next(
-            state.copy(deletionCandidate = null, inputs = state.inputs.copy(deletingIds = deletingIds)),
+            withdrawingFeedback(state, candidate.campaignId)
+                .copy(deletionCandidate = null, inputs = state.inputs.copy(deletingIds = deletingIds)),
             effects = listOf(removeCampaign(candidate)),
         )
     }
@@ -408,7 +452,15 @@ internal class CampaignListReducer(
         cancelInFlight = false,
         failureIntent = null,
     ) {
-        reminderQueue.receiveNotices(windowId) { emit(ReminderNoticeReceived(it)) }
+        reminderQueue.receiveResults(windowId) { result ->
+            emit(
+                when (result) {
+                    is CampaignReminderResult.NeedsNotice -> ReminderNoticeReceived(result.notice)
+                    is CampaignReminderResult.Changed -> ReminderChangeReceived(result.campaignId, result.change)
+                    is CampaignReminderResult.Withdrawn -> ReminderFeedbackWithdrawn(result.campaignId)
+                },
+            )
+        }
     }
 
     /**
@@ -459,7 +511,7 @@ internal class CampaignListReducer(
     private fun removeCampaign(candidate: CampaignDeletionCandidate): Effect<CampaignListIntent> {
         val failed = CampaignDeletionFailed(candidate.campaignId)
         return Effect.Commit<CampaignListIntent>(key = CampaignListEffectKey.DELETE, failureIntent = failed) {
-            when (val deletion = reminderQueue.reconciler.deleteCampaign(candidate.campaignId)) {
+            when (val deletion = reminderQueue.deleteCampaign(candidate.campaignId)) {
                 is CampaignDeletion.Failed -> CommitResult.Failed(failed, deletion.code)
 
                 is CampaignDeletion.Removed -> {

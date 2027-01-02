@@ -43,9 +43,17 @@ extension LaunchBlock {
         case .newerState, .sharedUnavailable(.notCreated), .legacyStoreEmpty:
             nil
 
+        case .sharedUnavailable(.damaged):
+            // 說明已經寫明可以改用新的帳本，檔案都會保留
+            nil
+
         case .stateFileUnreadable, .stateFileUnwritable, .insufficientSpace,
              .retirementNotRecorded, .moveAsideUnfinished:
             "launch.block.message.filesKept"
+
+        case .sharedUnavailable(.newerSchema):
+            // 同一個版本重試不會成功，不提重試
+            "launch.block.message.newerSchemaHint"
 
         case .sharedUnavailable:
             "launch.block.message.moveAsideKeepsFiles"
@@ -70,7 +78,7 @@ extension LaunchBlock {
         }
     }
 
-    /// 按鈕與確認視窗上的動作名稱
+    /// 按鈕上的動作名稱
     ///
     /// - Parameters:
     ///   - resolution: 使用者可以選擇的動作
@@ -91,9 +99,9 @@ extension LaunchBlock {
 
         case .moveSharedLedgerAside:
             // 另一份資料可以還原或只剩不完整的訂單時，移開的意思是不使用它
-            isLegacyStoreEmpty
-                ? "launch.block.button.continueEmpty"
-                : "launch.block.button.moveAside"
+            startsNewLedger(resolution)
+                ? "launch.block.button.moveAside"
+                : "launch.block.button.continueEmpty"
 
         case .recoverLegacyStore:
             "common.general.label.continueBlankDatabase"
@@ -110,6 +118,33 @@ extension LaunchBlock {
                 defaultValue: "\(importableDateText(locale: locale, timeZone: timeZone))"
             )
         }
+    }
+
+    /// 確認視窗的標題；改用新的帳本時用較短的問句，其他和按鈕相同
+    ///
+    /// - Parameters:
+    ///   - resolution: 等使用者確認的動作
+    ///   - locale: App 語言的 `locale`
+    ///   - timeZone: 判定日期所屬年月日的時區
+    /// - Returns: 確認視窗的標題
+    func confirmationTitle(
+        for resolution: LaunchResolution,
+        locale: Locale,
+        timeZone: TimeZone
+    ) -> LocalizedStringResource {
+        startsNewLedger(resolution)
+            ? "launch.block.label.confirmMoveAside"
+            : title(of: resolution, locale: locale, timeZone: timeZone)
+    }
+
+    /// 確認視窗的執行按鈕；改用新的帳本時寫明動作，其他寫「繼續」
+    ///
+    /// - Parameter resolution: 等使用者確認的動作
+    /// - Returns: 執行按鈕的名稱
+    func confirmationActionTitle(for resolution: LaunchResolution) -> LocalizedStringResource {
+        startsNewLedger(resolution)
+            ? "launch.block.button.confirmMoveAside"
+            : "launch.block.button.confirmContinue"
     }
 
     /// 繼續之前的說明：接下來會發生什麼事、哪些資料可能不會出現，以及哪些檔案會留著
@@ -178,7 +213,7 @@ private extension LaunchBlock {
             : "launch.block.message.confirmReplaceUnreadable"
     }
 
-    /// 移開共用資料庫之前的說明，寫明檔案會保留，以及接下來怎麼開始
+    /// 移開共用資料庫之前的說明，寫明檔案會保留、哪些訂單不會出現，以及接下來怎麼開始
     var moveAsideMessage: LocalizedStringResource {
         switch legacyStore {
         case .retired(_, isStored: true):
@@ -199,6 +234,14 @@ private extension LaunchBlock {
 // MARK: - Private Method
 
 private extension LaunchBlock {
+
+    /// 動作是不是以「改用新的帳本」呈現；沒有訂單可以匯入時，同一個動作呈現為不還原
+    ///
+    /// - Parameter resolution: 使用者可以選擇的動作
+    /// - Returns: 以「改用新的帳本」呈現時為 `true`
+    func startsNewLedger(_ resolution: LaunchResolution) -> Bool {
+        resolution == .moveSharedLedgerAside && !isLegacyStoreEmpty
+    }
 
     /// 可以再匯入一次的舊資料截至哪一天
     ///

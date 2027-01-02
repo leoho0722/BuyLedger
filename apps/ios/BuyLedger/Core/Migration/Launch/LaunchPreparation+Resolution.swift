@@ -265,7 +265,9 @@ private extension LaunchPreparation {
         guard preparer.hasLedgerDirectory() else {
             return await preparer.createLedger() ? nil : .blocked(await makeFailedBlock(reason))
         }
-        if let status = await ledger.status(), isReusable(status), await ledger.isIntact() {
+        // 使用者已經選擇重新開始：沒有檢查完的也移開保留，不拿不確定的檔案來用
+        if let status = await ledger.status(), isReusable(status),
+           await ledger.checkIntegrity() == .intact {
             return nil
         }
         guard preparer.recordMoveAside(isConfirmed: true) != nil else {

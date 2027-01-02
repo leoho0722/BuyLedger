@@ -50,9 +50,29 @@ class CampaignCalendarFlowTest {
         changeReminderDate(screen)
 
         // Then
+        screen.waitForText(R.string.campaigns_reminder_message_updated)
         screen.waitUntil { calendar.events().singleOrNull()?.let { it.id != previous.id } == true }
         assertEquals(newDateUtcMillis, calendar.events().single().startUtcMillis)
         assertNoFailureNotice(screen)
+    }
+
+    // spectra-scenario: campaign-calendar-reminder / Each completed reminder change is confirmed
+    /** 驗證關閉提醒之後，詳情短暫說明已經移除，而且行事曆沒有事件 */
+    @Test
+    fun turnOffReminder_事件由這台裝置建立_說明已經移除() {
+        // Given
+        val screen = launchWithReminder()
+
+        // When
+        screen.editShownCampaign()
+        screen.scrollAndClick(screen.string(R.string.campaigns_detail_label_order_reminder))
+        screen.saveEditedCampaign()
+
+        // Then
+        screen.waitForText(R.string.campaigns_reminder_message_removed)
+        assertEquals(emptyList(), calendar.events())
+        // 短暫顯示之後自己消失，不必按掉
+        screen.waitUntilGone(screen.string(R.string.campaigns_reminder_message_removed))
     }
 
     // spectra-scenario: android-app / Changing the date after a restore

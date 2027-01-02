@@ -270,14 +270,18 @@ internal fun TestScope.makeReminderQueue(
 )
 
 /**
- * 代替開團清單收取提醒的結果，直到測試結束
+ * 代替開團清單收取提醒的結果，直到測試結束；成功的提示不列入
  *
  * @param queue 要收取的來源
- * @return 收到的結果，之後收到的也會加進來
+ * @return 收到的失敗，之後收到的也會加進來
  */
 internal fun TestScope.collectNotices(queue: CampaignReminderQueue): List<CampaignNotice> {
     val notices = mutableListOf<CampaignNotice>()
-    backgroundScope.launch { queue.receiveNotices(TEST_WINDOW) { notices.add(it) } }
+    backgroundScope.launch {
+        queue.receiveResults(TEST_WINDOW) { result ->
+            if (result is CampaignReminderResult.NeedsNotice) notices.add(result.notice)
+        }
+    }
     testScheduler.runCurrent()
     return notices
 }

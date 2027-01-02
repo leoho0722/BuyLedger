@@ -88,4 +88,40 @@ Access unavailability SHALL be reported in the terms the user can act on. Access
 
 - **GIVEN** a campaign with a stored reminder whose event the user deleted in the calendar, and full calendar access
 - **WHEN** the user turns the reminder off and saves
-- **THEN** the reminder is off and no message is shown
+- **THEN** the reminder is off, no failure is reported, and the message that the reminder was removed is shown
+
+## ADDED Requirements
+
+### Requirement: Completed reminder changes are confirmed briefly
+
+When a request that saving a campaign form made has added, updated or removed the reminder completely, the app SHALL confirm it with a short message that disappears by itself after about four seconds and that the user does not have to dismiss: the reminder was added to the calendar, was updated in the calendar, or was removed from the calendar. The app SHALL NOT show this message when the save did not change the reminder, when any part of the work failed, or when the campaign was deleted. The message SHALL follow the same rules for the window that shows it as the notices, SHALL NOT replace a notice or be replaced by one, and SHALL be visible on the campaign list and on the campaign detail. While the campaign form, a confirmation or a notice of the campaign list or detail is shown, the message SHALL wait until it is closed. A newer message SHALL replace an older one. The message SHALL be announced to screen readers and SHALL NOT block the controls of the screen. A message that has not been shown completely SHALL be shown again after it was covered or the screen was left, except that the app SHALL withdraw it in every window when its campaign is deleted or when a later reminder request for the same campaign changed the reminder or failed, because it is no longer true. While the campaign detail is writing the campaign, the message SHALL wait as it does for a confirmation.
+
+#### Scenario: Each completed reminder change is confirmed
+
+- **GIVEN** full calendar access and an open campaign form
+- **WHEN** the user saves the form after turning the reminder on, changing its time, or turning it off
+- **THEN** after the form is closed, a short message states that the reminder was added to the calendar, updated in the calendar, or removed from the calendar, and it disappears without an action of the user
+
+#### Scenario: Saving without changing the reminder
+
+- **GIVEN** a campaign with a stored reminder
+- **WHEN** the user changes only the note and saves
+- **THEN** no message about the reminder is shown
+
+#### Scenario: The confirmation is shown by the window that made the request
+
+- **GIVEN** two windows that both show the campaign list
+- **WHEN** the user saves a campaign with a reminder in one window
+- **THEN** only that window shows the message that the reminder was added
+
+#### Scenario: The confirmation waits for the form and the dialogs
+
+- **GIVEN** a reminder was added while the campaign form, a confirmation or a notice is shown
+- **WHEN** the user closes it
+- **THEN** the message that the reminder was added appears after it is closed and not before
+
+#### Scenario: A confirmation that is no longer true is withdrawn
+
+- **GIVEN** the message that a reminder was added is waiting or has not been shown completely
+- **WHEN** the user deletes that campaign from the list, from its detail or in another window
+- **THEN** the message does not appear again

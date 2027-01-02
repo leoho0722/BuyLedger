@@ -64,6 +64,7 @@ sealed interface BLScreenLeading {
  * @param modifier 套用在整個畫面的 modifier
  * @param leading 標題列最左邊的按鈕
  * @param actions 標題列右側的按鈕
+ * @param toast 底部短暫顯示的訊息；不會顯示訊息的畫面是 `null`
  * @param content 畫面的內容，參數是避開標題列與系統列的距離
  */
 @Composable
@@ -72,6 +73,7 @@ fun BLScreen(
     modifier: Modifier = Modifier,
     leading: BLScreenLeading = BLScreenLeading.None,
     actions: @Composable RowScope.() -> Unit = {},
+    toast: BLToastState? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
@@ -81,6 +83,7 @@ fun BLScreen(
             .imePadding()
             .dismissKeyboardOnScroll(),
         topBar = { ScreenTitleBar(title, leading, actions) },
+        snackbarHost = { toast?.let { BLToastHost(it) } },
         containerColor = LKTheme.colors.bgCanvas,
         contentColor = LKTheme.colors.textPrimary,
         content = content,

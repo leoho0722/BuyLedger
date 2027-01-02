@@ -43,6 +43,9 @@ extension BLAccessibilityID {
         /// 開團列長按選單的刪除按鈕
         static let rowDeleteButton = "campaigns.list.rowDeleteButton"
 
+        /// 提醒改好之後的成功提示
+        static let reminderFeedback = "campaigns.reminderFeedback"
+
         /// 開團詳情頁的根 accessibility identifier
         static let detailRoot = "campaigns.detail.root"
 

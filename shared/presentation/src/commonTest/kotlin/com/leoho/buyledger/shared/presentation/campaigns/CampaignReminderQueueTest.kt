@@ -9,6 +9,8 @@ import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.NameCollator
+import com.leoho.buyledger.shared.data.PersistenceFailure
+import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.presentation.MockLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.Store
@@ -366,6 +368,119 @@ class CampaignReminderQueueTest {
         assertEquals(CampaignNotice.REMINDER_CREATION_FAILED, next.state.value.notice)
         next.close()
         assertNull(openList().state.value.notice)
+    }
+
+    // spectra-scenario: campaign-calendar-reminder / The confirmation is shown by the window that made the request
+    /** 驗證提醒改好時只由提出要求的視窗短暫提示，不顯示說明也不留下錯誤紀錄 */
+    @Test
+    fun results_提醒建立成功_只由要求的視窗提示() = testQueue {
+        // Given
+        val first = openList()
+        val second = openList(OTHER_WINDOW)
+
+        // When
+        queue.request(makeRequest(campaign), OTHER_WINDOW)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(CampaignReminderFeedback(1, CampaignReminderChange.ADDED), second.state.value.reminderFeedback)
+        assertNull(second.state.value.notice)
+        assertNull(first.state.value.reminderFeedback)
+        assertEquals(emptyList(), reporter.faults.toList())
+    }
+
+    // spectra-scenario: campaign-calendar-reminder / A confirmation that is no longer true is withdrawn
+    /** 驗證從詳情或其他視窗刪除開團時，刪除完成就收回每個視窗的成功提示，不等清單重新讀到帳本 */
+    @Test
+    fun deleteCampaign_提示還沒顯示完_每個視窗都收回() = testQueue {
+        // Given
+        val first = openList()
+        val second = openList(OTHER_WINDOW)
+        queue.request(makeRequest(campaign), TEST_WINDOW)
+        testScheduler.runCurrent()
+        val feedback = first.state.value.reminderFeedback
+
+        // When
+        queue.deleteCampaign(campaign.id)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(CampaignReminderFeedback(1, CampaignReminderChange.ADDED), feedback)
+        assertNull(first.state.value.reminderFeedback)
+        assertNull(second.state.value.reminderFeedback)
+    }
+
+    /** 驗證刪除失敗時開團與事件都還在，成功提示留著 */
+    @Test
+    fun deleteCampaign_刪除失敗_保留提示() = testQueue {
+        // Given
+        val list = openList()
+        queue.request(makeRequest(campaign), TEST_WINDOW)
+        testScheduler.runCurrent()
+        edits.removeResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
+
+        // When
+        queue.deleteCampaign(campaign.id)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(CampaignReminderFeedback(1, CampaignReminderChange.ADDED), list.state.value.reminderFeedback)
+    }
+
+    /** 驗證另一個視窗又改了同一個開團的提醒而失敗時，這個視窗之前的成功提示收回 */
+    @Test
+    fun results_其他視窗之後的提醒失敗_收回之前的提示() = testQueue {
+        // Given
+        val first = openList()
+        val second = openList(OTHER_WINDOW)
+        queue.request(makeRequest(campaign), TEST_WINDOW)
+        testScheduler.runCurrent()
+        edits.beforeReturn = { error("write") }
+
+        // When
+        queue.request(makeRequest(campaign, "2026-05-20T09:00:00"), OTHER_WINDOW)
+        testScheduler.runCurrent()
+
+        // Then
+        assertNull(first.state.value.reminderFeedback)
+        assertNull(first.state.value.notice)
+        assertEquals(CampaignNotice.REMINDER_CREATION_FAILED, second.state.value.notice)
+    }
+
+    /** 驗證沒有清單時提醒建立後開團又被刪除，之後的清單不再提示 */
+    @Test
+    fun deleteCampaign_還沒有清單_之後不提示() = testQueue {
+        // Given
+        queue.request(makeRequest(campaign), TEST_WINDOW)
+        testScheduler.runCurrent()
+
+        // When
+        queue.deleteCampaign(campaign.id)
+        testScheduler.runCurrent()
+
+        // Then
+        assertNull(openList().state.value.reminderFeedback)
+    }
+
+    /** 驗證沒有清單時完成的提醒留給下一個清單提示一次，成功不算關閉後的失敗 */
+    @Test
+    fun results_清單建立之前提醒已建立_建立後提示一次且不記錯誤() = testQueue {
+        // Given
+        queue.request(makeRequest(campaign), TEST_WINDOW)
+        testScheduler.runCurrent()
+
+        // When
+        val list = openList()
+
+        // Then
+        assertEquals(
+            CampaignReminderChange.ADDED,
+            list.state.value.reminderFeedback
+                ?.change,
+        )
+        list.close()
+        assertNull(openList().state.value.reminderFeedback)
+        assertEquals(emptyList(), reporter.faults.toList())
     }
 
     /** 驗證寫入丟出未預期的例外時回報錯誤，並告知建立失敗 */

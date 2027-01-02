@@ -141,7 +141,7 @@ private extension LaunchDecider {
                 return .perform(.checkLedger)
             }
             guard conditions.ledgerIntegrity == .intact else {
-                return .block(.sharedUnavailable(.damaged))
+                return blockForUnusableLedger()
             }
             guard status.orderCount == 0 else {
                 return .block(.legacyStoreEmpty(canRestore: status.isFilled))
@@ -262,7 +262,7 @@ private extension LaunchDecider {
                 return .perform(.checkLedger)
             }
             guard conditions.ledgerIntegrity == .intact else {
-                // 它是唯一有訂單的一份，不自動移開；還原之後會直接以毀損的資料庫為主，所以也不提供還原
+                // 它是唯一有訂單的一份，不自動移開；還原之後會直接以它為主，毀損或沒有檢查完時都不提供還原
                 return .block(.switchNotCompleted(.sharedLedgerUnreadable))
             }
             // 沒有完成標記的內容不完整，不能拿來還原，但仍可能是唯一的一份
@@ -300,13 +300,39 @@ private extension LaunchDecider {
         }
 
         // 切換之後才發現毀損就只能由使用者選擇，切換之前還可以移開再重新匯入
-        guard conditions.ledgerIntegrity != .unchecked else {
+        switch conditions.ledgerIntegrity {
+        case .unchecked:
             return .perform(.checkLedger)
-        }
-        guard conditions.ledgerIntegrity == .intact else {
+
+        case .notCompleted:
+            // 不知道有沒有毀損，不自動移開也不切換；讀不到 SwiftData 的筆數時，它可能是唯一有訂單的一份，不提供移開
+            return .block(
+                .switchNotCompleted(
+                    conditions.legacyOrders == .unreadable
+                        ? .legacyStoreUnavailable
+                        : .sharedLedgerUnreadable
+                )
+            )
+
+        case .damaged:
             return nextForDamagedLedger()
+
+        case .intact:
+            return .perform(.switchPrimary)
         }
-        return .perform(.switchPrimary)
+    }
+
+    /// 要直接使用的共用資料庫沒有通過檢查：分開說明內容有問題與這次沒有檢查完
+    ///
+    /// - Returns: 對應原因的阻擋畫面
+    func blockForUnusableLedger() -> LaunchDecision {
+        switch conditions.ledgerIntegrity {
+        case .damaged:
+            .block(.sharedUnavailable(.damaged))
+
+        case .notCompleted, .unchecked, .intact:
+            .block(.sharedUnavailable(.unreadable))
+        }
     }
 
     /// 切換之前發現共用資料庫毀損：還能移開就移開，之後重新匯入
@@ -365,7 +391,7 @@ private extension LaunchDecider {
             return .perform(.checkLedger)
         }
         guard conditions.ledgerIntegrity == .intact else {
-            return .block(.sharedUnavailable(.damaged))
+            return blockForUnusableLedger()
         }
         guard status.isFilled else {
             return .block(.sharedUnavailable(.importNotCompleted))

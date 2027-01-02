@@ -373,10 +373,11 @@ class AndroidLaunchPreparer(
         val exceptionType = cause?.let { "，${it::class.java.simpleName}" }.orEmpty()
         logWarning("帳本不能使用：${reason.name}$exceptionType")
         val resolutions = when (reason) {
-            // 檔案可能是好的；一直打不開時仍可以移開
-            LedgerFailure.Reason.UNREADABLE -> listOf(retryOption, moveAsideOption)
+            // 再試一次不會改變檔案；一直不能使用時仍可以移開
+            LedgerFailure.Reason.UNREADABLE, LedgerFailure.Reason.DAMAGED -> listOf(retryOption, moveAsideOption)
 
-            LedgerFailure.Reason.NEWER_SCHEMA, LedgerFailure.Reason.DAMAGED -> listOf(moveAsideOption)
+            // 同一個版本再試也打不開
+            LedgerFailure.Reason.NEWER_SCHEMA -> listOf(moveAsideOption)
 
             // 沒有帳本可以移開
             LedgerFailure.Reason.NOT_CREATED -> listOf(retryOption)

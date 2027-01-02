@@ -58,8 +58,13 @@ internal fun reminderAction(request: CampaignReminderRequest, link: CampaignRemi
  *
  * @property notice 要告知使用者的事；沒有時為 `null`
  * @property failureCode 資料讀寫失敗時記進 log 的代碼
+ * @property change 全部完成的改變；沒有改到提醒或有任何一步失敗時為 `null`
  */
-internal data class CampaignReminderOutcome(val notice: CampaignNotice? = null, val failureCode: String? = null)
+internal data class CampaignReminderOutcome(
+    val notice: CampaignNotice? = null,
+    val failureCode: String? = null,
+    val change: CampaignReminderChange? = null,
+)
 
 /** 刪除開團的結果 */
 internal sealed interface CampaignDeletion {
@@ -123,7 +128,7 @@ internal class CampaignReminderReconciler(
      * @param request 要建立提醒的開團
      * @param previousEventIdentifier 要被取代的舊事件；第一次建立時為 `null`
      * @param calendar 決定提醒是哪一天、幾點的日曆
-     * @return 失敗的種類；沒有問題時是空的結果
+     * @return 失敗的種類或完成的改變；開團途中被刪除而且事件已收回時是空的結果
      */
     suspend fun create(
         request: CampaignReminderRequest,
@@ -166,8 +171,13 @@ internal class CampaignReminderReconciler(
         }
         val isOldEventRemoved = previousEventIdentifier == null ||
             scheduler.removeReminderOrFailure(request.campaignId, previousEventIdentifier)
+        if (!isOldEventRemoved) return CampaignReminderOutcome(notice = CampaignNotice.OLD_REMINDER_REMOVAL_FAILED)
         return CampaignReminderOutcome(
-            notice = if (isOldEventRemoved) null else CampaignNotice.OLD_REMINDER_REMOVAL_FAILED,
+            change = if (previousEventIdentifier == null) {
+                CampaignReminderChange.ADDED
+            } else {
+                CampaignReminderChange.UPDATED
+            },
         )
     }
 
@@ -176,7 +186,7 @@ internal class CampaignReminderReconciler(
      *
      * @param campaignId 開團的識別碼
      * @param eventIdentifier 要移除的事件
-     * @return 失敗的種類；沒有問題時是空的結果
+     * @return 失敗的種類或完成的改變；事件原本就不在時也算移除完成
      */
     suspend fun remove(campaignId: String, eventIdentifier: String): CampaignReminderOutcome {
         val isEventRemoved = scheduler.removeReminderOrFailure(campaignId, eventIdentifier)
@@ -187,9 +197,8 @@ internal class CampaignReminderReconciler(
                 failureCode = removed.failure.faultCode,
             )
         }
-        return CampaignReminderOutcome(
-            notice = if (isEventRemoved) null else CampaignNotice.REMINDER_EVENT_REMOVAL_FAILED,
-        )
+        if (!isEventRemoved) return CampaignReminderOutcome(notice = CampaignNotice.REMINDER_EVENT_REMOVAL_FAILED)
+        return CampaignReminderOutcome(change = CampaignReminderChange.REMOVED)
     }
 
     /**
@@ -268,7 +277,7 @@ internal class CampaignReminderReconciler(
      * @param previousEventIdentifier 要被取代的舊事件；第一次建立時為 `null`
      * @param access 詢問之後的權限
      * @param calendarSource 裝置曆法設定的來源
-     * @return 失敗的種類；沒有問題時是空的結果
+     * @return 失敗的種類或完成的改變
      */
     private suspend fun createWithAccess(
         request: CampaignReminderRequest,

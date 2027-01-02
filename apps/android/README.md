@@ -52,7 +52,7 @@ Debug 以 debug token 通過 App Check。每台裝置或模擬器第一次使用
 adb logcat | grep "App Check debug token:"
 ```
 
-也可以用 [Firebase CLI](https://firebase.google.com/docs/cli) 登記。debug token 等於測試環境的通行憑證，不要提交或貼到公開的地方：
+也可以用 [Firebase CLI](https://firebase.google.com/docs/cli) 登記。debug token 等於通行憑證，也能通過正式環境的驗證，不要提交或貼到公開的地方；下面的指令會留在 shell 的歷史紀錄，登記後刪除那一筆，或改在 Firebase 主控台登記：
 
 ```bash
 firebase appcheck:debugtokens:create <debug token> --app <Android App 的 App ID> --no-save-local

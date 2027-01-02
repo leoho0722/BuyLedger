@@ -67,6 +67,28 @@ struct LaunchDeciderTests {
         }
     }
 
+    // spectra-scenario: primary-store-switch / The integrity check does not complete
+    /// 驗證共用資料庫沒有檢查完時，任何狀況都不進入主內容、不切換，也不因此自動移開或寫成毀損
+    @Test("沒有檢查完時不當成毀損，也不自動移開")
+    func decide_沒有檢查完_停在阻擋畫面而且不移開() {
+        // Given
+        let conditions = LaunchSituationCases().situations.map(\.conditions)
+            .filter { $0.ledgerIntegrity == .damaged }
+            .map { base in
+                var conditions = base
+                conditions.ledgerIntegrity = .notCompleted
+                return conditions
+            }
+
+        // When
+        let decisions = conditions.map { LaunchDecider(conditions: $0).decide() }
+
+        // Then
+        #expect(!decisions.isEmpty)
+        #expect(decisions.allSatisfy(isBlockingDecision(_:)))
+        #expect(!decisions.contains(.block(.sharedUnavailable(.damaged))))
+    }
+
     /// 驗證停在阻擋畫面的每一種出口：原因、可以選的動作，以及使用者重試時的下一步
     ///
     /// - Parameter exit: 一種出口
@@ -202,7 +224,10 @@ private extension LaunchDeciderTests {
         var variants = expanding([base], \.legacyStore, with: legacyStores)
         variants = expanding(variants, \.isLedgerSuspended, with: [true, false])
         variants = expanding(variants, \.canMoveAsideAutomatically, with: [true, false])
-        variants = expanding(variants, \.ledgerIntegrity, with: [.unchecked, .intact, .damaged])
+        let integrities: [LaunchConditions.LedgerIntegrity] = [
+            .unchecked, .intact, .damaged, .notCompleted,
+        ]
+        variants = expanding(variants, \.ledgerIntegrity, with: integrities)
         variants = expanding(variants, \.legacyOrders, with: legacyOrders)
         variants = expanding(variants, \.attemptedSteps, with: steps)
         return expanding(

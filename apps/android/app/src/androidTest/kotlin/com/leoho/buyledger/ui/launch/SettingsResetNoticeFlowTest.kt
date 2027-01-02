@@ -139,7 +139,7 @@ class SettingsResetNoticeFlowTest {
 
         // When
         val screen = launch()
-        screen.waitForText(R.string.ledger_failure_unreadable)
+        screen.waitForText(R.string.launch_block_label_ledger_not_opened)
         val isNoticeShownFirst = screen.isShown(screen.string(R.string.settings_reset_title))
         assertTrue(databaseFile.setReadable(true), "測試沒有恢復讀取權限")
         screen.scrollAndClick(screen.string(R.string.common_action_button_retry))

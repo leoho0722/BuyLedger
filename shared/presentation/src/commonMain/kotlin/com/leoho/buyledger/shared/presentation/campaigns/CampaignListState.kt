@@ -13,6 +13,7 @@ import kotlin.time.Instant
  * @property grouping 分組的單位
  * @property deletionCandidate 等待使用者確認刪除的開團；沒有時為 `null`
  * @property notice 要告知使用者的事；沒有時為 `null`
+ * @property reminderFeedback 還沒顯示完的提醒成功提示；沒有時為 `null`。和 [notice] 互不取代，平台等說明關閉後再顯示
  * @property inputs 計算使用的內容與進行中的寫入，只給 reducer 使用
  */
 @ConsistentCopyVisibility
@@ -22,6 +23,7 @@ public data class CampaignListState internal constructor(
     val grouping: CampaignGrouping,
     val deletionCandidate: CampaignDeletionCandidate?,
     val notice: CampaignNotice?,
+    val reminderFeedback: CampaignReminderFeedback?,
     internal val inputs: CampaignListInputs,
 ) {
 
@@ -33,6 +35,7 @@ public data class CampaignListState internal constructor(
      * @param grouping 分組的單位
      * @param deletionCandidate 等待確認刪除的開團
      * @param notice 要告知使用者的事
+     * @param reminderFeedback 提醒的成功提示
      */
     public constructor(
         content: CampaignListContent,
@@ -40,7 +43,16 @@ public data class CampaignListState internal constructor(
         grouping: CampaignGrouping,
         deletionCandidate: CampaignDeletionCandidate?,
         notice: CampaignNotice?,
-    ) : this(content, statusFilter, grouping, deletionCandidate, notice, CampaignListInputs())
+        reminderFeedback: CampaignReminderFeedback?,
+    ) : this(
+        content,
+        statusFilter,
+        grouping,
+        deletionCandidate,
+        notice,
+        reminderFeedback,
+        CampaignListInputs(),
+    )
 }
 
 /** 開團清單顯示的內容 */
@@ -88,6 +100,8 @@ public data class CampaignDeletionCandidate(val campaignId: String, val name: St
  * @property referenceTime 區段標題依據的時間；`null` 時下一次計算讀取現在時間
  * @property deletingIds 正在刪除的開團
  * @property tab 所在的分頁是否在畫面上，以及離開期間是否略過了計算
+ * @property reminderFeedbackCampaignId 成功提示屬於哪一個開團，它被刪除或提醒有更新的結果時要收回；還沒有提示過時為 `null`
+ * @property reminderFeedbackCount 收到過幾次提醒成功，決定下一次提示的序號
  */
 internal data class CampaignListInputs(
     val ledger: CampaignLedger? = null,
@@ -95,4 +109,6 @@ internal data class CampaignListInputs(
     val referenceTime: Instant? = null,
     val deletingIds: Set<String> = emptySet(),
     val tab: ResidentTabActivity = ResidentTabActivity(),
+    val reminderFeedbackCampaignId: String? = null,
+    val reminderFeedbackCount: Int = 0,
 )
