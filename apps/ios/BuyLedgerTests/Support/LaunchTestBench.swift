@@ -24,6 +24,9 @@ struct LaunchTestBench {
     /// 啟動紀錄是否寫得進去
     let canWriteRecord = LockedValue(true)
 
+    /// 刪除時失敗的檔案或目錄名稱
+    let undeletableNames = LockedValue<Set<String>>([])
+
     /// 記下的失敗與警告
     let log = EventLog()
 
@@ -53,7 +56,14 @@ extension LaunchTestBench {
     ///
     /// - Returns: 這次啟動的啟動準備與收到的結果
     func launch() -> Launch {
-        Launch(procedure: makeProcedure(ledger: ledger))
+        Launch(procedure: makeProcedure())
+    }
+
+    /// 以目前的檔案建立開啟帳本的步驟
+    ///
+    /// - Returns: 每次都重新讀取啟動紀錄的步驟
+    func makeProcedure() -> LedgerLaunchProcedure {
+        makeProcedure(ledger: ledger)
     }
 
     /// 啟動一次，帳本停在指定的步驟時 App 就結束
@@ -170,7 +180,10 @@ extension LaunchTestBench {
         ///
         /// - Parameter procedure: 開啟帳本的步驟
         init(procedure: LedgerLaunchProcedure) {
-            preparer = KotlinReference(LedgerLaunchPreparer(procedure: procedure))
+            // 清理在送出結果之後直接執行，測試才不必等背景工作
+            preparer = KotlinReference(
+                LedgerLaunchPreparer(procedure: procedure, startCleanup: { $0() })
+            )
         }
 
         /// 開始準備，等到帳本可以使用或需要使用者決定
@@ -226,7 +239,16 @@ private extension LaunchTestBench {
                 },
                 logWarning: { [log] in log.append($0) }
             ),
-            legacyFiles: LegacyStoreFiles(rootDirectory: locations.rootDirectory),
+            legacyFiles: LegacyStoreFiles(
+                rootDirectory: locations.rootDirectory,
+                removeItem: { [undeletableNames] url in
+                    guard !undeletableNames.value.contains(url.lastPathComponent) else {
+                        throw CocoaError(.fileWriteNoPermission)
+                    }
+                    try FileManager.default.removeItem(at: url)
+                },
+                logWarning: { [log] in log.append($0) }
+            ),
             movedAsideDirectory: locations.movedAsideDirectory,
             now: { TestEnvironment().fixedNow },
             reportFailure: { [log] in log.append($0) }

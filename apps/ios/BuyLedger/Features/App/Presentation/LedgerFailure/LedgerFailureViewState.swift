@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2027/1/2.
 //
 
+import BuyLedgerShared
 import BuyLedgerSharedCapabilities
 import BuyLedgerSharedData
 import BuyLedgerSharedPresentation
@@ -56,9 +57,7 @@ extension LedgerFailureViewState {
         reader: SharedFieldReader
     ) {
         let details = prompt.details
-        let failure = SharedData.LaunchFailure.Companion.shared.decode(
-            explanation: details.explanation
-        )
+        let failure = decodeLaunchFailure(explanation: details.explanation)
         if failure == nil {
             reader.reportUnreadable("explanation")
         }
@@ -136,7 +135,8 @@ private extension LedgerFailureViewState.Reason {
     /// - Parameter reason: 共用模組的原因
     init(_ reason: SharedData.LaunchFailureReason) {
         self = switch reason {
-        case .UNREADABLE: .unreadable
+        // 寫不進啟動紀錄時也是這次先不開啟，清出空間後再試
+        case .UNREADABLE, .RECORD_NOT_WRITTEN: .unreadable
         case .NEWER_SCHEMA: .newerSchema
         case .DAMAGED: .damaged
         case .OPENING_INTERRUPTED: .openingInterrupted

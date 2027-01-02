@@ -36,7 +36,7 @@ struct LedgerLaunchBridgeTests {
     }
 
     // spectra-scenario: persistence-failure-recovery / The ledger database is missing but photos remain
-    /// 驗證只剩照片時說明內容遺失，不建立資料庫，照片不變
+    /// 驗證只剩照片時說明內容遺失，不建立資料庫，照片不變，舊版 App 留下的檔案標記保留
     ///
     /// - Throws: 呼叫共用物件或存取檔案失敗時丟出錯誤
     @Test("只剩照片時說明內容遺失，照片不變")
@@ -49,6 +49,9 @@ struct LedgerLaunchBridgeTests {
             withIntermediateDirectories: true
         )
         try Data("photo".utf8).write(to: photo)
+        let locations = LaunchFileLocations(rootDirectory: directory.locations.rootDirectory)
+        let legacyFile = locations.rootDirectory.appending(path: "BuyLedger.store")
+        try Data("legacy".utf8).write(to: legacyFile)
 
         // When
         let result = try await launch(in: directory)
@@ -57,6 +60,8 @@ struct LedgerLaunchBridgeTests {
         #expect(result?.prompt?.explanation == "DAMAGED@false")
         #expect(try Data(contentsOf: photo) == Data("photo".utf8))
         #expect(!FileManager.default.fileExists(atPath: databaseURL(in: directory).path))
+        #expect(LaunchRecordStore(fileURL: locations.recordFile).record.legacyFiles == .kept)
+        #expect(FileManager.default.fileExists(atPath: legacyFile.path))
         try directory.remove()
     }
 

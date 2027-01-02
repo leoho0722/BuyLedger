@@ -45,6 +45,7 @@ class LaunchFailureTest {
             LaunchFailureReason.MISSING to listOf(LaunchResolution.START_EMPTY),
             LaunchFailureReason.NOT_UPGRADED to listOf(LaunchResolution.RETRY),
             LaunchFailureReason.NOT_CREATED to listOf(LaunchResolution.RETRY),
+            LaunchFailureReason.RECORD_NOT_WRITTEN to listOf(LaunchResolution.RETRY),
         )
 
         // When

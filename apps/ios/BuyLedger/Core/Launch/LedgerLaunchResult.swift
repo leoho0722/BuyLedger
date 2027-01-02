@@ -17,7 +17,9 @@ enum LedgerLaunchResult: Sendable {
     case preparing(isResolving: Bool)
 
     /// 帳本可以使用
-    case usable
+    ///
+    /// - Parameter canDeleteLegacyFiles: 是否可以刪除舊版 App 留下的檔案
+    case usable(canDeleteLegacyFiles: Bool)
 
     /// 帳本不能使用，由使用者決定
     ///

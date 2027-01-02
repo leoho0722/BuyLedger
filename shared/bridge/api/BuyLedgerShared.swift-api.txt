@@ -1424,6 +1424,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
         case NOT_UPGRADED
         case MISSING
         case NOT_CREATED
+        case RECORD_NOT_WRITTEN
         public final class Companion: KotlinRuntime.KotlinBase {
             public var MAX_INTERRUPTIONS: Swift.Int32 { get }
             public static var shared: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LaunchFailureReason.Companion { get }

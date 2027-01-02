@@ -285,14 +285,61 @@ private extension LedgerLaunchProcedure {
         switch try await ledger.object.openAndCheck().sealedType() {
         case .usable:
             try await ledger.object.cleanUpPhotos()
-            return makeUsable()
+            return try await confirmLedger()
 
         case .missing:
-            return isLedgerLost ? makeUnusable(.MISSING) : try await createLedger()
+            guard isLedgerLost else {
+                return try await createLedger()
+            }
+
+            keepLegacyFiles()
+            return makeUnusable(.MISSING)
 
         case .failed(let failure):
-            return makeUnusable(failure.value.reason, errorType: failure.value.errorType)
+            let reason = failure.value.reason
+            if reason == .DAMAGED, !ledger.object.hasDatabaseFile() {
+                // 只剩照片，帳本的內容已經不見了
+                keepLegacyFiles()
+            }
+            return makeUnusable(reason, errorType: failure.value.errorType)
         }
+    }
+
+    /// 有舊版 App 留下的檔案時，依帳本的內容決定保留或可以刪除，再回報可以使用
+    ///
+    /// 帳本沒有訂單時，舊檔案可能是唯一的資料；保留的標記寫不進去就先不開放使用，否則新增訂單後會被刪除
+    ///
+    /// - Returns: 帳本可以使用，或標記寫不進去
+    /// - Throws: 被取消時丟出 `CancellationError`
+    func confirmLedger() async throws -> LedgerLaunchResult {
+        guard legacyFiles.mayExist else {
+            return makeUsable()
+        }
+
+        let previous = recordStore.record.legacyFiles
+        switch try await ledger.object.checkContents() {
+        case .NO_ORDERS:
+            guard markUsable(legacyFiles: .kept) else {
+                return makeUnusable(.RECORD_NOT_WRITTEN)
+            }
+            return .usable(canDeleteLegacyFiles: false)
+
+        case .COMPLETE where previous != .kept:
+            _ = markUsable(legacyFiles: .confirmedOnce)
+            return .usable(canDeleteLegacyFiles: previous == .confirmedOnce)
+
+        case .COMPLETE, .PHOTOS_MISSING, .UNKNOWN:
+            return makeUsable()
+        }
+    }
+
+    /// 有舊版 App 留下的檔案時標記保留；寫不進去時下次啟動會再判斷一次
+    func keepLegacyFiles() {
+        guard legacyFiles.mayExist else {
+            return
+        }
+
+        _ = recordStore.update { $0.legacyFiles = .kept }
     }
 
     /// 建立空的帳本
@@ -312,17 +359,26 @@ private extension LedgerLaunchProcedure {
         }
     }
 
-    /// 記下開啟過帳本，再回報可以使用；寫不進去時照常使用
+    /// 記下開啟過帳本，再回報可以使用；寫不進去時照常使用，舊版 App 留下的檔案這次不刪除
     ///
     /// - Returns: 帳本可以使用
     func makeUsable() -> LedgerLaunchResult {
-        _ = recordStore.update {
+        _ = markUsable()
+        return .usable(canDeleteLegacyFiles: false)
+    }
+
+    /// 在同一次寫入記下開啟過帳本、撤回使用者的同意，並把中斷次數歸零
+    ///
+    /// - Parameter legacyFiles: 舊版 App 留下的檔案可不可以刪除；不改變時為 `nil`
+    /// - Returns: 確定已經存下時為 `true`
+    func markUsable(legacyFiles: LaunchRecord.LegacyFileStatus? = nil) -> Bool {
+        recordStore.update {
             $0.hasOpenedLedger = true
             $0.hasConfirmedEmptyLedger = false
             $0.unfinishedMove = nil
             $0.interruptionCount = 0
+            $0.legacyFiles = legacyFiles ?? $0.legacyFiles
         }
-        return .usable
     }
 
     /// 使用者選的處置沒有開始，維持原本的原因

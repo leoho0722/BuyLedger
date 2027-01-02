@@ -148,7 +148,8 @@ private fun EmptyLedgerConfirmation(
 @Composable
 private fun FailureHeader(reason: LaunchFailureReason) {
     val (titleId, messageId) = when (reason) {
-        LaunchFailureReason.UNREADABLE ->
+        // 寫不進紀錄只有 iOS 會回報，文字和 iOS 相同
+        LaunchFailureReason.UNREADABLE, LaunchFailureReason.RECORD_NOT_WRITTEN ->
             R.string.launch_block_label_ledger_not_opened to R.string.launch_block_message_shared_unreadable
 
         LaunchFailureReason.DAMAGED ->

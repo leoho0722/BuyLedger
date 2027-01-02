@@ -70,6 +70,13 @@ public enum class LaunchFailureReason(vararg resolutions: LaunchResolution) {
     /** 沒有帳本，也建立不出新的，例如空間不足；沒有帳本可以移開 */
     NOT_CREATED(LaunchResolution.RETRY),
 
+    /**
+     * 帳本可以開啟但沒有訂單，而要保留其他檔案的紀錄寫不進去；先不讓使用者新增訂單，以免之後刪掉唯一的資料
+     *
+     * 只有 iOS 會回報，Android 沒有舊版留下的檔案
+     */
+    RECORD_NOT_WRITTEN(LaunchResolution.RETRY),
+
     ;
 
     /** 可以選的處置，依畫面順序；不會改變帳本的在前，至少有一個 */

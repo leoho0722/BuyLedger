@@ -82,6 +82,7 @@ struct LaunchLedgerBridgeTests {
     func decodeLaunchFailure_寫入後讀回_內容相同() {
         // Given
         let failure = SharedData.LaunchFailure(reason: .DAMAGED, hasUnfinishedMove: true)
+        let companion = SharedData.LaunchFailure.Companion.shared
 
         // When
         let decoded = decodeLaunchFailure(explanation: failure.encode())
@@ -89,7 +90,30 @@ struct LaunchLedgerBridgeTests {
         // Then
         #expect(decoded?.reason == .DAMAGED)
         #expect(decoded?.hasUnfinishedMove == true)
+        #expect(companion.decode(explanation: failure.encode()) == decoded)
         #expect(decodeLaunchFailure(explanation: "storeUnreadable") == nil)
+    }
+
+    /// 驗證保存的原因名稱與處置代碼都找得回來，不認得的沒有結果
+    @Test("原因的名稱與處置的代碼找得回來")
+    func find_保存的名稱與代碼_找回原本的值() {
+        // Given
+        let reasons = SharedData.LaunchFailureReason.Companion.shared
+        let resolutions = SharedData.LaunchResolution.Companion.shared
+
+        // When
+        let foundReasons = SharedData.LaunchFailureReason.allCases.map {
+            reasons.find(name: $0.description)
+        }
+        let foundResolutions = SharedData.LaunchResolution.allCases.map {
+            resolutions.find(code: $0.code)
+        }
+
+        // Then
+        #expect(foundReasons == SharedData.LaunchFailureReason.allCases)
+        #expect(foundResolutions == SharedData.LaunchResolution.allCases)
+        #expect(reasons.find(name: "unknown") == nil)
+        #expect(resolutions.find(code: "unknown") == nil)
     }
 }
 

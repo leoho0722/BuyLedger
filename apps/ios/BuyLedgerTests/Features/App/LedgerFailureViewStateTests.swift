@@ -51,6 +51,7 @@ struct LedgerFailureViewStateTests {
             .NOT_UPGRADED: .init(reason: .notUpgraded, actions: [.retry]),
             .MISSING: .init(reason: .missing, actions: [.startEmpty]),
             .NOT_CREATED: .init(reason: .notCreated, actions: [.retry]),
+            .RECORD_NOT_WRITTEN: .init(reason: .unreadable, actions: [.retry]),
         ]
 
         for reason in SharedData.LaunchFailureReason.allCases {

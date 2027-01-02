@@ -92,11 +92,16 @@ final class MockLaunchLedger: KotlinBase, SharedData.LaunchLedger {
 
     /// 記下呼叫
     ///
-    /// - Returns: 一律有訂單，照片也都在
+    /// - Returns: 設定的帳本內容
     /// - Throws: `onCall` 丟出的錯誤
     func checkContents() async throws -> SharedData.LaunchLedgerContents {
         try await record("checkContents")
-        return .COMPLETE
+        return switch state.value.contents {
+        case .noOrders: .NO_ORDERS
+        case .photosMissing: .PHOTOS_MISSING
+        case .complete: .COMPLETE
+        case .unknown: .UNKNOWN
+        }
     }
 
     /// 記下呼叫與目標，並依結果改變之後開啟的結果
@@ -152,6 +157,22 @@ extension MockLaunchLedger {
         case failed(reasonName: String, errorType: String? = nil)
     }
 
+    /// 帳本的內容
+    enum Contents: Sendable {
+
+        /// 沒有訂單
+        case noOrders
+
+        /// 有訂單，但少了照片檔
+        case photosMissing
+
+        /// 有訂單，照片檔也都在
+        case complete
+
+        /// 讀取失敗
+        case unknown
+    }
+
     /// 移開帳本的結果
     enum MoveResult: Sendable {
 
@@ -173,6 +194,9 @@ extension MockLaunchLedger {
 
         /// 建立空帳本的結果
         var createResult: Result
+
+        /// 帳本的內容
+        var contents = Contents.complete
 
         /// 每次移開依序回報的結果
         var moveResults: [MoveResult]
@@ -229,6 +253,13 @@ extension MockLaunchLedger {
     /// - Parameter result: 新的結果
     func setOpenResult(_ result: Result) {
         state.withValue { $0.openResult = result }
+    }
+
+    /// 更換帳本的內容
+    ///
+    /// - Parameter contents: 新的內容
+    func setContents(_ contents: Contents) {
+        state.withValue { $0.contents = contents }
     }
 
     /// 更換建立空帳本的結果

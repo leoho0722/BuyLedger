@@ -18,6 +18,9 @@ final class LedgerLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPrepar
     /// 開啟帳本與各種處置的步驟
     private let procedure: LedgerLaunchProcedure
 
+    /// 在背景開始刪除舊版 App 留下的檔案
+    private let startCleanup: StartCleanup
+
     /// 由鎖保護的結果與接收端
     private let lockedState = Mutex(State())
 
@@ -25,9 +28,17 @@ final class LedgerLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPrepar
 
     /// 指定開啟帳本的步驟，建立時不開始準備
     ///
-    /// - Parameter procedure: 開啟帳本與各種處置的步驟
-    init(procedure: LedgerLaunchProcedure) {
+    /// - Parameters:
+    ///   - procedure: 開啟帳本與各種處置的步驟
+    ///   - startCleanup: 在背景開始刪除舊版 App 留下的檔案，不等它做完
+    init(
+        procedure: LedgerLaunchProcedure,
+        startCleanup: @escaping StartCleanup = { cleanup in
+            Task(priority: .utility) { cleanup() }
+        }
+    ) {
         self.procedure = procedure
+        self.startCleanup = startCleanup
         super.init()
     }
 
@@ -53,8 +64,7 @@ final class LedgerLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPrepar
             lockedState.withLock { $0.detach() }
         }
 
-        let result = try await procedure.start()
-        lockedState.withLock { $0.change(to: result) }
+        finish(with: try await procedure.start())
         // 之後的結果由 `resolve` 送出，所以接收端要留到帳本可以使用
         for await _ in untilUsable {}
         try Task.checkCancellation()
@@ -79,16 +89,33 @@ final class LedgerLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPrepar
         }
 
         do {
-            let result = try await procedure.resolve(resolution, for: problem)
-            lockedState.withLock { $0.change(to: result) }
+            finish(with: try await procedure.resolve(resolution, for: problem))
         } catch {
             lockedState.withLock { $0.change(to: .unusable(problem)) }
             throw error
         }
     }
+
+    // MARK: - Private Method
+
+    /// 送出結果，再視需要開始刪除舊版 App 留下的檔案，主內容才不必等它
+    ///
+    /// - Parameter result: 開啟帳本或處置的結果
+    private func finish(with result: LedgerLaunchResult) {
+        lockedState.withLock { $0.change(to: result) }
+        if case .usable(canDeleteLegacyFiles: true) = result {
+            startCleanup(procedure.legacyFiles.removeItems)
+        }
+    }
 }
 
 // MARK: - Nested Types
+
+extension LedgerLaunchPreparer {
+
+    /// 在背景開始執行清理，不等它做完
+    typealias StartCleanup = @Sendable (_ cleanup: @escaping @Sendable () -> Void) -> Void
+}
 
 private extension LedgerLaunchPreparer {
 
