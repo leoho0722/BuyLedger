@@ -88,7 +88,7 @@
 | `order-write-integrity` | 寫入、復原、新增選項與編輯畫面關閉後的結果都由共用模組處理，Android 只顯示。SwiftData 的 context 規則不適用 | shared：OrderLedgerTest、OrderRepositoryTest、LookupRepositoryTest、LedgerWriterTest、OrderEditStoreDialogTest。Android 顯示：OrderEditCreateTest (新增選項失敗時保留輸入) |
 | `shared-ledger-database` | 資料表、交易、照片檔案與兩個平台的 driver 都在 shared 的 data 模組並有測試。14 改了缺照片與開啟資料庫兩項需求；Android 啟動失敗的畫面由 android-app 規格規範。SwiftData 匯入的部分只屬 iOS | shared：DatabaseHandle、AndroidDriverFactory；AndroidDriverFactoryTest、DatabaseHandleTest、PhotoStorageTest、OrderRepositoryTest、LedgerWriterTest、MissingOrderPhotosTest、CheckSchemaSnapshotsTest。Android：AndroidLaunchPreparer、LedgerFailureFlowTest |
 
-## 不適用 (19)
+## 不適用 (18)
 
 | 規格 | 判斷的理由 | 依據 |
 | --- | --- | --- |
@@ -106,7 +106,6 @@
 | `persistence-error-contract` | 規範 SwiftData 與 Swift 的 typed throws，08、09、13 會改寫；Android 經 shared 的 PersistenceResult 取得失敗，畫面的呈現由 honest-state-feedback 與 android-app 規格規範 | shared 的對應：PersistenceResult、LedgerFailureTest、RawLedgerRecordMappingTest |
 | `primary-store-switch` | 規範 iOS 從 SwiftData 切換到共用資料庫的過程，Android 從第一版就只有共用資料庫；13 會改寫 | 「帳本打不開時不進入一般介面」在 Android 由 android-app 規格規範 |
 | `schema-migration-plan` | 只規範 SwiftData 的 schema 版本、遷移鏈與凍結；Android 從空的帳本開始，共用資料庫的版本由 shared-ledger-database 規範 | Android 沒有 SwiftData，帳本由共用資料庫建立 |
-| `shadow-dual-write` | 規範 iOS 影子期 SwiftData 與共用資料庫的雙寫與比對，Android 只有一個資料庫；13 會移除大部分需求 | 無 |
 | `swift-export-interop` | 只規範 Swift 與 Kotlin 的邊界：匯出的型別、執行緒與 iOS 的建置檢查 | Android 直接使用 Kotlin 的共用模組，不經過 Swift 匯出 |
 | `test-guard-effectiveness` | 規範 iOS 測試的寫法：TestStore、依賴覆寫、snapshot 與 UI 測試的命名掃描，不是 App 行為。Android 的掃描測試依 android-app 與 leokit-adoption 規格建立 | SourceRulesTest、LocalizedTextScanTest、AndroidVisualTokenScanTest (同類原則的 Android 掃描測試) |
 | `ui-test-launch-harness` | 規範 iOS UI 測試的啟動參數、種子資料與固定時間。Android 的測試和 App 在同一個行程，直接注入替身與種子資料，不需要啟動參數 | TestInstallation、SeededAppRule、TestGate、LedgerFaults、MockBiometricAuthenticator (Android 的測試工具) |

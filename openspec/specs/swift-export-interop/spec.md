@@ -22,9 +22,9 @@ Every shared Kotlin function, property or stream that Swift code can call SHALL 
 
 #### Scenario: A ledger write is cancelled
 
-- **GIVEN** a Swift caller that saves an order with one staged photo
-- **WHEN** the caller is cancelled before the save returns
-- **THEN** the order is stored with its photo, the caller receives the success of the save, and the staged file is removed afterwards
+- **GIVEN** a caller that creates an order while another ledger write is still running
+- **WHEN** the caller is cancelled before its own write has started
+- **THEN** the order is stored once and the caller receives the success of the write
 
 ---
 ### Requirement: Swift implementations of shared interfaces report failures as values

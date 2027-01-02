@@ -891,7 +891,7 @@ code:
 ---
 ### Requirement: Campaign-to-event link with timestamp is stored apart from the campaign
 
-The system SHALL persist, per campaign, the calendar event identifier together with the user-chosen reminder timestamp in a dedicated record of the primary ledger store on the device, separate from the Campaign domain type. While writes are written back to the other store, the record SHALL be written back in the same way. The Campaign domain type MUST NOT carry the calendar event identifier or the reminder timestamp, because both are device-local data.
+The system SHALL persist, per campaign, the calendar event identifier together with the user-chosen reminder timestamp in a dedicated record of the primary ledger store on the device, separate from the Campaign domain type. The Campaign domain type MUST NOT carry the calendar event identifier or the reminder timestamp, because both are device-local data.
 
 The link record SHALL NOT outlive its campaign: deleting a campaign SHALL remove its link record in the same persistence operation that removes the campaign. A link record SHALL NOT be left pointing at an event identifier that has already been deleted; when a reminder is rebuilt, the new event SHALL be created and the link updated before the previous event is removed, so that an interruption leaves at worst a duplicate calendar entry rather than a link pointing at nothing.
 

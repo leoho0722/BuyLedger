@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the app's persisted preferences (interface language, default order currency, monthly net profit goal, AI summary toggle, provider and model) are read, defaulted, made available at launch, and written. App lock behavior is specified separately in app-lock and is not covered here.
+Defines how the app's persisted preferences (interface language, default order currency, monthly net profit goal, AI summary toggle, provider and model, and the usage data consent) are read, defaulted, made available at launch, and written. App lock behavior is specified separately in app-lock and is not covered here.
 
 ## Requirements
 
@@ -102,64 +102,17 @@ The key under which each preference is stored SHALL remain unchanged when the co
 | AI summary provider | `settings.aiSummaryProvider` |
 | AI summary model | `settings.aiSummaryModel` |
 | app lock toggle | `settings.isBiometricUnlockEnabled` |
+| choice about usage, crash and performance records | `settings.telemetryConsent` |
 
 #### Scenario: A model stored without a provider is not read back
 
 - **WHEN** a model name is stored under `settings.aiSummaryModel` and nothing is stored under `settings.aiSummaryProvider`, and the settings are read
 - **THEN** the AI summary model reads as the default provider's default model instead of the stored name
 
-
-<!-- @trace
-source: ai-summary-lkaikit-provider
-updated: 2026-11-25
-code:
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersContainerPlanCategoriesTests.swift
-  - apps/ios/BuyLedgerTests/Features/AISummary/AISummaryServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/AISummary/AISummaryServiceTransportTests.swift
-  - apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureAISummaryProjectionTests.swift
-  - apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryView.swift
-  - apps/ios/BuyLedger.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMoreTests/settingsView_開啟AI摘要與生物辨識_顯示對應列.1.png
-  - apps/ios/BuyLedger/Features/AISummary/Domain/AISummaryProvider.swift
-  - apps/ios/BuyLedgerTests/Features/More/MoreFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Core/Storage/AppConfigurationStoreTests.swift
-  - apps/ios/BuyLedger/Resources/Info.plist
-  - apps/ios/BuyLedger/Features/Settings/Domain/SettingsSnapshot.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureAISummaryProjectionTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/Root/Plans/OrdersContainerPlan+Requests.swift
-  - apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift
-  - apps/ios/BuyLedger/Features/Settings/Data/SettingsService.swift
-  - apps/ios/BuyLedgerTests/Features/AISummary/AISummaryServiceTestSupport.swift
-  - apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryFeature.swift
-  - apps/ios/BuyLedgerTests/Features/More/MoreFeatureRelaysTests.swift
-  - apps/ios/BuyLedgerTests/Features/Settings/SettingsFeatureTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMoreTests/settingsView_預設偏好_顯示版本與偏好列.1.png
-  - apps/ios/CLAUDE.md
-  - apps/ios/README.md
-  - apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsView.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureLoadAndSummaryTests.swift
-  - apps/ios/BuyLedger/Resources/Config.example.xcconfig
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureDeepLinksTests.swift
-  - apps/ios/BuyLedger/App/Testing/TestDoubles/BLUITestStubs.swift
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedgerTests/Mocks/MockChatURLProtocol.swift
-  - apps/ios/BuyLedger.xcodeproj/project.xcproj
-  - apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift
-  - apps/ios/BuyLedgerTests/Features/Settings/SettingsFeatureAppLockTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Domain/OrderAISummarySettings.swift
-  - apps/ios/BuyLedgerTests/Features/AISummary/AISummaryFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureFailureTimingTests.swift
-  - apps/ios/BuyLedgerTests/Features/Settings/SettingsServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersContainerPlanRequestPresentationTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotSharedTests.swift
--->
-
 ---
 ### Requirement: Settings are available from the first frame
 
-The persisted preferences SHALL be read at launch and held for the whole process, so that the first rendered frame already reflects them, including the interface language and the overview's monthly goal. A screen SHALL receive the held preferences when it is created rather than load them afterwards. The settings screen SHALL be the only writer of the persisted preferences, and after each write the held preferences and every value that another screen or window derives from them SHALL be updated; refreshing another screen SHALL NOT re-read them from storage.
+The persisted preferences SHALL be read at launch and held for the whole process, so that the first rendered frame already reflects them, including the interface language and the overview's monthly goal. A screen SHALL receive the held preferences when it is created rather than load them afterwards. The settings screen SHALL be the only writer of the persisted preferences, except that the page asking for consent writes the first choice about usage, crash and performance records, as specified in telemetry-transparency. After each write the held preferences and every value that another screen or window derives from them SHALL be updated; refreshing another screen SHALL NOT re-read them from storage.
 
 #### Scenario: The first frame uses the persisted language
 
